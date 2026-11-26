@@ -193,7 +193,7 @@ class EnrolmentGradingTest {
     // ---- structure ------------------------------------------------------------------
 
     @Test
-    void the_ports_are_interfaces_and_the_service_holds_only_them() {
+    void structure_the_ports_are_interfaces_and_the_service_holds_only_them() {
         for (Class<?> port : List.of(Students.class, Enrolments.class, Transcripts.class, Notifier.class)) {
             assertTrue(port.isInterface(), port.getSimpleName() + " should be an interface");
         }
@@ -204,7 +204,7 @@ class EnrolmentGradingTest {
     }
 
     @Test
-    void the_rules_live_in_specifications_not_in_the_service() {
+    void structure_the_rules_live_in_specifications_not_in_the_service() {
         String service = code("dojo.domain.EnrolmentService");
         for (String detail : List.of("credits", "points", "static ", "new InMemory", "new GradebookTranscripts")) {
             assertFalse(service.contains(detail), "EnrolmentService should not mention " + detail.trim());
@@ -212,7 +212,7 @@ class EnrolmentGradingTest {
     }
 
     @Test
-    void the_domain_depends_on_nothing_outside_it() {
+    void structure_the_domain_depends_on_nothing_outside_it() {
         List<String> domain = allClasses().stream().filter(name -> name.startsWith("dojo.domain.")).toList();
         assertTrue(domain.size() >= 10, "expected the domain types and ports in dojo.domain");
         for (String name : domain) {
