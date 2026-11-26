@@ -92,7 +92,7 @@ class OrderStateGradingTest {
     }
 
     @Test
-    void the_state_is_a_sealed_family_of_records() {
+    void structure_the_state_is_a_sealed_family_of_records() {
         assertTrue(OrderState.class.isInterface() && OrderState.class.isSealed(), "OrderState must be a sealed interface");
         Set<String> permitted = Arrays.stream(OrderState.class.getPermittedSubclasses())
                 .map(Class::getSimpleName)
@@ -104,7 +104,7 @@ class OrderStateGradingTest {
     }
 
     @Test
-    void the_order_holds_a_state_not_a_status_string() {
+    void structure_the_order_holds_a_state_not_a_status_string() {
         assertEquals(Set.of(String.class, OrderState.class, List.class), Set.copyOf(instanceFieldTypes(Order.class)),
                 "Order should hold its id, its current OrderState and its history, nothing else");
         assertEquals(1, instanceFieldTypes(Order.class).stream().filter(String.class::equals).count(),
