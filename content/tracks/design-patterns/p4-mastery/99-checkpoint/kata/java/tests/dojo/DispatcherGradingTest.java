@@ -119,7 +119,7 @@ class DispatcherGradingTest {
     // ---- the sealed channel ---------------------------------------------------------
 
     @Test
-    void channel_is_a_sealed_type_with_three_records() {
+    void structure_channel_is_a_sealed_type_with_three_records() {
         assertTrue(Channel.class.isSealed(), "Channel should be a sealed interface");
         Class<?>[] permitted = Channel.class.getPermittedSubclasses();
         assertEquals(3, permitted.length, "email, sms and push");
@@ -160,7 +160,7 @@ class DispatcherGradingTest {
     }
 
     @Test
-    void the_needless_indirection_is_gone() {
+    void structure_the_needless_indirection_is_gone() {
         for (Class<?> type : everyType()) {
             String name = type.getSimpleName();
             for (String suffix : List.of("Factory", "Provider", "Strategy")) {
@@ -178,7 +178,7 @@ class DispatcherGradingTest {
     }
 
     @Test
-    void each_channel_name_is_written_once() {
+    void structure_each_channel_name_is_written_once() {
         StringBuilder all = new StringBuilder();
         for (String name : allClasses()) {
             all.append(rawSource(name)).append('\n');
@@ -190,7 +190,7 @@ class DispatcherGradingTest {
     }
 
     @Test
-    void methods_are_short_and_the_dispatcher_is_small() {
+    void structure_methods_are_short_and_the_dispatcher_is_small() {
         for (String name : allClasses()) {
             for (int length : bodyLengths(code(name))) {
                 assertTrue(length <= 15, name + " has a method of " + length + " lines; keep each under 16");
