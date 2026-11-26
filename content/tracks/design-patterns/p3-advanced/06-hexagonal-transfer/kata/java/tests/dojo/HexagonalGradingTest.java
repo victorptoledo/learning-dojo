@@ -142,7 +142,7 @@ class HexagonalGradingTest {
     }
 
     @Test
-    void the_service_depends_on_ports_only() {
+    void structure_the_service_depends_on_ports_only() {
         for (Class<?> port : List.of(Accounts.class, ExchangeRates.class, Transactions.class, TransferLog.class)) {
             assertTrue(port.isInterface(), port.getSimpleName() + " must be an interface (a port)");
         }
@@ -154,7 +154,7 @@ class HexagonalGradingTest {
     }
 
     @Test
-    void the_domain_knows_no_adapter_and_no_legacy_code() {
+    void structure_the_domain_knows_no_adapter_and_no_legacy_code() {
         List<String> domain = allClasses().stream().filter(name -> name.startsWith("dojo.domain.")).toList();
         assertTrue(domain.size() >= 8, "expected the domain classes and ports in dojo.domain");
         for (String name : domain) {

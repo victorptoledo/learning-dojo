@@ -257,9 +257,22 @@ func vetResult() result {
 	return result{name: "go_vet", message: strings.Join(head(lines, maxMessageLines), "\n")}
 }
 
-// gofmtResults checks that every source file, tests excluded, is formatted with gofmt.
+// gofmtResults checks that every source file, tests excluded, is formatted with gofmt. Files
+// in subpackages (a kata with domain/ and adapters/ folders) count too.
 func gofmtResults() []result {
-	files, _ := filepath.Glob("*.go")
+	var files []string
+	_ = filepath.WalkDir(".", func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if entry.IsDir() && path != "." && (strings.HasPrefix(entry.Name(), ".") || entry.Name() == "testdata" || entry.Name() == "vendor") {
+			return filepath.SkipDir
+		}
+		if !entry.IsDir() && strings.HasSuffix(path, ".go") {
+			files = append(files, filepath.ToSlash(path))
+		}
+		return nil
+	})
 	slices.Sort(files)
 	var results []result
 	for _, file := range files {

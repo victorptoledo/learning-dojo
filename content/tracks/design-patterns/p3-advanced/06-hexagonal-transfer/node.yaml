@@ -12,36 +12,141 @@ estimated_minutes: 60
 xp: 300
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      List what `TransferService` reaches out to: where accounts live, where rates come from, where it reports, and (missing today) what makes two writes one. Each becomes an interface in `dojo.domain` named for what the service needs. Which of them could one in-memory class implement together? And why does the money get lost today: what is the order of checks and writes?
-    - |-
-      Make `Account` a record with `withdraw` and `deposit` that return new accounts. `TransferService` takes `Accounts`, `ExchangeRates`, `Transactions` and `TransferLog`; inside `transactions.inTransaction(() -> ...)` it loads both accounts, takes the rate (skipping the port for the same currency), saves both, and returns a `Transfer`; it logs only after that returns. `InMemoryBank` implements `Accounts` and `Transactions` (snapshot the map, restore it on exception). `LegacyFxRates` asks the feed for `from + to`, then `to + from` and inverts.
-    - |-
-      ```java
-      @Override
-      public BigDecimal rate(String from, String to) {
-          BigDecimal direct = parse(feed.quote(from + to));
-          if (direct != null) {
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      naive: kata/java/naive
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          List what `TransferService` reaches out to: where accounts live, where rates come from, where it reports, and (missing today) what makes two writes one. Each becomes an interface in `dojo.domain` named for what the service needs. Which of them could one in-memory class implement together? And why does the money get lost today: what is the order of checks and writes?
+        - |-
+          Make `Account` a record with `withdraw` and `deposit` that return new accounts. `TransferService` takes `Accounts`, `ExchangeRates`, `Transactions` and `TransferLog`; inside `transactions.inTransaction(() -> ...)` it loads both accounts, takes the rate (skipping the port for the same currency), saves both, and returns a `Transfer`; it logs only after that returns. `InMemoryBank` implements `Accounts` and `Transactions` (snapshot the map, restore it on exception). `LegacyFxRates` asks the feed for `from + to`, then `to + from` and inverts.
+        - |-
+          ```java
+          @Override
+          public BigDecimal rate(String from, String to) {
+              BigDecimal direct = parse(feed.quote(from + to));
+              if (direct != null) {
+                  return direct;
+              }
+              BigDecimal inverse = parse(feed.quote(to + from));
+              if (inverse != null) {
+                  return BigDecimal.ONE.divide(inverse, MathContext.DECIMAL64).setScale(6, RoundingMode.HALF_EVEN);
+              }
+              throw new RateUnavailableException(from + " to " + to);
+          }
+    
+          private static BigDecimal parse(String answer) {
+              int equals = answer.indexOf('=');
+              return equals < 0 ? null : new BigDecimal(answer.substring(equals + 1));
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          List what `TransferService` reaches out to: where accounts live, where rates come from, where it reports, and (missing today) what makes two writes one. Each becomes a Protocol in `domain/ports.py` named for what the service needs. Which of them could one in-memory class implement together? And why does the money get lost today: what is the order of checks and writes?
+        - |-
+          Make `Account` a frozen dataclass whose `withdraw` and `deposit` return new accounts (`dataclasses.replace`). `TransferService` takes the four ports; inside `transactions.in_transaction(work)` it loads both accounts, takes the rate (skipping the port for the same currency), saves both and returns a `Transfer`; it logs only after that returns. `InMemoryBank` copies its dict before the work and puts the copy back if the work raises. `LegacyFxRates` asks the feed for `source + target`, then `target + source` and inverts.
+        - |-
+          ```python
+          def rate(self, source: str, target: str) -> Decimal:
+              direct = _parse(self._feed.quote(source + target))
+              if direct is not None:
+                  return direct
+              inverse = _parse(self._feed.quote(target + source))
+              if inverse is not None:
+                  with localcontext(prec=16):
+                      return (Decimal(1) / inverse).quantize(Decimal("0.000001"), rounding=ROUND_HALF_EVEN)
+              raise RateUnavailable(f"{source} to {target}")
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          List what `TransferService` reaches out to: where accounts live, where rates come from, where it reports, and (missing today) what makes two writes one. Each becomes an interface in `domain/ports.ts` named for what the service needs. Which of them could one in-memory class implement together? And why does the money get lost today: what is the order of checks and writes?
+        - |-
+          Make `Account` a frozen class whose `withdraw` and `deposit` return new accounts. `TransferService` takes the four ports; inside `transactions.inTransaction(() => ...)` it loads both accounts, takes the rate (skipping the port for the same currency), saves both and returns a `Transfer`; it logs only after that returns. `InMemoryBank` copies its `Map` before the work and puts the copy back if the work throws. `LegacyFxRates` asks the feed for `from + to`, then `to + from` and inverts.
+        - |-
+          ```ts
+          rate(from: string, to: string): number {
+            const direct = parse(this.feed.quote(from + to));
+            if (direct !== undefined) {
               return direct;
+            }
+            const inverse = parse(this.feed.quote(to + from));
+            if (inverse !== undefined) {
+              return roundHalfEven(1 / inverse, 6);
+            }
+            throw new RateUnavailableError(`${from} to ${to}`);
           }
-          BigDecimal inverse = parse(feed.quote(to + from));
-          if (inverse != null) {
-              return BigDecimal.ONE.divide(inverse, MathContext.DECIMAL64).setScale(6, RoundingMode.HALF_EVEN);
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          List what `TransferService` reaches out to: where accounts live, where rates come from, where it reports, and (missing today) what makes two writes one. Each becomes an interface in `Dojo.Domain` named for what the service needs. Which of them could one in-memory class implement together? And why does the money get lost today: what is the order of checks and writes?
+        - |-
+          Make `Account` a record whose `Withdraw` and `Deposit` return new accounts (`this with { ... }`). `TransferService` takes the four ports (a primary constructor is fine); inside `transactions.InTransaction(() => ...)` it loads both accounts, takes the rate (skipping the port for the same currency), saves both and returns a `Transfer`; it logs only after that returns. `InMemoryBank` copies its dictionary before the work and puts the copy back if the work throws. `LegacyFxRates` asks the feed for `from + to`, then `to + from` and inverts.
+        - |-
+          ```csharp
+          public decimal Rate(string from, string to)
+          {
+              if (Parse(feed.Quote(from + to)) is { } direct)
+              {
+                  return direct;
+              }
+              if (Parse(feed.Quote(to + from)) is { } inverse)
+              {
+                  return Math.Round(1m / inverse, 6, MidpointRounding.ToEven);
+              }
+              throw new RateUnavailableException($"{from} to {to}");
           }
-          throw new RateUnavailableException(from + " to " + to);
-      }
-
-      private static BigDecimal parse(String answer) {
-          int equals = answer.indexOf('=');
-          return equals < 0 ? null : new BigDecimal(answer.substring(equals + 1));
-      }
-      ```
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          List what the transfer reaches out to: where accounts live, where rates come from, where it reports, and (missing today) what makes two writes one. Each becomes an interface in package `domain` named for what the service needs. Which of them could one in-memory type implement together? And why does the money get lost today: what is the order of checks and writes?
+        - |-
+          Make `Account` a value whose `Withdraw` and `Deposit` return new accounts, and drop the global map. `NewTransferService` takes the four ports; inside `transactions.InTransaction(func() error { ... })` it loads both accounts, takes the rate (skipping the port for the same currency), saves both and fills a `Transfer` captured by the closure; it logs only after that returns nil. `InMemoryBank` clones its map before the work (`maps.Clone`) and puts the clone back if the work fails. The adapters package imports `domain`, never the other way.
+        - |-
+          ```go
+          func (r *LegacyFxRates) Rate(from, to string) (float64, error) {
+          	if direct, ok := parse(r.feed.Quote(from + to)); ok {
+          		return direct, nil
+          	}
+          	if inverse, ok := parse(r.feed.Quote(to + from)); ok {
+          		return math.RoundToEven(1/inverse*1e6) / 1e6, nil
+          	}
+          	return 0, fmt.Errorf("%w: %s to %s", domain.ErrRateUnavailable, from, to)
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -50,4 +155,20 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
