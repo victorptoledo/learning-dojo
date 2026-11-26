@@ -644,3 +644,185 @@ fn sidequest_tracks_have_one_sidequest_per_level_with_contract_stages() {
         }
     }
 }
+
+// ---- kata variants by language (D079) ----------------------------------------
+
+/// A kata node in `p0-first-steps/02-rules` whose `kata:` block is `kata_yaml`.
+fn kata_node_yaml(kata_yaml: &str) -> String {
+    format!(
+        r#"id: demo.p0.rules
+kind: kata
+status: draft
+title: Rules
+summary: Refactor the rules.
+objectives:
+  - {{ id: o1, text: Refactor, skills: [demo.basics] }}
+prerequisites: []
+difficulty: 1
+estimated_minutes: 10
+xp: 100
+kata:
+{kata_yaml}"#
+    )
+}
+
+fn variant_yaml(language: &str, image: &str, hints: usize) -> String {
+    let hints: String = (1..=hints)
+        .map(|level| format!("        - hint {level}\n"))
+        .collect();
+    format!(
+        "    {language}:\n      statement: kata/{language}/README.md\n      starter: kata/{language}/starter\n      tests: kata/{language}/tests\n      reference: kata/{language}/reference\n      naive: kata/{language}/naive\n      runner: {{ image: {image}, timeout_secs: 60 }}\n      hints:\n{hints}"
+    )
+}
+
+/// Writes the folders of a variant; `skip` leaves one of them out.
+fn write_variant(fixture: &Fixture, language: &str, skip: Option<&str>) {
+    let base = format!("tracks/demo/p0-first-steps/02-rules/kata/{language}");
+    fixture.write(
+        &format!("{base}/README.md"),
+        &format!("# Rules in {language}\n"),
+    );
+    for folder in ["starter", "tests", "reference", "naive"] {
+        if skip != Some(folder) {
+            fixture.write(&format!("{base}/{folder}/file.txt"), folder);
+        }
+    }
+}
+
+fn variants_yaml(primary: &str, variants: &[(&str, &str, usize)]) -> String {
+    let body: String = variants
+        .iter()
+        .map(|(language, image, hints)| variant_yaml(language, image, *hints))
+        .collect();
+    format!("  primary: {primary}\n  variants:\n{body}")
+}
+
+#[test]
+fn a_kata_loads_every_language_variant_with_the_primary_first() {
+    let fixture = Fixture::new();
+    for language in ["java", "python", "go"] {
+        write_variant(&fixture, language, None);
+    }
+    fixture.write(
+        "tracks/demo/p0-first-steps/02-rules/node.yaml",
+        &kata_node_yaml(&variants_yaml(
+            "java",
+            &[
+                ("go", "dojo-go", 2),
+                ("python", "dojo-python", 2),
+                ("java", "dojo-java", 2),
+            ],
+        )),
+    );
+
+    let content = fixture.load();
+
+    assert!(errors(&content).is_empty(), "{:?}", errors(&content));
+    let track = content.catalog.track("demo").unwrap();
+    let rules = track.node("demo.p0.rules").unwrap();
+    // Primary first, then the order of the bridges (java, python, javascript, csharp, go).
+    assert_eq!(rules.kata_languages(), vec!["java", "python", "go"]);
+    let primary = rules.kata.as_ref().unwrap();
+    assert_eq!(primary.variant.as_deref(), Some("java"));
+    assert_eq!(primary.runner.image, "dojo-java");
+    let go = rules.kata_variant("go").unwrap();
+    assert_eq!(go.statement, "# Rules in go\n");
+    assert!(go.starter_dir.ends_with("kata/go/starter"));
+    assert!(go.naive_dir.as_ref().unwrap().ends_with("kata/go/naive"));
+    assert_eq!(go.hints.len(), 2);
+    assert!(!rules.under_construction());
+}
+
+#[test]
+fn the_primary_language_must_be_one_of_the_variants() {
+    let fixture = Fixture::new();
+    write_variant(&fixture, "python", None);
+    fixture.write(
+        "tracks/demo/p0-first-steps/02-rules/node.yaml",
+        &kata_node_yaml(&variants_yaml("java", &[("python", "dojo-python", 1)])),
+    );
+
+    let content = fixture.load();
+
+    assert!(
+        errors(&content)
+            .iter()
+            .any(|e| e.contains("primary") && e.contains("java")),
+        "{:?}",
+        errors(&content)
+    );
+}
+
+#[test]
+fn every_variant_needs_its_whole_kata() {
+    let fixture = Fixture::new();
+    write_variant(&fixture, "java", None);
+    write_variant(&fixture, "go", Some("reference"));
+    fixture.write(
+        "tracks/demo/p0-first-steps/02-rules/node.yaml",
+        &kata_node_yaml(&variants_yaml(
+            "java",
+            &[("java", "dojo-java", 1), ("go", "dojo-go", 1)],
+        )),
+    );
+
+    let content = fixture.load();
+
+    assert!(
+        errors(&content)
+            .iter()
+            .any(|e| e.contains("kata/go/reference") && e.contains("reference")),
+        "{:?}",
+        errors(&content)
+    );
+    let rules = content.catalog.track("demo").unwrap().node("demo.p0.rules");
+    assert!(rules.is_some_and(|rules| rules.kata_variant("go").is_none()));
+}
+
+#[test]
+fn variants_offer_the_same_number_of_hints() {
+    let fixture = Fixture::new();
+    write_variant(&fixture, "java", None);
+    write_variant(&fixture, "python", None);
+    fixture.write(
+        "tracks/demo/p0-first-steps/02-rules/node.yaml",
+        &kata_node_yaml(&variants_yaml(
+            "java",
+            &[("java", "dojo-java", 3), ("python", "dojo-python", 2)],
+        )),
+    );
+
+    let content = fixture.load();
+
+    assert!(
+        errors(&content)
+            .iter()
+            .any(|e| e.contains("python") && e.contains("hints")),
+        "{:?}",
+        errors(&content)
+    );
+}
+
+#[test]
+fn a_variant_language_must_be_a_bridge_language() {
+    let fixture = Fixture::new();
+    write_variant(&fixture, "java", None);
+    write_variant(&fixture, "rust", None);
+    fixture.write(
+        "tracks/demo/p0-first-steps/02-rules/node.yaml",
+        &kata_node_yaml(&variants_yaml(
+            "java",
+            &[("java", "dojo-java", 1), ("rust", "dojo-rust", 1)],
+        )),
+    );
+
+    let content = fixture.load();
+
+    assert!(
+        errors(&content)
+            .iter()
+            .any(|e| e.contains("schema") && e.contains("rust")),
+        "{:?}",
+        errors(&content)
+    );
+}

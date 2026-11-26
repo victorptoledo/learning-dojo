@@ -1,18 +1,18 @@
 use crate::front_matter;
 use crate::manifest::{
     BeltManifest, BridgeFrontMatter, CareerManifest, CareerRequirementManifest, InterviewManifest,
-    KataManifest, NodeManifest, ObjectiveManifest, PhaseManifest, PlacementManifest,
-    QuestionManifest, QuizManifest, RemedialManifest, RequirementManifest, RunnerManifest,
-    SidequestManifest, SkillsManifest, TrackManifest,
+    KataManifest, NodeKataManifest, NodeManifest, ObjectiveManifest, PhaseManifest,
+    PlacementManifest, QuestionManifest, QuizManifest, RemedialManifest, RequirementManifest,
+    RunnerManifest, SidequestManifest, SkillsManifest, TrackManifest,
 };
 use crate::report::Report;
 use crate::schema::{self, Schemas};
 use anyhow::{Result, bail};
 use dojo_core::{
     Belt, Bridge, Career, CareerRequirement, Catalog, DEFAULT_PASS_PERCENT, EarlyStop, EntryOption,
-    Exercise, Kata, Node, Objective, Phase, PhaseRule, PlacementConfig, PlacementItem, Question,
-    QuestionKind, Quiz, Remedial, Requirement, RequirementKind, RunnerSpec, Sidequest,
-    SidequestRequirement, SidequestStage, Skill, SkillId, Stage, Track,
+    Exercise, KATA_LANGUAGES, Kata, Node, Objective, Phase, PhaseRule, PlacementConfig,
+    PlacementItem, Question, QuestionKind, Quiz, Remedial, Requirement, RequirementKind,
+    RunnerSpec, Sidequest, SidequestRequirement, SidequestStage, Skill, SkillId, Stage, Track,
 };
 use regex::Regex;
 use serde::de::DeserializeOwned;
@@ -304,23 +304,83 @@ impl ContentReader<'_> {
             Some(dir) => self.load_bridges(&node_dir.join(dir)),
             None => BTreeMap::new(),
         };
-        let kata = manifest
-            .kata
-            .as_ref()
-            .and_then(|kata| self.load_kata(node_dir, kata));
+        let (kata, kata_variants) = match &manifest.kata {
+            None => (None, Vec::new()),
+            Some(NodeKataManifest::Single(kata)) => (self.load_kata(node_dir, kata), Vec::new()),
+            Some(NodeKataManifest::Variants(variants)) => {
+                self.load_kata_variants(node_dir, &manifest_path, variants)
+            }
+        };
         let quiz = manifest
             .quiz
             .as_ref()
             .and_then(|file| self.load_quiz(&node_dir.join(file)));
         let lesson_file = manifest.lesson.as_ref().map(|file| node_dir.join(file));
         let remedial = self.load_remedial(node_dir, &manifest_path, &manifest);
-        Some(to_node(
+        let mut node = to_node(
             manifest,
             (lesson, lesson_file),
             bridges,
             (kata, remedial),
             quiz,
-        ))
+        );
+        node.kata_variants = kata_variants;
+        Some(node)
+    }
+
+    /// Every variant must be a whole kata; the primary one (listed first) must load,
+    /// and all of them offer the same number of hints, since hints are paid per node.
+    fn load_kata_variants(
+        &mut self,
+        node_dir: &Path,
+        manifest_path: &Path,
+        manifest: &crate::manifest::KataVariantsManifest,
+    ) -> (Option<Kata>, Vec<Kata>) {
+        let location = self.relative(manifest_path);
+        if !manifest.variants.contains_key(&manifest.primary) {
+            self.report.error(
+                &location,
+                format!(
+                    "kata primary language `{}` is not one of its variants",
+                    manifest.primary
+                ),
+            );
+            return (None, Vec::new());
+        }
+        let rank = |language: &str| {
+            let known = KATA_LANGUAGES.iter().position(|known| *known == language);
+            (language != manifest.primary, known.unwrap_or(usize::MAX))
+        };
+        let mut languages: Vec<&String> = manifest.variants.keys().collect();
+        languages.sort_by_key(|language| rank(language));
+        let mut variants = Vec::new();
+        for language in languages {
+            if let Some(mut kata) = self.load_kata(node_dir, &manifest.variants[language]) {
+                kata.variant = Some(language.clone());
+                variants.push(kata);
+            }
+        }
+        let primary_hints = manifest.variants[&manifest.primary].hints.len();
+        for (language, variant) in &manifest.variants {
+            if variant.hints.len() != primary_hints {
+                self.report.error(
+                    &location,
+                    format!(
+                        "kata variant `{language}` has {} hints and the primary `{}` has {primary_hints}: every variant needs the same number of hints",
+                        variant.hints.len(),
+                        manifest.primary
+                    ),
+                );
+            }
+        }
+        let primary = variants
+            .first()
+            .filter(|kata| kata.variant.as_deref() == Some(manifest.primary.as_str()))
+            .cloned();
+        if primary.is_none() {
+            return (None, Vec::new());
+        }
+        (primary, variants)
     }
 
     /// The node's practice katas. Each one needs a kata of its own, a unique slug, and a
@@ -389,7 +449,13 @@ impl ContentReader<'_> {
         let starter_dir = self.existing_dir(node_dir, &manifest.starter, "starter");
         let tests_dir = self.existing_dir(node_dir, &manifest.tests, "tests");
         let reference_dir = self.existing_dir(node_dir, &manifest.reference, "reference");
+        let naive_dir = match &manifest.naive {
+            Some(naive) => Some(self.existing_dir(node_dir, naive, "naive")?),
+            None => None,
+        };
         Some(Kata {
+            variant: None,
+            naive_dir,
             statement: statement?,
             starter_dir: starter_dir?,
             tests_dir: tests_dir?,
@@ -599,6 +665,8 @@ impl ContentReader<'_> {
             Some(stage_dir.join("starter"))
         };
         Some(Kata {
+            variant: None,
+            naive_dir: None,
             statement: statement?,
             starter_dir: starter_dir?,
             tests_dir: tests_dir?,
@@ -828,6 +896,7 @@ fn to_node(
         lesson_file,
         bridges,
         kata,
+        kata_variants: Vec::new(),
         quiz,
         exercise,
         requirements,

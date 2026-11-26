@@ -1,8 +1,10 @@
 //! `dojo runner build`, `dojo content verify-katas`: Docker-backed commands outside the TUI.
 
 use anyhow::{Result, anyhow};
-use dojo_core::{Kata, KataRunner, Sidequest, Track};
-use dojo_runner::{DockerRunner, build_images, check_parts, stage_reference, stage_sidequest};
+use dojo_core::{CheckOutcome, CheckReport, Kata, KataRunner, Sidequest, Track};
+use dojo_runner::{
+    DockerRunner, build_images, check_parts, stage_reference, stage_sidequest, stage_solution,
+};
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -31,7 +33,12 @@ pub fn verify_katas(
         .filter(|track| only_track.is_none_or(|id| track.id == id));
     let katas = tracks.flat_map(|track| {
         track.nodes().flat_map(move |node| {
-            let main = node.kata.iter().map(|kata| (node.id.as_str(), kata));
+            // Every language variant is a kata of its own (D079).
+            let main = node
+                .kata_variants
+                .iter()
+                .chain(node.kata.iter().filter(|_| node.kata_variants.is_empty()))
+                .map(|kata| (node.id.as_str(), kata));
             let practice = node
                 .remedial
                 .iter()
@@ -72,6 +79,10 @@ fn verify_kata(runner: &DockerRunner, track: &Track, id: &str, kata: &Kata) -> R
     let mut problems = 0;
     let reference_ok = with_reference.is_pass();
     let starter_ok = !with_starter.is_pass();
+    let label = match &kata.variant {
+        Some(language) => format!("{id} [{language}]"),
+        None => id.to_string(),
+    };
     println!(
         "{} {}/{}: reference {} · starter {}",
         if reference_ok && starter_ok {
@@ -80,7 +91,7 @@ fn verify_kata(runner: &DockerRunner, track: &Track, id: &str, kata: &Kata) -> R
             "✗"
         },
         track.id,
-        id,
+        label,
         with_reference.summary(),
         with_starter.summary(),
     );
@@ -95,7 +106,56 @@ fn verify_kata(runner: &DockerRunner, track: &Track, id: &str, kata: &Kata) -> R
         problems += 1;
         println!("  the starter must not pass on its own");
     }
+    if let Some(naive_dir) = &kata.naive_dir {
+        let naive = stage_solution(kata, naive_dir)?;
+        let with_naive = runner
+            .check(kata, naive.path())
+            .map_err(|error| anyhow!(error))?;
+        match naive_problem(&with_naive) {
+            None => println!(
+                "  ✓ naive: {} (caught by the structure tests)",
+                with_naive.summary()
+            ),
+            Some(problem) => {
+                problems += 1;
+                println!(
+                    "  ✗ naive: {problem}
+{}",
+                    indent(&with_naive.details)
+                );
+            }
+        }
+    }
     Ok(problems)
+}
+
+/// A naive solution keeps the behaviour and misses the design: it must build, fail, and
+/// fail only tests whose name says they check `structure`. `None` when that holds.
+fn naive_problem(report: &CheckReport) -> Option<String> {
+    match report.outcome {
+        CheckOutcome::Passed => {
+            return Some("the naive solution passes: the structure tests do not catch it".into());
+        }
+        CheckOutcome::CompileError => {
+            return Some("the naive solution does not compile".into());
+        }
+        CheckOutcome::TimedOut => return Some("the naive solution timed out".into()),
+        CheckOutcome::TestsFailed => {}
+    }
+    let behaviour: Vec<&str> = report
+        .tests
+        .iter()
+        .filter(|test| !test.passed && !test.name.to_lowercase().contains("structure"))
+        .map(|test| test.name.as_str())
+        .collect();
+    if behaviour.is_empty() {
+        None
+    } else {
+        Some(format!(
+            "the naive solution must keep the behaviour, but these tests fail: {}",
+            behaviour.join(", ")
+        ))
+    }
 }
 
 /// Each stage, checked with the tests of every stage up to it: the folder a correct
@@ -145,4 +205,52 @@ fn indent(text: &str) -> String {
         .map(|line| format!("    {line}"))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::naive_problem;
+    use dojo_core::{CheckOutcome, CheckReport, TestCase};
+
+    fn report(outcome: CheckOutcome, tests: &[(&str, bool)]) -> CheckReport {
+        CheckReport {
+            outcome,
+            tests: tests
+                .iter()
+                .map(|(name, passed)| TestCase {
+                    name: (*name).into(),
+                    passed: *passed,
+                    message: None,
+                })
+                .collect(),
+            details: String::new(),
+            duration_ms: 1,
+        }
+    }
+
+    #[test]
+    fn a_naive_solution_must_be_caught_only_by_structure_tests() {
+        let caught = report(
+            CheckOutcome::TestsFailed,
+            &[
+                ("GradingTest::prices_do_not_change", true),
+                ("GradingTest::structure_no_branch_per_method", false),
+                ("test_grading::test_structure_rules_are_callables", false),
+            ],
+        );
+        assert_eq!(naive_problem(&caught), None);
+
+        let passes = report(CheckOutcome::Passed, &[("structure_x", true)]);
+        assert!(naive_problem(&passes).unwrap().contains("structure tests"));
+
+        let broken_behaviour = report(
+            CheckOutcome::TestsFailed,
+            &[("prices_do_not_change", false), ("structure_x", false)],
+        );
+        let problem = naive_problem(&broken_behaviour).unwrap();
+        assert!(problem.contains("prices_do_not_change"), "{problem}");
+
+        let does_not_build = report(CheckOutcome::CompileError, &[]);
+        assert!(naive_problem(&does_not_build).unwrap().contains("compile"));
+    }
 }

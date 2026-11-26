@@ -83,6 +83,8 @@ mod tests {
 
     fn kata(root: &Path, slug: &str, image: &str) -> Kata {
         Kata {
+            variant: None,
+            naive_dir: None,
             statement: String::new(),
             starter_dir: root.join(slug).join("starter"),
             tests_dir: root.join(slug).join("tests"),

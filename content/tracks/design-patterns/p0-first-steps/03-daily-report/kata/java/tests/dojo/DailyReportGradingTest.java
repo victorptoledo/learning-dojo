@@ -62,7 +62,7 @@ class DailyReportGradingTest {
     }
 
     @Test
-    void the_archive_is_one_sale_source_among_others() {
+    void structure_the_archive_is_one_sale_source_among_others() {
         assertTrue(SaleSource.class.isInterface(), "SaleSource must be an interface");
         assertTrue(SaleSource.class.isAssignableFrom(SaleArchive.class), "SaleArchive must implement SaleSource");
         assertTrue(DailyTotals.class.isRecord(), "DailyTotals must be a record");
@@ -73,7 +73,7 @@ class DailyReportGradingTest {
     }
 
     @Test
-    void the_report_depends_only_on_a_sale_source_and_a_clock() {
+    void structure_the_report_depends_only_on_a_sale_source_and_a_clock() {
         assertEquals(Set.of(SaleSource.class, Clock.class), Set.copyOf(instanceFieldTypes(DailyReport.class)),
                 "DailyReport should hold a SaleSource and a Clock, nothing else");
         String code = code("dojo.DailyReport");
@@ -84,7 +84,7 @@ class DailyReportGradingTest {
     }
 
     @Test
-    void the_report_neither_adds_up_nor_formats() {
+    void structure_the_report_neither_adds_up_nor_formats() {
         String code = code("dojo.DailyReport");
         for (String forbidden : List.of("StringBuilder", "String.format", "formatted(", ".merge(", "for (")) {
             assertFalse(code.contains(forbidden),
