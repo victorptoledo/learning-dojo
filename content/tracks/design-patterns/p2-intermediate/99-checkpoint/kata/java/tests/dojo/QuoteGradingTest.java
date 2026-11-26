@@ -98,7 +98,7 @@ class QuoteGradingTest {
     }
 
     @Test
-    void the_engine_knows_no_rule_and_no_listener() {
+    void structure_the_engine_knows_no_rule_and_no_listener() {
         String code = code("dojo.QuoteEngine");
         for (String forbidden : List.of("SAVE5", "vip", "express", "coupon", "AuditLog", "SalesTeamMail", "100_000", "23")) {
             assertFalse(code.contains(forbidden), "QuoteEngine should only run steps and notify listeners; found " + forbidden);

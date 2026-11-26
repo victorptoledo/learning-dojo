@@ -15,38 +15,156 @@ covers_skills: [design-patterns.creational, design-patterns.observer-command, de
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Three problems hide in `QuoteService.quote`: how the request is passed in, how the rules are applied, and who hears about the result. Which pattern fixes seven positional parameters? If each rule took the request and the quote so far and returned the next quote, what would the engine's loop look like? And who should decide that the audit log is interested?
-    - |-
-      `QuoteRequest` is a record that validates in its compact constructor, with a nested `Builder` whose `build()` calls the canonical constructor. Each rule in `PricingSteps` is a lambda that returns `quote` unchanged or `quote.adjusted(newCents, "label")`. `QuoteEngine` folds the steps, then loops over a `CopyOnWriteArrayList<QuoteListener>`, catching `RuntimeException` per listener. `QuoteService` subscribes two lambdas in its constructor.
-    - |-
-      ```java
-      public Quote quote(QuoteRequest request) {
-          Quote quote = new Quote(request.customer(), request.quantity() * request.unitCents(), List.of());
-          for (PricingStep step : steps) {
-              quote = step.apply(request, quote);
-          }
-          for (QuoteListener listener : listeners) {
-              try {
-                  listener.quoted(request, quote);
-              } catch (RuntimeException e) {
-                  failedNotifications++;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      naive: kata/java/naive
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Three problems hide in `QuoteService.quote`: how the request is passed in, how the rules are applied, and who hears about the result. Which pattern fixes seven positional parameters? If each rule took the request and the quote so far and returned the next quote, what would the engine's loop look like? And who should decide that the audit log is interested?
+        - |-
+          `QuoteRequest` is a record that validates in its compact constructor, with a nested `Builder` whose `build()` calls the canonical constructor. Each rule in `PricingSteps` is a lambda that returns `quote` unchanged or `quote.adjusted(newCents, "label")`. `QuoteEngine` folds the steps, then loops over a `CopyOnWriteArrayList<QuoteListener>`, catching `RuntimeException` per listener. `QuoteService` subscribes two lambdas in its constructor.
+        - |-
+          ```java
+          public Quote quote(QuoteRequest request) {
+              Quote quote = new Quote(request.customer(), request.quantity() * request.unitCents(), List.of());
+              for (PricingStep step : steps) {
+                  quote = step.apply(request, quote);
               }
+              for (QuoteListener listener : listeners) {
+                  try {
+                      listener.quoted(request, quote);
+                  } catch (RuntimeException e) {
+                      failedNotifications++;
+                  }
+              }
+              return quote;
           }
-          return quote;
-      }
+    
+          public Subscription subscribe(QuoteListener listener) {
+              listeners.add(listener);
+              return () -> listeners.remove(listener);
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Three problems hide in `QuoteService.quote`: how the request is passed in, how the rules are applied, and who hears about the result. What in Python already stops a value from landing in the wrong slot? If each rule took the request and the quote so far and returned the next quote, what would the engine's loop look like? And who should decide that the audit log is interested?
+        - |-
+          `QuoteRequest` is `@dataclass(frozen=True, kw_only=True)` with defaults and a `__post_init__` that validates. Each rule in `pricing_steps.py` is a function that returns `quote` unchanged or `quote.adjusted(new_cents, "label")`. `QuoteEngine` folds the steps, then calls each listener inside `try/except Exception`. `subscribe` returns a `Subscription` whose `close` removes the listener, and `__enter__`/`__exit__` make it work with `with`.
+        - |-
+          ```python
+          def quote(self, request: QuoteRequest) -> Quote:
+              quote = Quote(request.customer, request.quantity * request.unit_cents)
+              for step in self._steps:
+                  quote = step(request, quote)
+              for listener in list(self._listeners):
+                  try:
+                      listener(request, quote)
+                  except Exception:
+                      self._failed += 1
+              return quote
 
-      public Subscription subscribe(QuoteListener listener) {
-          listeners.add(listener);
-          return () -> listeners.remove(listener);
-      }
-      ```
+          def subscribe(self, listener: QuoteListener) -> Subscription:
+              self._listeners.append(listener)
+              return Subscription(lambda: self._listeners.remove(listener))
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Three problems hide in `QuoteService.quote`: how the request is passed in, how the rules are applied, and who hears about the result. What in TypeScript names every argument? If each rule took the request and the quote so far and returned the next quote, what would the engine's loop look like? And who should decide that the audit log is interested?
+        - |-
+          `quoteRequest(fields)` fills the defaults with `??`, validates and returns `Object.freeze(request)`. Each rule in `pricingSteps.ts` is an arrow function that returns `quote` itself or `adjusted(quote, newCents, "label")`. `QuoteEngine` reduces the steps, then calls each listener inside `try/catch`. `subscribe` returns `{ close, [Symbol.dispose]: close }`, so `using` works.
+        - |-
+          ```ts
+          quote(request: QuoteRequest): Quote {
+            const start: Quote = { customer: request.customer, cents: request.quantity * request.unitCents, adjustments: [] };
+            const quote = this.steps.reduce((current, step) => step(request, current), start);
+            for (const listener of [...this.listeners]) {
+              try {
+                listener(request, quote);
+              } catch {
+                this.failed++;
+              }
+            }
+            return quote;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Three problems hide in `QuoteService.Quote`: how the request is passed in, how the rules are applied, and who hears about the result. Which pattern fixes seven positional parameters? If each rule took the request and the quote so far and returned the next quote, what would the engine's loop look like? And who should decide that the audit log is interested?
+        - |-
+          `QuoteRequest` is a record with one validating constructor and a nested `Builder` whose `Build()` calls it. Each rule in `PricingSteps` is a static method that returns `quote` itself or `quote.Adjusted(newCents, "label")` (`this with { ... }` makes the copy). `QuoteEngine` aggregates the steps, then calls each listener inside `try/catch`. `Subscribe` returns a small `IDisposable` whose `Dispose` removes the listener.
+        - |-
+          ```csharp
+          public Quote Quote(QuoteRequest request)
+          {
+              var quote = steps.Aggregate(
+                  new Quote(request.Customer, request.Quantity * request.UnitCents, []),
+                  (current, step) => step(request, current));
+              foreach (var listener in listeners.ToArray())
+              {
+                  try { listener(request, quote); }
+                  catch (Exception) { FailedNotifications++; }
+              }
+              return quote;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Three problems hide in `QuoteService.Quote`: how the request is passed in, how the rules are applied, and who hears about the result. Which Go idiom names optional values without a long parameter list? If each rule took the request and the quote so far and returned the next quote, what would the engine's loop look like? And who should decide that the audit log is interested?
+        - |-
+          `NewQuoteRequest(customer, product, options...)` starts from the defaults, applies each `Option` (a `func(*QuoteRequest)`) and validates. Each rule is a `PricingStep` that returns the quote or `quote.Adjusted(...)` (clip the slice before appending, so two adjustments never share an array). `QuoteEngine` folds the steps, then calls each listener in a helper with `defer`/`recover`. `Subscribe` keeps a pointer per subscription and returns a closure that deletes it.
+        - |-
+          ```go
+          func (e *QuoteEngine) notify(listener QuoteListener, request QuoteRequest, quote Quote) {
+          	defer func() {
+          		if recover() != nil {
+          			e.failed++
+          		}
+          	}()
+          	listener(request, quote)
+          }
+
+          func (e *QuoteEngine) Subscribe(listener QuoteListener) (unsubscribe func()) {
+          	s := &subscriber{listener: listener}
+          	e.subscribers = append(e.subscribers, s)
+          	return func() {
+          		e.subscribers = slices.DeleteFunc(e.subscribers, func(o *subscriber) bool { return o == s })
+          	}
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -55,4 +173,20 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
