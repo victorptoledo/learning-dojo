@@ -46,7 +46,7 @@ class ShippingGradingTest {
     }
 
     @Test
-    void shipping_rule_is_a_functional_interface() {
+    void structure_shipping_rule_is_a_functional_interface() {
         assertTrue(ShippingRule.class.isInterface(), "ShippingRule must be an interface");
         List<Method> abstractMethods = Arrays.stream(ShippingRule.class.getMethods())
                 .filter(method -> Modifier.isAbstract(method.getModifiers()))
@@ -87,7 +87,7 @@ class ShippingGradingTest {
     }
 
     @Test
-    void the_calculator_has_no_branch_per_method() {
+    void structure_the_calculator_has_no_branch_per_method() {
         String code = code("dojo.ShippingCalculator");
         assertFalse(code.contains(".equals("), "ShippingCalculator should look rules up, not compare method names");
         assertFalse(code.contains("switch"), "ShippingCalculator should look rules up, not switch on method names");
