@@ -109,6 +109,10 @@ class LegacyGradingTest {
         assertEquals(500, MemberType.STUDENT.lateFeeCents(51));
         assertEquals(350, MemberType.GUEST.lateFeeCents(7));
         assertThrows(IllegalArgumentException.class, () -> MemberType.parse("Student "));
+    }
+
+    @Test
+    void structure_the_member_type_is_spelled_once() {
         int mentions = 0;
         for (String name : allClasses()) {
             mentions += GradingSupport.count(rawSource(name), "\"student\"");
@@ -117,7 +121,7 @@ class LegacyGradingTest {
     }
 
     @Test
-    void no_long_methods_and_no_primitive_obsession() {
+    void structure_no_long_methods_and_no_primitive_obsession() {
         for (String name : allClasses()) {
             String code = code(name);
             int longest = bodyLengths(code).stream().mapToInt(Integer::intValue).max().orElse(0);
