@@ -108,7 +108,7 @@ class PaymentGradingTest {
     }
 
     @Test
-    void only_the_adapter_knows_the_sdk() {
+    void structure_only_the_adapter_knows_the_sdk() {
         assertTrue(PaymentGateway.class.isInterface(), "PaymentGateway must be an interface");
         for (Class<?> type : List.of(LegacyPayAdapter.class, RetryingGateway.class, MeteredGateway.class)) {
             assertTrue(PaymentGateway.class.isAssignableFrom(type), type.getSimpleName() + " must implement PaymentGateway");

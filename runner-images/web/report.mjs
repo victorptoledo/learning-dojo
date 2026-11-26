@@ -50,7 +50,7 @@ function runTests(files) {
       }
     }
   }
-  return { results, log: `${run.stdout ?? ""}${run.stderr ?? ""}` };
+  return { results, status: run.status, log: `${run.stdout ?? ""}${run.stderr ?? ""}` };
 }
 
 function print(results) {
@@ -83,11 +83,21 @@ function main() {
     console.log("error: no tests found (tests/*.test.js)");
     return 2;
   }
-  const { results, log } = runTests(files);
+  const { results, status, log } = runTests(files);
   if (results.length === 0) {
     console.log("error: no tests ran");
     console.log(log.split("\n").slice(0, MAX_LOG_LINES).join("\n"));
     return 2;
+  }
+  // node:test exits non-zero when a test failed. If every result that reached the reporter
+  // passed, a failure was lost on the way (an error that cannot be serialised, such as an
+  // assertion whose values hold functions): never let that count as a pass.
+  if (status !== 0 && results.every((result) => result.passed)) {
+    results.push({
+      name: "node_test::lost_result",
+      passed: false,
+      message: "node --test failed, but a failing test could not be reported. Run `npm test` in the kata folder to see it.",
+    });
   }
   return print(results);
 }

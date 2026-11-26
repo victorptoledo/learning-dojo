@@ -12,31 +12,146 @@ estimated_minutes: 50
 xp: 200
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      `CheckoutService.pay` does three jobs: it speaks the SDK's language, it retries, and it counts. Which of them should know about `LegacyPayClient`? If retrying and counting only needed "something that can charge a payment", what type would they take in their constructor?
-    - |-
-      Start with `interface PaymentGateway { Receipt charge(Payment payment); }`. Move the amount formatting and the status `switch` into `LegacyPayAdapter`, which turns `DECLINED` and `BUSY` into the two exceptions. `RetryingGateway` and `MeteredGateway` each hold a `PaymentGateway inner` and delegate to it; `CheckoutService` keeps only its validation and one `PaymentGateway`.
-    - |-
-      ```java
-      @Override
-      public Receipt charge(Payment payment) {
-          GatewayUnavailableException last = null;
-          for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      naive: kata/java/naive
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          `CheckoutService.pay` does three jobs: it speaks the SDK's language, it retries, and it counts. Which of them should know about `LegacyPayClient`? If retrying and counting only needed "something that can charge a payment", what type would they take in their constructor?
+        - |-
+          Start with `interface PaymentGateway { Receipt charge(Payment payment); }`. Move the amount formatting and the status `switch` into `LegacyPayAdapter`, which turns `DECLINED` and `BUSY` into the two exceptions. `RetryingGateway` and `MeteredGateway` each hold a `PaymentGateway inner` and delegate to it; `CheckoutService` keeps only its validation and one `PaymentGateway`.
+        - |-
+          ```java
+          @Override
+          public Receipt charge(Payment payment) {
+              GatewayUnavailableException last = null;
+              for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+                  try {
+                      return inner.charge(payment);
+                  } catch (GatewayUnavailableException e) {
+                      last = e;
+                  }
+              }
+              throw last;
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          `CheckoutService.pay` does three jobs: it speaks the SDK's language, it retries, and it counts. Which of them should know about `LegacyPayClient`? If retrying and counting only needed "something with a `charge(payment)` method", what would they take in `__init__`?
+        - |-
+          Start with a `@runtime_checkable` `Protocol` `PaymentGateway` with `charge`. Move the amount formatting and the status `match` into `LegacyPayAdapter`, which turns `DECLINED` and `BUSY` into the two exceptions. `RetryingGateway` and `MeteredGateway` each keep an `inner` gateway and delegate to it; `CheckoutService` keeps only its validation and one gateway.
+        - |-
+          ```python
+          class RetryingGateway:
+              def __init__(self, inner: PaymentGateway, max_attempts: int) -> None:
+                  if max_attempts < 1:
+                      raise ValueError("at least one attempt")
+                  self._inner = inner
+                  self._max_attempts = max_attempts
+
+              def charge(self, payment: Payment) -> Receipt:
+                  for attempt in range(1, self._max_attempts + 1):
+                      try:
+                          return self._inner.charge(payment)
+                      except GatewayUnavailable:
+                          if attempt == self._max_attempts:
+                              raise
+                  raise AssertionError("unreachable")
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          `CheckoutService.pay` does three jobs: it speaks the SDK's language, it retries, and it counts. Which of them should know about `LegacyPayClient`? If retrying and counting only needed "something with a `charge` method", what type would their constructors take?
+        - |-
+          Start with `interface PaymentGateway { charge(payment: Payment): Receipt }`. Move the amount formatting and the status `switch` into `LegacyPayAdapter`, which turns `DECLINED` and `BUSY` into the two error classes. `RetryingGateway` and `MeteredGateway` each keep an `inner: PaymentGateway` and delegate to it; `CheckoutService` keeps only its validation and one gateway.
+        - |-
+          ```ts
+          charge(payment: Payment): Receipt {
+            for (let attempt = 1; ; attempt++) {
               try {
-                  return inner.charge(payment);
-              } catch (GatewayUnavailableException e) {
-                  last = e;
+                return this.inner.charge(payment);
+              } catch (error) {
+                if (!(error instanceof GatewayUnavailableError) || attempt === this.maxAttempts) {
+                  throw error;
+                }
+              }
+            }
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          `CheckoutService.Pay` does three jobs: it speaks the SDK's language, it retries, and it counts. Which of them should know about `LegacyPayClient`? If retrying and counting only needed "something that can charge a payment", what type would they take in their constructor?
+        - |-
+          Start with `interface IPaymentGateway { Receipt Charge(Payment payment); }`. Move the amount formatting and a `switch` expression on the status into `LegacyPayAdapter`, which turns `Declined` and `Busy` into the two exceptions. `RetryingGateway` and `MeteredGateway` each keep an `IPaymentGateway inner` and delegate to it; `CheckoutService` keeps only its validation and one gateway.
+        - |-
+          ```csharp
+          public Receipt Charge(Payment payment)
+          {
+              for (var attempt = 1; ; attempt++)
+              {
+                  try
+                  {
+                      return inner.Charge(payment);
+                  }
+                  catch (GatewayUnavailableException) when (attempt < maxAttempts)
+                  {
+                      // the provider is busy: try again
+                  }
               }
           }
-          throw last;
-      }
-      ```
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          `CheckoutService.Pay` does three jobs: it speaks the SDK's language, it retries, and it counts. Which of them should know about `LegacyPayClient`? If retrying and counting only needed "something with a `Charge` method", what would their structs hold?
+        - |-
+          Start with `type PaymentGateway interface { Charge(Payment) (Receipt, error) }` and a `GatewayFunc` adapter. The adapter takes a small `LegacySDK` interface (`Submit`, `LastReference`), formats the amount and `switch`es on the status, wrapping `ErrDeclined` or `ErrUnavailable` with `%w`. `RetryingGateway` and `MeteredGateway` each hold an `inner PaymentGateway`; `CheckoutService` holds only its gateway.
+        - |-
+          ```go
+          func (g *RetryingGateway) Charge(payment Payment) (Receipt, error) {
+          	var err error
+          	for range g.maxAttempts {
+          		var receipt Receipt
+          		receipt, err = g.inner.Charge(payment)
+          		if !errors.Is(err, ErrUnavailable) {
+          			return receipt, err // a success or a decline: stop here
+          		}
+          	}
+          	return Receipt{}, err
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -45,4 +160,20 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
