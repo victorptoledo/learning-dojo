@@ -31,7 +31,9 @@ of your choice.
   Docker container. When every test passes, the kata is completed and your solution is committed to
   your own git repository.
 - **Rosetta bridges.** Every lesson explains its ideas from a language you already know: Java,
-  Python, JavaScript/TypeScript, C# or Go.
+  Python, JavaScript/TypeScript, C# or Go. In subjects that are not about one language (Design
+  Patterns for now) the katas come in those five languages too: the dojo opens the one of your
+  bridge language, `L` switches it, and solving any of them completes the kata once (D079).
 - **Placement test.** If you already know part of a track, a short adaptive test lets you skip
   ahead. A Belt Exam then confirms the skip.
 - **Mentoring without AI.** Kata hints that cost a little XP, practice katas on the same skills
@@ -74,7 +76,7 @@ All 30 tracks are complete, with 819 lessons and checkpoints and 334 katas betwe
 | PostgreSQL | PostgreSQL 17 internals and operations | 27 | 11 | `dojo-sql` (other sessions opened with dblink for lock katas) |
 | System Design | building blocks of large systems | 25 | 12 | `dojo-java` |
 | Data Structures & Algorithms | structures, techniques, interview problems | 32 | 15 | `dojo-java` (with time limits on large inputs) |
-| Design Patterns | principles and patterns in modern Java | 26 | 12 | `dojo-java` (refactoring katas) |
+| Design Patterns | principles and patterns, with katas in Java, Python, TypeScript, C# and Go | 26 | 12 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet` (.NET 10, xUnit), `dojo-go` (refactoring katas in five languages) |
 | API Design | HTTP, REST, errors, evolution, contracts | 27 | 10 | `dojo-java` (Spring Boot and MockMvc, plus an OpenAPI linter) |
 | Software Architecture | modularity, hexagonal, DDD, events, fitness functions | 25 | 11 | `dojo-java` (fitness functions over compiled classes) |
 | Computer Science | from bits and caches to compilers, computability and database internals | 27 | 11 | `dojo-python`, `dojo-rust` and `dojo-java` |
@@ -100,7 +102,7 @@ has as many phases, and so as many checkpoints, as its content needs, with no fi
 | [Docker Desktop](https://www.docker.com/products/docker-desktop/) (running) | every kata is checked in a container |
 | [VS Code](https://code.visualstudio.com/) (optional) | the dojo opens lessons and katas in it; any editor works |
 
-You do **not** need a JDK, Maven, Python, Go, Node.js, a C++ compiler, PostgreSQL, kubectl or bash
+You do **not** need a JDK, Maven, Python, Go, Node.js, a .NET SDK, a C++ compiler, PostgreSQL, kubectl or bash
 on your machine: every kata runs in the dojo's own images, and Docker katas build your Dockerfile on
 your own Docker engine. The dojo is developed on Windows 11. It also builds on macOS and Linux, but those platforms
 You do **not** need a JDK, Maven, Python, Go, Node.js, a test browser, PostgreSQL, kubectl or bash on your machine:
@@ -261,6 +263,7 @@ The footer of each screen lists its keys. On the track screen:
 | `/` | Study a topic across every track |
 | `I` | Mock technical interview |
 | `B` | Pick the language bridges are explained from |
+| `L` | Switch the kata to another language (katas offered in several languages) |
 | `G` | Career paths and next steps |
 | `PgUp` / `PgDn` | Scroll the detail panel |
 | `Esc` | Quit (progress is saved) |
@@ -280,7 +283,7 @@ AI to evaluate your written answers. `P` copies the interview for an AI intervie
 .\dojo doctor rust              # check that this machine has everything the Rust track needs
 .\dojo runner build             # build the kata images in runner-images/
 .\dojo content validate         # check every track against the schemas and rules (--strict: warnings fail)
-.\dojo content verify-katas     # every kata and sidequest stage: the reference must pass and the starter must fail (--track <id>, --only <text>)
+.\dojo content verify-katas     # every kata and sidequest stage: the reference must pass and the starter must fail (--track <id>, --only <text>); every language of a kata, with its naive version caught only by structure tests
 .\dojo --dev                    # dev mode: tick or undo any node, ignoring the rules
 ```
 
@@ -332,10 +335,12 @@ content/
   careers/        career paths built from track phases and skills
   tracks/<id>/    track.yaml, placement.yaml, interview.yaml and p0-first-steps/ ... p4-mastery/<NN-slug>/
                   with node.yaml, lesson.md, quiz.yaml, bridges/<language>.md
-                  and kata/ (README.md, starter/, tests/, reference/)
+                  and kata/ (README.md, starter/, tests/, reference/), or kata/<language>/ with the same
+                  folders plus naive/ for a kata offered in several languages
 runner-images/    one image per kata runtime: rust/, java/ (JUnit 6, Spring Boot), linux/ (bats, ShellCheck, git),
                   docker/ (hadolint, bats), sql/ (PostgreSQL 17), python/ (pytest, ruff),
                   go/ (go test -race, go vet, gofmt), node/ (TypeScript 7, node:test),
+                  dotnet/ (.NET 10 SDK, xUnit v3, offline NuGet),
                   k8s/ (kubeconform, kustomize, helm, bats),
                   aws/ (cfn-lint, cfn-guard, IAM policy evaluator, boto3 + moto)
                   react/ (React 19, jsdom, Testing Library),
