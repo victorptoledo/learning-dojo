@@ -145,7 +145,7 @@ class NotifierGradingTest {
     }
 
     @Test
-    void routing_sending_and_suppressing_live_in_separate_classes() {
+    void structure_routing_sending_and_suppressing_live_in_separate_classes() {
         assertTrue(Channel.class.isInterface(), "Channel must be an interface");
         for (Class<?> type : List.of(SmsChannel.class, EmailChannel.class, DeduplicatingChannel.class)) {
             assertTrue(Channel.class.isAssignableFrom(type), type.getSimpleName() + " must implement Channel");

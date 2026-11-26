@@ -15,29 +15,131 @@ covers_skills: [design-patterns.composition-coupling, design-patterns.strategy-f
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Four concerns are tangled in `Notifier.send`: choosing a channel, talking to the SMS library, talking to the mailer, and dropping duplicates. Which one varies by channel name? Which two translate somebody else's API? Which one could wrap **any** channel?
-    - |-
-      `Channel` is a one-method interface. `SmsChannel` and `EmailChannel` are adapters holding the old branch code. `DeduplicatingChannel` holds a `Channel`, a `Clock`, a `Duration` and a `Map<Message, Instant>`; it remembers a message only after the inner channel returns. `Notifier` keeps a `Map<String, Channel>`; `standard(...)` builds the two wrapped channels.
-    - |-
-      ```java
-      @Override
-      public void deliver(Message message) {
-          Instant now = clock.instant();
-          Instant last = lastDelivered.get(message);
-          if (last != null && Duration.between(last, now).compareTo(window) < 0) {
-              return;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      naive: kata/java/naive
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Four concerns are tangled in `Notifier.send`: choosing a channel, talking to the SMS library, talking to the mailer, and dropping duplicates. Which one varies by channel name? Which two translate somebody else's API? Which one could wrap **any** channel?
+        - |-
+          `Channel` is a one-method interface. `SmsChannel` and `EmailChannel` are adapters holding the old branch code. `DeduplicatingChannel` holds a `Channel`, a `Clock`, a `Duration` and a `Map<Message, Instant>`; it remembers a message only after the inner channel returns. `Notifier` keeps a `Map<String, Channel>`; `standard(...)` builds the two wrapped channels.
+        - |-
+          ```java
+          @Override
+          public void deliver(Message message) {
+              Instant now = clock.instant();
+              Instant last = lastDelivered.get(message);
+              if (last != null && Duration.between(last, now).compareTo(window) < 0) {
+                  return;
+              }
+              inner.deliver(message);
+              lastDelivered.put(message, now);
           }
-          inner.deliver(message);
-          lastDelivered.put(message, now);
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Four concerns are tangled in `Notifier.send`: choosing a channel, talking to the SMS library, talking to the mailer, and dropping duplicates. Which one varies by channel name? Which two translate somebody else's API? Which one could wrap **any** channel?
+        - |-
+          `Channel` is a `@runtime_checkable` `Protocol` with `deliver`. `SmsChannel` and `EmailChannel` are adapters holding the old branch code (`str.partition("\n")` splits the subject). `DeduplicatingChannel` keeps an inner channel, the clock, a `timedelta` and a `dict[Message, datetime]` (a frozen dataclass is hashable); it remembers a message only after the inner channel returns. `Notifier` keeps a mapping of channels; `standard(...)` builds the two wrapped channels.
+        - |-
+          ```python
+          def deliver(self, message: Message) -> None:
+              now = self._clock()
+              last = self._last_delivered.get(message)
+              if last is not None and now - last < self._window:
+                  return
+              self._inner.deliver(message)
+              self._last_delivered[message] = now
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Four concerns are tangled in `Notifier.send`: choosing a channel, talking to the SMS library, talking to the mailer, and dropping duplicates. Which one varies by channel name? Which two translate somebody else's API? Which one could wrap **any** channel?
+        - |-
+          `Channel` is a one-method interface. `SmsChannel` and `EmailChannel` are adapters holding the old branch code. `DeduplicatingChannel` keeps an inner `Channel`, the `Clock`, a window in milliseconds and a `Map` from a value key (`JSON.stringify` of the three fields: objects compare by reference) to the time; it remembers a message only after the inner channel returns. `Notifier` keeps a `Map` of channels; `standard(...)` builds the two wrapped channels.
+        - |-
+          ```ts
+          deliver(message: Message): void {
+            const key = JSON.stringify([message.channel, message.to, message.text]);
+            const now = this.clock.now();
+            const last = this.lastDelivered.get(key);
+            if (last !== undefined && now - last < this.windowMs) {
+              return;
+            }
+            this.inner.deliver(message);
+            this.lastDelivered.set(key, now);
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Four concerns are tangled in `Notifier.Send`: choosing a channel, talking to the SMS library, talking to the mailer, and dropping duplicates. Which one varies by channel name? Which two translate somebody else's API? Which one could wrap **any** channel?
+        - |-
+          `IChannel` is a one-method interface. `SmsChannel` and `EmailChannel` are adapters holding the old branch code. `DeduplicatingChannel` keeps an inner `IChannel`, the `TimeProvider`, a `TimeSpan` and a `Dictionary<Message, DateTimeOffset>` (records compare by value, so a message is a good key); it remembers a message only after the inner channel returns. `Notifier` keeps a dictionary of channels; `Standard(...)` builds the two wrapped channels.
+        - |-
+          ```csharp
+          public void Deliver(Message message)
+          {
+              var now = clock.GetUtcNow();
+              if (lastDelivered.TryGetValue(message, out var last) && now - last < window)
+              {
+                  return;
+              }
+              inner.Deliver(message);
+              lastDelivered[message] = now;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Four concerns are tangled in `Notifier.Send`: choosing a channel, talking to the SMS library, talking to the mailer, and dropping duplicates. Which one varies by channel name? Which two translate somebody else's API? Which one could wrap **any** channel?
+        - |-
+          `Channel` is a one-method interface with a `ChannelFunc` adapter. `SmsChannel` (over a small `SMSSender` interface) and `EmailChannel` are adapters holding the old branch code. `DeduplicatingChannel` holds an inner `Channel`, the clock, a `time.Duration` and a `map[Message]time.Time`; it remembers a message only after the inner channel returns no error. `Notifier` holds a `map[string]Channel`; `Standard(...)` builds the two wrapped channels.
+        - |-
+          ```go
+          func (c *DeduplicatingChannel) Deliver(message Message) error {
+          	now := c.clock()
+          	if last, ok := c.lastDelivered[message]; ok && now.Sub(last) < c.window {
+          		return nil
+          	}
+          	if err := c.inner.Deliver(message); err != nil {
+          		return err // a failure is not remembered
+          	}
+          	c.lastDelivered[message] = now
+          	return nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -46,4 +148,20 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
