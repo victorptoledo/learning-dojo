@@ -12,34 +12,150 @@ estimated_minutes: 55
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Today undo works because the editor photographs the whole text before every edit. What would each edit need to remember to reverse **itself**? An insert knows where and what; what does a delete have to keep, and when does it learn it?
-    - |-
-      `Command` has `execute(Document)`, `undo(Document)` and `describe()`. `Insert` can be a record; `Delete` and `ReplaceAll` are classes that remember what they removed or replaced during `execute`. `Editor` holds a `Document` and two `ArrayDeque<Command>`: `run` executes then pushes on *done* and clears *undone*; `undo` and `redo` move a command between the stacks.
-    - |-
-      ```java
-      @Override
-      public void execute(Document document) {
-          List<Command> done = new ArrayList<>();
-          try {
-              for (Command step : steps) {
-                  step.execute(document);
-                  done.add(step);
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      naive: kata/java/naive
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Today undo works because the editor photographs the whole text before every edit. What would each edit need to remember to reverse **itself**? An insert knows where and what; what does a delete have to keep, and when does it learn it?
+        - |-
+          `Command` has `execute(Document)`, `undo(Document)` and `describe()`. `Insert` can be a record; `Delete` and `ReplaceAll` are classes that remember what they removed or replaced during `execute`. `Editor` holds a `Document` and two `ArrayDeque<Command>`: `run` executes then pushes on *done* and clears *undone*; `undo` and `redo` move a command between the stacks.
+        - |-
+          ```java
+          @Override
+          public void execute(Document document) {
+              List<Command> done = new ArrayList<>();
+              try {
+                  for (Command step : steps) {
+                      step.execute(document);
+                      done.add(step);
+                  }
+              } catch (RuntimeException e) {
+                  for (Command step : done.reversed()) {
+                      step.undo(document);
+                  }
+                  throw e;
               }
-          } catch (RuntimeException e) {
-              for (Command step : done.reversed()) {
-                  step.undo(document);
-              }
-              throw e;
           }
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Today undo works because the editor photographs the whole text before every edit. What would each edit need to remember to reverse **itself**? An insert knows where and what; what does a delete have to keep, and when does it learn it?
+        - |-
+          `Command` is a `Protocol` with `execute(document)`, `undo(document)` and `describe()`. `Insert` can be a frozen dataclass; `Delete` and `ReplaceAll` are classes that remember what they removed or replaced during `execute`. `Editor` keeps a `Document` and two lists of commands: `run` executes then appends to *done* and clears *undone*; `undo` and `redo` move a command between the lists.
+        - |-
+          ```python
+          def execute(self, document: Document) -> None:
+              done: list[Command] = []
+              try:
+                  for step in self.steps:
+                      step.execute(document)
+                      done.append(step)
+              except Exception:
+                  for step in reversed(done):
+                      step.undo(document)
+                  raise
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Today undo works because the editor photographs the whole text before every edit. What would each edit need to remember to reverse **itself**? An insert knows where and what; what does a delete have to keep, and when does it learn it?
+        - |-
+          `Command` has `execute(document)`, `undo(document)` and `describe()`. `Delete` and `ReplaceAll` remember what they removed or replaced during `execute`. `Editor` keeps a `Document` and two arrays of commands: `run` executes then pushes on *done* and empties *undone*; `undo` and `redo` move a command between the arrays with `pop` and `push`.
+        - |-
+          ```ts
+          execute(document: Document): void {
+            const done: Command[] = [];
+            try {
+              for (const step of this.steps) {
+                step.execute(document);
+                done.push(step);
+              }
+            } catch (error) {
+              for (const step of done.reverse()) {
+                step.undo(document);
+              }
+              throw error;
+            }
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Today undo works because the editor photographs the whole text before every edit. What would each edit need to remember to reverse **itself**? An insert knows where and what; what does a delete have to keep, and when does it learn it?
+        - |-
+          `ICommand` has `Execute(Document)`, `Undo(Document)` and `Describe()`. `Insert` can be a record; `Delete` and `ReplaceAll` are classes that remember what they removed or replaced during `Execute`. `Editor` holds a `Document` and two `Stack<ICommand>`: `Run` executes then pushes on *done* and clears *undone*; `Undo` and `Redo` move a command between the stacks with `TryPop`.
+        - |-
+          ```csharp
+          public void Execute(Document document)
+          {
+              var done = new Stack<ICommand>();
+              try
+              {
+                  foreach (var step in steps)
+                  {
+                      step.Execute(document);
+                      done.Push(step);
+                  }
+              }
+              catch
+              {
+                  while (done.TryPop(out var step)) step.Undo(document);
+                  throw;
+              }
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Today undo works because the editor photographs the whole text before every edit. What would each edit need to remember to reverse **itself**? An insert knows where and what; what does a delete have to keep, and when does it learn it?
+        - |-
+          `Command` has `Execute(*Document) error`, `Undo(*Document)` and `Describe()`. `Insert` can be a value; `Delete` and `ReplaceAll` use pointer receivers so `Execute` can remember what was removed or replaced in an unexported field. `Editor` holds a `Document` and two `[]Command` stacks: `Run` executes, and only on success appends to *done* and clears *undone*.
+        - |-
+          ```go
+          func (m *Macro) Execute(document *Document) error {
+          	for i, step := range m.steps {
+          		if err := step.Execute(document); err != nil {
+          			for _, done := range slices.Backward(m.steps[:i]) {
+          				done.Undo(document)
+          			}
+          			return err
+          		}
+          	}
+          	return nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -48,4 +164,20 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.

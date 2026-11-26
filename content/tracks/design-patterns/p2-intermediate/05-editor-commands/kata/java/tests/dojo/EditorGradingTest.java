@@ -136,7 +136,7 @@ class EditorGradingTest {
     }
 
     @Test
-    void commands_undo_themselves_and_the_editor_keeps_no_copies_of_the_text() {
+    void structure_commands_undo_themselves_and_the_editor_keeps_no_copies_of_the_text() {
         assertTrue(Command.class.isInterface(), "Command must be an interface");
         for (Class<?> type : List.of(Insert.class, Delete.class, ReplaceAll.class, Macro.class)) {
             assertTrue(Command.class.isAssignableFrom(type), type.getSimpleName() + " must implement Command");
