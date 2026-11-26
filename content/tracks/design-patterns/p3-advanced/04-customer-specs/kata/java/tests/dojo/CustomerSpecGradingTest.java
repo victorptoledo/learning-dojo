@@ -73,7 +73,7 @@ class CustomerSpecGradingTest {
     }
 
     @Test
-    void the_spec_is_a_sealed_family_of_records() {
+    void structure_the_spec_is_a_sealed_family_of_records() {
         assertTrue(CustomerSpec.class.isSealed(), "CustomerSpec must be a sealed interface");
         Set<String> permitted = Arrays.stream(CustomerSpec.class.getPermittedSubclasses())
                 .map(Class::getSimpleName)
@@ -86,7 +86,7 @@ class CustomerSpecGradingTest {
     }
 
     @Test
-    void conditions_live_only_in_the_specs() {
+    void structure_conditions_live_only_in_the_specs() {
         String repository = code("dojo.CustomerRepository");
         for (String forbidden : List.of(".active()", ".country()", ".orders()", "for (", "if (")) {
             assertFalse(repository.contains(forbidden),
