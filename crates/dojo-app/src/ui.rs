@@ -254,7 +254,7 @@ fn render_detail(frame: &mut Frame, app: &App, area: Rect) {
     ])
     .areas(area);
     render_summary(frame, app, track, phase, node, summary_area);
-    match &node.kata {
+    match app.chosen_kata(&track.id, node) {
         Some(kata) => render_kata(frame, app, track, phase, node, kata, bridge_area),
         None => render_lesson(frame, app, track, node, bridge_area),
     }
@@ -264,7 +264,7 @@ fn kata_started(app: &App, track: &Track, node: &Node) -> bool {
     node.kata.is_some()
         && track
             .phase_of(&node.id)
-            .is_some_and(|phase| app.workspace.kata_dir(track, phase, node).exists())
+            .is_some_and(|phase| app.chosen_dir(track, phase, node).exists())
 }
 
 fn render_kata(
@@ -276,9 +276,10 @@ fn render_kata(
     kata: &Kata,
     area: Rect,
 ) {
-    let dir = app.workspace.kata_dir(track, phase, node);
+    let dir = app.workspace.variant_dir(track, phase, node, kata);
     let key = (track.id.clone(), node.id.clone());
     let mut lines = Vec::new();
+    lines.extend(kata_language_line(node, kata));
     if node.kind == NodeKind::Checkpoint {
         if app.profile.belt_exam(&track.id) == Some(node.id.as_str()) {
             lines.push(Line::from(
@@ -438,6 +439,9 @@ fn kata_steps(dir: &std::path::Path, language: KataLanguage) -> Vec<Line<'static
             KataLanguage::React => {
                 "2. Edit the .tsx components and .ts hooks in the kata folder. Each one that still throws new Error(\"todo ...\") is yours to write:"
             }
+            KataLanguage::CSharp => {
+                "2. Edit the .cs files in the kata folder (not tests/). Each method that still throws NotImplementedException(\"todo ...\") is yours to write:"
+            }
         }),
         Line::from(match language {
             KataLanguage::Rust => {
@@ -481,6 +485,9 @@ fn kata_steps(dir: &std::path::Path, language: KataLanguage) -> Vec<Line<'static
             }
             KataLanguage::React => {
                 "   that throw is a placeholder; tsc must find no type errors, then Testing Library renders your components in a jsdom page."
+            }
+            KataLanguage::CSharp => {
+                "   that throw is a placeholder; the .NET 10 SDK builds the project with warnings as errors, then xUnit runs the tests."
             }
         }),
         Line::from("3. Save the file. The tests run by themselves and the result appears below."),
@@ -644,13 +651,18 @@ fn render_footer(frame: &mut Frame, app: &App, area: Rect) {
             .selected(track)
             .filter(|(_, node)| !node.remedial.is_empty())
             .map_or("", |_| " | [F] Practice");
+        let language = app
+            .tree
+            .selected(track)
+            .filter(|(_, node)| !node.kata_variants.is_empty())
+            .map_or("", |_| " | [L] Language");
         let due = app.profile.due_reviews(track, App::today()).len();
         let review = if due > 0 {
             format!(" | [R] Review ({due})")
         } else {
             String::new()
         };
-        format!("[M] Tracks | [↑/↓] Move | [Enter] Open in editor | [Q] Quiz | [C] Check kata{hint}{practice} | [A] AI review | [/] Study a topic | [I] Interview | [B] Bridge{review} | [G] Career{placement} | [Esc] Quit")
+        format!("[M] Tracks | [↑/↓] Move | [Enter] Open in editor | [Q] Quiz | [C] Check kata{hint}{practice} | [A] AI review | [/] Study a topic | [I] Interview | [B] Bridge{language}{review} | [G] Career{placement} | [Esc] Quit")
     });
     let mode = match app.mode {
         Mode::Learner => "",
@@ -764,4 +776,51 @@ pub(crate) fn centered(area: Rect, width_percent: u16, height_percent: u16) -> R
 
 pub(crate) fn titled<'a>(title: impl Into<Line<'a>>) -> Block<'a> {
     Block::default().borders(Borders::ALL).title(title)
+}
+
+/// The language a kata is written in, as the learner reads it.
+pub fn language_label(language: KataLanguage) -> &'static str {
+    match language {
+        KataLanguage::Rust => "Rust",
+        KataLanguage::Java => "Java",
+        KataLanguage::Bash => "Bash",
+        KataLanguage::Docker => "Dockerfile",
+        KataLanguage::Sql => "SQL",
+        KataLanguage::Python => "Python",
+        KataLanguage::Kubernetes => "Kubernetes manifests",
+        KataLanguage::DevOps => "DevOps files",
+        KataLanguage::Go => "Go",
+        KataLanguage::TypeScript => "TypeScript",
+        KataLanguage::Cpp => "C++",
+        KataLanguage::Aws => "AWS templates",
+        KataLanguage::Web => "HTML, CSS and JavaScript",
+        KataLanguage::React => "React",
+        KataLanguage::CSharp => "C#",
+    }
+}
+
+/// For a kata in several languages: the one shown and how to switch (D079).
+fn kata_language_line(node: &Node, kata: &Kata) -> Vec<Line<'static>> {
+    let languages = node.kata_languages();
+    let Some(current) = kata.variant.as_deref() else {
+        return Vec::new();
+    };
+    let others = languages
+        .iter()
+        .filter(|language| **language != current)
+        .map(|language| crate::bridge_picker::language_name(language))
+        .collect::<Vec<_>>()
+        .join(", ");
+    vec![
+        Line::from(vec![
+            format!(
+                "🌐 Kata language: {}",
+                crate::bridge_picker::language_name(current)
+            )
+            .bold()
+            .cyan(),
+            format!(" · [L] switch to {others}. Any language completes the kata.").dark_gray(),
+        ]),
+        Line::from(""),
+    ]
 }

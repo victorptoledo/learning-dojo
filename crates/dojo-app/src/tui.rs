@@ -283,6 +283,7 @@ fn handle_track_key(app: &mut App, code: KeyCode) -> Flow {
         KeyCode::Char('q' | 'Q') => app.start_lesson_quiz(),
         KeyCode::Char('o' | 'O') => app.open_selected(),
         KeyCode::Char('b' | 'B') => app.open_bridge_picker(),
+        KeyCode::Char('l' | 'L') => app.switch_kata_language(),
         KeyCode::Char('/') => app.open_topic_study(),
         KeyCode::Char('i' | 'I') => app.open_interview(),
         KeyCode::Char('p' | 'P') => app.start_placement(),

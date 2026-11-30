@@ -13,6 +13,9 @@ pub type NodeId = String;
 /// Source-language key of the bridge shown when the learner's language has none.
 pub const GENERIC_BRIDGE: &str = "generic";
 
+/// The languages a kata can come in: the bridge languages, in the order the dojo lists them.
+pub const KATA_LANGUAGES: [&str; 5] = ["java", "python", "javascript", "csharp", "go"];
+
 /// How a track is taught and how its katas are checked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -67,7 +70,7 @@ pub struct Bridge {
 }
 
 /// Docker image and limits used to check a kata.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RunnerSpec {
     pub image: String,
     pub timeout_secs: u32,
@@ -75,8 +78,17 @@ pub struct RunnerSpec {
 
 /// A hands-on exercise: the learner edits a copy of `starter_dir`; `tests_dir`
 /// holds the grading tests, copied into the check container only.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// A kata may come in several languages (D079): each variant is a `Kata` of its own
+/// with the same behaviour and structure tests, written for its language.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Kata {
+    /// The bridge language of this variant (`java`, `python`, `javascript`, `csharp`,
+    /// `go`); `None` for a kata written in one language only.
+    pub variant: Option<String>,
+    /// A naive solution that passes the behaviour tests and must be caught by the
+    /// structure tests (checked by `verify-katas`).
+    pub naive_dir: Option<PathBuf>,
     /// Markdown statement shown in the TUI.
     pub statement: String,
     pub starter_dir: PathBuf,
@@ -125,6 +137,8 @@ pub enum KataLanguage {
     /// React components and hooks in TypeScript (.tsx), type-checked by tsc and tested with
     /// Testing Library and node:test in a jsdom document in `dojo-react`.
     React,
+    /// A C# project built by the .NET SDK and tested with xUnit in `dojo-dotnet`.
+    CSharp,
 }
 
 impl Kata {
@@ -143,6 +157,7 @@ impl Kata {
             "dojo-devops" => KataLanguage::DevOps,
             "dojo-web" => KataLanguage::Web,
             "dojo-react" => KataLanguage::React,
+            "dojo-dotnet" => KataLanguage::CSharp,
             _ => KataLanguage::Rust,
         }
     }
@@ -176,7 +191,11 @@ pub struct Node {
     pub lesson_file: Option<PathBuf>,
     /// Bridges keyed by source language (`java`, `python`, ..., `generic`).
     pub bridges: BTreeMap<String, Bridge>,
+    /// The kata, or its primary variant when it comes in several languages.
     pub kata: Option<Kata>,
+    /// Every language variant of the kata, the primary one first; empty for a kata
+    /// written in one language only.
+    pub kata_variants: Vec<Kata>,
     pub quiz: Option<Quiz>,
     /// An optional written exercise reviewed by an AI.
     pub exercise: Option<Exercise>,
@@ -208,6 +227,37 @@ impl Node {
         self.bridges
             .get(source_language)
             .or_else(|| self.bridges.get(GENERIC_BRIDGE))
+    }
+
+    /// The languages the kata comes in, the primary one first (empty for one language).
+    pub fn kata_languages(&self) -> Vec<&str> {
+        self.kata_variants
+            .iter()
+            .filter_map(|kata| kata.variant.as_deref())
+            .collect()
+    }
+
+    /// The variant in `language`, if the kata comes in it.
+    pub fn kata_variant(&self, language: &str) -> Option<&Kata> {
+        self.kata_variants
+            .iter()
+            .find(|kata| kata.variant.as_deref() == Some(language))
+    }
+
+    /// The variant in the first of `preferences` the kata comes in, else the primary
+    /// one (the only one for a kata written in one language).
+    pub fn kata_for(&self, preferences: &[&str]) -> Option<&Kata> {
+        preferences
+            .iter()
+            .find_map(|language| self.kata_variant(language))
+            .or(self.kata.as_ref())
+    }
+
+    /// True for the kata's primary variant, whose folder keeps the plain node slug.
+    pub fn is_primary_kata(&self, kata: &Kata) -> bool {
+        self.kata
+            .as_ref()
+            .is_some_and(|primary| primary.variant == kata.variant)
     }
 
     /// True while the node lacks what a learner needs to complete it: a lesson
@@ -290,6 +340,30 @@ impl Track {
         merge(&self.requirements, &node.requirements)
     }
 
+    /// What `node` needs to work on its variant `kata`: the runner images of the other
+    /// variants are left out, so a learner coding in Go never waits for `dojo-java`.
+    pub fn requirements_for_kata<'a>(
+        &'a self,
+        node: &'a Node,
+        kata: &Kata,
+    ) -> Vec<&'a Requirement> {
+        let other_images: Vec<&str> = node
+            .kata_variants
+            .iter()
+            .map(|variant| variant.runner.image.as_str())
+            .filter(|image| *image != kata.runner.image)
+            .collect();
+        self.requirements_for(node)
+            .into_iter()
+            .filter(|requirement| match &requirement.kind {
+                crate::requirement::RequirementKind::DockerImage { image } => {
+                    !other_images.contains(&image.as_str())
+                }
+                _ => true,
+            })
+            .collect()
+    }
+
     pub fn total_xp(&self) -> u32 {
         self.nodes().map(|node| node.xp).sum()
     }
@@ -316,6 +390,7 @@ pub(crate) mod fixtures {
             lesson_file: None,
             bridges: BTreeMap::new(),
             kata: None,
+            kata_variants: vec![],
             quiz: None,
             exercise: None,
             requirements: vec![],
@@ -386,15 +461,11 @@ mod tests {
     #[test]
     fn kata_language_follows_the_runner_image() {
         let kata = |image: &str| Kata {
-            statement: String::new(),
-            starter_dir: PathBuf::new(),
-            tests_dir: PathBuf::new(),
-            reference_dir: PathBuf::new(),
             runner: RunnerSpec {
                 image: image.into(),
                 timeout_secs: 60,
             },
-            hints: vec![],
+            ..Kata::default()
         };
 
         assert_eq!(kata("dojo-docker").language(), KataLanguage::Docker);
@@ -405,6 +476,107 @@ mod tests {
         assert_eq!(kata("dojo-rust").language(), KataLanguage::Rust);
         assert_eq!(kata("dojo-data").language(), KataLanguage::Python);
         assert_eq!(kata("dojo-web").language(), KataLanguage::Web);
+    }
+
+    fn variant(language: &str, image: &str) -> Kata {
+        Kata {
+            variant: Some(language.into()),
+            runner: RunnerSpec {
+                image: image.into(),
+                timeout_secs: 60,
+            },
+            ..Kata::default()
+        }
+    }
+
+    fn with_variants(languages: &[(&str, &str)]) -> Node {
+        let mut node = node("design-patterns.p1.rules", &[], 200);
+        node.kata_variants = languages
+            .iter()
+            .map(|(language, image)| variant(language, image))
+            .collect();
+        node.kata = node.kata_variants.first().cloned();
+        node
+    }
+
+    #[test]
+    fn csharp_katas_run_in_the_dotnet_image() {
+        assert_eq!(
+            variant("csharp", "dojo-dotnet").language(),
+            KataLanguage::CSharp
+        );
+    }
+
+    #[test]
+    fn a_kata_with_variants_picks_the_first_preferred_language() {
+        let rules = with_variants(&[
+            ("java", "dojo-java"),
+            ("python", "dojo-python"),
+            ("go", "dojo-go"),
+        ]);
+
+        assert_eq!(rules.kata_languages(), vec!["java", "python", "go"]);
+        let chosen = |preferences: &[&str]| {
+            rules
+                .kata_for(preferences)
+                .and_then(|kata| kata.variant.clone())
+        };
+        assert_eq!(chosen(&["go", "python"]), Some("go".into()));
+        assert_eq!(chosen(&["csharp", "python"]), Some("python".into()));
+        // No preferred language has a variant: the primary one.
+        assert_eq!(chosen(&["csharp"]), Some("java".into()));
+        assert_eq!(chosen(&[]), Some("java".into()));
+        assert_eq!(
+            rules.kata_variant("python").unwrap().runner.image,
+            "dojo-python"
+        );
+        assert!(rules.kata_variant("csharp").is_none());
+    }
+
+    #[test]
+    fn a_kata_without_variants_ignores_the_preferences() {
+        let mut single = node("rust.p1.loops", &[], 100);
+        single.kata = Some(Kata::default());
+
+        assert!(single.kata_languages().is_empty());
+        assert_eq!(single.kata_for(&["python"]), single.kata.as_ref());
+        assert!(single.is_primary_kata(single.kata.as_ref().unwrap()));
+    }
+
+    #[test]
+    fn only_the_primary_variant_is_primary() {
+        let rules = with_variants(&[("java", "dojo-java"), ("python", "dojo-python")]);
+
+        assert!(rules.is_primary_kata(rules.kata_variant("java").unwrap()));
+        assert!(!rules.is_primary_kata(rules.kata_variant("python").unwrap()));
+    }
+
+    #[test]
+    fn a_variant_needs_only_its_own_runner_image() {
+        let image = |name: &str| Requirement {
+            name: name.into(),
+            why: String::new(),
+            required: true,
+            kind: crate::requirement::RequirementKind::DockerImage { image: name.into() },
+        };
+        let mut rules = with_variants(&[("java", "dojo-java"), ("python", "dojo-python")]);
+        rules.requirements = vec![image("dojo-java"), image("dojo-python"), image("dojo-sql")];
+        let mut owner = track(vec![vec![rules]]);
+        owner.requirements = vec![image("dojo-rust")];
+        let rules = &owner.phases[0].nodes[0];
+
+        let needed = |language: &str| -> Vec<String> {
+            owner
+                .requirements_for_kata(rules, rules.kata_variant(language).unwrap())
+                .into_iter()
+                .map(|requirement| requirement.name.clone())
+                .collect()
+        };
+        assert_eq!(
+            needed("python"),
+            vec!["dojo-rust", "dojo-python", "dojo-sql"]
+        );
+        assert_eq!(needed("java"), vec!["dojo-rust", "dojo-java", "dojo-sql"]);
     }
 
     #[test]

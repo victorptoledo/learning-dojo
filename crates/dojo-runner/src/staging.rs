@@ -69,9 +69,14 @@ fn touch_all(dir: &Path, now: SystemTime) -> io::Result<()> {
 
 /// Starter overlaid with the reference solution: what a correct learner would submit.
 pub fn stage_reference(kata: &Kata) -> io::Result<TempDir> {
+    stage_solution(kata, &kata.reference_dir)
+}
+
+/// Starter overlaid with `solution` (the reference, or a naive solution).
+pub fn stage_solution(kata: &Kata, solution: &Path) -> io::Result<TempDir> {
     let staging = TempDir::with_prefix("dojo-reference-")?;
     copy_dir(&kata.starter_dir, staging.path())?;
-    copy_dir(&kata.reference_dir, staging.path())?;
+    copy_dir(solution, staging.path())?;
     Ok(staging)
 }
 
@@ -94,6 +99,8 @@ mod tests {
         write(&solution.join("target/debug/junk"), "junk");
         write(&root.path().join("grading/grading.rs"), "hidden");
         let kata = Kata {
+            variant: None,
+            naive_dir: None,
             statement: String::new(),
             starter_dir: root.path().join("starter"),
             tests_dir: root.path().join("grading"),
@@ -136,6 +143,8 @@ mod tests {
             .unwrap();
         write(&root.path().join("grading/grading.rs"), "hidden");
         let kata = Kata {
+            variant: None,
+            naive_dir: None,
             statement: String::new(),
             starter_dir: root.path().join("starter"),
             tests_dir: root.path().join("grading"),
@@ -163,6 +172,8 @@ mod tests {
         write(&root.path().join("starter/Cargo.toml"), "manifest");
         write(&root.path().join("reference/src/lib.rs"), "solved");
         let kata = Kata {
+            variant: None,
+            naive_dir: None,
             statement: String::new(),
             starter_dir: root.path().join("starter"),
             tests_dir: root.path().join("grading"),

@@ -37,6 +37,7 @@ fn catalog() -> Catalog {
         lesson_file: None,
         bridges: BTreeMap::new(),
         kata: None,
+        kata_variants: vec![],
         quiz: None,
         exercise: None,
         requirements: vec![],
@@ -335,4 +336,24 @@ fn hint_and_review_events_round_trip() {
     }
 
     assert_eq!(store.load_events().unwrap(), events);
+}
+
+#[test]
+fn kata_languages_are_kept_per_track() {
+    let mut store = SqliteStore::open_in_memory().unwrap();
+    let mut settings = Settings::new("design-patterns");
+    settings
+        .kata_languages
+        .insert("design-patterns".into(), "go".into());
+    settings
+        .kata_languages
+        .insert("system-design".into(), "csharp".into());
+
+    store.save_settings(&settings).unwrap();
+    assert_eq!(store.load_settings().unwrap(), Some(settings.clone()));
+
+    settings.kata_languages.remove("system-design");
+    store.save_settings(&settings).unwrap();
+    let loaded = store.load_settings().unwrap().unwrap();
+    assert_eq!(loaded.kata_languages, settings.kata_languages);
 }

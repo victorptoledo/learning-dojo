@@ -112,6 +112,7 @@ mod tests {
             lesson_file: None,
             bridges: BTreeMap::new(),
             kata: None,
+            kata_variants: vec![],
             quiz: None,
             exercise: None,
             requirements: vec![],

@@ -18,6 +18,8 @@ const KEY_STREAK_CURRENT: &str = "streak_baseline_current";
 const KEY_STREAK_BEST: &str = "streak_baseline_best";
 const KEY_STREAK_LAST: &str = "streak_baseline_last_trained";
 const KEY_TARGET_CAREER: &str = "target_career";
+/// Prefix of the per-track kata language keys: `kata_language.<track id>`.
+const KEY_KATA_LANGUAGE_PREFIX: &str = "kata_language.";
 
 /// Progress stored in a single SQLite file (`~/.dojo/dojo.db` by default).
 pub struct SqliteStore {
@@ -81,6 +83,13 @@ impl ProgressStore for SqliteStore {
             settings.bridge_from = bridge_from.clone();
         }
         settings.target_career = values.get(KEY_TARGET_CAREER).cloned();
+        settings.kata_languages = values
+            .iter()
+            .filter_map(|(key, value)| {
+                let track = key.strip_prefix(KEY_KATA_LANGUAGE_PREFIX)?;
+                Some((track.to_string(), value.clone()))
+            })
+            .collect();
         settings.streak_baseline = StreakBaseline {
             current: parse_or_default(values.get(KEY_STREAK_CURRENT))?,
             best: parse_or_default(values.get(KEY_STREAK_BEST))?,
@@ -447,6 +456,16 @@ fn write_settings(connection: &Connection, settings: &Settings) -> Result<(), St
         connection.execute(
             "DELETE FROM settings WHERE key = ?1",
             params![KEY_TARGET_CAREER],
+        )?;
+    }
+    connection.execute(
+        "DELETE FROM settings WHERE key LIKE ?1",
+        params![format!("{KEY_KATA_LANGUAGE_PREFIX}%")],
+    )?;
+    for (track, language) in &settings.kata_languages {
+        connection.execute(
+            "INSERT INTO settings (key, value) VALUES (?1, ?2)",
+            params![format!("{KEY_KATA_LANGUAGE_PREFIX}{track}"), language],
         )?;
     }
     Ok(())

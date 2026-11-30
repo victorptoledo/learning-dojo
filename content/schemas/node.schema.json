@@ -109,65 +109,35 @@
       "type": "string"
     },
     "kata": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "statement",
-        "starter",
-        "tests",
-        "reference",
-        "runner"
-      ],
-      "description": "Kata layout, relative to the node folder. `tests` holds the grading tests, never copied to the learner's workspace.",
-      "properties": {
-        "statement": {
-          "type": "string",
-          "pattern": "\\.md$"
+      "description": "One kata, or the same kata in several languages (D079): `primary` names the variant whose workspace folder keeps the node slug, `variants` holds one full kata per bridge language.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/kata"
         },
-        "starter": {
-          "type": "string"
-        },
-        "tests": {
-          "type": "string"
-        },
-        "reference": {
-          "type": "string"
-        },
-        "samples": {
-          "type": "string"
-        },
-        "rubric": {
-          "type": "string"
-        },
-        "hints": {
-          "type": "array",
-          "maxItems": 3,
-          "description": "Hint ladder, opened one at a time; each costs 10% of the kata XP: (1) a question that points the way, (2) the concept and where it applies, (3) a partial skeleton without the solution.",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "runner": {
+        {
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "image",
-            "timeout_secs"
+            "primary",
+            "variants"
           ],
           "properties": {
-            "image": {
-              "type": "string",
-              "pattern": "^dojo-[a-z0-9-]+$"
+            "primary": {
+              "$ref": "#/$defs/kataLanguage"
             },
-            "timeout_secs": {
-              "type": "integer",
-              "minimum": 5,
-              "maximum": 600
+            "variants": {
+              "type": "object",
+              "minProperties": 2,
+              "propertyNames": {
+                "$ref": "#/$defs/kataLanguage"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/kata"
+              }
             }
           }
         }
-      }
+      ]
     },
     "mastery": {
       "type": "object"
@@ -206,7 +176,7 @@
             }
           },
           "kata": {
-            "$ref": "#/properties/kata"
+            "$ref": "#/$defs/kata"
           }
         }
       }
@@ -416,5 +386,44 @@
         ]
       }
     }
-  ]
+  ],
+  "$defs": {
+    "kataLanguage": {
+      "description": "A bridge language: the languages a kata can come in.",
+      "enum": ["java", "python", "javascript", "csharp", "go"]
+    },
+    "kata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["statement", "starter", "tests", "reference", "runner"],
+      "description": "Kata layout, relative to the node folder. `tests` holds the grading tests, never copied to the learner's workspace.",
+      "properties": {
+        "statement": { "type": "string", "pattern": "\\.md$" },
+        "starter": { "type": "string" },
+        "tests": { "type": "string" },
+        "reference": { "type": "string" },
+        "naive": {
+          "type": "string",
+          "description": "A naive solution that passes the behaviour tests and must fail only tests whose name contains `structure` (checked by `verify-katas`)."
+        },
+        "samples": { "type": "string" },
+        "rubric": { "type": "string" },
+        "hints": {
+          "type": "array",
+          "maxItems": 3,
+          "description": "Hint ladder, opened one at a time; each costs 10% of the kata XP: (1) a question that points the way, (2) the concept and where it applies, (3) a partial skeleton without the solution.",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "runner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["image", "timeout_secs"],
+          "properties": {
+            "image": { "type": "string", "pattern": "^dojo-[a-z0-9-]+$" },
+            "timeout_secs": { "type": "integer", "minimum": 5, "maximum": 600 }
+          }
+        }
+      }
+    }
+  }
 }

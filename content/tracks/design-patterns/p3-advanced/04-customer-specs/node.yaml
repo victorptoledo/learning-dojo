@@ -12,37 +12,176 @@ estimated_minutes: 55
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Every finder is a different combination of three tiny questions: is the customer active, in this country, with at least n orders? If each question were a value, and "and", "or" and "not" were values holding other values, how many finders would you need? Who would then know how to turn the values into a boolean, and into SQL?
-    - |-
-      Make `CustomerSpec` sealed with six records. Its static factories and the default `and`, `or` and `not` only build records. `isSatisfiedBy` is a default method with a `switch (this)` using record patterns. `CustomerQueries.where` calls a private recursive `render(spec, params)` that appends values to a list and returns the clause. Each finder becomes `findAll(...)` with a combination of specs.
-    - |-
-      ```java
-      private static String render(CustomerSpec spec, List<Object> params) {
-          return switch (spec) {
-              case IsActive active -> "active = TRUE";
-              case InCountry(String country) -> {
-                  params.add(country);
-                  yield "country = ?";
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      naive: kata/java/naive
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Every finder is a different combination of three tiny questions: is the customer active, in this country, with at least n orders? If each question were a value, and "and", "or" and "not" were values holding other values, how many finders would you need? Who would then know how to turn the values into a boolean, and into SQL?
+        - |-
+          Make `CustomerSpec` sealed with six records. Its static factories and the default `and`, `or` and `not` only build records. `isSatisfiedBy` is a default method with a `switch (this)` using record patterns. `CustomerQueries.where` calls a private recursive `render(spec, params)` that appends values to a list and returns the clause. Each finder becomes `findAll(...)` with a combination of specs.
+        - |-
+          ```java
+          private static String render(CustomerSpec spec, List<Object> params) {
+              return switch (spec) {
+                  case IsActive active -> "active = TRUE";
+                  case InCountry(String country) -> {
+                      params.add(country);
+                      yield "country = ?";
+                  }
+                  case MinOrders(int count) -> {
+                      params.add(count);
+                      yield "orders >= ?";
+                  }
+                  case And(CustomerSpec left, CustomerSpec right) ->
+                          "(" + render(left, params) + " AND " + render(right, params) + ")";
+                  case Or(CustomerSpec left, CustomerSpec right) ->
+                          "(" + render(left, params) + " OR " + render(right, params) + ")";
+                  case Not(CustomerSpec inner) -> "NOT " + wrap(render(inner, params));
+              };
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Every finder is a different combination of three tiny questions: is the customer active, in this country, with at least n orders? If each question were a value, and "and", "or" and "not" were values holding other values, how many finders would you need? Who would then know how to turn the values into a boolean, and into SQL?
+        - |-
+          Give `CustomerSpec` the operators `__and__`, `__or__` and `__invert__`, which only build `And`, `Or` and `Not`. The six specs are frozen dataclasses subclassing it. `is_satisfied_by` is a `match self` with class patterns (`case InCountry(country):`). `where(spec)` calls a private recursive `_render(spec, params)` that appends values to a list and returns the clause. Each finder becomes `self.find_all(...)` with a combination of specs.
+        - |-
+          ```python
+          def _render(spec: CustomerSpec, params: list[object]) -> str:
+              match spec:
+                  case IsActive():
+                      return "active = TRUE"
+                  case InCountry(country):
+                      params.append(country)
+                      return "country = ?"
+                  case MinOrders(count):
+                      params.append(count)
+                      return "orders >= ?"
+                  case And(left, right):
+                      return f"({_render(left, params)} AND {_render(right, params)})"
+                  case Or(left, right):
+                      return f"({_render(left, params)} OR {_render(right, params)})"
+                  case Not(inner):
+                      return f"NOT {_wrap(_render(inner, params))}"
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Every finder is a different combination of three tiny questions: is the customer active, in this country, with at least n orders? If each question were plain data, and "and", "or" and "not" were data holding other data, how many finders would you need? Who would then know how to turn the data into a boolean, and into SQL?
+        - |-
+          `CustomerSpec` is a union of six object types told apart by `kind`. The factories only build frozen objects. `isSatisfiedBy(spec, customer)` is a `switch (spec.kind)` that narrows each case, so `spec.country` is typed. `where(spec)` calls a private recursive `render(spec, params)` that pushes values and returns the clause. Each finder becomes `this.findAll(...)` with a combination of specs.
+        - |-
+          ```ts
+          function render(spec: CustomerSpec, params: (string | number)[]): string {
+            switch (spec.kind) {
+              case "active":
+                return "active = TRUE";
+              case "inCountry":
+                params.push(spec.country);
+                return "country = ?";
+              case "minOrders":
+                params.push(spec.count);
+                return "orders >= ?";
+              case "and":
+                return `(${render(spec.left, params)} AND ${render(spec.right, params)})`;
+              case "or":
+                return `(${render(spec.left, params)} OR ${render(spec.right, params)})`;
+              case "not":
+                return `NOT ${wrap(render(spec.spec, params))}`;
+            }
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Every finder is a different combination of three tiny questions: is the customer active, in this country, with at least n orders? If each question were a value, and "and", "or" and "not" were values holding other values, how many finders would you need? Who would then know how to turn the values into a boolean, and into SQL?
+        - |-
+          `CustomerSpec` is an abstract record with a private constructor and six nested sealed records; the operators `&`, `|` and `!` only build `And`, `Or` and `Not`. `IsSatisfiedBy` is a switch expression on `this` with positional patterns (`InCountry(var country) => ...`). `Where(spec)` calls a private recursive `Render(spec, parameters)` that adds values to a list and returns the clause. Each finder becomes `FindAll(...)` with a combination of specs.
+        - |-
+          ```csharp
+          private static string Render(CustomerSpec spec, List<object> parameters)
+          {
+              switch (spec)
+              {
+                  case IsActive:
+                      return "active = TRUE";
+                  case InCountry(var country):
+                      parameters.Add(country);
+                      return "country = ?";
+                  case MinOrders(var count):
+                      parameters.Add(count);
+                      return "orders >= ?";
+                  case And(var left, var right):
+                      return $"({Render(left, parameters)} AND {Render(right, parameters)})";
+                  case Or(var left, var right):
+                      return $"({Render(left, parameters)} OR {Render(right, parameters)})";
+                  case Not(var inner):
+                      return $"NOT {Wrap(Render(inner, parameters))}";
+                  default:
+                      throw new UnreachableException();
               }
-              case MinOrders(int count) -> {
-                  params.add(count);
-                  yield "orders >= ?";
-              }
-              case And(CustomerSpec left, CustomerSpec right) ->
-                      "(" + render(left, params) + " AND " + render(right, params) + ")";
-              case Or(CustomerSpec left, CustomerSpec right) ->
-                      "(" + render(left, params) + " OR " + render(right, params) + ")";
-              case Not(CustomerSpec inner) -> "NOT " + wrap(render(inner, params));
-          };
-      }
-      ```
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Every finder is a different combination of three tiny questions: is the customer active, in this country, with at least n orders? If each question were a value, and "and", "or" and "not" were values holding other values, how many finders would you need? Who would then know how to turn the values into a boolean, and into SQL?
+        - |-
+          `CustomerSpec` is an interface with only an unexported `isCustomerSpec()` method, which the six small structs implement (`And{Left, Right CustomerSpec}` holds other specs). `Satisfies(spec, customer)` is a type switch. `Where(spec)` calls a private recursive `render(spec, &params)` that appends values and returns the clause. Each finder becomes `r.FindAll(...)` with a composite literal of specs.
+        - |-
+          ```go
+          func render(spec CustomerSpec, params *[]any) string {
+          	switch s := spec.(type) {
+          	case IsActive:
+          		return "active = TRUE"
+          	case InCountry:
+          		*params = append(*params, s.Country)
+          		return "country = ?"
+          	case MinOrders:
+          		*params = append(*params, s.Count)
+          		return "orders >= ?"
+          	case And:
+          		return "(" + render(s.Left, params) + " AND " + render(s.Right, params) + ")"
+          	case Or:
+          		return "(" + render(s.Left, params) + " OR " + render(s.Right, params) + ")"
+          	case Not:
+          		return "NOT " + wrap(render(s.Spec, params))
+          	}
+          	panic("CustomerSpec has exactly six kinds")
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -51,4 +190,20 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.

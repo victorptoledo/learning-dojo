@@ -284,6 +284,8 @@ pub(crate) mod fixtures {
             slug: slug.to_string(),
             title: slug.to_string(),
             kata: Kata {
+                variant: None,
+                naive_dir: None,
                 statement: format!("# {slug}"),
                 starter_dir: root.join("starter"),
                 tests_dir: root.join("tests"),
@@ -413,7 +415,15 @@ mod tests {
             12,
             "the number of phases has no fixed limit (D046)"
         );
-        for bad in ["rust", "rust:P0", "rust:P01", "rust:P+1", ":P1", "rust:p1", "rust:P1:x"] {
+        for bad in [
+            "rust",
+            "rust:P0",
+            "rust:P01",
+            "rust:P+1",
+            ":P1",
+            "rust:p1",
+            "rust:P1:x",
+        ] {
             assert!(SidequestRequirement::parse(bad).is_none(), "{bad}");
         }
     }

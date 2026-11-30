@@ -12,30 +12,143 @@ estimated_minutes: 75
 xp: 400
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Make a list of the smells before you touch anything: which strings are really a type, which arrays are really records, which method does four jobs, which lookups are repeated? Which single change removes the most of them at once? (Hint: three methods ask "what kind of member is this?".)
-    - |-
-      Start with `enum MemberType` holding `maxLoans`, `loanDays` and a `LongUnaryOperator` for the fee, plus `parse`. Then replace `String[]` and `Object[]` with records `Book`, `Member` and `Loan` (give `Loan` a `daysLate(today)`). Then extract `member(id)` and `book(isbn)` lookups, `loansOf(member)`, a `Money.format` and an `OverdueReport.render(loans, today)`. Run the visible tests after every step.
-    - |-
-      ```java
-      public LocalDate borrow(String memberId, String isbn, LocalDate today) {
-          Member member = member(memberId);
-          Book book = book(isbn);
-          if (loans.containsKey(isbn)) throw new IllegalStateException("already on loan: " + isbn);
-          if (fines.get(memberId) > FINE_LIMIT_CENTS) throw new IllegalStateException("unpaid fines: " + memberId);
-          if (loansOf(member) >= member.type().maxLoans()) throw new IllegalStateException("loan limit reached: " + memberId);
-          Loan loan = new Loan(member, book, today.plusDays(member.type().loanDays()));
-          loans.put(isbn, loan);
-          outbox.add(memberId + ": you borrowed \"" + book.title() + "\", due " + loan.due());
-          return loan.due();
-      }
-      ```
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      naive: kata/java/naive
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Make a list of the smells before you touch anything: which strings are really a type, which arrays are really records, which method does four jobs, which lookups are repeated? Which single change removes the most of them at once? (Hint: three methods ask "what kind of member is this?".)
+        - |-
+          Start with `enum MemberType` holding `maxLoans`, `loanDays` and a `LongUnaryOperator` for the fee, plus `parse`. Then replace `String[]` and `Object[]` with records `Book`, `Member` and `Loan` (give `Loan` a `daysLate(today)`). Then extract `member(id)` and `book(isbn)` lookups, `loansOf(member)`, a `Money.format` and an `OverdueReport.render(loans, today)`. Run the visible tests after every step.
+        - |-
+          ```java
+          public LocalDate borrow(String memberId, String isbn, LocalDate today) {
+              Member member = member(memberId);
+              Book book = book(isbn);
+              if (loans.containsKey(isbn)) throw new IllegalStateException("already on loan: " + isbn);
+              if (fines.get(memberId) > FINE_LIMIT_CENTS) throw new IllegalStateException("unpaid fines: " + memberId);
+              if (loansOf(member) >= member.type().maxLoans()) throw new IllegalStateException("loan limit reached: " + memberId);
+              Loan loan = new Loan(member, book, today.plusDays(member.type().loanDays()));
+              loans.put(isbn, loan);
+              outbox.add(memberId + ": you borrowed \"" + book.title() + "\", due " + loan.due());
+              return loan.due();
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Make a list of the smells before you touch anything: which strings are really a type, which lists and tuples are really records, which method does four jobs, which lookups are repeated? Which single change removes the most of them at once? (Hint: three methods ask "what kind of member is this?".)
+        - |-
+          Start with `class MemberType(Enum)` whose values are tuples `(max_loans, loan_days, cents_a_day, cap)` unpacked in `__init__`, plus a `parse` class method that compares `member.name.lower()`. Then replace the lists and tuples with frozen dataclasses `Book`, `Member` and `Loan` (give `Loan` a `days_late(today)`). Then extract `_member(id)` and `_book(isbn)` lookups, `_loans_of(member)`, a `format_cents` helper and a module that renders the overdue report. Run the visible tests after every step.
+        - |-
+          ```python
+          def borrow(self, member_id: str, isbn: str, today: date) -> date:
+              member = self._member(member_id)
+              book = self._book(isbn)
+              if isbn in self._loans:
+                  raise RuntimeError(f"already on loan: {isbn}")
+              if self._fines[member_id] > FINE_LIMIT_CENTS:
+                  raise RuntimeError(f"unpaid fines: {member_id}")
+              if self._loans_of(member) >= member.member_type.max_loans:
+                  raise RuntimeError(f"loan limit reached: {member_id}")
+              loan = Loan(member, book, today + timedelta(days=member.member_type.loan_days))
+              self._loans[isbn] = loan
+              self._outbox.append(f'{member_id}: you borrowed "{book.title}", due {loan.due}')
+              return loan.due
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Make a list of the smells before you touch anything: which strings are really a type, which tuples are really records, which method does four jobs, which lookups are repeated? Which single change removes the most of them at once? (Hint: three methods ask "what kind of member is this?".)
+        - |-
+          Start with `class MemberType` holding `name`, `maxLoans`, `loanDays` and a private fee function, three `static readonly` instances built by a private constructor, `values()` and `parse` (compare `type.name.toLowerCase()`). Then replace the tuples with `Book` and `Member` interfaces and a `Loan` class with `daysLate(today)`. Then extract `member(id)` and `book(isbn)` lookups, `loansOf(member)`, a `formatCents` helper and a module that renders the overdue report. Run the visible tests after every step.
+        - |-
+          ```ts
+          borrow(memberId: string, isbn: string, today: string): string {
+            const member = this.member(memberId);
+            const book = this.book(isbn);
+            if (this.loans.has(isbn)) throw new Error(`already on loan: ${isbn}`);
+            if (this.fines(memberId) > FINE_LIMIT_CENTS) throw new Error(`unpaid fines: ${memberId}`);
+            if (this.loansOf(member) >= member.type.maxLoans) throw new Error(`loan limit reached: ${memberId}`);
+            const loan = new Loan(member, book, addDays(today, member.type.loanDays));
+            this.loans.set(isbn, loan);
+            this.sent.push(`${memberId}: you borrowed "${book.title}", due ${loan.due}`);
+            return loan.due;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Make a list of the smells before you touch anything: which strings are really a type, which arrays are really records, which method does four jobs, which lookups are repeated? Which single change removes the most of them at once? (Hint: three methods ask "what kind of member is this?".)
+        - |-
+          Start with `sealed class MemberType`: a private constructor taking the name, `MaxLoans`, `LoanDays` and a `Func<long, long>` for the fee, three `static readonly` instances, `Values` and `Parse` (compare `Name.ToLowerInvariant()`). Then replace `string[]` and `object[]` with records `Book`, `Member` and `Loan` (give `Loan` a `DaysLate(today)`), which also removes the casts. Then extract `FindMember(id)` and `FindBook(isbn)` lookups, `LoansOf(member)`, a `Money.Format` and an `OverdueReport.Render(loans, today)`. Run the visible tests after every step.
+        - |-
+          ```csharp
+          public DateOnly Borrow(string memberId, string isbn, DateOnly today)
+          {
+              var member = FindMember(memberId);
+              var book = FindBook(isbn);
+              if (loans.ContainsKey(isbn)) throw new InvalidOperationException($"already on loan: {isbn}");
+              if (fines[memberId] > FineLimitCents) throw new InvalidOperationException($"unpaid fines: {memberId}");
+              if (LoansOf(member) >= member.Type.MaxLoans) throw new InvalidOperationException($"loan limit reached: {memberId}");
+              var loan = new Loan(member, book, today.AddDays(member.Type.LoanDays));
+              loans[isbn] = loan;
+              outbox.Add($"{memberId}: you borrowed \"{book.Title}\", due {loan.Due:yyyy-MM-dd}");
+              return loan.Due;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Make a list of the smells before you touch anything: which strings are really a type, which arrays and `[]any` values are really records, which function does four jobs, which lookups are repeated? Which single change removes the most of them at once? (Hint: three functions ask "what kind of member is this?".)
+        - |-
+          Start with `type MemberType int` and a slice of rules indexed by it (`[]memberRules{Student: {name: ..., maxLoans: 3, ...}}`), so every method reads one row and the name lives in one place. Then replace the arrays with structs `Book`, `Member` and `Loan` (give `Loan` a `DaysLate(today)` method), which also removes the type assertions. Then extract a `memberAndBook` lookup, a `mayBorrow` check that returns the first refusal, `loansOf(member)`, a `FormatCents` helper and a report function in its own file. Run the visible tests after every step.
+        - |-
+          ```go
+          func (l *LibraryService) Borrow(memberID, isbn string, today time.Time) (time.Time, error) {
+          	member, book, err := l.memberAndBook(memberID, isbn)
+          	if err == nil {
+          		err = l.mayBorrow(member, isbn)
+          	}
+          	if err != nil {
+          		return time.Time{}, err
+          	}
+          	loan := Loan{Member: member, Book: book, Due: today.AddDate(0, 0, member.Type.LoanDays())}
+          	l.loans[isbn] = loan
+          	l.outbox = append(l.outbox, fmt.Sprintf("%s: you borrowed %q, due %s", memberID, book.Title, loan.Due.Format(time.DateOnly)))
+          	return loan.Due, nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -44,4 +157,20 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.

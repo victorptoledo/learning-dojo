@@ -44,6 +44,7 @@ pub use sidequest::{
     CheckPart, Milestone, SIDEQUEST_STAGE_XP, Sidequest, SidequestRequirement, SidequestStage,
 };
 pub use track::{
-    Archetype, Belt, Bridge, ContentStatus, Exercise, GENERIC_BRIDGE, Kata, KataLanguage, Node,
-    NodeId, NodeKind, Objective, Phase, PhaseId, REMEDIAL_XP, Remedial, RunnerSpec, Track, TrackId,
+    Archetype, Belt, Bridge, ContentStatus, Exercise, GENERIC_BRIDGE, KATA_LANGUAGES, Kata,
+    KataLanguage, Node, NodeId, NodeKind, Objective, Phase, PhaseId, REMEDIAL_XP, Remedial,
+    RunnerSpec, Track, TrackId,
 };

@@ -15,8 +15,8 @@ impl App {
         let Some((phase, node)) = self.tree.selected(track) else {
             return;
         };
-        let dir = self.workspace.kata_dir(track, phase, node);
-        let outcome = if let Some(kata) = &node.kata {
+        let dir = self.chosen_dir(track, phase, node);
+        let outcome = if let Some(kata) = self.chosen_kata(&track.id, node) {
             if !dir.exists() {
                 Err("Start the kata first ([Enter]), write some code, then press [A] for a review prompt.".to_string())
             } else {

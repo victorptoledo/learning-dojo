@@ -12,32 +12,153 @@ estimated_minutes: 45
 xp: 200
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Count the reasons `render()` would change: a new database, a new rule for adding up, a new layout, a new idea of "today". Which of them make it impossible to test? Those two become constructor parameters.
-    - |-
-      `SaleSource` is a one-method interface, so a test can pass a lambda. `DailyTotals.of(day, sales)` is pure arithmetic: a `TreeMap` and `merge`. `TextReport.format(totals)` is the old string building. `render()` then reads `LocalDate.now(clock)`, asks the source and hands the result on, in one line.
-    - |-
-      ```java
-      public DailyReport(SaleSource source, Clock clock) {
-          this.source = source;
-          this.clock = clock;
-      }
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      naive: kata/java/naive
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Count the reasons `render()` would change: a new database, a new rule for adding up, a new layout, a new idea of "today". Which of them make it impossible to test? Those two become constructor parameters.
+        - |-
+          `SaleSource` is a one-method interface, so a test can pass a lambda. `DailyTotals.of(day, sales)` is pure arithmetic: a `TreeMap` and `merge`. `TextReport.format(totals)` is the old string building. `render()` then reads `LocalDate.now(clock)`, asks the source and hands the result on, in one line.
+        - |-
+          ```java
+          public DailyReport(SaleSource source, Clock clock) {
+              this.source = source;
+              this.clock = clock;
+          }
+    
+          public static DailyReport withDefaults() {
+              return new DailyReport(new SaleArchive(), Clock.systemDefaultZone());
+          }
+    
+          public String render() {
+              LocalDate today = LocalDate.now(clock);
+              return TextReport.format(DailyTotals.of(today, source.salesOn(today)));
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Count the reasons `render()` would change: a new database, a new rule for adding up, a new layout, a new idea of "today". Which of them make it impossible to test? Those two become `__init__` parameters.
+        - |-
+          `SaleSource` is a `@runtime_checkable` `Protocol` with `sales_on`, so the archive satisfies it without inheriting. `DailyTotals.of(day, sales)` is pure arithmetic on a dict, frozen into a `MappingProxyType` in `__post_init__`. `format_report(totals)` is the old string building. `render()` then reads `self.clock().date()`, asks the source and hands the result on, in two lines.
+        - |-
+          ```python
+          class DailyReport:
+              def __init__(self, source: SaleSource, clock: Clock) -> None:
+                  self.source = source
+                  self.clock = clock
 
-      public static DailyReport withDefaults() {
-          return new DailyReport(new SaleArchive(), Clock.systemDefaultZone());
-      }
+              @classmethod
+              def with_defaults(cls) -> "DailyReport":
+                  return cls(SaleArchive(), datetime.now)
 
-      public String render() {
-          LocalDate today = LocalDate.now(clock);
-          return TextReport.format(DailyTotals.of(today, source.salesOn(today)));
-      }
-      ```
+              def render(self) -> str:
+                  today = self.clock().date()
+                  return format_report(DailyTotals.of(today, self.source.sales_on(today)))
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Count the reasons `render()` would change: a new database, a new rule for adding up, a new layout, a new idea of "today". Which of them make it impossible to test? Those two become constructor parameters.
+        - |-
+          `SaleSource` is a one-method interface, so a test passes an object literal. `DailyTotals.of(day, sales)` is pure arithmetic into a record, sorted and passed through `Object.freeze`. `formatReport(totals)` is the old string building. `render()` then reads `dayOf(this.clock)`, asks the source and hands the result on, in two lines.
+        - |-
+          ```ts
+          export class DailyReport {
+            private readonly source: SaleSource;
+            private readonly clock: Clock;
+
+            constructor(source: SaleSource, clock: Clock) {
+              this.source = source;
+              this.clock = clock;
+            }
+
+            static withDefaults(): DailyReport {
+              return new DailyReport(new SaleArchive(), systemClock);
+            }
+
+            render(): string {
+              const today = dayOf(this.clock);
+              return formatReport(DailyTotals.of(today, this.source.salesOn(today)));
+            }
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Count the reasons `Render()` would change: a new database, a new rule for adding up, a new layout, a new idea of "today". Which of them make it impossible to test? Those two become constructor parameters.
+        - |-
+          `ISaleSource` is a one-method interface and `TimeProvider` is .NET's own clock, which a test subclasses. `DailyTotals.Of(day, sales)` is pure arithmetic: `GroupBy` and `ToImmutableSortedDictionary`. `TextReport.Format(totals)` is the old string building. `Render()` then reads the day from the clock, asks the source and hands the result on, in two lines.
+        - |-
+          ```csharp
+          public class DailyReport(ISaleSource source, TimeProvider clock)
+          {
+              public static DailyReport WithDefaults() => new(new SaleArchive(), TimeProvider.System);
+
+              public string Render()
+              {
+                  var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+                  return TextReport.Format(DailyTotals.Of(today, source.SalesOn(today)));
+              }
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Count the reasons `Render()` would change: a new database, a new rule for adding up, a new layout, a new idea of "today". Which of them make it impossible to test? Those two become fields that `NewDailyReport` receives.
+        - |-
+          `SaleSource` is a one-method interface, and `SaleSourceFunc` turns a function literal into one, as `http.HandlerFunc` does. `TotalsOf(day, sales)` is pure arithmetic on a map kept in unexported fields; `ByProduct()` copies it into a sorted slice. `FormatReport(totals)` is the old string building. `Render()` then reads `DayOf(r.clock())`, asks the source and hands the result on, in two lines.
+        - |-
+          ```go
+          type Clock func() time.Time
+
+          type DailyReport struct {
+          	source SaleSource
+          	clock  Clock
+          }
+
+          func NewDailyReport(source SaleSource, clock Clock) DailyReport {
+          	return DailyReport{source: source, clock: clock}
+          }
+
+          func WithDefaults() DailyReport { return NewDailyReport(SaleArchive{}, time.Now) }
+
+          func (r DailyReport) Render() string {
+          	today := DayOf(r.clock())
+          	return FormatReport(TotalsOf(today, r.source.SalesOn(today)))
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -46,4 +167,20 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.

@@ -15,35 +15,173 @@ covers_skills: [design-patterns.repository-uow, design-patterns.dependency-injec
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Read `enrol` as three jobs tangled together: getting data (the static maps and the gradebook), deciding (five rules), and telling someone (the console). Each kind of data becomes a port the domain owns; each rule becomes a specification over an `Applicant`; the console and the gradebook move out to adapters. Which of these does `EnrolmentService` still need to know about once the rules have names?
-    - |-
-      `Specification<T>` needs one abstract method and three default methods that return lambdas: `and` is `c -> isSatisfiedBy(c) && other.isSatisfiedBy(c)`. `EnrolmentRules.forCourse` builds a `List<Requirement>` in the reported order, adding the prerequisite rule only when `course.prerequisite()` is not null and using `enrolledIn(code).not()` for "already enrolled". In `GradebookTranscripts`, split on `;`, then on `:`, keep entries with exactly two parts, and turn the letter into points in a small helper that returns `Optional<Double>`.
-    - |-
-      ```java
-      public String enrol(String studentId, Course course) {
-          Student student = students.find(studentId)
-                  .orElseThrow(() -> new IllegalArgumentException("unknown student: " + studentId));
-          Applicant applicant = new Applicant(student, transcripts.of(studentId), enrolments.coursesOf(studentId));
-          for (Requirement requirement : EnrolmentRules.forCourse(course)) {
-              if (!requirement.rule().isSatisfiedBy(applicant)) {
-                  return "refused: " + requirement.reason();
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      naive: kata/java/naive
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Read `enrol` as three jobs tangled together: getting data (the static maps and the gradebook), deciding (five rules), and telling someone (the console). Each kind of data becomes a port the domain owns; each rule becomes a specification over an `Applicant`; the console and the gradebook move out to adapters. Which of these does `EnrolmentService` still need to know about once the rules have names?
+        - |-
+          `Specification<T>` needs one abstract method and three default methods that return lambdas: `and` is `c -> isSatisfiedBy(c) && other.isSatisfiedBy(c)`. `EnrolmentRules.forCourse` builds a `List<Requirement>` in the reported order, adding the prerequisite rule only when `course.prerequisite()` is not null and using `enrolledIn(code).not()` for "already enrolled". In `GradebookTranscripts`, split on `;`, then on `:`, keep entries with exactly two parts, and turn the letter into points in a small helper that returns `Optional<Double>`.
+        - |-
+          ```java
+          public String enrol(String studentId, Course course) {
+              Student student = students.find(studentId)
+                      .orElseThrow(() -> new IllegalArgumentException("unknown student: " + studentId));
+              Applicant applicant = new Applicant(student, transcripts.of(studentId), enrolments.coursesOf(studentId));
+              for (Requirement requirement : EnrolmentRules.forCourse(course)) {
+                  if (!requirement.rule().isSatisfiedBy(applicant)) {
+                      return "refused: " + requirement.reason();
+                  }
               }
+              if (enrolments.countIn(course.code()) >= course.capacity()) {
+                  return "refused: course full";
+              }
+              enrolments.add(studentId, course.code());
+              notifier.send(student, "enrolled in " + course.code());
+              return "enrolled";
           }
-          if (enrolments.countIn(course.code()) >= course.capacity()) {
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Read `enrol` as three jobs tangled together: getting data (the module-level dicts and the gradebook), deciding (five rules), and telling someone (the `print`). Each kind of data becomes a Protocol in `domain/ports.py`; each rule becomes a specification over an `Applicant`; the printing and the gradebook move out to adapters. Which of these does `EnrolmentService` still need to know about once the rules have names?
+        - |-
+          `Specification` needs one abstract method and three operators that wrap a lambda: `__and__` returns `spec(lambda c: self.is_satisfied_by(c) and other.is_satisfied_by(c))`. `for_course` builds a list of `Requirement`s in the reported order, adding the prerequisite rule only when `course.prerequisite is not None` and using `~enrolled_in(code)` for "already enrolled". In `GradebookTranscripts`, split on `;`, then on `:`, keep entries with exactly two parts, and turn the letter into points in a small helper that returns `float | None`.
+        - |-
+          ```python
+          def enrol(self, student_id: str, course: Course) -> str:
+              student = self._students.find(student_id)
+              if student is None:
+                  raise ValueError(f"unknown student: {student_id}")
+              applicant = Applicant(
+                  student, tuple(self._transcripts.of(student_id)), tuple(self._enrolments.courses_of(student_id))
+              )
+              for requirement in rules.for_course(course):
+                  if not requirement.rule.is_satisfied_by(applicant):
+                      return f"refused: {requirement.reason}"
+              if self._enrolments.count_in(course.code) >= course.capacity:
+                  return "refused: course full"
+              self._enrolments.add(student_id, course.code)
+              self._notifier.send(student, f"enrolled in {course.code}")
+              return "enrolled"
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Read `enrol` as three jobs tangled together: getting data (the exported maps and the gradebook), deciding (five rules), and telling someone (the `console.log`). Each kind of data becomes an interface in `domain/ports.ts`; each rule becomes a specification over an `Applicant`; the console and the gradebook move out to adapters. Which of these does `EnrolmentService` still need to know about once the rules have names?
+        - |-
+          `spec(predicate)` returns an object whose `and(other)` is `spec((c) => this.isSatisfiedBy(c) && other.isSatisfiedBy(c))`; a small class holding the predicate keeps it tidy. `forCourse` builds a `Requirement[]` in the reported order, adding the prerequisite rule only when `course.prerequisite !== undefined` and using `enrolledIn(code).not()` for "already enrolled". In `GradebookTranscripts`, split on `;`, then on `:`, keep entries with exactly two parts, and turn the letter into points in a helper that returns `number | undefined`. Keep the service's four ports as plain `private readonly` fields.
+        - |-
+          ```ts
+          enrol(studentId: string, course: Course): string {
+            const student = this.students.find(studentId);
+            if (student === undefined) {
+              throw new RangeError(`unknown student: ${studentId}`);
+            }
+            const applicant: Applicant = {
+              student,
+              transcript: this.transcripts.of(studentId),
+              enrolments: this.enrolments.coursesOf(studentId),
+            };
+            for (const requirement of forCourse(course)) {
+              if (!requirement.rule.isSatisfiedBy(applicant)) {
+                return `refused: ${requirement.reason}`;
+              }
+            }
+            if (this.enrolments.countIn(course.code) >= course.capacity) {
               return "refused: course full";
+            }
+            this.enrolments.add(studentId, course.code);
+            this.notifier.send(student, `enrolled in ${course.code}`);
+            return "enrolled";
           }
-          enrolments.add(studentId, course.code());
-          notifier.send(student, "enrolled in " + course.code());
-          return "enrolled";
-      }
-      ```
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Read `Enrol` as three jobs tangled together: getting data (the static dictionaries and the gradebook), deciding (five rules), and telling someone (the console). Each kind of data becomes an interface in `Dojo.Domain`; each rule becomes an `ISpecification<Applicant>`; the console and the gradebook move out to adapters. Which of these does `EnrolmentService` still need to know about once the rules have names?
+        - |-
+          `Specification.Of<T>(Func<T, bool>)` wraps a lambda in a small private class; `And`, `Or` and `Not` are extension methods on `ISpecification<T>` that return `Of<T>(c => left.IsSatisfiedBy(c) && right.IsSatisfiedBy(c))` and so on. `ForCourse` builds a `List<Requirement>` in the reported order, adding the prerequisite rule only when `course.Prerequisite is not null` and using `EnrolledIn(code).Not()` for "already enrolled". In `GradebookTranscripts`, split on `;`, then on `:`, keep entries with exactly two parts, and turn the letter into points in a helper that returns `double?`.
+        - |-
+          ```csharp
+          public string Enrol(string studentId, Course course)
+          {
+              var student = students.Find(studentId) ?? throw new ArgumentException($"unknown student: {studentId}");
+              var applicant = new Applicant(student, transcripts.Of(studentId), enrolments.CoursesOf(studentId));
+              foreach (var requirement in EnrolmentRules.ForCourse(course))
+              {
+                  if (!requirement.Rule.IsSatisfiedBy(applicant))
+                  {
+                      return $"refused: {requirement.Reason}";
+                  }
+              }
+              if (enrolments.CountIn(course.Code) >= course.Capacity)
+              {
+                  return "refused: course full";
+              }
+              enrolments.Add(studentId, course.Code);
+              notifier.Send(student, $"enrolled in {course.Code}");
+              return "enrolled";
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Read `Enrol` as three jobs tangled together: getting data (the package-level maps and the gradebook), deciding (five rules), and telling someone (the `fmt.Printf`). Each kind of data becomes an interface in package `domain`; each rule becomes a specification over an `Applicant`; the printing and the gradebook move out to package `adapters`, which imports `domain`, never the other way. Which of these does `EnrolmentService` still need to know about once the rules have names?
+        - |-
+          `type Specification[T any] func(T) bool` can carry methods: `And` returns `func(c T) bool { return s(c) && other(c) }`, and a rule is just a function literal returned as a `Specification[Applicant]`. `ForCourse` builds a `[]Requirement` in the reported order, adding the prerequisite rule only when `course.Prerequisite != ""` and using `EnrolledIn(code).Not()` for "already enrolled". In the gradebook adapter, split on `;`, then on `:`, keep entries with exactly two parts, and turn the letter into points in a helper that returns `(float64, bool)`.
+        - |-
+          ```go
+          func (s *EnrolmentService) Enrol(studentID string, course Course) (string, error) {
+          	student, ok := s.students.Find(studentID)
+          	if !ok {
+          		return "", fmt.Errorf("%w: %s", ErrUnknownStudent, studentID)
+          	}
+          	applicant := Applicant{Student: student, Transcript: s.transcripts.Of(studentID), Enrolments: s.enrolments.CoursesOf(studentID)}
+          	for _, requirement := range ForCourse(course) {
+          		if !requirement.Rule.IsSatisfiedBy(applicant) {
+          			return "refused: " + requirement.Reason, nil
+          		}
+          	}
+          	if s.enrolments.CountIn(course.Code) >= course.Capacity {
+          		return "refused: course full", nil
+          	}
+          	s.enrolments.Add(studentID, course.Code)
+          	s.notifier.Send(student, "enrolled in "+course.Code)
+          	return "enrolled", nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -52,4 +190,20 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.

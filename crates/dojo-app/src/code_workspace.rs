@@ -11,10 +11,16 @@ use std::process::ExitCode;
 pub const FILE_NAME: &str = "dojo.code-workspace";
 
 /// Course files a learner should not see while studying: answers, grading tests and manifests.
-const HIDDEN_COURSE_FILES: [&str; 11] = [
+const HIDDEN_COURSE_FILES: [&str; 16] = [
     "**/kata/reference",
     "**/kata/tests",
     "**/kata/starter",
+    "**/kata/naive",
+    // A kata in several languages keeps each one under `kata/<language>/` (D079).
+    "**/kata/*/reference",
+    "**/kata/*/tests",
+    "**/kata/*/starter",
+    "**/kata/*/naive",
     "**/remedial/*/reference",
     "**/remedial/*/tests",
     "**/remedial/*/starter",
@@ -26,7 +32,7 @@ const HIDDEN_COURSE_FILES: [&str; 11] = [
 ];
 
 /// Extensions VS Code offers to install when the workspace opens.
-const RECOMMENDED_EXTENSIONS: [&str; 14] = [
+const RECOMMENDED_EXTENSIONS: [&str; 15] = [
     "rust-lang.rust-analyzer",
     "vscjava.vscode-java-pack",
     "vadimcn.vscode-lldb",
@@ -41,6 +47,7 @@ const RECOMMENDED_EXTENSIONS: [&str; 14] = [
     "typescriptteam.native-preview",
     "ms-vscode.cpptools",
     "ms-vscode.cmake-tools",
+    "ms-dotnettools.csdevkit",
 ];
 
 #[derive(Debug, Clone)]
@@ -200,6 +207,10 @@ mod tests {
         );
         assert_eq!(json["folders"][1]["path"], display(&lessons));
         assert_eq!(json["settings"]["files.exclude"]["**/kata/reference"], true);
+        assert_eq!(
+            json["settings"]["files.exclude"]["**/kata/*/reference"],
+            true
+        );
         assert_eq!(
             json["settings"]["files.exclude"]["**/remedial/*/reference"],
             true

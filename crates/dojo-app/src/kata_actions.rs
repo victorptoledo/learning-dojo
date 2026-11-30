@@ -26,14 +26,88 @@ impl App {
     pub fn selected_kata(&self) -> Option<SelectedKata<'_>> {
         let track = self.active_track();
         let (phase, node) = self.tree.selected(track)?;
-        let kata = node.kata.as_ref()?;
-        let dir = self.workspace.kata_dir(track, phase, node);
+        let kata = self.chosen_kata(&track.id, node)?;
+        let dir = self.workspace.variant_dir(track, phase, node, kata);
         Some(SelectedKata {
             track,
             node,
             kata,
             dir,
         })
+    }
+
+    /// The languages a kata of `track_id` is looked for in, best first: the one picked
+    /// for the track with `L`, then the bridge language (D079).
+    fn kata_preferences(&self, track_id: &str) -> Vec<&str> {
+        let settings = &self.profile.settings;
+        settings
+            .kata_languages
+            .get(track_id)
+            .map(String::as_str)
+            .into_iter()
+            .chain([settings.bridge_from.as_str()])
+            .collect()
+    }
+
+    /// The variant of `node`'s kata the learner works on (the only one for a kata in one
+    /// language).
+    pub fn chosen_kata<'a>(&self, track_id: &str, node: &'a Node) -> Option<&'a Kata> {
+        node.kata_for(&self.kata_preferences(track_id))
+    }
+
+    /// The folder of the chosen variant, or the node's folder for a lesson.
+    pub fn chosen_dir(&self, track: &Track, phase: &dojo_core::Phase, node: &Node) -> PathBuf {
+        match self.chosen_kata(&track.id, node) {
+            Some(kata) => self.workspace.variant_dir(track, phase, node, kata),
+            None => self.workspace.kata_dir(track, phase, node),
+        }
+    }
+
+    /// L: the next language of the selected kata, for every kata of the track.
+    pub fn switch_kata_language(&mut self) {
+        let track = self.active_track();
+        let Some((_, node)) = self.tree.selected(track) else {
+            return;
+        };
+        let languages: Vec<String> = node
+            .kata_languages()
+            .into_iter()
+            .map(String::from)
+            .collect();
+        let current = self
+            .chosen_kata(&track.id, node)
+            .and_then(|kata| kata.variant.clone());
+        let track_id = track.id.clone();
+        if languages.is_empty() {
+            self.status_message = Some(match node.kata.as_ref() {
+                Some(kata) => format!(
+                    "This kata comes only in {}.",
+                    crate::ui::language_label(kata.language())
+                ),
+                None => "Only katas have a language to choose.".to_string(),
+            });
+            return;
+        }
+        let next = current
+            .and_then(|language| languages.iter().position(|known| *known == language))
+            .map_or(0, |index| (index + 1) % languages.len());
+        let chosen = languages[next].clone();
+        // Another language may need another runner image: check the setup again.
+        self.setup_cleared.retain(|(track, _)| *track != track_id);
+        self.profile
+            .settings
+            .kata_languages
+            .insert(track_id, chosen.clone());
+        self.save_settings();
+        let names = languages
+            .iter()
+            .map(|language| crate::bridge_picker::language_name(language))
+            .collect::<Vec<_>>()
+            .join(", ");
+        self.status_message = Some(format!(
+            "Katas of this track in {} from now on ([L] again for {names}).",
+            crate::bridge_picker::language_name(&chosen)
+        ));
     }
 
     /// Enter: opens the selected kata (creating its folder first) or lesson in the editor.
@@ -99,6 +173,7 @@ impl App {
         files.extend(cpp_sources(dir));
         files.extend(aws_documents(dir));
         files.extend(web_files(dir));
+        files.extend(csharp_sources(dir));
         let existing: Vec<_> = files.into_iter().filter(|file| file.is_file()).collect();
         match self.editor.open_folder(dir, &existing) {
             Ok(()) => format!("Opened {} in `{}`.", dir.display(), self.editor.command()),
@@ -169,11 +244,23 @@ impl App {
             self.check_sidequest_folder(&track_id, &slug);
             return;
         }
-        let node_id = format!("{track_id}.{phase_id}.{slug}");
+        // `daily-report.python` is the Python variant of the `daily-report` kata.
+        let (node_slug, language) = match slug.split_once('.') {
+            Some((node_slug, language)) => (node_slug, Some(language)),
+            None => (slug.as_str(), None),
+        };
+        let node_id = format!("{track_id}.{phase_id}.{node_slug}");
         let Some(track) = self.catalog.track(&track_id) else {
             return;
         };
-        let Some(kata) = track.node(&node_id).and_then(|node| node.kata.clone()) else {
+        let Some(node) = track.node(&node_id) else {
+            return;
+        };
+        let kata = match language {
+            Some(language) => node.kata_variant(language),
+            None => node.kata.as_ref(),
+        };
+        let Some(kata) = kata.cloned() else {
             return;
         };
         let kata_dir = self
@@ -507,6 +594,21 @@ fn kata_components(root: &Path, changed: &Path) -> Option<(String, String, Strin
             _ => None,
         });
     Some((parts.next()?, parts.next()?, parts.next()?))
+}
+
+/// The code of a C# kata: the `.cs` files at the top of its folder (tests live in `tests/`).
+fn csharp_sources(dir: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut sources: Vec<PathBuf> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_file() && path.extension().is_some_and(|ext| ext == "cs"))
+        .collect();
+    sources.sort();
+    sources.truncate(3);
+    sources
 }
 
 #[cfg(test)]

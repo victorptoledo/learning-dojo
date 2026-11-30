@@ -35,6 +35,9 @@ pub struct Settings {
     pub streak_baseline: StreakBaseline,
     /// The career path the learner aims at; it steers the recommendations.
     pub target_career: Option<String>,
+    /// The kata language the learner picked for a track (`L`), by track id. Without one,
+    /// a kata that comes in several languages follows `bridge_from` (D079).
+    pub kata_languages: std::collections::BTreeMap<String, String>,
 }
 
 impl Settings {
@@ -45,6 +48,7 @@ impl Settings {
             bridge_from: DEFAULT_SOURCE_LANGUAGE.to_string(),
             streak_baseline: StreakBaseline::default(),
             target_career: None,
+            kata_languages: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -1012,6 +1016,8 @@ mod tests {
     fn kata_with_hints(id: &str, xp: u32, hints: usize) -> Node {
         let mut kata = node(id, &[], xp);
         kata.kata = Some(crate::track::Kata {
+            variant: None,
+            naive_dir: None,
             statement: String::new(),
             starter_dir: Default::default(),
             tests_dir: Default::default(),

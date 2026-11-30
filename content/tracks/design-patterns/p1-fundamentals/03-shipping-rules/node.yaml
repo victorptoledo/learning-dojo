@@ -12,37 +12,149 @@ estimated_minutes: 45
 xp: 200
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Every branch of `quoteCents` answers the same question, "how much for this parcel?", in a different way. What would a type for that question look like, if a lambda could be one? Where would the four answers live, and what would the calculator keep instead of the branches?
-    - |-
-      `ShippingRule` is a `@FunctionalInterface` with `long quoteCents(Parcel)`. `ShippingRules.standard()` and friends each return a lambda holding one old branch; private helpers remove the repeated "abroad" and "fragile" checks. The calculator keeps a `Map<String, ShippingRule>` copied with `Map.copyOf`; `with(...)` copies it into a `HashMap`, adds one entry and builds a new calculator.
-    - |-
-      ```java
-      public String cheapest(Parcel parcel) {
-          return rules.entrySet().stream()
-                  .filter(entry -> accepts(entry.getValue(), parcel))
-                  .min(Comparator.comparingLong((Map.Entry<String, ShippingRule> entry) ->
-                                  entry.getValue().quoteCents(parcel))
-                          .thenComparing(Map.Entry::getKey))
-                  .map(Map.Entry::getKey)
-                  .orElseThrow(() -> new IllegalArgumentException("no method can ship this parcel"));
-      }
-
-      private static boolean accepts(ShippingRule rule, Parcel parcel) {
-          try {
-              rule.quoteCents(parcel);
-              return true;
-          } catch (IllegalArgumentException refused) {
-              return false;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      naive: kata/java/naive
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Every branch of `quoteCents` answers the same question, "how much for this parcel?", in a different way. What would a type for that question look like, if a lambda could be one? Where would the four answers live, and what would the calculator keep instead of the branches?
+        - |-
+          `ShippingRule` is a `@FunctionalInterface` with `long quoteCents(Parcel)`. `ShippingRules.standard()` and friends each return a lambda holding one old branch; private helpers remove the repeated "abroad" and "fragile" checks. The calculator keeps a `Map<String, ShippingRule>` copied with `Map.copyOf`; `with(...)` copies it into a `HashMap`, adds one entry and builds a new calculator.
+        - |-
+          ```java
+          public String cheapest(Parcel parcel) {
+              return rules.entrySet().stream()
+                      .filter(entry -> accepts(entry.getValue(), parcel))
+                      .min(Comparator.comparingLong((Map.Entry<String, ShippingRule> entry) ->
+                                      entry.getValue().quoteCents(parcel))
+                              .thenComparing(Map.Entry::getKey))
+                      .map(Map.Entry::getKey)
+                      .orElseThrow(() -> new IllegalArgumentException("no method can ship this parcel"));
           }
-      }
-      ```
+    
+          private static boolean accepts(ShippingRule rule, Parcel parcel) {
+              try {
+                  rule.quoteCents(parcel);
+                  return true;
+              } catch (IllegalArgumentException refused) {
+                  return false;
+              }
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Every branch of `quote_cents` answers the same question, "how much for this parcel?", in a different way. In Python a function already is a type for that question. Where would the four answers live, and what would the calculator keep instead of the branches?
+        - |-
+          `shipping_rules.py` declares `type ShippingRule = Callable[[Parcel], int]` and one module function per method, with private helpers for the repeated "abroad" and "fragile" checks; `built_in()` returns them in a dict. The calculator keeps a `MappingProxyType(dict(rules))` and `quote_cents` is a `.get` plus a call; `with_rule` builds a new calculator from `{**self._rules, method: rule}`.
+        - |-
+          ```python
+          def cheapest(self, parcel: Parcel) -> str:
+              prices = {}
+              for method, rule in self._rules.items():
+                  try:
+                      prices[method] = rule(parcel)
+                  except ValueError:
+                      continue
+              if not prices:
+                  raise ValueError("no method can ship this parcel")
+              return min(prices, key=lambda method: (prices[method], method))
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Every branch of `quoteCents` answers the same question, "how much for this parcel?", in a different way. What would a type for that question look like, if an arrow function could be one? Where would the four answers live, and what would the calculator keep instead of the branches?
+        - |-
+          `type ShippingRule = (parcel: Parcel) => number` and one exported `const` arrow function per method in `shippingRules.ts`, with private helpers for the repeated "abroad" and "fragile" checks; `builtIn()` returns a `Map`. The calculator copies the map in its constructor and `quoteCents` is a `get` plus a call; `with` copies the entries into a new `Map` with one more.
+        - |-
+          ```ts
+          cheapest(parcel: Parcel): string {
+            const offers = this.methods()
+              .filter((name) => accepts(this.rules.get(name)!, parcel))
+              .map((name) => ({ name, price: this.rules.get(name)!(parcel) }));
+            if (offers.length === 0) {
+              throw new RangeError("no method can ship this parcel");
+            }
+            return offers.reduce((best, offer) => (offer.price < best.price ? offer : best)).name;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Every branch of `QuoteCents` answers the same question, "how much for this parcel?", in a different way. What would a type for that question look like, if a lambda or a method group could be one? Where would the four answers live, and what would the calculator keep instead of the branches?
+        - |-
+          `public delegate long ShippingRule(Parcel parcel);` and a `static class ShippingRules` with one static method per carrier (they convert to the delegate), private helpers for "abroad" and "fragile", and `BuiltIn()` returning a dictionary. The calculator keeps `rules.ToFrozenDictionary(StringComparer.Ordinal)`; `QuoteCents` is a `TryGetValue` plus a call, and `With` copies into a new `Dictionary` with one more entry.
+        - |-
+          ```csharp
+          public string Cheapest(Parcel parcel)
+          {
+              var offers = Methods
+                  .Select(name => (Name: name, Price: PriceOrNull(rules[name], parcel)))
+                  .Where(offer => offer.Price is not null)
+                  .ToList();
+              if (offers.Count == 0) throw new ArgumentException("no method can ship this parcel");
+              return offers.MinBy(offer => offer.Price)!.Name;
+          }
+
+          private static long? PriceOrNull(ShippingRule rule, Parcel parcel)
+          {
+              try { return rule(parcel); }
+              catch (ArgumentException) { return null; }
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Every branch of `QuoteCents` answers the same question, "how much for this parcel?", in a different way. In Go a function type can name that question. Where would the four answers live, and what would the calculator keep instead of the branches?
+        - |-
+          `type ShippingRule func(parcel Parcel) (int64, error)` and one function per carrier in `rules.go`, with private helpers for "abroad" and "fragile"; `BuiltIn()` returns a map. The calculator's one field is `rules map[string]ShippingRule`, copied with `maps.Clone`; `QuoteCents` is a map lookup (`rule, ok := c.rules[method]`) plus a call, and `With` clones the map and adds one entry.
+        - |-
+          ```go
+          func (c ShippingCalculator) Cheapest(parcel Parcel) (string, error) {
+          	best, found := "", false
+          	var bestPrice int64
+          	for _, method := range c.Methods() { // sorted: ties go to the first name
+          		price, err := c.rules[method](parcel)
+          		if err == nil && (!found || price < bestPrice) {
+          			best, bestPrice, found = method, price, true
+          		}
+          	}
+          	if !found {
+          		return "", errors.New("no method can ship this parcel")
+          	}
+          	return best, nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -51,4 +163,20 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.

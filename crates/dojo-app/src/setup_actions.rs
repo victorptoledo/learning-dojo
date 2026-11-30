@@ -16,7 +16,13 @@ impl App {
             return false;
         };
         let key: NodeKey = (track.id.clone(), node.id.clone());
-        let requirements: Vec<_> = track.requirements_for(node).into_iter().cloned().collect();
+        let requirements: Vec<_> = match self.chosen_kata(&track.id, node) {
+            Some(kata) => track.requirements_for_kata(node, kata),
+            None => track.requirements_for(node),
+        }
+        .into_iter()
+        .cloned()
+        .collect();
         if node.under_construction() || requirements.is_empty() || self.setup_cleared.contains(&key)
         {
             return false;

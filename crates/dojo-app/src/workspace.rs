@@ -48,6 +48,20 @@ impl Workspace {
         self.root.join(relative_kata_path(track, phase, node))
     }
 
+    /// The folder of one language variant of a kata: the primary variant (and a kata in
+    /// one language) keeps `kata_dir`; another one adds `.<language>`, e.g.
+    /// `design-patterns/p0/daily-report.python`, so every language keeps its own work.
+    pub fn variant_dir(&self, track: &Track, phase: &Phase, node: &Node, kata: &Kata) -> PathBuf {
+        let dir = self.kata_dir(track, phase, node);
+        match &kata.variant {
+            Some(language) if !node.is_primary_kata(kata) => {
+                let slug = node.id.rsplit('.').next().unwrap_or(&node.id);
+                dir.with_file_name(format!("{slug}.{language}"))
+            }
+            _ => dir,
+        }
+    }
+
     /// `<root>/<track>/practice/<phase>-<node slug>-<practice slug>`: practice katas live
     /// apart from the track's own katas, so their checks never touch the node's folder.
     pub fn practice_dir(&self, track: &Track, phase: &Phase, node: &Node, slug: &str) -> PathBuf {
@@ -187,6 +201,8 @@ mod tests {
         fs::create_dir_all(starter.join("src")).unwrap();
         fs::write(starter.join("src/lib.rs"), "todo").unwrap();
         Kata {
+            variant: None,
+            naive_dir: None,
             statement: String::new(),
             starter_dir: starter,
             tests_dir: root.join("tests"),

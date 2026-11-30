@@ -19,18 +19,22 @@ use tempfile::TempDir;
 /// Runner double: returns queued outcomes instead of starting Docker.
 struct FakeRunner {
     outcomes: Mutex<Vec<CheckOutcome>>,
+    /// The runner image of every kata checked, in order.
+    images: Mutex<Vec<String>>,
 }
 
 impl FakeRunner {
     fn returning(outcomes: &[CheckOutcome]) -> Arc<Self> {
         Arc::new(Self {
             outcomes: Mutex::new(outcomes.iter().rev().copied().collect()),
+            images: Mutex::new(Vec::new()),
         })
     }
 }
 
 impl KataRunner for FakeRunner {
-    fn check(&self, _kata: &Kata, _solution_dir: &Path) -> Result<CheckReport, RunnerError> {
+    fn check(&self, kata: &Kata, _solution_dir: &Path) -> Result<CheckReport, RunnerError> {
+        self.images.lock().unwrap().push(kata.runner.image.clone());
         let outcome = self
             .outcomes
             .lock()
@@ -178,7 +182,8 @@ fn pass_lesson(app: &mut App, node_id: &str) {
     app.start_lesson_quiz();
     take_quiz(app, 0);
     assert!(
-        app.profile.is_completed("rust", node_id),
+        app.profile
+            .is_completed(node_id.split('.').next().unwrap(), node_id),
         "{node_id} completed"
     );
 }
@@ -1519,4 +1524,181 @@ fn written_interview_answers_become_an_evaluation_prompt() {
     assert!(prompt.contains("I think I covered it partly"));
     assert!(prompt.contains("(no written answer)"));
     assert!(prompt.contains("Key points of a strong answer"));
+}
+
+// ---- katas in several languages (D079) ---------------------------------------
+
+const DAILY_REPORT: &str = "design-patterns.p0.daily-report";
+
+fn ready_daily_report(app: &mut App) {
+    pass_lesson(app, "design-patterns.p0.why-patterns");
+    pass_lesson(app, "design-patterns.p0.solid");
+    select(app, DAILY_REPORT);
+}
+
+#[test]
+fn a_kata_in_several_languages_follows_the_bridge_language() {
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    h.app.profile.settings.bridge_from = "python".into();
+    select(&mut h.app, DAILY_REPORT);
+
+    let screen = screen_text(&h.app);
+    assert!(screen.contains("Kata language: Python"), "{screen}");
+    assert!(screen.contains("[L]"), "{screen}");
+
+    h.app.activate_selected();
+    let dir = h
+        .workspace
+        .path()
+        .join("design-patterns/p0/daily-report.python");
+    assert!(
+        dir.join("README.md").is_file(),
+        "the Python statement is copied"
+    );
+    assert!(
+        dir.join("daily_report.py").is_file(),
+        "the Python starter is copied"
+    );
+    assert!(
+        !h.workspace
+            .path()
+            .join("design-patterns/p0/daily-report")
+            .exists(),
+        "the Java folder is not created"
+    );
+}
+
+#[test]
+fn the_primary_language_keeps_the_plain_kata_folder() {
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    h.app.profile.settings.bridge_from = "java".into();
+    select(&mut h.app, DAILY_REPORT);
+
+    h.app.activate_selected();
+
+    let dir = h.workspace.path().join("design-patterns/p0/daily-report");
+    assert!(dir.join("pom.xml").is_file(), "{}", dir.display());
+}
+
+#[test]
+fn l_switches_the_kata_language_of_the_track_and_remembers_it() {
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    h.app.profile.settings.bridge_from = "java".into();
+    select(&mut h.app, DAILY_REPORT);
+
+    h.app.switch_kata_language();
+
+    assert_eq!(
+        h.app.profile.settings.kata_languages.get("design-patterns"),
+        Some(&"python".to_string())
+    );
+    let status = h.app.status_message.clone().unwrap();
+    assert!(status.contains("Python"), "{status}");
+    assert!(status.contains("C#") && status.contains("Go"), "{status}");
+    assert!(screen_text(&h.app).contains("Kata language: Python"));
+    let stored = h.app.store.load_settings().unwrap().unwrap();
+    assert_eq!(stored.kata_languages, h.app.profile.settings.kata_languages);
+
+    // The choice beats the bridge language and goes round the list.
+    h.app.profile.settings.bridge_from = "go".into();
+    for _ in 0..4 {
+        h.app.switch_kata_language();
+    }
+    assert_eq!(
+        h.app.profile.settings.kata_languages.get("design-patterns"),
+        Some(&"java".to_string())
+    );
+}
+
+#[test]
+fn l_on_a_kata_in_one_language_says_so() {
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    select(&mut h.app, "rust.p0.hello-dojo");
+
+    h.app.switch_kata_language();
+
+    assert!(h.app.profile.settings.kata_languages.is_empty());
+    assert!(status(&h.app).contains("only in"), "{}", status(&h.app));
+}
+
+#[test]
+fn passing_any_language_completes_the_node_once_with_its_xp() {
+    let runner = FakeRunner::returning(&[CheckOutcome::Passed, CheckOutcome::Passed]);
+    let mut h = harness(memory_store(), Mode::Learner, runner.clone());
+    init_repo(h.workspace.path());
+    h.app.profile.settings.bridge_from = "go".into();
+    ready_daily_report(&mut h.app);
+
+    h.app.activate_selected();
+    run_check(&mut h.app);
+
+    assert!(h.app.profile.is_completed("design-patterns", DAILY_REPORT));
+    assert!(status(&h.app).contains("+200 XP"), "{}", status(&h.app));
+    assert_eq!(
+        git(h.workspace.path(), &["log", "-1", "--format=%s"]),
+        "design-patterns/p0/daily-report.go: passed (2/2 tests passed)"
+    );
+
+    // Doing it again in another language is practice: no XP twice.
+    h.app
+        .profile
+        .settings
+        .kata_languages
+        .insert("design-patterns".into(), "csharp".into());
+    h.app.activate_selected();
+    run_check(&mut h.app);
+    assert!(!status(&h.app).contains("XP"), "{}", status(&h.app));
+    assert_eq!(
+        h.app.profile.earned_xp("design-patterns", DAILY_REPORT),
+        200
+    );
+    assert_eq!(
+        *runner.images.lock().unwrap(),
+        vec!["dojo-go", "dojo-dotnet"]
+    );
+}
+
+#[test]
+fn saving_a_file_in_a_language_folder_checks_that_language() {
+    let runner = FakeRunner::returning(&[CheckOutcome::TestsFailed]);
+    let mut h = harness(memory_store(), Mode::Learner, runner.clone());
+    let changed = h
+        .workspace
+        .path()
+        .join("design-patterns/p0/daily-report.javascript/dailyReport.ts");
+
+    h.app.on_workspace_change(&changed);
+
+    assert!(h.app.is_checking("design-patterns", DAILY_REPORT));
+    let finished = h.app.checks.wait().unwrap();
+    assert!(
+        finished
+            .target
+            .kata_dir
+            .ends_with("daily-report.javascript")
+    );
+    assert_eq!(*runner.images.lock().unwrap(), vec!["dojo-node"]);
+}
+
+#[test]
+fn hints_come_in_the_chosen_language() {
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    h.app.profile.settings.bridge_from = "go".into();
+    ready_daily_report(&mut h.app);
+
+    h.app.reveal_hint();
+
+    let go_hint = h
+        .app
+        .active_track()
+        .node(DAILY_REPORT)
+        .and_then(|node| node.kata_variant("go"))
+        .map(|kata| kata.hints[0].clone())
+        .unwrap();
+    let first_line = go_hint.lines().next().unwrap().to_string();
+    let screen = screen_text(&h.app);
+    assert!(
+        screen.contains(&first_line[..40.min(first_line.len())]),
+        "{screen}"
+    );
 }

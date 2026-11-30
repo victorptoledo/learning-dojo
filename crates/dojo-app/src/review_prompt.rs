@@ -115,6 +115,7 @@ pub fn kata_files(kata_dir: &Path, language: KataLanguage) -> Vec<PathBuf> {
             return learner_files(kata_dir, found);
         }
         KataLanguage::React => (kata_dir.to_path_buf(), "tsx"),
+        KataLanguage::CSharp => (kata_dir.to_path_buf(), "cs"),
     };
     let mut found = Vec::new();
     if language == KataLanguage::Aws {
@@ -188,7 +189,11 @@ pub fn is_cpp_source(path: &Path) -> bool {
 fn in_tool_folder(path: &Path) -> bool {
     path.components().any(|part| {
         let part = part.as_os_str().to_string_lossy();
-        part.starts_with('.') || part == "__pycache__" || part == "node_modules"
+        part.starts_with('.')
+            || part == "__pycache__"
+            || part == "node_modules"
+            || part == "bin"
+            || part == "obj"
     })
 }
 
@@ -233,6 +238,7 @@ pub fn kata_prompt(kata: &KataContext) -> String {
         KataLanguage::Aws => "AWS (CloudFormation, IAM policies, cfn-guard rules and boto3)",
         KataLanguage::Web => "HTML, CSS and JavaScript in the browser",
         KataLanguage::React => "React with TypeScript",
+        KataLanguage::CSharp => "C# (.NET 10)",
     };
     let files = kata
         .files

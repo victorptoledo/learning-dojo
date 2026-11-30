@@ -12,28 +12,146 @@ estimated_minutes: 50
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Look at the fields of `Order`: which of them only mean something in one status? If each status were its own type, which data would it carry, and which of the four actions would it allow? What should happen, in one place, for the actions it does not allow?
-    - |-
-      `OrderState` is sealed, with default methods `pay()`, `ship(tracking)`, `deliver()` and `cancel(reason)` that all throw the "cannot ... an order that is ..." exception built from `name()`. Each record overrides only its own transitions and returns a new state. `Order` keeps `id`, `state` and a history list, and every action becomes `moveTo(state.pay())` and so on.
-    - |-
-      ```java
-      public String describe() {
-          return id + ": " + switch (state) {
-              case Created created -> "created";
-              case Paid paid -> "paid " + money(paid.totalCents());
-              case Shipped shipped -> "shipped with " + shipped.tracking();
-              case Delivered delivered -> "delivered with " + delivered.tracking();
-              case Cancelled cancelled -> "cancelled (" + cancelled.reason() + "), refunded " + money(cancelled.refundedCents());
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      naive: kata/java/naive
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Look at the fields of `Order`: which of them only mean something in one status? If each status were its own type, which data would it carry, and which of the four actions would it allow? What should happen, in one place, for the actions it does not allow?
+        - |-
+          `OrderState` is sealed, with default methods `pay()`, `ship(tracking)`, `deliver()` and `cancel(reason)` that all throw the "cannot ... an order that is ..." exception built from `name()`. Each record overrides only its own transitions and returns a new state. `Order` keeps `id`, `state` and a history list, and every action becomes `moveTo(state.pay())` and so on.
+        - |-
+          ```java
+          public String describe() {
+              return id + ": " + switch (state) {
+                  case Created created -> "created";
+                  case Paid paid -> "paid " + money(paid.totalCents());
+                  case Shipped shipped -> "shipped with " + shipped.tracking();
+                  case Delivered delivered -> "delivered with " + delivered.tracking();
+                  case Cancelled cancelled -> "cancelled (" + cancelled.reason() + "), refunded " + money(cancelled.refundedCents());
+              };
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Look at the attributes of `Order`: which of them only mean something in one status? If each status were its own class, which data would it carry, and which of the four actions would it allow? What should happen, in one place, for the actions it does not allow?
+        - |-
+          `OrderState` is a plain base class whose `pay`, `ship`, `deliver` and `cancel` all raise the "cannot ... an order that is ..." error built from `self.name`. Each state is a `@dataclass(frozen=True)` subclass with `name = "paid"` (no annotation, so it is not a field) that overrides only its own transitions and returns a new state. `Order` keeps the id and a list of states; the current one is the last, and every action appends `self.state.pay()` and so on.
+        - |-
+          ```python
+          def describe(self) -> str:
+              match self.state:
+                  case Created():
+                      text = "created"
+                  case Paid(total_cents=total):
+                      text = f"paid {money(total)}"
+                  case Shipped(tracking=tracking):
+                      text = f"shipped with {tracking}"
+                  case Delivered(tracking=tracking):
+                      text = f"delivered with {tracking}"
+                  case Cancelled(reason=reason, refunded_cents=refunded):
+                      text = f"cancelled ({reason}), refunded {money(refunded)}"
+                  case other:
+                      assert_never(other)
+              return f"{self.order_id}: {text}"
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Look at the fields of `Order`: which of them only mean something in one status? If each status were its own class, which data would it carry, and which of the four actions would it allow? What should happen, in one place, for the actions it does not allow?
+        - |-
+          An abstract `BaseState` (not exported) has `pay`, `ship`, `deliver` and `cancel` that all throw the "cannot ... an order that is ..." error built from `this.name`. Each state class extends it, declares `readonly name = "paid"` (a literal type) and its own fields, and overrides only its own transitions. Export `type OrderState = Created | Paid | Shipped | Delivered | Cancelled`. `Order` keeps the id, the current state and a history array.
+        - |-
+          ```ts
+          function describeState(state: OrderState): string {
+            switch (state.name) {
+              case "created":
+                return "created";
+              case "paid":
+                return `paid ${money(state.totalCents)}`;
+              case "shipped":
+                return `shipped with ${state.tracking}`;
+              case "delivered":
+                return `delivered with ${state.tracking}`;
+              case "cancelled":
+                return `cancelled (${state.reason}), refunded ${money(state.refundedCents)}`;
+            }
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Look at the fields of `Order`: which of them only mean something in one status? If each status were its own type, which data would it carry, and which of the four actions would it allow? What should happen, in one place, for the actions it does not allow?
+        - |-
+          `OrderState` is an `abstract record` with a private constructor, an abstract `Name`, and virtual `Pay`, `Ship`, `Deliver` and `Cancel` that all throw the "cannot ... an order that is ..." exception built from `Name`. The five states are `sealed record`s nested inside it, each overriding only its own transitions. `Order` keeps the id, the current state and a `List<OrderState>` it exposes with `AsReadOnly()`.
+        - |-
+          ```csharp
+          public string Describe() => $"{id}: " + state switch
+          {
+              Created => "created",
+              Paid paid => $"paid {Money(paid.TotalCents)}",
+              Shipped shipped => $"shipped with {shipped.Tracking}",
+              Delivered delivered => $"delivered with {delivered.Tracking}",
+              Cancelled cancelled => $"cancelled ({cancelled.Reason}), refunded {Money(cancelled.RefundedCents)}",
+              _ => throw new UnreachableException("OrderState has exactly five states"),
           };
-      }
-      ```
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Look at the fields of `Order`: which of them only mean something in one status? If each status were its own type, which data would it carry, and which of the four actions would it allow? What should a refused action return, built in one place?
+        - |-
+          `OrderState` is an interface with `Name()`, the four transitions and an unexported `isOrderState()` that closes it to this package. Each state is a small struct; a transition it allows returns the next state (`Paid(s)` converts a `Created` with the same fields), one it refuses returns `nil, refused("pay", s)`. `Order` keeps the id, the current state and a history slice; every action is `o.moveTo(o.state.Pay())`.
+        - |-
+          ```go
+          func (o *Order) Describe() string {
+          	var text string
+          	switch s := o.state.(type) {
+          	case Created:
+          		text = "created"
+          	case Paid:
+          		text = "paid " + money(s.TotalCents)
+          	case Shipped:
+          		text = "shipped with " + s.Tracking
+          	case Delivered:
+          		text = "delivered with " + s.Tracking
+          	case Cancelled:
+          		text = "cancelled (" + s.Reason + "), refunded " + money(s.RefundedCents)
+          	}
+          	return o.id + ": " + text
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -42,4 +160,20 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.

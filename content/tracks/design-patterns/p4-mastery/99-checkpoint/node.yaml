@@ -15,33 +15,147 @@ covers_skills: [design-patterns.code-smells, design-patterns.choosing-patterns, 
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      List what each layer gives you. Does anything configure `Config` at run time? Does the factory ever return two different strategies for the same name? Does anyone else use the provider? Patterns that answer no force are cost without benefit. What does vary by channel (format, cost, quiet hours) is exactly what a sealed type with one record per channel can own.
-    - |-
-      Write `sealed interface Channel` with three nested records and `static Channel parse(String name)` as a `switch` with a `default` that throws. Then `Dispatcher.send` becomes: parse, validate, format, and either hold or deliver. Keep held messages as `private record Message(Channel channel, String text)` in one list, so `releaseHeld` can add `message.channel().costCents()` without a second list. The quiet-hours rule becomes one `private static boolean isQuiet(int hour)`.
-    - |-
-      ```java
-      public boolean send(String channelName, String user, String text, int hour) {
-          Channel channel = Channel.parse(channelName);
-          if (text == null || text.isBlank()) {
-              throw new IllegalArgumentException("text is required");
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      naive: kata/java/naive
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          List what each layer gives you. Does anything configure `Config` at run time? Does the factory ever return two different strategies for the same name? Does anyone else use the provider? Patterns that answer no force are cost without benefit. What does vary by channel (format, cost, quiet hours) is exactly what a sealed type with one record per channel can own.
+        - |-
+          Write `sealed interface Channel` with three nested records and `static Channel parse(String name)` as a `switch` with a `default` that throws. Then `Dispatcher.send` becomes: parse, validate, format, and either hold or deliver. Keep held messages as `private record Message(Channel channel, String text)` in one list, so `releaseHeld` can add `message.channel().costCents()` without a second list. The quiet-hours rule becomes one `private static boolean isQuiet(int hour)`.
+        - |-
+          ```java
+          public boolean send(String channelName, String user, String text, int hour) {
+              Channel channel = Channel.parse(channelName);
+              if (text == null || text.isBlank()) {
+                  throw new IllegalArgumentException("text is required");
+              }
+              checkHour(hour);
+              Message message = new Message(channel, channel.format(user, text));
+              if (channel.waitsForQuietHours() && isQuiet(hour)) {
+                  held.add(message);
+                  return false;
+              }
+              deliver(message);
+              return true;
           }
-          checkHour(hour);
-          Message message = new Message(channel, channel.format(user, text));
-          if (channel.waitsForQuietHours() && isQuiet(hour)) {
-              held.add(message);
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          List what each layer gives you. Does anything configure `Config` at run time? Does the factory ever return two different strategies for the same name? Does anyone else use the provider? Patterns that answer no force are cost without benefit. What does vary by channel (format, cost, quiet hours) is exactly what a small closed family of dataclasses can own.
+        - |-
+          Write `class Channel(ABC)` with three abstract methods and a static `parse` that looks the name up in a dict of the three classes (so each name is written once). Then `Dispatcher.send` becomes: parse, validate, format, and either hold or deliver. Keep held messages as a frozen `_Message(channel, text)` in one list, so `release_held` can add `message.channel.cost_cents()` without a second list. The quiet-hours rule becomes one `_is_quiet(hour)` function.
+        - |-
+          ```python
+          def send(self, channel_name: str, user: str, text: str | None, hour: int) -> bool:
+              channel = Channel.parse(channel_name)
+              if text is None or not text.strip():
+                  raise ValueError("text is required")
+              _check_hour(hour)
+              message = _Message(channel, channel.format(user, text))
+              if channel.waits_for_quiet_hours() and _is_quiet(hour):
+                  self._held.append(message)
+                  return False
+              self._deliver(message)
+              return True
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          List what each layer gives you. Does anything configure `Config` at run time? Does the factory ever return two different strategies for the same name? Does anyone else use the provider? Patterns that answer no force are cost without benefit. What does vary by channel (format, cost, quiet hours) is exactly what a closed union of three small classes can own.
+        - |-
+          In `channel.ts`, write the three classes, `type Channel = Email | Sms | Push`, and `parseChannel` looking the name up in a `Map` of constructors (a `Map`, not an object, so `"toString"` is not a channel). Then `Dispatcher.send` becomes: parse, validate, format, and either hold or deliver. Keep held messages as `{ channel, text }` objects in one array, so `releaseHeld` can add `message.channel.costCents()` without a second array. The quiet-hours rule becomes one `isQuiet(hour)` function.
+        - |-
+          ```ts
+          send(channelName: string, user: string, text: string | null | undefined, hour: number): boolean {
+            const channel = parseChannel(channelName);
+            if (text === null || text === undefined || text.trim().length === 0) throw new RangeError("text is required");
+            checkHour(hour);
+            const message: Message = { channel, text: channel.format(user, text) };
+            if (channel.waitsForQuietHours() && isQuiet(hour)) {
+              this.heldMessages.push(message);
               return false;
+            }
+            this.deliver(message);
+            return true;
           }
-          deliver(message);
-          return true;
-      }
-      ```
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          List what each layer gives you. Does anything configure `Config` at run time? Does the factory ever return two different strategies for the same name? Does anyone else use the provider? Patterns that answer no force are cost without benefit. What does vary by channel (format, cost, quiet hours) is exactly what a closed hierarchy of records can own.
+        - |-
+          Write `abstract record Channel` with a private constructor, three abstract methods, three nested `sealed record`s that override them, and `static Channel Parse(string name)` as a `switch` expression with a `_` arm that throws. Then `Dispatcher.Send` becomes: parse, validate, format, and either hold or deliver. Keep held messages as `private sealed record Message(Channel Channel, string Text)` in one list, so `ReleaseHeld` can add `message.Channel.CostCents()` without a second list. The quiet-hours rule becomes one `private static bool IsQuiet(int hour)`.
+        - |-
+          ```csharp
+          public bool Send(string channelName, string user, string? text, int hour)
+          {
+              var channel = Channel.Parse(channelName);
+              if (string.IsNullOrWhiteSpace(text)) throw new ArgumentException("text is required");
+              CheckHour(hour);
+              var message = new Message(channel, channel.Format(user, text));
+              if (channel.WaitsForQuietHours() && IsQuiet(hour))
+              {
+                  held.Add(message);
+                  return false;
+              }
+              Deliver(message);
+              return true;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          List what each layer gives you. Does anything configure `Config` at run time? Does the factory ever return two different strategies for the same name? Does anyone else use the provider? Patterns that answer no force are cost without benefit. What does vary by channel (format, cost, quiet hours) is exactly what a sealed interface with three small structs can own.
+        - |-
+          Give `Channel` an unexported method such as `channel()` and implement it on `Email`, `SMS` and `Push`: nothing outside the package can be a `Channel` now. `ParseChannel` is a `switch` on the name (outside `dispatcher.go`). Then `Send` becomes: validate, format, and either hold or deliver. Keep held messages as `message{channel, text}` in one slice, so `ReleaseHeld` can add `m.channel.CostCents()` without a second slice. The quiet-hours rule becomes one `isQuiet(hour)` function, and a `validate` helper keeps `Send` short.
+        - |-
+          ```go
+          func (d *Dispatcher) Send(channelName, user, text string, hour int) (bool, error) {
+          	channel, err := validate(channelName, text, hour)
+          	if err != nil {
+          		return false, err
+          	}
+          	m := message{channel: channel, text: channel.Format(user, text)}
+          	if channel.WaitsForQuietHours() && isQuiet(hour) {
+          		d.held = append(d.held, m)
+          		return false, nil
+          	}
+          	d.deliver(m)
+          	return true, nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -50,4 +164,20 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.

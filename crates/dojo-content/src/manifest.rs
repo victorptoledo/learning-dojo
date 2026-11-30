@@ -53,7 +53,7 @@ pub struct NodeManifest {
     #[serde(default)]
     pub bridges: Option<String>,
     #[serde(default)]
-    pub kata: Option<KataManifest>,
+    pub kata: Option<NodeKataManifest>,
     #[serde(default)]
     pub quiz: Option<String>,
     #[serde(default)]
@@ -228,12 +228,30 @@ pub enum CareerRequirementManifest {
     },
 }
 
+/// A node's `kata`: one kata, or the same kata in several languages (D079).
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub enum NodeKataManifest {
+    Variants(KataVariantsManifest),
+    Single(KataManifest),
+}
+
+/// `primary` names the variant whose folder keeps the node slug; `variants` is keyed by
+/// bridge language.
+#[derive(Debug, Deserialize)]
+pub struct KataVariantsManifest {
+    pub primary: String,
+    pub variants: std::collections::BTreeMap<String, KataManifest>,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct KataManifest {
     pub statement: String,
     pub starter: String,
     pub tests: String,
     pub reference: String,
+    #[serde(default)]
+    pub naive: Option<String>,
     pub runner: RunnerManifest,
     #[serde(default)]
     pub hints: Vec<String>,
