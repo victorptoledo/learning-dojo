@@ -1,0 +1,1 @@
+-- todo: CREATE TABLE staging_orders and sales, with the rules of the stage.

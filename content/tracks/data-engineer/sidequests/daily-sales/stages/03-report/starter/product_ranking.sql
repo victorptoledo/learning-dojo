@@ -1,0 +1,1 @@
+-- todo: write the query of product_ranking.sql (see the stage).
