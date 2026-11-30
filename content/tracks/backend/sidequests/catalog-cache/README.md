@@ -2,8 +2,8 @@
 
 "Add a cache" takes one line on a whiteboard. In code it brings the classic bugs: an old price
 that comes back after an update, a missing product that hits the database on every request,
-and a popular page that expires and sends a thousand requests to the database in the same
-second. You write `CatalogCache.java`, in front of a slow `ProductStore`, in three stages:
+a page that sends one query per product, and a popular page that expires and sends a thousand requests to the database in the same
+second. You write `CatalogCache.java`, in front of a slow `ProductStore`, in four stages:
 
 1. **Cache-aside:** read through the cache, entries that expire, missing products cached
    briefly, and a least recently used limit.
@@ -11,6 +11,8 @@ second. You write `CatalogCache.java`, in front of a slow `ProductStore`, in thr
    that loaded the old price just before the update.
 3. **Stampedes:** concurrent misses share one load, and an expired entry is served for a little
    longer while a single refresh runs in the background.
+4. **Pages:** `getMany` for a page of products, whose misses load in one round trip instead
+   of one query each.
 
 How it is checked:
 
