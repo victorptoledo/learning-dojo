@@ -687,11 +687,11 @@ fn passed_stages_survive_a_restart() {
 #[test]
 fn s_explains_a_track_without_sidequests() {
     let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
-    select(&mut h.app, "prompt-engineering.p0.how-models-read");
+    select(&mut h.app, "frontend.p0.how-the-web-works");
     h.app.open_sidequests();
     assert_eq!(h.app.screen, Screen::TrackView);
     assert!(
-        status(&h.app).contains("No sidequests for Prompt Engineering"),
+        status(&h.app).contains("No sidequests for Frontend Developer"),
         "{}",
         status(&h.app)
     );

@@ -1,0 +1,132 @@
+"""Prompt templates kept in files: a header with variables, and one section per message."""
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+ROLES = ("system", "user", "assistant")
+HEADER_KEYS = ("name", "version", "variables")
+NAME = re.compile(r"[a-z][a-z0-9-]*")
+VARIABLE = re.compile(r"[a-z_][a-z0-9_]*")
+PLACEHOLDER = re.compile(r"\{\{\s*([a-z_][a-z0-9_]*)\s*(?:\|\s*([a-z]+)\s*)?\}\}")
+
+
+class TemplateError(Exception):
+    """Every problem found, in `.problems`."""
+
+    def __init__(self, problems: list[str]):
+        super().__init__("; ".join(problems))
+        self.problems = problems
+
+
+@dataclass
+class Template:
+    name: str
+    version: int
+    variables: dict[str, str | None]
+    lists: tuple[str, ...]
+    sections: list[tuple[str, str]]
+
+    def _check(self, values: dict) -> None:
+        problems = [f"missing variable '{v}'" for v, d in self.variables.items() if d is None and v not in values]
+        problems += [f"unexpected variable '{v}'" for v in sorted(values) if v not in self.variables]
+        for variable, value in values.items():
+            if variable in self.lists:
+                if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+                    problems.append(f"variable '{variable}' must be a list of strings")
+            elif variable in self.variables and not isinstance(value, str):
+                problems.append(f"variable '{variable}' must be a string")
+        if problems:
+            raise TemplateError(problems)
+
+    def _messages(self, values: dict) -> list[dict]:
+        def fill(match: re.Match) -> str:
+            variable = match.group(1)
+            value = values.get(variable, self.variables[variable])
+            items = value if variable in self.lists else [value]
+            return "\n\n".join(items)
+
+        return [{"role": role, "content": PLACEHOLDER.sub(fill, text)} for role, text in self.sections]
+
+    def render(self, values: dict) -> list[dict]:
+        self._check(values)
+        return self._messages(values)
+
+def parse_header(lines: list[str], problems: list[str]) -> tuple[dict[str, str], int]:
+    if not lines or lines[0].strip() != "---":
+        problems.append("the file must start with a --- header")
+        return {}, 0
+    header: dict[str, str] = {}
+    for index in range(1, len(lines)):
+        line = lines[index]
+        if line.strip() == "---":
+            return header, index + 1
+        key, _, value = line.partition(":")
+        key = key.strip()
+        if key not in HEADER_KEYS:
+            problems.append(f"unknown header key '{key}'")
+        else:
+            header[key] = value.strip()
+    problems.append("the header has no closing ---")
+    return header, len(lines)
+
+
+def load(path: str | Path) -> Template:
+    path = Path(path)
+    if not path.is_file():
+        raise TemplateError([f"no such file: {path}"])
+    lines = path.read_text(encoding="utf-8").splitlines()
+    problems: list[str] = []
+    header, body_start = parse_header(lines, problems)
+
+    name = header.get("name", "")
+    if not NAME.fullmatch(name):
+        problems.append("the header needs a name (lowercase letters, digits and -)")
+    version_text = header.get("version", "")
+    version = int(version_text) if version_text.isdigit() and int(version_text) > 0 else 0
+    if not version:
+        problems.append("the header needs a version (a whole number from 1)")
+
+    variables: dict[str, str | None] = {}
+    lists: list[str] = []
+    for item in filter(None, (part.strip() for part in header.get("variables", "").split(","))):
+        variable, has_default, default = (part.strip() for part in item.partition("="))
+        if not VARIABLE.fullmatch(variable):
+            problems.append(f"bad variable name '{variable}'")
+            continue
+        variables[variable] = default if has_default else None
+
+    sections: list[tuple[str, list[str]]] = []
+    for line in lines[body_start:]:
+        if line.startswith("## "):
+            role = line[3:].strip()
+            if role not in ROLES:
+                problems.append(f"unknown section '{role}'")
+            elif role == "system" and sections:
+                problems.append("system must be the first section")
+            sections.append((role, []))
+        elif sections:
+            sections[-1][1].append(line)
+        elif line.strip():
+            problems.append("text before the first section")
+            sections.append(("", []))
+    if not any(role == "user" for role, _ in sections):
+        problems.append("no user section")
+
+    built = []
+    for role, body in sections:
+        if role in ROLES:
+            text = "\n".join(body).strip()
+            built.append((role, text))
+
+    used: list[str] = []
+    for _, text in built:
+        for match in PLACEHOLDER.finditer(text):
+            if match.group(1) not in used:
+                used.append(match.group(1))
+    problems += [f"undeclared variable '{v}'" for v in used if v not in variables]
+    problems += [f"unused variable '{v}'" for v in variables if v not in used]
+    if problems:
+        raise TemplateError(problems)
+    return Template(name, version, variables, tuple(lists), built)
+
