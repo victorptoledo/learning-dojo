@@ -43,7 +43,7 @@ questions:
       - "Option for absence, Result for recoverable errors, both in the type"
       - "? returns early with the error, converting it with From"
       - "unwrap/expect only for invariants or prototypes"
-    follow_up: "How would you design the error type of a library versus an application?"
+    follow_up: "How do you move between the two, for example with ok_or or .ok()?"
   - id: enums-match
     level: junior
     skills: [rust.structs-enums]
@@ -60,7 +60,7 @@ questions:
     key_points:
       - "Generics are monomorphised: static dispatch, no runtime cost, bigger binaries"
       - "dyn uses a vtable: dynamic dispatch, one function, heterogeneous collections"
-      - "Object safety restrictions for dyn"
+      - "dyn requires a dyn-compatible trait (formerly called object safe): no generic methods, no Self by value"
     follow_up: "Which would you use for a plugin system, and why?"
   - id: iterators-lazy
     level: mid
@@ -69,7 +69,7 @@ questions:
     key_points:
       - "iter borrows, iter_mut borrows mutably, into_iter consumes"
       - "Adapters build a chain that runs only when consumed (collect, sum, for)"
-      - "The compiler fuses the chain into a loop"
+      - "After optimisation the chain usually compiles to the same code as a hand-written loop (zero-cost abstraction)"
     follow_up: "What do Fn, FnMut and FnOnce mean for closures?"
   - id: lifetimes
     level: mid
@@ -98,7 +98,7 @@ questions:
       - "Send: safe to move to another thread; Sync: safe to share &T between threads"
       - "&T is Send when T is Sync"
       - "Rc's counter is not atomic, so moving it across threads could race"
-      - "Auto traits derived by the compiler"
+      - "Auto traits: the compiler implements them when every field is Send or Sync"
     follow_up: "How does this let Rust reject data races at compile time?"
   - id: mutex-vs-channel
     level: mid
@@ -141,10 +141,10 @@ questions:
     follow_up: "How would you test code that reads the current time?"
   - id: unsafe
     level: senior
-    skills: [rust.smart-pointers]
+    skills: [rust.unsafe-ffi]
     question: "What does unsafe allow, and how do you use it responsibly?"
     key_points:
-      - "Dereferencing raw pointers, calling unsafe functions, FFI, mutable statics, implementing unsafe traits"
+      - "Dereferencing raw pointers, calling unsafe functions (including FFI), accessing mutable statics, implementing unsafe traits, reading union fields"
       - "The borrow checker still applies to safe parts"
       - "Keep unsafe blocks small, behind safe APIs, with documented invariants"
       - "Test with Miri"
