@@ -385,7 +385,7 @@ score(candidate) = 0.35·target_career_gap + 0.25·weak_skill_reinforcement
 - No onboarding: `G` opens the career screen, where Enter sets or clears the target career (stored in settings). "Declared interest" is replaced by "on the active track".
 - Score as above, with `career_gap` = 1 when the node teaches a skill the current stage needs and 0.5 when only its track is needed; `weak_skill` = a skill whose last review answer was wrong; `momentum` = the track is started; `difficulty_jump` = how far the node's difficulty is above the mean of the completed nodes of its track. Candidates are the open nodes of every track.
 - The career screen shows the 3 best; passing a checkpoint points at the first one.
-- Four paths so far: Rust Systems Engineer, Backend to Microservices Architect, Backend to DevOps and Cloud, Developer to AI Engineer.
+- Sixteen paths, each with four stages and two `next_paths` that chain them: the first four (Rust Systems Engineer, Backend to Microservices Architect, Backend to DevOps and Cloud, Developer to AI Engineer), rewritten for the phases added in D046, and twelve role paths (Frontend Developer, Full Stack Developer, Data Engineer, Backend Java/Spring Developer, Cloud Engineer (AWS), Platform Engineer / SRE, Software Architect, Application Security Engineer, C++ Systems Engineer, Go Backend Engineer, Node.js/TypeScript Backend Developer, Database Engineer / DBA).
 
 ## 10. Terminal UI
 

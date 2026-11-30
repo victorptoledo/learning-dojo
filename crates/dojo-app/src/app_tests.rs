@@ -1174,7 +1174,7 @@ fn the_track_selector_marks_the_tracks_of_the_target_career() {
     h.app.profile.settings.target_career = Some("rust-systems-engineer".into());
     let screen = screen_text(&h.app);
     assert!(
-        screen.contains("Rust Systems Engineer (7 tracks)"),
+        screen.contains("Rust Systems Engineer (8 tracks)"),
         "{screen}"
     );
     let mut terminal = Terminal::new(TestBackend::new(160, 40)).unwrap();
