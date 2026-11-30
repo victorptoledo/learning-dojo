@@ -39,7 +39,7 @@ of your choice.
   that recommend your next step.
 - **Sidequests.** Optional projects built from an almost empty folder, four per track (Rust,
   Java, Python, Go, TypeScript, C++, Spring Boot, SQL, Docker, Linux, Node.js, React, PostgreSQL, Git, Kubernetes, AWS, DevOps, System Design and Data Structures & Algorithms for now; Prompt
-  Engineering has started with its N1, the prompt kit), plus three
+  Engineering and AI Engineer have started with their N1), plus three
   cross-track ones whose stages run on different images: the Data Engineer daily sales
   pipeline (cleaned in Python, loaded and reported in PostgreSQL), the Backend URL shortener
   in production (a Go service, its Docker image, then Kubernetes manifests) and the Cyber
