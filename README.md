@@ -38,9 +38,8 @@ of your choice.
   when you want more drill (Rust for now), spaced review of past quiz questions, and career paths
   that recommend your next step.
 - **Sidequests.** Optional projects built from an almost empty folder, four per track (Rust,
-  Java, Python, Go, TypeScript, C++, Spring Boot, SQL, Docker, Linux, Node.js, React, PostgreSQL, Git, Kubernetes, AWS, DevOps, System Design and Data Structures & Algorithms for now; Prompt
-  Engineering, AI Engineer, Computer Science, Frontend, API Design, Software Architect and Full-Stack
-  have started with their N1), plus three
+  Java, Python, Go, TypeScript, C++, Spring Boot, SQL, Docker, Linux, Node.js, React, PostgreSQL, Git, Kubernetes, AWS, DevOps, System Design and Data Structures & Algorithms for now; and every other
+  track has started with its N1), plus three
   cross-track ones whose stages run on different images: the Data Engineer daily sales
   pipeline (cleaned in Python, loaded and reported in PostgreSQL), the Backend URL shortener
   in production (a Go service, its Docker image, then Kubernetes manifests) and the Cyber
