@@ -1,0 +1,1 @@
+-- todo: write the query of daily_summary.sql (see the stage).

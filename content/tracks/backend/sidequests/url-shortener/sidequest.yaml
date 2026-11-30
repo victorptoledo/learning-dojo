@@ -1,0 +1,14 @@
+id: backend.sidequest.url-shortener
+level: 4
+title: "URL shortener in production"
+summary: "Take a URL shortener from an empty folder to a cluster: a Go service that keeps its links in a file across restarts and exposes metrics, a small non-root image with a health check and a data volume, and Kubernetes manifests with probes, limits, a locked-down container and a persistent volume for its single writer, then an Ingress and network policies that let in only the ingress controller."
+statement: README.md
+requires: ["backend:P4", "go:P2", "docker:P2", "kubernetes:P2"]
+skills: [backend.delivery, backend.reliability, go.http, go.files-io, docker.multi-stage, docker.dockerfile-security, kubernetes.probes-resources, kubernetes.storage, kubernetes.workload-security]
+runner: { image: dojo-go, timeout_secs: 150 }
+stages:
+  - { id: api, title: "The service (Go)" }
+  - { id: metrics, title: "Metrics before production (Go)" }
+  - { id: image, title: "The image (Docker)", runner: { image: dojo-docker, timeout_secs: 300 } }
+  - { id: deploy, title: "The deployment (Kubernetes)", runner: { image: dojo-k8s, timeout_secs: 120 } }
+  - { id: exposure, title: "In through the front door only (Kubernetes)", runner: { image: dojo-k8s, timeout_secs: 120 } }

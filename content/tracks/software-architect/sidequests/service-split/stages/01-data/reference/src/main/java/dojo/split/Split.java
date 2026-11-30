@@ -1,0 +1,79 @@
+package dojo.split;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
+/** Measures a candidate split of a monolith's modules into services. See README.md. */
+public final class Split {
+
+    public static final int NETWORK_MS = 5;
+
+    private final List<Module> modules;
+    private final Map<String, String> serviceOf;
+
+    public Split(List<Module> modules, Map<String, String> serviceOf) {
+        Set<String> names = new TreeSet<>();
+        for (Module module : modules) {
+            if (!names.add(module.name())) {
+                throw new IllegalArgumentException("duplicate module " + module.name());
+            }
+            if (!serviceOf.containsKey(module.name())) {
+                throw new IllegalArgumentException("module " + module.name() + " has no service");
+            }
+        }
+        for (String name : serviceOf.keySet()) {
+            if (!names.contains(name)) {
+                throw new IllegalArgumentException("unknown module " + name);
+            }
+        }
+        this.modules = List.copyOf(modules);
+        this.serviceOf = Map.copyOf(serviceOf);
+    }
+
+    public String service(String module) {
+        String service = serviceOf.get(module);
+        if (service == null) {
+            throw new IllegalArgumentException("unknown module " + module);
+        }
+        return service;
+    }
+
+    public Set<String> services() {
+        return new TreeSet<>(serviceOf.values());
+    }
+
+    // --- stage 1: data ---------------------------------------------------------------------------
+
+    public List<String> dataFindings() {
+        Map<String, Set<String>> writers = new TreeMap<>();
+        for (Module module : modules) {
+            for (String table : module.writes()) {
+                writers.computeIfAbsent(table, t -> new TreeSet<>()).add(service(module.name()));
+            }
+        }
+        List<String> findings = new ArrayList<>();
+        writers.forEach((table, services) -> {
+            if (services.size() > 1) {
+                findings.add("shared write: " + table + " written by " + String.join(", ", services));
+            }
+        });
+        Set<String> reads = new TreeSet<>();
+        for (Module module : modules) {
+            String reader = service(module.name());
+            for (String table : module.reads()) {
+                Set<String> owners = writers.get(table);
+                if (owners == null) {
+                    reads.add("orphan table: " + table);
+                } else if (owners.size() == 1 && !owners.contains(reader)) {
+                    reads.add("cross read: " + reader + " reads " + table + " owned by " + owners.iterator().next());
+                }
+            }
+        }
+        findings.addAll(reads);
+        return List.copyOf(findings);
+    }
+}

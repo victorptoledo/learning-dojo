@@ -692,11 +692,16 @@ fn passed_stages_survive_a_restart() {
 #[test]
 fn s_explains_a_track_without_sidequests() {
     let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
-    select(&mut h.app, "cyber-security.p0.security-mindset");
+    // Every track has sidequests now: take Design Patterns' away to see the message.
+    h.app
+        .catalog
+        .sidequests
+        .retain(|quest| quest.track_id != "design-patterns");
+    select(&mut h.app, "design-patterns.p0.why-patterns");
     h.app.open_sidequests();
     assert_eq!(h.app.screen, Screen::TrackView);
     assert!(
-        status(&h.app).contains("No sidequests for Cyber Security"),
+        status(&h.app).contains("No sidequests for Design Patterns"),
         "{}",
         status(&h.app)
     );
