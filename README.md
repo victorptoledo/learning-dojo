@@ -38,9 +38,10 @@ of your choice.
   when you want more drill (Rust for now), spaced review of past quiz questions, and career paths
   that recommend your next step.
 - **Sidequests.** Optional projects built from an almost empty folder, four per track (Rust,
-  Java, Python, Go, TypeScript, C++, Spring Boot, SQL, Docker, Linux, Node.js, React, PostgreSQL, Git, Kubernetes, AWS, DevOps, System Design and Data Structures & Algorithms for now), plus a first
-  cross-track one: the Data Engineer daily sales pipeline, cleaned in Python and loaded and
-  reported in PostgreSQL, each stage checked on its own image. Each unlocks on its own once you reach the checkpoints or phases it asks for,
+  Java, Python, Go, TypeScript, C++, Spring Boot, SQL, Docker, Linux, Node.js, React, PostgreSQL, Git, Kubernetes, AWS, DevOps, System Design and Data Structures & Algorithms for now), plus two
+  cross-track ones whose stages run on different images: the Data Engineer daily sales
+  pipeline (cleaned in Python, loaded and reported in PostgreSQL) and the Backend URL shortener
+  in production (a Go service, its Docker image, then Kubernetes manifests). Each unlocks on its own once you reach the checkpoints or phases it asks for,
   even of other tracks, and opens one stage at a time; contract tests check what your program
   does, not how you wrote it. Every stage gives sidequest XP and the last one a badge, never a
   belt.
