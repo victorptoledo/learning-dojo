@@ -1,0 +1,23 @@
+id: java.p4.regex-crypto-mocks
+kind: lesson
+status: draft
+title: "Regular Expressions, JDK Cryptography and Mockito"
+summary: "java.util.regex with precompiled patterns, named groups, matches versus find, replacement and ReDoS; the JCA's MessageDigest, Mac, SecureRandom, HexFormat and Base64, constant-time comparison, password hashing and where Cipher and Signature fit; Mockito mocks, stubs, verification, matchers and captors, and when to use fakes instead."
+objectives:
+  - { id: o1, text: "Write and use regular expressions safely with Pattern and Matcher", skills: [java.regex-crypto-mocks] }
+  - { id: o2, text: "Choose and use hashes, MACs, secure random values and password hashing from the JDK", skills: [java.regex-crypto-mocks] }
+  - { id: o3, text: "Isolate a class under test with Mockito and choose between mocks, stubs and fakes", skills: [java.regex-crypto-mocks, java.build-testing] }
+prerequisites: [java.p4.record-validator]
+difficulty: 3
+estimated_minutes: 50
+xp: 300
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: 'A legacy password-reset service builds reset links as /reset?user=42&token=<MD5 of the user id>, checks tokens with token.equals(expected), validates e-mails with the regex ^([a-zA-Z0-9]+)+@example\.com$ called through String.matches on every request, and its only test starts a real SMTP server. Explain every problem and rewrite the design: token generation and checking, the e-mail check, and how you would unit test the service.'
+  criteria:
+    - 'Replaces the predictable MD5 token with SecureRandom bytes (or an HMAC with a server secret and expiry) and constant-time comparison'
+    - 'Explains the ReDoS risk of the nested quantifier and the per-call compilation, and fixes both with a simpler precompiled pattern'
+    - 'Uses Mockito (or a fake) for the mailer and token store, stubbing queries and verifying the mail command'
+    - 'Mentions expiry and single use of reset tokens'

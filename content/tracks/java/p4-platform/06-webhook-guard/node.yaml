@@ -1,0 +1,46 @@
+id: java.p4.webhook-guard
+kind: kata
+status: draft
+title: "Webhook Guard: Regex, HMAC and Mockito"
+summary: "Parse a webhook signature header with java.util.regex and named groups, hash with MessageDigest and sign with an HMAC-SHA256 Mac, compare signatures in constant time and reject stale timestamps, then write Mockito tests (mocks, stubs, verify, never, verifyNoInteractions) that kill five mutants of the handler."
+objectives:
+  - { id: o1, text: "Validate and extract structured text with precompiled patterns and named groups", skills: [java.regex-crypto-mocks] }
+  - { id: o2, text: "Hash and authenticate data with MessageDigest, Mac and HexFormat, comparing in constant time", skills: [java.regex-crypto-mocks] }
+  - { id: o3, text: "Test a class in isolation with Mockito mocks, stubs and interaction checks", skills: [java.regex-crypto-mocks, java.build-testing] }
+prerequisites: [java.p4.regex-crypto-mocks]
+difficulty: 3
+estimated_minutes: 70
+xp: 400
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 180 }
+  hints:
+    - |-
+      The three parts are independent; the handler tests only need `Digests` done. For the header, split on commas with `split(",", -1)` (the `-1` keeps empty elements, which must be rejected) and match each element against one pattern with named groups. For the verifier, check the order: parse, then age, then signatures.
+    - |-
+      `Pattern.compile("\\s*(?<key>[a-z][a-z0-9]*)=(?<value>[^\\s,=]+)\\s*")` and `m.group("key")`. Hashing: `MessageDigest.getInstance("SHA-256").digest(bytes)`, then `HexFormat.of().formatHex(...)`. HMAC: `Mac.getInstance("HmacSHA256")`, `init(new SecretKeySpec(secret, "HmacSHA256"))`, `doFinal(bytes)`. Compare with `MessageDigest.isEqual(expected, HexFormat.of().parseHex(signature))`. Age: `Math.abs(clock.instant().getEpochSecond() - t) > tolerance.toSeconds()`.
+    - |-
+      ```java
+      @Test
+      void a_seen_event_is_a_duplicate_and_is_not_recorded_again() {
+          when(verifier.verify("{}", "h")).thenReturn(Verdict.VALID);
+          when(log.seen(Digests.sha256Hex("{}"))).thenReturn(true);
+
+          assertEquals(Outcome.DUPLICATE, handler.handle("{}", "h"));
+          verify(log, never()).record(any(), any());
+      }
+      ```
+      Write one like it for each path: a new valid event (check the exact id given to `record`), forged, stale and malformed (`verifyNoInteractions(log, alerts)`).
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
