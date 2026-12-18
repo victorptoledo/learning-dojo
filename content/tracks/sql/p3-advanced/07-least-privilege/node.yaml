@@ -1,0 +1,42 @@
+id: sql.p3.least-privilege
+kind: kata
+status: draft
+title: "Least Privilege: Roles, GRANT and REVOKE"
+summary: "Clean up a shop that granted everything to everybody: group and login roles, table and column privileges, an append-only audit log, REVOKE of PUBLIC grants and memberships, default privileges for future tables, and a query that audits who can read a column."
+objectives:
+  - { id: o1, text: "Grant table and column privileges to group roles and give people access through membership", skills: [sql.privileges] }
+  - { id: o2, text: "Take privileges and memberships back with REVOKE, set default privileges, and audit who can read a column", skills: [sql.privileges] }
+prerequisites: [sql.p3.privileges]
+difficulty: 3
+estimated_minutes: 50
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-sql, timeout_secs: 90 }
+  hints:
+    - |-
+      Start with the group roles: `CREATE ROLE reporting NOLOGIN;` and `CREATE ROLE app NOLOGIN;` (`support` exists). Then, table by table, ask "who may do what here?" and write one `GRANT` per answer. Which privilege does an append-only log need, and which ones must it not have?
+    - |-
+      Column privileges: `GRANT SELECT (id, name) ON customers TO reporting;` and `GRANT UPDATE (email) ON customers TO support;`. A person is a login role in a group: `CREATE ROLE ana LOGIN IN ROLE reporting;`. The shortcuts come back with `REVOKE SELECT ON customers FROM PUBLIC;` and `REVOKE support FROM intern;`, and the intern then gets `GRANT reporting TO intern;`.
+    - |-
+      Future tables: `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO reporting;`. For the audit query:
+      ```sql
+      SELECT rolname AS role
+      FROM pg_roles
+      WHERE NOT rolsuper AND rolname NOT LIKE 'pg\_%'
+        AND has_column_privilege(rolname, 'customers', 'email', 'SELECT')
+      ORDER BY rolname
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-sql runner image
+    image: dojo-sql
+    why: The Debian 13 container with PostgreSQL 17 that runs the grading tests.

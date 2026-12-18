@@ -1,0 +1,2 @@
+-- todo: name, orders, pages: how many pages of 3 orders each customer's history fills, every
+-- customer included, by name.
