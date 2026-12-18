@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "From the browser out to the database"
 from_way: "A front-end developer starts at the component and treats the API as a black box that returns JSON."
 native_way: "Open the box: the same request goes through a proxy, a server, a validation layer and SQL, and each can fail in its own way."

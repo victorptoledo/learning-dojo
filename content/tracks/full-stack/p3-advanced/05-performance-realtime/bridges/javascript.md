@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "The browser's cost model"
 from_way: "Adding a library for every need until the bundle is several megabytes, and a WebSocket library for a one-way status feed."
 native_way: "Budget JavaScript, split by route, size images, and use EventSource for server-to-client streams before reaching for WebSockets."

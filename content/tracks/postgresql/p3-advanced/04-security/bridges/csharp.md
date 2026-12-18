@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Who may touch which rows"
 from_way: "ASP.NET Core authorization policies and EF Core global query filters (HasQueryFilter) per tenant, or SQL Server's row-level security."
 native_way: "Database roles with least privilege, and row-level security policies with USING and WITH CHECK."

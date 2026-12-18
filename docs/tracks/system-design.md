@@ -3,7 +3,7 @@
 Design systems that scale and survive failure: requirements and estimates, DNS and CDNs, load balancing and consistent hashing, storage engines, caching, overload control, replication and sharding, consistency, messaging, consensus and resilience at scale. Building blocks are practised as Java katas.
 
 - **Id:** `system-design` · **Archetype:** `concept` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 25 nodes (13 lessons, 8 katas, 4 checkpoints), 7,050 XP; 0 nodes marked `reviewed`
+- **Size:** 5 phases, 27 nodes (14 lessons, 9 katas, 4 checkpoints), 7,750 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-java` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/system-design/`](../../content/tracks/system-design/)
 
@@ -15,7 +15,7 @@ Design systems that scale and survive failure: requirements and estimates, DNS a
 | P1 Fundamentals | DNS and CDNs, load balancing, consistent hashing, storage engines and Bloom filters | 3 | 2 | 350 XP |
 | P2 Intermediate | Caching, overload control and back-pressure, and designs for read-heavy systems | 3 | 2 | 350 XP |
 | P3 Advanced | Replication, partitioning and rebalancing, consistency models and quorums, and messaging | 3 | 2 | 400 XP |
-| P4 Mastery | Consensus and leases, resilience at scale, and designing a system end to end | 3 | 1 | 450 XP |
+| P4 Mastery | Consensus and leases, resilience at scale, and designing a system end to end | 4 | 2 | 450 XP |
 
 ## Belts
 

@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Measuring before tuning"
 from_way: "py-spy, Sentry performance traces and Django Debug Toolbar's query counts."
 native_way: "pg_stat_statements for the cost of every query shape, pg_stat_* views for health, and evidence-based settings."

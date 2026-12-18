@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "From a net/http handler to the user's screen"
 from_way: "A Go developer writes a small fast handler and considers the job done when it returns 200."
 native_way: "The handler is one hop of the journey; the page, the proxy, the database and the way back are part of the same feature."

@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Code that runs next to the data"
 from_way: "ORM hooks such as Sequelize beforeUpdate or Prisma middleware and extensions, run inside the Node process."
 native_way: "PL/pgSQL functions and triggers that run inside the database for every client."

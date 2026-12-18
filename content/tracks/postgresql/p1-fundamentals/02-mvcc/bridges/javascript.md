@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Readers that never block writers"
 from_way: "Immutable updates ({ ...state, balance: 80 }) in React or Redux, where old objects live until nothing references them."
 native_way: "MVCC: every update writes a new row version, each transaction reads the versions its snapshot allows, and VACUUM collects the garbage."

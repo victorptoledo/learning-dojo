@@ -3,7 +3,7 @@
 Spring Boot 4 on Java 25: dependency injection, REST APIs, validation, JPA, testing, security and production. Take the Modern Java track first.
 
 - **Id:** `spring-boot` · **Archetype:** `platform` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 24 nodes (15 lessons, 5 katas, 4 checkpoints), 6,800 XP; 0 nodes marked `reviewed`
+- **Size:** 5 phases, 29 nodes (17 lessons, 8 katas, 4 checkpoints), 8,300 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-java` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/spring-boot/`](../../content/tracks/spring-boot/)
 
@@ -14,8 +14,8 @@ Spring Boot 4 on Java 25: dependency injection, REST APIs, validation, JPA, test
 | P0 First Steps | What Spring Boot does, a first project and a first endpoint | 1 | 1 | none |
 | P1 Fundamentals | Beans and injection, configuration, REST controllers, validation and errors | 4 | 2 | 300 XP |
 | P2 Intermediate | Spring Data JPA, transactions, testing slices and HTTP clients | 4 | 1 | 350 XP |
-| P3 Advanced | Spring Security, observability, events, async work and caching | 3 | 1 | 400 XP |
-| P4 Mastery | Running Boot in production, native images and application architecture | 3 | 0 | 450 XP |
+| P3 Advanced | Spring Security, observability, events, async work and caching | 4 | 2 | 400 XP |
+| P4 Mastery | Running Boot in production, native images and application architecture | 4 | 2 | 450 XP |
 
 ## Belts
 

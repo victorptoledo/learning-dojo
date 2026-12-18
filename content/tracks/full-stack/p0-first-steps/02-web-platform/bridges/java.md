@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "The browser as a runtime with its own rules"
 from_way: "Java web developers know JSP or Thymeleaf forms but leave the DOM and fetch to front-end colleagues."
 native_way: "Semantic HTML, real forms, the DOM and fetch are a small API surface, and the browser enforces rules your server cannot."

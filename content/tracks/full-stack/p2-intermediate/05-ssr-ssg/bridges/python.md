@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "From Django views to SSG and ISR"
 from_way: "Every page rendered by Django on every request, even pages that change once a month."
 native_way: "Pre-render rarely changing pages (a static generator or a CDN with long TTLs), keep per-request rendering for personal pages, and let interactive islands hydrate on the client."

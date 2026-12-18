@@ -3,7 +3,7 @@
 Java 25 as it is written today: records, sealed types, pattern matching, streams, virtual threads and the JVM in production.
 
 - **Id:** `java` · **Archetype:** `language` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 6 phases, 29 nodes (18 lessons, 6 katas, 5 checkpoints), 8,050 XP; 0 nodes marked `reviewed`
+- **Size:** 6 phases, 32 nodes (19 lessons, 8 katas, 5 checkpoints), 9,050 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-java` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/java/`](../../content/tracks/java/)
 
@@ -15,8 +15,8 @@ Java 25 as it is written today: records, sealed types, pattern matching, streams
 | P1 Fundamentals | Modern syntax, records, sealed types, pattern matching and collections | 4 | 2 | 300 XP |
 | P2 Intermediate | Lambdas, generics, streams, errors, builds and tests | 4 | 1 | 350 XP |
 | P3 Advanced | Virtual threads, concurrency tools and design patterns in modern Java | 3 | 1 | 400 XP |
-| P4 The Java Platform | Files and text I/O, dates and times, and the annotations and reflection that frameworks run on | 3 | 1 | 450 XP |
-| P5 Mastery | The JVM under load, native images and Java in production | 3 | 0 | 500 XP |
+| P4 The Java Platform | Files and text I/O, dates and times, and the annotations and reflection that frameworks run on | 4 | 2 | 450 XP |
+| P5 Mastery | The JVM under load, native images and Java in production | 3 | 1 | 500 XP |
 
 ## Belts
 

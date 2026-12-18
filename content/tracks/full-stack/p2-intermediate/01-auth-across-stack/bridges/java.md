@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Spring Security for browsers, not only for APIs"
 from_way: "Stateless JWT filters copied from a tutorial, CSRF disabled everywhere, and the SPA keeping the token in localStorage."
 native_way: "For a browser client, a session in an HttpOnly cookie with csrf.spa(), or oauth2Login as a backend-for-frontend, and a JSON entry point instead of a login redirect."

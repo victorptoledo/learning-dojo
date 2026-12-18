@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Locks you did not ask for"
 from_way: "sync.Mutex and sync.RWMutex, with goroutine dumps to find a deadlock."
 native_way: "Table and row locks taken by every statement until the end of the transaction, a queue per table, and deadlock detection by the server."

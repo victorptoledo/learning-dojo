@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Types that carry rules"
 from_way: "C# enums, value objects with validation, List<string> properties and DateTimeOffset."
 native_way: "Enums, domains, arrays and ranges in the database, with exclusion constraints that hold for every client."

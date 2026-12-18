@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Going back in time after a mistake"
 from_way: "mongodump and mongorestore, or the hosting provider's daily snapshot button."
 native_way: "pg_dump for logical copies, and base backups with archived WAL for recovery to any second."

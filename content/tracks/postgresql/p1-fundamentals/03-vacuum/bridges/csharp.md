@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Garbage collection for row versions"
 from_way: "The .NET GC with generations and background collection, and GC.Collect() as a last resort."
 native_way: "VACUUM collects dead row versions concurrently, autovacuum schedules it, VACUUM FULL compacts with an exclusive lock."

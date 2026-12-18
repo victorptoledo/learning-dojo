@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "From a server you SSH into to immutable releases"
 from_way: "git pull on the server, pip install, restart gunicorn, and settings.py with secrets in it."
 native_way: "An image per commit, settings from environment variables, secrets from the platform, migrations as a release step, and the same image in every environment."

@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "html/template pages first"
 from_way: "Go services serve JSON only, and any page is somebody else's SPA."
 native_way: "html/template renders fast, safe pages for content and forms; add JavaScript where interaction needs it."

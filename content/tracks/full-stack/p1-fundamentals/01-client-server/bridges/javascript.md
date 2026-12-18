@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Why the browser blocks what Node.js allows"
 from_way: "The same fetch works in a Node.js script and fails in the browser with a CORS error, which feels arbitrary."
 native_way: "The browser protects the user's cookies with the same-origin policy; the server must opt in with CORS headers, and Node.js has no such policy."

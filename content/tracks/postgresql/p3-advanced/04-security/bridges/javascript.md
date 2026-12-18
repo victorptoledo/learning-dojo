@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Who may touch which rows"
 from_way: "Middleware checking roles, and a where: { tenantId } added to every Prisma or Knex query."
 native_way: "Database roles with least privilege, and row-level security policies that filter every query."

@@ -2,8 +2,8 @@
 
 PostgreSQL 17 from the inside, after the SQL track: the catalog and psql, its own types, MVCC, VACUUM and HOT updates, configuration, the planner and EXPLAIN ANALYZE, locks, JSONB and full-text search, PL/pgSQL and triggers, every index type, partitioning, roles and row-level security, extensions and connection pooling, WAL and replication, backups and point-in-time recovery, monitoring, tuning and incidents.
 
-- **Id:** `postgresql` · **Archetype:** `platform` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `reviewed` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 27 nodes (16 lessons, 7 katas, 4 checkpoints), 7,550 XP; 27 nodes marked `reviewed`
+- **Id:** `postgresql` · **Archetype:** `platform` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
+- **Size:** 5 phases, 27 nodes (16 lessons, 7 katas, 4 checkpoints), 7,550 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-sql` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/postgresql/`](../../content/tracks/postgresql/)
 

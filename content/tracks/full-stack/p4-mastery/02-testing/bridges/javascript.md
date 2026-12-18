@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Testing like a user, with a mocked network"
 from_way: "Snapshot tests of component trees and jest.mock of the API module."
 native_way: "Testing Library queries by role and label, MSW handlers with contract-shaped data, Supertest or the framework's injector for the API, and Playwright for journeys."

@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Rendering strategies seen from a JVM backend"
 from_way: "Either Thymeleaf on every request, or a separate SPA bundle served from static resources."
 native_way: "Know the spectrum: static pages built at deploy time, server rendering per request, and a Node.js meta-framework (Next.js, Nuxt) acting as a BFF in front of the Spring API."

@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Choosing an index structure"
 from_way: "maps, sorted slices with sort.Search, and hand-written inverted indexes."
 native_way: "Six index types for six shapes of data and query, plus partial and expression indexes."

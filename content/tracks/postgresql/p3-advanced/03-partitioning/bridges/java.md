@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "One logical table, many physical ones"
 from_way: "Rolling log files by day with Logback, or sharding data by hand into tables named events_2026_11 and choosing the table in Java code."
 native_way: "Declarative partitioning: one table name for the application, partitions chosen by the database on insert and skipped by the planner on read."

@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Forms and the DOM behind your templates"
 from_way: "Django forms render and validate HTML for you, so the browser side stays invisible."
 native_way: "Know what the browser does with that HTML: how a form encodes its fields, how the DOM is updated, how fetch reports errors."

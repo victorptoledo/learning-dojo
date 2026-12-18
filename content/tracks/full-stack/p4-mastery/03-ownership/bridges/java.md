@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Zero-downtime changes with Flyway and flags"
 from_way: "A Flyway script that renames a column, shipped with the code in one release, during a maintenance window."
 native_way: "Expand-and-contract migrations over several releases, batched backfills, CREATE INDEX CONCURRENTLY in a non-transactional migration, and flags through OpenFeature's Java SDK."

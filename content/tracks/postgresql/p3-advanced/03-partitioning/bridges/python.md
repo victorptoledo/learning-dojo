@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "One logical table, many physical ones"
 from_way: "Splitting data into files or tables per month by hand, and writing to the right one from the script."
 native_way: "Declarative partitioning: one table for the application, partitions picked by the database."

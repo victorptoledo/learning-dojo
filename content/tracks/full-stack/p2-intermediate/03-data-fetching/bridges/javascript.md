@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Server state is not component state"
 from_way: "useEffect + fetch + useState in every component, and a global store that copies API responses."
 native_way: "A server-state cache (TanStack Query, SWR) with query keys, stale-while-revalidate, invalidation after mutations, and optimistic updates with rollback."

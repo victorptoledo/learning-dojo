@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Types that also check at runtime"
 from_way: "JSON.parse and hope, or TypeScript interfaces that give a false sense of safety for data from the network."
 native_way: "A zod (or Valibot) schema validates the data and infers the type, and the same package is imported by the server and the client."

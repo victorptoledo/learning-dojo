@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "ASP.NET Core cookie auth and antiforgery for SPAs"
 from_way: "JWT bearer authentication for the SPA with the token kept in browser storage."
 native_way: "Cookie authentication (or the BFF pattern with OpenID Connect handlers), IAntiforgery with a header for the SPA, and API endpoints answering 401 instead of redirecting."

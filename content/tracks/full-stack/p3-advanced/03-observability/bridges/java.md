@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Micrometer, tracing and structured logs in Spring Boot"
 from_way: "Plain-text logs from Logback, a stack trace to read, and no idea which browser request caused it."
 native_way: "Actuator with Micrometer metrics, Micrometer Tracing (or the OpenTelemetry agent) propagating traceparent, structured JSON logging with the trace id in the MDC."

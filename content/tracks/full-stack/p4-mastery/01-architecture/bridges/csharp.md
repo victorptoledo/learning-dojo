@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Modular monoliths and BFFs in .NET"
 from_way: "One project per layer (Web, Business, Data) shared by every feature."
 native_way: "One project per module with internal types, architecture tests, YARP as a gateway or BFF, and .NET Aspire to run the pieces together locally."

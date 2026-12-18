@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Documents and search inside the database"
 from_way: "dicts and json.loads, Django's JSONField lookups, and icontains filters for search."
 native_way: "jsonb with containment, key and jsonpath operators, and full-text search with tsvector and GIN indexes."

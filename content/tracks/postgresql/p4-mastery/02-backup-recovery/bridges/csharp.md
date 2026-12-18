@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Going back in time after a mistake"
 from_way: "SQL Server full, differential and log backups, and RESTORE ... WITH STOPAT."
 native_way: "Base backups (full, differential or incremental with pgBackRest) plus archived WAL, restored with recovery_target_time."

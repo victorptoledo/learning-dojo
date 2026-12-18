@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "A log that everything else is built on"
 from_way: "Raft logs in etcd or Consul, where a leader appends entries and followers replicate them."
 native_way: "The WAL streamed to standbys; failover is decided outside PostgreSQL, often by Patroni using etcd's Raft."

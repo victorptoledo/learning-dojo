@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Who may touch which rows"
 from_way: "Django permissions and a tenant filter on every queryset, often in a custom manager."
 native_way: "Database roles with least privilege, and row-level security policies that apply to every query of a role."

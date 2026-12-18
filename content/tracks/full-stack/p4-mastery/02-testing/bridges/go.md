@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Table tests plus real dependencies"
 from_way: "Interfaces mocked by hand for every dependency, and no tests across the HTTP boundary."
 native_way: "Table-driven unit tests, httptest for handlers, testcontainers-go for PostgreSQL, validation against the OpenAPI spec, and Playwright for the UI journeys."

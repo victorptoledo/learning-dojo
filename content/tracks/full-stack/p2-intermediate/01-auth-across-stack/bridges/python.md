@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Django sessions and CSRF in an SPA world"
 from_way: "@csrf_exempt on the API views the SPA calls, or a JWT library with tokens in localStorage."
 native_way: "Keep Django's session cookie and CSRF middleware: the SPA reads csrftoken and sends X-CSRFToken; or put Authlib as a BFF in front of the identity provider."

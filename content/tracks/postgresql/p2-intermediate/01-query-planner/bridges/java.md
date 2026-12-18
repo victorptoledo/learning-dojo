@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Query execution plans"
 from_way: "Reading Hibernate's SQL log (or a profiler) and guessing why a query is slow in production."
 native_way: "EXPLAIN (ANALYZE, BUFFERS) runs the query and shows estimated and actual rows, loops, time and buffers for every node of the plan."

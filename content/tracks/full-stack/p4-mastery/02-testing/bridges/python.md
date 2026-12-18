@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "pytest from the database to the browser"
 from_way: "unittest.mock everywhere and SQLite in tests while production runs PostgreSQL."
 native_way: "pytest with testcontainers or a real PostgreSQL, the framework's test client for HTTP, schemathesis for API contracts, and pytest-playwright for journeys."

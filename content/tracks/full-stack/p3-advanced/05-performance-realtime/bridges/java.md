@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "From JVM tuning to end-to-end performance"
 from_way: "Profiling the JVM and tuning GC while the page is slow because of a 2 MB JavaScript bundle."
 native_way: "Measure the whole path first (Web Vitals, traces), then fix the biggest cost; for live updates use SseEmitter or WebSockets with a broker for fan-out."

@@ -3,7 +3,7 @@
 The language of data, in standard SQL with PostgreSQL 17 as the reference engine: the relational model, queries and joins, NULL, aggregation, subqueries, CTEs, window functions, DML, constraints, normalisation, indexes and plans, transactions, JSON and the anti-patterns to avoid, with notes on MySQL, SQL Server and SQLite.
 
 - **Id:** `sql` · **Archetype:** `language` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 27 nodes (17 lessons, 6 katas, 4 checkpoints), 6,150 XP; 0 nodes marked `reviewed`
+- **Size:** 5 phases, 30 nodes (18 lessons, 8 katas, 4 checkpoints), 6,900 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-sql` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/sql/`](../../content/tracks/sql/)
 
@@ -13,8 +13,8 @@ The language of data, in standard SQL with PostgreSQL 17 as the reference engine
 |---|---|---|---|---|
 | P0 First Steps | Get a PostgreSQL to talk to, run your first queries and meet the dojo's SQL katas | 1 | 1 | none |
 | P1 Fundamentals | Tables and types, SELECT, NULL, joins, aggregation and changing data | 6 | 1 | 300 XP |
-| P2 Intermediate | Subqueries, CTEs and views, window functions, constraints and schema design | 5 | 1 | 400 XP |
-| P3 Advanced | Indexes and query plans, transactions and isolation, and JSON in SQL | 3 | 2 | 450 XP |
+| P2 Intermediate | Subqueries, CTEs and views, window functions, constraints and schema design | 5 | 2 | 400 XP |
+| P3 Advanced | Indexes and query plans, transactions and isolation, and JSON in SQL | 4 | 3 | 450 XP |
 | P4 Mastery | The anti-patterns that hurt in production and SQL inside real applications | 2 | 1 | 500 XP |
 
 ## Belts

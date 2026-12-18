@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Choosing an index structure"
 from_way: "Putting @Index on every column of a JPA entity, all of them B-trees, and choosing between HashMap, TreeMap and inverted maps in memory."
 native_way: "Six index types for six shapes of data and query, plus partial and expression indexes that cover only what you query."

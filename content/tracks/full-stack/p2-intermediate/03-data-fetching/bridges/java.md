@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "HTTP caching from Spring MVC"
 from_way: "Every response sent with no caching headers, and @Version used only to fail with an exception page."
 native_way: "CacheControl on ResponseEntity, ETags from the entity version with checkNotModified, and If-Match mapped to 412 so the UI can show a conflict."

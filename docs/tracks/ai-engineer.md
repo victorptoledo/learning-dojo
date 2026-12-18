@@ -2,8 +2,8 @@
 
 Build products on top of language models: how LLMs work, calling model APIs, structured output, tool calling and agents, embeddings, RAG, evaluation, guardrails, cost, latency, observability and fine-tuning trade-offs. Katas in Python against a fake, offline model. Take Modern Python through Intermediate first; prompt-writing technique lives in the Prompt Engineering track.
 
-- **Id:** `ai-engineer` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `reviewed` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 26 nodes (14 lessons, 8 katas, 4 checkpoints), 7,200 XP; 0 nodes marked `reviewed`
+- **Id:** `ai-engineer` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
+- **Size:** 5 phases, 28 nodes (15 lessons, 9 katas, 4 checkpoints), 7,800 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-python` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/ai-engineer/`](../../content/tracks/ai-engineer/)
 
@@ -15,7 +15,7 @@ Build products on top of language models: how LLMs work, calling model APIs, str
 | P1 Fundamentals | Model APIs, streaming, structured output, embeddings and vector search | 3 | 3 | 300 XP |
 | P2 Intermediate | RAG, tool calling and agents, and evaluation that catches regressions | 3 | 2 | 400 XP |
 | P3 Advanced | Guardrails and safety, cost and latency, observability | 3 | 2 | 450 XP |
-| P4 Mastery | Fine-tuning trade-offs, serving open models and owning AI features in production | 3 | 0 | 500 XP |
+| P4 Mastery | Fine-tuning trade-offs, serving open models and owning AI features in production | 4 | 1 | 500 XP |
 
 ## Belts
 
@@ -31,12 +31,14 @@ Build products on top of language models: how LLMs work, calling model APIs, str
 
 ## Sidequests
 
-2 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Ticket classifier | 3 | `ai-engineer:P1` | dojo-python |
 | N2 | Hybrid search | 4 | `ai-engineer:P2` | dojo-python |
+| N3 | Traced assistant | 4 | `ai-engineer:P3` | dojo-python |
+| N4 | Model migration | 5 | `ai-engineer:P4` | dojo-python |
 
 ## Design decisions
 
