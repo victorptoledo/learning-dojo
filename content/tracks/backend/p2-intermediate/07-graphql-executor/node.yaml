@@ -1,0 +1,55 @@
+id: backend.p2.graphql-executor
+kind: kata
+status: draft
+title: "GraphQL Executor: Validation, Resolvers and Batching"
+summary: "Write the core of a GraphQL server for a small schema: validate a parsed query (unknown fields and arguments, required arguments, selections, a depth limit), execute it with aliases, nulls and field errors, and batch every level so a query costs one store call per level instead of N+1."
+objectives:
+  - { id: o1, text: "Validate a query against a schema before execution and report errors with paths", skills: [backend.graphql] }
+  - { id: o2, text: "Execute resolvers with aliases, nullable fields and field errors", skills: [backend.graphql] }
+  - { id: o3, text: "Avoid N+1 queries by batching each level of a query, as DataLoader does", skills: [backend.graphql, backend.databases-sql-nosql] }
+prerequisites: [backend.p2.graphql]
+difficulty: 4
+estimated_minutes: 90
+xp: 400
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 180 }
+  hints:
+    - |-
+      Split the work in two: a recursive `validate(type, selection, path, errors)` that knows the schema as data (a map from type to its fields and their types), and execution. For execution, think in lists: a resolver for `Book` receives **all** the books of a level and their output maps at once. What does that let you do for their authors?
+    - |-
+      Keep the schema in `Map.of("Book", Map.of("id", "ID", "title", "String", "year", "Int", "author", "Author"), ...)` and the scalar types in a set. Depth: `1 + depth(field.selection())`, the maximum over the fields. In `resolveBooks(books, outputs, selection)`, for `author`: collect `book.authorId()` into a `LinkedHashSet`, call `authorsByIds` once, put a child map (or null) in each output, and call `resolveAuthors(children, childOutputs, field.selection())`.
+    - |-
+      ```java
+      case "books" -> {
+          var ids = new LinkedHashSet<Long>();
+          authors.forEach(author -> ids.add(author.id()));
+          Map<Long, List<Book>> found = ids.isEmpty() ? Map.of() : store.booksByAuthorIds(ids);
+          var children = new ArrayList<Book>();
+          var childOutputs = new ArrayList<Map<String, Object>>();
+          for (int i = 0; i < authors.size(); i++) {
+              var list = new ArrayList<Map<String, Object>>();
+              for (var book : found.getOrDefault(authors.get(i).id(), List.of())) {
+                  var child = new LinkedHashMap<String, Object>();
+                  list.add(child);
+                  children.add(book);
+                  childOutputs.add(child);
+              }
+              outputs.get(i).put(key, list);
+          }
+          resolveBooks(children, childOutputs, field.selection());
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.

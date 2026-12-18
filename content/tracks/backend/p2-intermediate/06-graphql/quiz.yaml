@@ -1,0 +1,30 @@
+questions:
+  - id: n-plus-one
+    prompt: "books(first: 50) { author { name } } runs 51 SQL queries. What fixes it?"
+    options: ["A bigger connection pool", "Batching the author lookups per level with a DataLoader (one IN query)", "Removing the author field", "Caching the HTTP response"]
+    answer: 1
+    explanation: "The loader collects every author id of the level and loads them in one call."
+  - id: validation-first
+    prompt: "A query asks for a field that does not exist. What does the server return?"
+    options: ["data with that field set to null", "No data, and an error with the field's path, before any resolver runs", "HTTP 404", "The other fields only"]
+    answer: 1
+    explanation: "Validation happens before execution; an invalid query does not run at all."
+  - id: null-propagation
+    prompt: "A non-null field's resolver fails. Where does the null end up?"
+    options: ["In that field", "In the nearest nullable parent, up to data itself", "Nowhere: the error is ignored", "In every sibling field"]
+    answer: 1
+    explanation: "A non-null field cannot be null, so the null propagates upward to the first nullable ancestor."
+  - id: depth-limit
+    prompt: "Why do GraphQL servers limit query depth or cost?"
+    options: ["To make queries shorter", "Because a client can write a nested query that multiplies the work and takes the server down", "Because the spec requires it", "To support aliases"]
+    answer: 1
+    explanation: "The client decides the shape of the work; depth, cost limits and pagination bound it."
+  - id: batch-mapping
+    prompt: "Which Spring for GraphQL annotation resolves a field for a whole list of parents at once?"
+    answers: ["@BatchMapping", "BatchMapping"]
+    explanation: "@BatchMapping receives all the parents of a level and returns a map, which avoids N+1."
+  - id: caching
+    prompt: "Why is HTTP caching harder with GraphQL than with REST?"
+    options: ["GraphQL responses are binary", "All queries go to one POST endpoint, so URLs do not identify responses; persisted queries over GET help", "GraphQL forbids caching", "Because of introspection"]
+    answer: 1
+    explanation: "CDNs cache by URL; a hash of a persisted query in a GET URL restores that."
