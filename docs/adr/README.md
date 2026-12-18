@@ -68,6 +68,7 @@ Statuses: **accepted**, **superseded** (by a later record), **discarded** (dropp
 | [D083](D083-sidequests-never-repeat-a-kata.md) | A sidequest never repeats an existing kata | accepted | 2026-11-29 |
 | [D085](D085-certification-mock-exams.md) | Certification mock exams with a pass mark | accepted | 2026-12-11 |
 | [D086](D086-reviewed-means-human-reviewed.md) | `reviewed` means a person reviewed it | accepted | 2026-12-18 |
+| [D088](D088-which-certifications-get-a-mock-exam.md) | Which certifications get a mock exam | accepted | 2026-12-18 |
 
 ## Decisions about one track
 
