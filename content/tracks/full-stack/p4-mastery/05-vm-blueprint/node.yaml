@@ -1,0 +1,52 @@
+id: full-stack.p4.vm-blueprint
+kind: kata
+status: draft
+title: "VM Blueprint: Terraform, cloud-init and Ansible"
+summary: "A Terraform module with validated variables that renders hardened cloud-init user data (deploy user, keys only, firewall) and an Ansible inventory, plus an idempotent playbook that installs nginx, templates a reverse-proxy site, enables it and reloads through a handler."
+objectives:
+  - { id: o1, text: "Describe a server with Terraform: validated variables, locals, rendered files and outputs", skills: [full-stack.provisioning] }
+  - { id: o2, text: "Harden a first boot with cloud-init: users, keys, packages and a firewall", skills: [full-stack.provisioning] }
+  - { id: o3, text: "Configure a server idempotently with an Ansible playbook, templates and handlers", skills: [full-stack.provisioning] }
+prerequisites: [full-stack.p4.provisioning]
+difficulty: 3
+estimated_minutes: 70
+xp: 400
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-devops, timeout_secs: 180 }
+  hints:
+    - |-
+      Do the variables first: each `validation` has a `condition` (use `can(regex(...))`, `contains(...)` and `alltrue([for ...])`) and an `error_message`. Then build the cloud-config as a Terraform object in `locals` and write it with `"#cloud-config\n${yamlencode(local.cloud_config)}"`; the tests read it back with `yamldecode`.
+    - |-
+      `local_file` needs `filename`, `content` and `file_permission`. The sizes are a map of objects, `local.sizes[var.size]`. For `files`, `sort([local_file.cloud_init.filename, local_file.inventory.filename])`. Run `terraform fmt` before you finish: it is checked too.
+    - |-
+      ```yaml
+      - name: Web server for the app
+        hosts: web
+        become: true
+        tasks:
+          - name: Install nginx
+            ansible.builtin.apt:
+              name: nginx
+              state: present
+              update_cache: true
+          # template, file (state: link) and service tasks, each named
+        handlers:
+          - name: reload nginx
+            ansible.builtin.service:
+              name: nginx
+              state: reloaded
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your module is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-devops runner image
+    image: dojo-devops
+    why: The container with actionlint, Terraform, promtool and bats that checks DevOps katas offline.
