@@ -49,6 +49,7 @@ pub enum Screen {
     TopicStudy,
     Interview,
     Sidequests,
+    Exam,
 }
 
 /// Everything the TUI shows and the actions it can take. Rendering lives in `ui`.
@@ -69,6 +70,8 @@ pub struct App {
     pub topic_study: Option<crate::topic_study::TopicStudy>,
     /// The mock interview while it runs.
     pub interview: Option<crate::interview_sim::InterviewSession>,
+    /// The mock certification exam while it runs.
+    pub exam: Option<crate::exam_sim::ExamSession>,
     pub status_message: Option<String>,
     /// Lines scrolled in the detail panel (PageUp/PageDown).
     pub detail_scroll: u16,
@@ -137,6 +140,7 @@ impl App {
             sidequest_cursor: 0,
             topic_study: None,
             interview: None,
+            exam: None,
             status_message: None,
             detail_scroll: 0,
             quiet_kata: None,

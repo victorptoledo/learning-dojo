@@ -1707,3 +1707,66 @@ fn hints_come_in_the_chosen_language() {
         "{screen}"
     );
 }
+
+fn sample_exam() -> dojo_core::Exam {
+    let question = |n: usize| dojo_core::ExamQuestion {
+        id: format!("q{n}"),
+        domain: "Basics".into(),
+        skill: "skill".into(),
+        difficulty: 1,
+        prompt: format!("Question number {n}?"),
+        options: vec!["a".into(), "b".into(), "c".into(), "d".into()],
+        answer: 0,
+        explanation: "Because the first option is right.".into(),
+    };
+    dojo_core::Exam {
+        id: "sample".into(),
+        title: "Sample exam".into(),
+        source: "https://example.com".into(),
+        duration_minutes: 30,
+        questions_per_exam: 5,
+        pass_score: 700,
+        domains: vec![dojo_core::ExamDomain {
+            name: "Basics".into(),
+            weight: 100.0,
+        }],
+        questions: (0..8).map(question).collect(),
+    }
+}
+
+#[test]
+fn the_mock_exam_scores_against_the_pass_mark_and_asks_before_leaving() {
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    h.app.catalog.exams.clear();
+    h.app.open_exam();
+    assert_ne!(h.app.screen, Screen::Exam, "no exams, no screen");
+
+    h.app.catalog.exams.push(sample_exam());
+    h.app.open_exam();
+    assert_eq!(h.app.screen, Screen::Exam);
+    h.app.exam_enter();
+    for _ in 0..4 {
+        h.app.exam_answer(0);
+        h.app.exam_step(1);
+    }
+    assert!(screen_text(&h.app).contains("Question 5/5"));
+
+    h.app.exam_escape();
+    assert_eq!(h.app.screen, Screen::Exam, "Esc asks before abandoning");
+    h.app.exam_answer(1);
+    h.app.exam_finish();
+    assert!(
+        h.app.exam.as_ref().unwrap().result.is_none(),
+        "F asks first"
+    );
+    h.app.exam_finish();
+    let result = h.app.exam.as_ref().unwrap().result.clone().unwrap();
+    assert_eq!(
+        (result.correct, result.score, result.passed),
+        (4, 800, true)
+    );
+    assert!(screen_text(&h.app).contains("PASSED"));
+
+    h.app.exam_escape();
+    assert_eq!(h.app.screen, Screen::TrackView);
+}

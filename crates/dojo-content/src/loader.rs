@@ -43,6 +43,7 @@ enum FileKind {
     Interview,
     Career,
     Sidequest,
+    Exam,
 }
 
 pub fn load_catalog(root: &Path, report: &mut Report) -> Result<Catalog> {
@@ -59,11 +60,13 @@ pub fn load_catalog(root: &Path, report: &mut Report) -> Result<Catalog> {
     let tracks = reader.load_tracks();
     let careers = reader.load_careers();
     let sidequests = reader.load_sidequests();
+    let exams = reader.load_exams();
     Ok(Catalog {
         tracks,
         skills,
         careers,
         sidequests,
+        exams,
     })
 }
 
@@ -540,6 +543,48 @@ impl ContentReader<'_> {
             .collect()
     }
 
+    // ---- exams --------------------------------------------------------------
+
+    /// Every `exams/<id>.yaml`.
+    fn load_exams(&mut self) -> Vec<dojo_core::Exam> {
+        files_with_extension(&self.root.join("exams"), "yaml")
+            .into_iter()
+            .filter_map(|path| {
+                self.read_manifest::<crate::manifest::ExamManifest>(&path, FileKind::Exam)
+            })
+            .map(|m| dojo_core::Exam {
+                id: m.id,
+                title: m.title,
+                source: m.source,
+                duration_minutes: m.duration_minutes,
+                questions_per_exam: m.questions_per_exam,
+                pass_score: m.pass_score,
+                domains: m
+                    .domains
+                    .into_iter()
+                    .map(|d| dojo_core::ExamDomain {
+                        name: d.name,
+                        weight: d.weight,
+                    })
+                    .collect(),
+                questions: m
+                    .questions
+                    .into_iter()
+                    .map(|q| dojo_core::ExamQuestion {
+                        id: q.id,
+                        domain: q.domain,
+                        skill: q.skill,
+                        difficulty: q.difficulty,
+                        prompt: q.prompt,
+                        options: q.options,
+                        answer: q.answer,
+                        explanation: q.explanation,
+                    })
+                    .collect(),
+            })
+            .collect()
+    }
+
     // ---- sidequests ---------------------------------------------------------
 
     /// Every `tracks/<track>/sidequests/<slug>/sidequest.yaml`.
@@ -730,6 +775,7 @@ impl ContentReader<'_> {
             FileKind::Career => &self.schemas.career,
             FileKind::Interview => &self.schemas.interview,
             FileKind::Sidequest => &self.schemas.sidequest,
+            FileKind::Exam => &self.schemas.exam,
         }
     }
 

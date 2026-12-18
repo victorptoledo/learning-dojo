@@ -132,6 +132,36 @@ pub struct QuestionManifest {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct ExamManifest {
+    pub id: String,
+    pub title: String,
+    pub source: String,
+    pub duration_minutes: u32,
+    pub questions_per_exam: usize,
+    pub pass_score: u32,
+    pub domains: Vec<ExamDomainManifest>,
+    pub questions: Vec<ExamQuestionManifest>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ExamDomainManifest {
+    pub name: String,
+    pub weight: f64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ExamQuestionManifest {
+    pub id: String,
+    pub domain: String,
+    pub skill: String,
+    pub difficulty: u8,
+    pub prompt: String,
+    pub options: Vec<String>,
+    pub answer: usize,
+    pub explanation: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct InterviewManifest {
     pub sources: Vec<String>,
     pub questions: Vec<InterviewQuestionManifest>,

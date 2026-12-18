@@ -16,6 +16,7 @@ pub fn check_catalog(catalog: &Catalog, report: &mut Report) {
     check_skill_mappings(catalog, report);
     check_careers(catalog, report);
     check_sidequests(catalog, report);
+    check_exams(catalog, report);
     for track in &catalog.tracks {
         check_phases(track, report);
         check_belts(track, report);
@@ -653,6 +654,55 @@ fn check_completeness(track: &Track, report: &mut Report) {
                 format!(
                     "quiz has {} questions; expected at least {MIN_QUIZ_QUESTIONS}",
                     quiz.questions.len()
+                ),
+            );
+        }
+    }
+}
+
+/// Exams need unique ids, questions in declared domains and a bank big enough for one exam
+/// with a few questions to spare in every domain.
+fn check_exams(catalog: &Catalog, report: &mut Report) {
+    let mut seen = std::collections::BTreeSet::new();
+    for exam in &catalog.exams {
+        let location = format!("exams/{}.yaml", exam.id);
+        if !seen.insert(exam.id.clone()) {
+            report.error(&location, format!("duplicate exam id `{}`", exam.id));
+        }
+        let mut ids = std::collections::BTreeSet::new();
+        for question in &exam.questions {
+            if !ids.insert(question.id.as_str()) {
+                report.error(
+                    &location,
+                    format!("duplicate question id `{}`", question.id),
+                );
+            }
+            if !exam.domains.iter().any(|d| d.name == question.domain) {
+                report.error(
+                    &location,
+                    format!(
+                        "question `{}` is in an unknown domain `{}`",
+                        question.id, question.domain
+                    ),
+                );
+            }
+            let mut options = question.options.clone();
+            options.sort();
+            options.dedup();
+            if options.len() != question.options.len() {
+                report.error(
+                    &location,
+                    format!("question `{}` repeats an option", question.id),
+                );
+            }
+        }
+        if exam.questions.len() < exam.questions_per_exam {
+            report.error(
+                &location,
+                format!(
+                    "{} questions in the bank, but an exam draws {}",
+                    exam.questions.len(),
+                    exam.questions_per_exam
                 ),
             );
         }

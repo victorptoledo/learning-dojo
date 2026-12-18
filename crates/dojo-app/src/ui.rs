@@ -35,6 +35,7 @@ pub fn render(frame: &mut Frame, app: &App) {
         Screen::Career => crate::career_view::render_careers(frame, app, frame.area()),
         Screen::TopicStudy => crate::topic_study::render_topic_study(frame, app, frame.area()),
         Screen::Interview => crate::interview_sim::render_interview(frame, app, frame.area()),
+        Screen::Exam => crate::exam_sim::render_exam(frame, app, frame.area()),
         Screen::Sidequests => crate::sidequest_view::render_sidequests(frame, app, frame.area()),
         Screen::BridgePicker => {
             crate::bridge_picker::render_bridge_picker(frame, app, frame.area())
@@ -662,7 +663,7 @@ fn render_footer(frame: &mut Frame, app: &App, area: Rect) {
         } else {
             String::new()
         };
-        format!("[M] Tracks | [↑/↓] Move | [Enter] Open in editor | [Q] Quiz | [C] Check kata{hint}{practice} | [A] AI review | [/] Study a topic | [I] Interview | [B] Bridge{language}{review} | [G] Career{placement} | [Esc] Quit")
+        format!("[M] Tracks | [↑/↓] Move | [Enter] Open in editor | [Q] Quiz | [C] Check kata{hint}{practice} | [A] AI review | [/] Study a topic | [I] Interview | [B] Bridge{language}{review} | [G] Career{placement} | [X] Exam | [Esc] Quit")
     });
     let mode = match app.mode {
         Mode::Learner => "",
