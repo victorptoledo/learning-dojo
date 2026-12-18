@@ -1,0 +1,30 @@
+questions:
+  - id: param
+    prompt: "Why is db.prepare(`SELECT * FROM users WHERE email = '${email}'`).get() dangerous?"
+    options: ["It is slow", "The value becomes part of the SQL, so input like x' OR '1'='1 changes the query (SQL injection)", "Template literals are not allowed", "It leaks memory"]
+    answer: 1
+    explanation: "Use ? or $1 placeholders and pass values separately."
+  - id: token-storage
+    prompt: "How should a server store opaque session tokens?"
+    options: ["As they are, for fast lookup", "As a hash (for example SHA-256), with an expiry, so a leaked table does not give live sessions", "Encrypted with the user's password", "Only in memory"]
+    answer: 1
+    explanation: "The client sends the token; the server hashes it to look it up."
+  - id: enumeration
+    prompt: "A login form says \"no such user\" for unknown e-mails and \"wrong password\" otherwise. What is the risk?"
+    options: ["None", "Attackers learn which e-mails have accounts (enumeration); return one error for both", "It breaks password managers", "It slows down logins"]
+    answer: 1
+    explanation: "Also equalise timing by verifying against a dummy hash."
+  - id: revoke
+    prompt: "Which is easier to revoke immediately?"
+    options: ["A long-lived JWT", "A server-side session", "Both equally", "Neither"]
+    answer: 1
+    explanation: "Delete the session row; a JWT stays valid until it expires unless you add a deny list."
+  - id: inspect
+    prompt: "Which flag starts Node.js with the debugger listening and stops on the first line?"
+    answers: ["--inspect-brk", "node --inspect-brk"]
+    explanation: "--inspect listens without stopping; --inspect-wait waits for a debugger."
+  - id: inspector-exposure
+    prompt: "Is it safe to run node --inspect=0.0.0.0:9229 on a production server?"
+    options: ["Yes", "No: anyone who reaches the port can run code in the process; bind to 127.0.0.1 and use an SSH tunnel", "Only with HTTPS", "Only in containers"]
+    answer: 1
+    explanation: "The inspector protocol has no authentication."
