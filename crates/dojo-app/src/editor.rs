@@ -144,7 +144,9 @@ fn invocations(family: Family, host: Host, target: &Path, files: &[PathBuf]) -> 
 }
 
 fn family_of(command: &str) -> Family {
-    let name = Path::new(command)
+    // Split on both separators so a Windows path is understood on any host.
+    let file = command.rsplit(['/', '\\']).next().unwrap_or(command);
+    let name = Path::new(file)
         .file_stem()
         .map(|stem| stem.to_string_lossy().to_lowercase())
         .unwrap_or_default();
