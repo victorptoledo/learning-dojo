@@ -107,13 +107,10 @@ has as many phases, and so as many checkpoints, as its content needs, with no fi
 | [Docker Desktop](https://www.docker.com/products/docker-desktop/) (running) | every kata is checked in a container |
 | [VS Code](https://code.visualstudio.com/) (optional) | the dojo opens lessons and katas in it; any editor works |
 
-You do **not** need a JDK, Maven, Python, Go, Node.js, a .NET SDK, a C++ compiler, PostgreSQL, kubectl or bash
-on your machine: every kata runs in the dojo's own images, and Docker katas build your Dockerfile on
-your own Docker engine. The dojo is developed on Windows 11. It also builds on macOS and Linux, but those platforms
-You do **not** need a JDK, Maven, Python, Go, Node.js, a test browser, PostgreSQL, kubectl or bash on your machine:
-every kata runs in the dojo's own images, and Docker katas build your Dockerfile on your own Docker
-engine. The dojo is developed on Windows 11. It also builds on macOS and Linux, but those platforms
-get less testing.
+You do **not** need a JDK, Maven, Python, Go, Node.js, a .NET SDK, a C++ compiler, a test browser,
+PostgreSQL, kubectl or bash on your machine: every kata runs in the dojo's own images, and Docker
+katas build your Dockerfile on your own Docker engine. The dojo is developed on Windows 11. It also
+builds on macOS and Linux, but those platforms get less testing.
 
 ## Quick start
 
