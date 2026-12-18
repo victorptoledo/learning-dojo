@@ -1,0 +1,49 @@
+id: data-engineer.p4.slim-ci
+kind: kata
+status: draft
+title: "Slim CI: Build What Changed, Catch What Breaks"
+summary: "Compare production and pull request manifests: find modified models, build them and every descendant in dependency order with alphabetical ties and cycle detection, list the parents to defer to production, and report breaking changes to contracted models."
+objectives:
+  - { id: o1, text: "Select the models a change affects and order them by their dependencies", skills: [data-engineer.dataops, data-engineer.orchestration] }
+  - { id: o2, text: "Detect breaking changes to contracted models before they merge", skills: [data-engineer.dataops, data-engineer.data-quality] }
+prerequisites: [data-engineer.p4.pipelines-as-code]
+difficulty: 3
+estimated_minutes: 50
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Build the reverse graph first: for each model, which models depend on it. Then the descendants of the selection are everything reachable in that reverse graph. For the order, run a topological sort over the whole manifest (so a cycle anywhere is found) and keep only the chosen models.
+    - |-
+      Kahn's algorithm: count, for each model, how many of its `depends_on` are models; start with the models at zero; repeatedly take the smallest ready name (`heapq` keeps it cheap), append it, and decrease its children's counts. If the result is shorter than the manifest, there is a cycle. For `defer`, look at the parents of built models that are models but are not built.
+    - |-
+      ```python
+      indegree = {n: sum(1 for p in pr[n].get("depends_on", []) if p in pr) for n in pr}
+      ready = [n for n, d in indegree.items() if d == 0]
+      heapq.heapify(ready)
+      order = []
+      while ready:
+          n = heapq.heappop(ready)
+          order.append(n)
+          for child in children[n]:
+              indegree[child] -= 1
+              if indegree[child] == 0:
+                  heapq.heappush(ready, child)
+      if len(order) != len(pr):
+          raise ValueError("dependency cycle")
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.
