@@ -27,71 +27,73 @@ function ratingElement(rating) {
   return p;
 }
 
-// The only way to turn a string into HTML on this page: CSP's require-trusted-types-for makes
-// every HTML sink (innerHTML, DOMParser...) refuse plain strings. This policy feeds DOMParser,
-// whose document is inert (its scripts never run); what is shown is rebuilt node by node.
-const parsing = trustedTypes.createPolicy("reviews", { createHTML: (html) => html });
-
-const KEEP = new Set(["p", "em", "strong", "br", "ul", "ol", "li", "a"]);
-const DROP = new Set(["script", "style", "template", "iframe", "object", "embed", "noscript", "svg", "math", "title", "textarea", "select"]);
-const LINK_REL = "nofollow ugc noopener noreferrer";
-
-export function safeUrl(value) {
-  try {
-    const url = new URL(String(value ?? "").trim());
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-
-function copyAllowed(from, into) {
-  for (const node of from.childNodes) {
-    if (node.nodeType === Node.TEXT_NODE) {
-      into.append(node.data);
-      continue;
-    }
-    if (node.nodeType !== Node.ELEMENT_NODE) continue;
-    const tag = node.localName;
-    if (DROP.has(tag)) continue;
-    if (!KEEP.has(tag)) {
-      copyAllowed(node, into);
-      continue;
-    }
-    if (tag === "a") {
-      const href = safeUrl(node.getAttribute("href"));
-      if (!href) {
-        copyAllowed(node, into);
-        continue;
-      }
-      const link = document.createElement("a");
-      link.href = href;
-      link.rel = LINK_REL;
-      copyAllowed(node, link);
-      into.append(link);
-      continue;
-    }
-    const element = document.createElement(tag);
-    copyAllowed(node, element);
-    into.append(element);
-  }
-}
-
-/** The allowed part of an HTML string, as a fragment built with the DOM API. */
-export function sanitize(html) {
-  const parsed = new DOMParser().parseFromString(parsing.createHTML(String(html)), "text/html");
-  const fragment = document.createDocumentFragment();
-  copyAllowed(parsed.body, fragment);
-  return fragment;
-}
-
 function bodyElement(review) {
   const body = document.createElement("div");
   body.className = "body";
-  if (typeof review.bodyHtml === "string") body.append(sanitize(review.bodyHtml));
-  else body.textContent = review.body;
+  body.textContent = review.body;
   return body;
 }
+
+// Votes: the state lives in the review objects, not in the DOM, so it survives the rows that
+// virtualization throws away and builds again.
+const pending = new Set();
+
+/** The double-submit token: the server sets the csrf cookie, the page echoes it in a header. */
+function csrfToken() {
+  const match = document.cookie.match(/(?:^|;\s*)csrf=([^;]*)/);
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
+function paintHelpful(button, review) {
+  button.setAttribute("aria-pressed", String(Boolean(review.voted)));
+  button.textContent = `Helpful (${review.helpful ?? 0})`;
+}
+
+function helpfulButton(review) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "helpful";
+  button.dataset.id = String(review.id);
+  paintHelpful(button, review);
+  return button;
+}
+
+function repaint(review) {
+  for (const button of feed.querySelectorAll(`button.helpful[data-id="${review.id}"]`)) paintHelpful(button, review);
+}
+
+async function vote(review) {
+  if (pending.has(review.id)) return;
+  pending.add(review.id);
+  const before = { voted: Boolean(review.voted), helpful: review.helpful ?? 0 };
+  review.voted = !before.voted;
+  review.helpful = before.helpful + (review.voted ? 1 : -1);
+  repaint(review);
+  try {
+    const response = await fetch("/api/reviews/helpful", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-csrf-token": csrfToken() },
+      body: JSON.stringify({ id: review.id, helpful: review.voted }),
+    });
+    if (!response.ok) throw new Error(response.status === 403 ? "session" : "failed");
+    review.helpful = (await response.json()).helpful;
+  } catch (error) {
+    review.voted = before.voted;
+    review.helpful = before.helpful;
+    status.textContent =
+      error.message === "session" ? "Your session has expired. Reload the page to vote." : "Your vote could not be saved. Try again.";
+  } finally {
+    pending.delete(review.id);
+    repaint(review);
+  }
+}
+
+feed.addEventListener("click", (event) => {
+  const button = event.target.closest("button.helpful");
+  if (!button) return;
+  const review = reviews.find((r) => r.id === Number(button.dataset.id));
+  if (review) vote(review);
+});
 
 function reviewElement(review, index, total) {
   const article = document.createElement("article");
@@ -103,7 +105,7 @@ function reviewElement(review, index, total) {
   heading.id = `review-${review.id}`;
   heading.textContent = review.author;
   article.setAttribute("aria-labelledby", heading.id);
-  article.append(heading, ratingElement(review.rating), bodyElement(review));
+  article.append(heading, ratingElement(review.rating), bodyElement(review), helpfulButton(review));
   return article;
 }
 
