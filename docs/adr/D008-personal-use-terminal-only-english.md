@@ -16,7 +16,7 @@ The dojo is built by and for one person, and may later be published.
 ## Consequences
 
 - No login and no web UI on the plan. The hexagonal core ([D002](D002-cargo-workspace-hexagonal-core.md)) keeps a web UI possible.
-- Since 2026-12-18 decisions are also recorded in English, in this folder ([D087](D087-documentation-lives-in-the-repository.md)).
+- Since 2026-12-18 decisions are recorded in English in this folder, with a Portuguese copy in the maintainer's notes ([D087](D087-documentation-lives-in-the-repository.md)).
 
 ## Alternatives considered
 

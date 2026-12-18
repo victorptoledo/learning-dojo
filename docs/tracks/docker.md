@@ -42,7 +42,7 @@ Containers from the kernel up: images and layers, Dockerfiles, multi-stage build
 
 ## Design decisions
 
-Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D035** Docker sidequests: four themes and the commands each stage runs.
 - **D055** Checkpoints 3 and 4 without new phases: a release build with private dependencies and the catalogue launch day.

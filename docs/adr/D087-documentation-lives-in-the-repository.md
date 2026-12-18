@@ -1,4 +1,4 @@
-# D087 Documentation and decisions live in the repository, in English
+# D087 English documentation in the repository, Portuguese notes for the maintainer
 
 - **Status:** accepted
 - **Date:** 2026-12-18
@@ -10,16 +10,17 @@ Documentation was split between the repository (English: README, `docs/architect
 
 ## Decision
 
-- The repository is the single source for how the dojo works and why: `README.md` for users, `docs/` for the system, `docs/adr/` for decisions, `docs/tracks/` for each track's design.
+- The repository is the source for collaborators, in English: `README.md` for users, `docs/` for the system, `docs/adr/` for decisions, `docs/tracks/` for each track's design.
 - Decision records keep their `Dxxx` numbers and use the template in [docs/adr/README.md](README.md). A decision is a choice about the project as a whole; the design of one track lives in its track page.
-- The vault keeps what is personal and transient, in Portuguese: backlog, log and the project note, with links here.
-- Old documents are archived, never deleted: `docs/archive/` in the repository and an archive folder in the vault keep the original texts, including the full Portuguese text of every decision.
+- The maintainer keeps their own documentation in Portuguese in their Obsidian vault: the same decisions (one section per decision, same numbers), architecture and guides, plus backlog, log and the project note. A new decision is written in both places, with the same number and the same rule.
+- Old documents are archived, never deleted: `docs/archive/` here and an archive folder in the vault keep the original texts.
 
 ## Consequences
 
-- One place to read and to update. Decisions are versioned with the code they shape.
-- Decisions are now written in English, while the maintainer's working notes stay in Portuguese.
+- Collaborators find everything in English next to the code; the maintainer reads their own notes in Portuguese.
+- Two copies of each decision must be kept in step. The English record in this folder wins if they ever differ.
 
 ## Alternatives considered
 
-- Keep decisions in the vault in Portuguese: the maintainer's usual standard, but the repository is public and in English ([D008](D008-personal-use-terminal-only-english.md)).
+- Decisions only in the vault, in Portuguese: collaborators could not read them, and the repository is public and in English ([D008](D008-personal-use-terminal-only-english.md)).
+- Only the English records: the documentation is for the maintainer first, who prefers Portuguese.

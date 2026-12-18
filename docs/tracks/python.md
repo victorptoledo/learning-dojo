@@ -43,7 +43,7 @@ Python 3.15 as it is written today: uv, the data model, type hints and protocols
 
 ## Design decisions
 
-Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D068** Six phases: a new The Standard Library at Work phase.
 

@@ -42,7 +42,7 @@ The operating system of the cloud, on Debian 13: the shell, files and permission
 
 ## Design decisions
 
-Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D023** Linux katas are bash scripts tested by bats and ShellCheck on `dojo-linux`; Debian 13 is the reference ([ADR](../adr/D023-bash-katas-tested-with-bats.md)).
 - **D036** Linux sidequests: four themes and tests of real processes.

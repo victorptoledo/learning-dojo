@@ -43,7 +43,7 @@ Master the systems language without fearing the borrow checker and without a gar
 
 ## Design decisions
 
-Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D029** Pilot of practice katas: one per kata and checkpoint ([ADR](../adr/D029-practice-katas-on-request.md)).
 - **D077** Six phases: a new Traits, Macros and Unsafe phase.

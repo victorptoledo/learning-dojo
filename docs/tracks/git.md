@@ -42,7 +42,7 @@ Distributed version control from the inside out: the object model and the DAG, s
 
 ## Design decisions
 
-Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D023** Linux katas are bash scripts tested by bats and ShellCheck on `dojo-linux`; Debian 13 is the reference ([ADR](../adr/D023-bash-katas-tested-with-bats.md)).
 - **D039** Git sidequests: four themes, checked against Git's own plumbing.

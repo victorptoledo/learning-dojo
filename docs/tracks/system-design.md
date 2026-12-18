@@ -42,7 +42,7 @@ Design systems that scale and survive failure: requirements and estimates, DNS a
 
 ## Design decisions
 
-Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D042** System Design sidequests: four themes with deterministic tests.
 - **D048** Checkpoints 3 and 4 without new phases: an epoch-based failover store and a cell router.

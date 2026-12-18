@@ -42,7 +42,7 @@ Amazon Web Services without an AWS bill: the shared responsibility model, IAM an
 
 ## Design decisions
 
-Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D043** AWS sidequests: four themes and the `dojo_aws.stack` template resolver.
 - **D067** Checkpoints 3 and 4 without new phases: resilient backups and a Well-Architected review.

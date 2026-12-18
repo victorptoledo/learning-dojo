@@ -42,7 +42,7 @@ Node.js 26 backends written in TypeScript: V8 and libuv, the event loop, modules
 
 ## Design decisions
 
-Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D032** `dojo-node` links npm workspaces into `node_modules`, so the monorepo sidequest can import packages by name offline.
 - **D038** Node.js sidequests: four themes, tested against real resources.

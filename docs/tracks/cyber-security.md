@@ -40,7 +40,7 @@ Defensive application and infrastructure security: the OWASP Top 10, injection a
 
 ## Design decisions
 
-Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D074** Checkpoints 3 and 4 without new phases: a release gate and a post-incident review.
 - **D082** The secrets scanner is Cyber Security N2, across two images (Python scanner, bash Git hook).

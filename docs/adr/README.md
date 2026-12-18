@@ -14,7 +14,7 @@ Statuses: **accepted**, **superseded** (by a later record), **discarded** (dropp
 | [D008](D008-personal-use-terminal-only-english.md) | Personal use, terminal only, English repository | accepted | 2026-11-14 |
 | [D012](D012-solutions-in-a-separate-git-workspace.md) | Kata solutions in a separate git workspace | accepted | 2026-11-14 |
 | [D014](D014-vs-code-workspace-with-two-roots.md) | VS Code workspace with two roots | accepted | 2026-11-14 |
-| [D087](D087-documentation-lives-in-the-repository.md) | Documentation and decisions live in the repository, in English | accepted | 2026-12-18 |
+| [D087](D087-documentation-lives-in-the-repository.md) | English documentation in the repository, Portuguese notes for the maintainer | accepted | 2026-12-18 |
 
 ## AI
 
@@ -105,4 +105,4 @@ Each option and why it was not chosen.
 Dated changes after acceptance (optional).
 ```
 
-When a record is replaced, set its status to `superseded by Dyyy`, keep its text, and link both ways. The original Portuguese texts of D001–D085 are archived in the maintainer's notes.
+When a record is replaced, set its status to `superseded by Dyyy`, keep its text, and link both ways. The maintainer keeps a Portuguese copy of every record in their notes ([D087](D087-documentation-lives-in-the-repository.md)); the English record wins if they differ.

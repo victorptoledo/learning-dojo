@@ -42,7 +42,7 @@ Spring Boot 4 on Java 25: dependency injection, REST APIs, validation, JPA, test
 
 ## Design decisions
 
-Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D020** Java, Spring Boot and Backend tracks; Java 25, Spring Boot 4, katas on `dojo-java` (runner side in [D020](../adr/D020-java-runner-image.md)).
 - **D034** Spring Boot sidequests: four themes and load tests over real HTTP.

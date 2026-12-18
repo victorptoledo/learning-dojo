@@ -146,7 +146,7 @@ for tdir in sorted((ROOT / "content" / "tracks").iterdir()):
         md += ["None yet.", ""]
     md += ["## Design decisions", ""]
     if decs:
-        md += ["Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.", ""] + [f"- **{d}** {line}" for d, line in decs] + [""]
+        md += ["Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).", ""] + [f"- **{d}** {line}" for d, line in decs] + [""]
     else:
         md += ["No track-specific decision: the track follows the general rules in [docs/adr](../adr/README.md).", ""]
     md += ["---", "", "Generated from the manifests in `content/` by `python docs/tracks/generate.py .` Run it again when the track changes.", ""]

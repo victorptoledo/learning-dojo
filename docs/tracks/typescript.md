@@ -43,7 +43,7 @@ TypeScript 7 on Node.js 26 as it is written today: strict mode, structural typin
 
 ## Design decisions
 
-Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D032** `dojo-node` links npm workspaces into `node_modules`, so the monorepo sidequest can import packages by name offline.
 - **D059** Six phases: a new Iteration phase.

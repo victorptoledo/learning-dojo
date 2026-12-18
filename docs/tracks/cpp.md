@@ -43,7 +43,7 @@ C++23 on GCC 16 as it is written today: the build model and CMake, values and re
 
 ## Design decisions
 
-Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D073** Six phases: a new Files, Time and Text phase.
 

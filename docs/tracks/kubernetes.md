@@ -42,7 +42,7 @@ Containers at scale, declared and reconciled: the control plane, Pods, Deploymen
 
 ## Design decisions
 
-Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D041** Kubernetes sidequests: four themes, tested without a cluster.
 - **D066** Checkpoints 3 and 4 without new phases: a thumbnail worker in Helm and a Database operator.

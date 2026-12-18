@@ -43,7 +43,7 @@ The data structures and algorithmic techniques behind every library and every co
 
 ## Design decisions
 
-Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D045** DSA sidequests: four themes, with cost checked by measured operation budgets.
 - **D075** Six phases: a new Range Queries and Strings phase.

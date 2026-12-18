@@ -47,6 +47,6 @@ Documentation lives in this repository ([D087](adr/D087-documentation-lives-in-t
 - [README.md](../README.md) for people who use the dojo.
 - [docs/](README.md) for how it works. Each file describes the current state only; history goes in
   commits and decision records.
-- A choice that affects the whole project gets a decision record in [adr/](adr/README.md). Update
+- A choice that affects the whole project gets a decision record in [adr/](adr/README.md) (the maintainer also keeps a Portuguese copy in their notes). Update
   [architecture.md](architecture.md) or the guide it changes in the same pull request.
 - After changing a track, run `python docs/tracks/generate.py .` and commit the updated page.
