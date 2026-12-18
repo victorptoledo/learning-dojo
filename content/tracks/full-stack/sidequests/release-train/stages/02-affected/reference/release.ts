@@ -1,4 +1,4 @@
-// A release train: contracts, safe migrations, infrastructure plans, feature flags and canaries.
+// A release train: contracts, affected-only builds, infrastructure plans, feature flags and canaries.
 // The README of each stage lists the rules.
 
 export interface Request {
@@ -130,52 +130,79 @@ export async function verifyContract(interactions: Interaction[], handler: (requ
   return results;
 }
 
-export type Step =
-  | { op: "addColumn"; column: string; notNull?: boolean; hasDefault?: boolean }
-  | { op: "dropColumn"; column: string }
-  | { op: "renameColumn"; column: string; to: string };
-
-export interface Release {
-  version: string;
-  steps: Step[];
-  reads: string[];
-  inserts: string[];
+export interface Workspace {
+  name: string;
+  dir: string;
+  tags: string[];
+  dependsOn: string[];
 }
 
-function tableOf(column: string): string {
-  return column.slice(0, column.indexOf("."));
+export interface BoundaryRule {
+  from: string;
+  allow: string[];
 }
 
-export function checkMigrations(initial: string[], releases: Release[]): string[] {
-  const schema = new Set(initial);
+export function owner(workspaces: Workspace[], file: string): string | null {
+  let best: Workspace | null = null;
+  for (const ws of workspaces) {
+    if (file.startsWith(`${ws.dir}/`) && (best === null || ws.dir.length > best.dir.length)) best = ws;
+  }
+  return best === null ? null : best.name;
+}
+
+export function buildOrder(workspaces: Workspace[]): string[] {
+  const byName = new Map(workspaces.map((ws) => [ws.name, ws]));
+  const state = new Map<string, "visiting" | "done">();
+  const order: string[] = [];
+  const visit = (name: string, path: string[]): void => {
+    if (state.get(name) === "done") return;
+    if (state.get(name) === "visiting") {
+      const cycle = [...path.slice(path.indexOf(name)), name];
+      throw new Error(`dependency cycle: ${cycle.join(" -> ")}`);
+    }
+    state.set(name, "visiting");
+    const ws = byName.get(name);
+    for (const dep of [...(ws?.dependsOn ?? [])].sort()) {
+      if (byName.has(dep)) visit(dep, [...path, name]);
+    }
+    state.set(name, "done");
+    order.push(name);
+  };
+  for (const name of [...byName.keys()].sort()) visit(name, []);
+  return order;
+}
+
+export function affected(workspaces: Workspace[], changed: string[], global: string[]): string[] {
+  const order = buildOrder(workspaces);
+  if (changed.some((file) => global.includes(file))) return order;
+  const hit = new Set<string>();
+  for (const file of changed) {
+    const name = owner(workspaces, file);
+    if (name !== null) hit.add(name);
+  }
+  for (const name of order) {
+    const ws = workspaces.find((w) => w.name === name)!;
+    if (ws.dependsOn.some((dep) => hit.has(dep))) hit.add(name);
+  }
+  return order.filter((name) => hit.has(name));
+}
+
+export function checkBoundaries(workspaces: Workspace[], rules: BoundaryRule[]): string[] {
+  const byName = new Map(workspaces.map((ws) => [ws.name, ws]));
   const problems: string[] = [];
-  let previous: Release | null = null;
-  for (const release of releases) {
-    for (const step of release.steps) {
-      const used = (column: string) => previous !== null && previous.reads.includes(column);
-      if (step.op === "addColumn") {
-        if (schema.has(step.column)) problems.push(`${release.version}: ${step.column} already exists`);
-        if (step.notNull && !step.hasDefault && previous?.inserts.includes(tableOf(step.column))) {
-          problems.push(`${release.version}: adds ${step.column} NOT NULL without a default while ${previous.version} inserts into ${tableOf(step.column)}`);
+  for (const ws of workspaces) {
+    for (const dep of ws.dependsOn) {
+      const target = byName.get(dep);
+      if (target === undefined) {
+        problems.push(`${ws.name} depends on ${dep}, which is not in the workspace`);
+        continue;
+      }
+      for (const rule of rules) {
+        if (ws.tags.includes(rule.from) && !target.tags.some((tag) => rule.allow.includes(tag))) {
+          problems.push(`${ws.name} (${rule.from}) may not depend on ${dep} (${target.tags.join(", ") || "no tags"})`);
         }
-        schema.add(step.column);
-      } else {
-        if (!schema.has(step.column)) {
-          problems.push(`${release.version}: ${step.column} does not exist`);
-          continue;
-        }
-        if (used(step.column)) {
-          const verb = step.op === "dropColumn" ? "drops" : "renames";
-          problems.push(`${release.version}: ${verb} ${step.column} while ${previous!.version} still reads it`);
-        }
-        schema.delete(step.column);
-        if (step.op === "renameColumn") schema.add(step.to);
       }
     }
-    for (const column of release.reads) {
-      if (!schema.has(column)) problems.push(`${release.version}: reads ${column}, which does not exist`);
-    }
-    previous = release;
   }
-  return problems;
+  return problems.sort();
 }

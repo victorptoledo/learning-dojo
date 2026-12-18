@@ -1,4 +1,4 @@
-// A release train: contracts, safe migrations, infrastructure plans, feature flags and canaries.
+// A release train: contracts, affected-only builds, infrastructure plans, feature flags and canaries.
 // The README of each stage lists the rules.
 
 export interface Request {
