@@ -1,4 +1,4 @@
-"""An agent harness: tools, the loop, prompt caching, sub-agents and online experiments. See README.md."""
+"""An agent harness: context just in time, the loop, prompt caching, sub-agents and failures in production. See README.md."""
 
 import json
 import math
@@ -93,6 +93,69 @@ def call_tool(tools, call):
     return result(
         output if isinstance(output, str) else json.dumps(output, sort_keys=True), False
     )
+
+
+# Stage 1: context just in time.
+
+
+def _fit(lines, max_tokens, more):
+    """As many lines as fit in max_tokens, then a marker built by more(n) for the n left out."""
+    kept, used = [], 0
+    for i, line in enumerate(lines):
+        cost = estimate_tokens(line + "\n")
+        if used + cost > max_tokens:
+            return "\n".join(kept + [more(len(lines) - i, i)])
+        kept.append(line)
+        used += cost
+    return "\n".join(kept)
+
+
+def workspace_tools(files, max_tokens=200):
+    """Three tools that let a model open what it needs instead of reading everything up front."""
+
+    def list_files(prefix=""):
+        paths = sorted(p for p in files if p.startswith(prefix))
+        if not paths:
+            return f"no files under {prefix!r}"
+        return _fit(paths, max_tokens, lambda n, i: f"... {n} more (narrow the prefix)")
+
+    def search(pattern, prefix=""):
+        try:
+            regex = re.compile(pattern)
+        except re.error as e:
+            raise ValueError(f"bad pattern: {e}") from None
+        hits = [
+            f"{path}:{number}: {line.strip()}"
+            for path in sorted(p for p in files if p.startswith(prefix))
+            for number, line in enumerate(files[path].splitlines(), start=1)
+            if regex.search(line)
+        ]
+        if not hits:
+            return "no matches"
+        return _fit(hits, max_tokens, lambda n, i: f"... {n} more matches (narrow the pattern or the prefix)")
+
+    def read_lines(path, start=1, count=40):
+        if path not in files:
+            raise ValueError(f"no file {path!r}; use list_files")
+        lines = files[path].splitlines()
+        if not 1 <= start <= max(len(lines), 1):
+            raise ValueError(f"{path} has {len(lines)} lines")
+        window = [f"{n}| {text}" for n, text in enumerate(lines[start - 1 : start - 1 + count], start=start)]
+        return _fit(window, max_tokens, lambda n, i: f"... continue with start={start + i}")
+
+    string = {"type": "string"}
+    return [
+        Tool("list_files", "List file paths, optionally under a prefix.",
+             {"type": "object", "properties": {"prefix": string}, "additionalProperties": False}, list_files),
+        Tool("search", "Find lines matching a regular expression; answers path:line: text.",
+             {"type": "object", "properties": {"pattern": string, "prefix": string}, "required": ["pattern"],
+              "additionalProperties": False}, search),
+        Tool("read_lines", "Read numbered lines of one file.",
+             {"type": "object",
+              "properties": {"path": string, "start": {"type": "integer", "minimum": 1},
+                             "count": {"type": "integer", "minimum": 1, "maximum": 200}},
+              "required": ["path"], "additionalProperties": False}, read_lines),
+    ]
 
 
 def run_agent(model, system, user, tools, max_steps=8, budget=None):
@@ -202,3 +265,4 @@ def cost(report, price_per_mtok):
     """Dollars for the input tokens of a simulated run: reads at 0.1x, writes at 1.25x, the rest at 1x."""
     total = sum(r["read"] * 0.1 + r["write"] * 1.25 + r["uncached"] for r in report)
     return round(total * price_per_mtok / 1_000_000, 6)
+

@@ -1,4 +1,4 @@
-"""An agent harness: tools, the loop, prompt caching, sub-agents and online experiments. See README.md."""
+"""An agent harness: context just in time, the loop, prompt caching, sub-agents and failures in production. See README.md."""
 
 import json
 import math
@@ -93,6 +93,69 @@ def call_tool(tools, call):
     return result(
         output if isinstance(output, str) else json.dumps(output, sort_keys=True), False
     )
+
+
+# Stage 1: context just in time.
+
+
+def _fit(lines, max_tokens, more):
+    """As many lines as fit in max_tokens, then a marker built by more(n) for the n left out."""
+    kept, used = [], 0
+    for i, line in enumerate(lines):
+        cost = estimate_tokens(line + "\n")
+        if used + cost > max_tokens:
+            return "\n".join(kept + [more(len(lines) - i, i)])
+        kept.append(line)
+        used += cost
+    return "\n".join(kept)
+
+
+def workspace_tools(files, max_tokens=200):
+    """Three tools that let a model open what it needs instead of reading everything up front."""
+
+    def list_files(prefix=""):
+        paths = sorted(p for p in files if p.startswith(prefix))
+        if not paths:
+            return f"no files under {prefix!r}"
+        return _fit(paths, max_tokens, lambda n, i: f"... {n} more (narrow the prefix)")
+
+    def search(pattern, prefix=""):
+        try:
+            regex = re.compile(pattern)
+        except re.error as e:
+            raise ValueError(f"bad pattern: {e}") from None
+        hits = [
+            f"{path}:{number}: {line.strip()}"
+            for path in sorted(p for p in files if p.startswith(prefix))
+            for number, line in enumerate(files[path].splitlines(), start=1)
+            if regex.search(line)
+        ]
+        if not hits:
+            return "no matches"
+        return _fit(hits, max_tokens, lambda n, i: f"... {n} more matches (narrow the pattern or the prefix)")
+
+    def read_lines(path, start=1, count=40):
+        if path not in files:
+            raise ValueError(f"no file {path!r}; use list_files")
+        lines = files[path].splitlines()
+        if not 1 <= start <= max(len(lines), 1):
+            raise ValueError(f"{path} has {len(lines)} lines")
+        window = [f"{n}| {text}" for n, text in enumerate(lines[start - 1 : start - 1 + count], start=start)]
+        return _fit(window, max_tokens, lambda n, i: f"... continue with start={start + i}")
+
+    string = {"type": "string"}
+    return [
+        Tool("list_files", "List file paths, optionally under a prefix.",
+             {"type": "object", "properties": {"prefix": string}, "additionalProperties": False}, list_files),
+        Tool("search", "Find lines matching a regular expression; answers path:line: text.",
+             {"type": "object", "properties": {"pattern": string, "prefix": string}, "required": ["pattern"],
+              "additionalProperties": False}, search),
+        Tool("read_lines", "Read numbered lines of one file.",
+             {"type": "object",
+              "properties": {"path": string, "start": {"type": "integer", "minimum": 1},
+                             "count": {"type": "integer", "minimum": 1, "maximum": 200}},
+              "required": ["path"], "additionalProperties": False}, read_lines),
+    ]
 
 
 def run_agent(model, system, user, tools, max_steps=8, budget=None):
@@ -251,40 +314,93 @@ Z_95 = 1.959964
 Z_POWER_80 = 0.841621
 
 
-def wilson_interval(successes, n, z=Z_95):
-    if n == 0:
-        return (0.0, 1.0)
-    p = successes / n
-    centre = p + z * z / (2 * n)
-    margin = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
-    denominator = 1 + z * z / n
-    return (
-        round((centre - margin) / denominator, 4),
-        round((centre + margin) / denominator, 4),
-    )
+REFUSAL = re.compile(r"\b(I can(?:no|')t help|I(?:'m| am) unable to|I won't be able to)\b", re.I)
 
 
-def two_proportion_test(success_a, n_a, success_b, n_b):
-    """(z, two-sided p-value) for the difference B − A, with the pooled standard error."""
-    pooled = (success_a + success_b) / (n_a + n_b)
-    se = math.sqrt(pooled * (1 - pooled) * (1 / n_a + 1 / n_b))
-    if se == 0:
-        return (0.0, 1.0)
-    z = (success_b / n_b - success_a / n_a) / se
-    return (round(z, 3), round(math.erfc(abs(z) / math.sqrt(2)), 4))
+def failure_modes(record):
+    modes = []
+    if record.get("stop_reason") == "max_tokens":
+        modes.append("truncation")
+    if record.get("stop_reason") == "refusal" or REFUSAL.search(record.get("output", "")):
+        modes.append("refusal")
+    if record.get("parse_ok") is False:
+        modes.append("format")
+    calls = record.get("tool_calls", [])
+    if calls and record.get("tool_errors", 0) * 2 >= len(calls):
+        modes.append("tool errors")
+    seen = {}
+    for call in calls:
+        key = json.dumps(call, sort_keys=True)
+        seen[key] = seen.get(key, 0) + 1
+    if any(count >= 3 for count in seen.values()):
+        modes.append("loop")
+    if record.get("stop_reason") == "end_turn" and not record.get("output", "").strip():
+        modes.append("empty")
+    return modes
 
 
-def sample_size(baseline, lift):
-    """Users per arm to detect an absolute `lift` over `baseline` at 5% significance and 80% power."""
-    p1, p2 = baseline, baseline + lift
-    variance = p1 * (1 - p1) + p2 * (1 - p2)
-    return math.ceil((Z_95 + Z_POWER_80) ** 2 * variance / lift**2)
+def failure_rates(records):
+    by_version = {}
+    for record in records:
+        by_version.setdefault(record["version"], []).append(record)
+    report = {}
+    for version in sorted(by_version):
+        runs = by_version[version]
+        counts = {}
+        for record in runs:
+            for mode in failure_modes(record):
+                counts[mode] = counts.get(mode, 0) + 1
+        report[version] = {"runs": len(runs), **{m: round(c / len(runs), 3) for m, c in sorted(counts.items())}}
+    return report
 
 
-def decide(success_a, n_a, success_b, n_b, minimum_n, alpha=0.05):
-    if min(n_a, n_b) < minimum_n:
-        return "keep testing"
-    z, p = two_proportion_test(success_a, n_a, success_b, n_b)
-    if p >= alpha:
-        return "keep testing"
-    return "ship" if z > 0 else "roll back"
+class Fallbacks:
+    """Steps tried in order until one gives a valid answer, each behind its own circuit breaker."""
+
+    def __init__(self, steps, validate_answer, degraded, threshold=3, cooldown=30.0, now=None):
+        self.steps = steps
+        self.validate_answer = validate_answer
+        self.degraded = degraded
+        self.threshold = threshold
+        self.cooldown = cooldown
+        self.now = now
+        self.failures = {name: 0 for name, _ in steps}
+        self.opened_at = {}
+
+    def _open(self, name):
+        opened = self.opened_at.get(name)
+        if opened is None:
+            return False
+        if self.now() - opened >= self.cooldown:
+            del self.opened_at[name]
+            self.failures[name] = self.threshold - 1
+            return False
+        return True
+
+    def _failed(self, name):
+        self.failures[name] += 1
+        if self.failures[name] >= self.threshold:
+            self.opened_at[name] = self.now()
+
+    def run(self, request):
+        path, errors = [], []
+        for name, step in self.steps:
+            if self._open(name):
+                path.append(f"{name}: circuit open")
+                continue
+            try:
+                answer = step(request, errors)
+            except Exception as e:
+                self._failed(name)
+                path.append(f"{name}: error ({e})")
+                continue
+            errors = self.validate_answer(answer)
+            if errors:
+                self._failed(name)
+                path.append(f"{name}: invalid ({'; '.join(errors)})")
+                continue
+            self.failures[name] = 0
+            path.append(f"{name}: ok")
+            return answer, path
+        path.append("degraded")
+        return self.degraded, path
