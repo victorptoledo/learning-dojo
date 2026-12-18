@@ -1,0 +1,50 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: The shop's domain, its records, failover for the API, and email sent with SES
+
+Parameters:
+  DomainName:
+    Type: String
+    Default: shop.example.com
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: The VPC whose resources resolve the internal names
+  DistributionDomainName:
+    Type: String
+    Default: d111111abcdef8.cloudfront.net
+  PrimaryAlbDnsName:
+    Type: String
+    Default: shop-eu-1234567890.eu-west-1.elb.amazonaws.com
+  PrimaryAlbZoneId:
+    Type: String
+    Default: Z32O12XQLNTSW2
+  SecondaryAlbDnsName:
+    Type: String
+    Default: shop-us-1234567890.us-east-1.elb.amazonaws.com
+  SecondaryAlbZoneId:
+    Type: String
+    Default: Z35SXDOTRQ7X7K
+  DatabaseEndpoint:
+    Type: String
+    Default: shop.c9akciq32.eu-west-1.rds.amazonaws.com
+
+Resources:
+  # ---- DNS --------------------------------------------------------------------------
+  PublicZone:
+    Type: AWS::Route53::HostedZone
+    Properties:
+      Name: !Ref DomainName
+      HostedZoneConfig:
+        Comment: The shop's public names
+
+  # todo: the private zone internal.<domain> for the VPC
+  # todo: the apex (A and AAAA) as aliases to CloudFront, and www as a CNAME to the apex
+  # todo: the health check of the primary API, and api.<domain> failing over between regions
+  # todo: db.internal.<domain> pointing at the database
+
+  # ---- email ------------------------------------------------------------------------
+  # todo: the configuration set, the topic for bounces and complaints, and its destination
+  # todo: the domain identity with DKIM and a MAIL FROM domain, and the DNS records it needs
+  # todo: DMARC
+  # todo: the policy that lets the API send as no-reply@<domain> and nothing else
+
+# todo: the NameServers output

@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Going back in time after a mistake"
 from_way: "Writing data to object storage with versioning turned on, and restoring an old version of a file."
 native_way: "Base backups plus archived WAL in object storage, replayed to any moment with point-in-time recovery."

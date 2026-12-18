@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "CORS policies and cookie options in ASP.NET Core"
 from_way: "builder.Services.AddCors with AllowAnyOrigin().AllowAnyHeader() to make the error disappear."
 native_way: "A named policy WithOrigins(...).AllowCredentials(), and CookieOptions with Secure, HttpOnly and SameSite set explicitly."

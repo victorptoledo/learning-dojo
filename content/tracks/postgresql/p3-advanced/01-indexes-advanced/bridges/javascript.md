@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Choosing an index structure"
 from_way: "Map and Set lookups, sorted arrays, and @@index([field]) in a Prisma schema."
 native_way: "Six index types for six shapes of data and query, plus partial and expression indexes."

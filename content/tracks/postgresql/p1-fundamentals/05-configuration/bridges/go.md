@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Layered configuration"
 from_way: "flag defaults, environment variables and config files merged by a library such as viper."
 native_way: "Defaults, postgresql.conf, ALTER SYSTEM, database, role, session and transaction settings, later ones winning."

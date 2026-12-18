@@ -3,7 +3,7 @@
 The operating system of the cloud, on Debian 13: the shell, files and permissions, bash scripting, text processing, processes, systemd, networking, storage, security and production operation.
 
 - **Id:** `linux` · **Archetype:** `platform` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 25 nodes (15 lessons, 6 katas, 4 checkpoints), 5,200 XP; 0 nodes marked `reviewed`
+- **Size:** 5 phases, 26 nodes (15 lessons, 7 katas, 4 checkpoints), 5,450 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-linux` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/linux/`](../../content/tracks/linux/)
 
@@ -15,7 +15,7 @@ The operating system of the cloud, on Debian 13: the shell, files and permission
 | P1 Fundamentals | Navigate, manage files, compose commands with pipes and control permissions | 4 | 2 | 300 XP |
 | P2 Intermediate | Write robust bash scripts, process text, manage processes and run services with systemd | 4 | 2 | 350 XP |
 | P3 Advanced | Networking, storage and hardening a server | 3 | 1 | 400 XP |
-| P4 Mastery | Performance, the boot and the kernel, and operating Linux in production | 3 | 0 | 450 XP |
+| P4 Mastery | Performance, the boot and the kernel, and operating Linux in production | 3 | 1 | 450 XP |
 
 ## Belts
 

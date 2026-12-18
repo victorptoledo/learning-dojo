@@ -2,8 +2,8 @@
 
 C++23 on GCC 16 as it is written today: the build model and CMake, values and references, containers and algorithms, classes, RAII and smart pointers, move semantics, exceptions and std::expected, templates and concepts, ranges and generators, threads and the memory model, polymorphism, std::format and std::from_chars, files and std::filesystem, std::chrono time zones, performance, compile-time code and C++ in production.
 
-- **Id:** `cpp` · **Archetype:** `language` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `reviewed` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 6 phases, 31 nodes (18 lessons, 8 katas, 5 checkpoints), 9,450 XP; 0 nodes marked `reviewed`
+- **Id:** `cpp` · **Archetype:** `language` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
+- **Size:** 6 phases, 33 nodes (19 lessons, 9 katas, 5 checkpoints), 10,150 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-cpp` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/cpp/`](../../content/tracks/cpp/)
 
@@ -14,7 +14,7 @@ C++23 on GCC 16 as it is written today: the build model and CMake, values and re
 | P0 First Steps | Understand the build model, compile and link a first program with CMake, and meet the dojo's C++ katas | 1 | 1 | none |
 | P1 Fundamentals | Types and references, functions and lambdas, standard containers and algorithms, and classes with invariants | 4 | 1 | 300 XP |
 | P2 Intermediate | RAII and smart pointers, move semantics, exceptions and std::expected, and templates with concepts | 4 | 2 | 400 XP |
-| P3 Advanced | Ranges and generators, threads and the memory model, and polymorphism with virtual functions, variants and type erasure | 3 | 2 | 450 XP |
+| P3 Advanced | Ranges and generators, threads and the memory model, and polymorphism with virtual functions, variants and type erasure | 4 | 3 | 450 XP |
 | P4 Files, Time and Text | Formatting and parsing text with std::format and std::from_chars, files and directories with streams and std::filesystem, and time with std::chrono clocks, calendars and time zones | 3 | 1 | 500 XP |
 | P5 Mastery | Performance and profiling, compile-time programming, and C++ in production | 3 | 1 | 550 XP |
 

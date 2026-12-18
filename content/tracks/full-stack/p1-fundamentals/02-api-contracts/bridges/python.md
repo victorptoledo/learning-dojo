@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Pydantic models as the contract"
 from_way: "Pydantic or DRF serializers on the server, and the front end guessing the shapes from example responses."
 native_way: "FastAPI publishes OpenAPI from the Pydantic models; the front end generates types from it, and both sides validate at their boundary."

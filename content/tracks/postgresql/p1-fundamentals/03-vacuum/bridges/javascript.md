@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Garbage collection for row versions"
 from_way: "V8's incremental and concurrent garbage collector, which you almost never tune, and heap snapshots to find leaks."
 native_way: "VACUUM collects dead row versions; on big tables you do tune autovacuum, per table."

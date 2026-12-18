@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Layered configuration"
 from_way: "dotenv files, process.env and config libraries that merge defaults with per-environment files."
 native_way: "Defaults, postgresql.conf, ALTER SYSTEM, database, role, session and transaction settings, later ones winning."

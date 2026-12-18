@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Readers that never block writers"
 from_way: "Rebinding a name to a new immutable tuple while other code keeps a reference to the old one, and reference counting freeing it later."
 native_way: "MVCC: every update writes a new row version, each transaction reads the versions its snapshot allows, and VACUUM collects the garbage."

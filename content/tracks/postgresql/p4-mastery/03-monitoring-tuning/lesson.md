@@ -120,6 +120,29 @@ lock, a plan that flipped after statistics changed, a missing index on a new que
 exhaustion, a full disk (WAL from a slot or failed archiving), autovacuum falling behind, and
 sequence or transaction id exhaustion.
 
+## When the database is not the problem: the operating system
+
+Some incidents are invisible from inside PostgreSQL: a backend at 100 % CPU in a function you
+cannot see, a session stuck in a system call, a disk that is slow for everyone. Each
+connection is an operating system **process**, so the usual Linux tools work on it; take the
+process id from `SELECT pid, query FROM pg_stat_activity` (or `pg_backend_pid()` in your own
+session).
+
+| Tool | Question it answers |
+| --- | --- |
+| `top -p <pid>`, `pidstat -p <pid> 1` | is this backend using CPU, and how much? |
+| `iostat -x 1`, `pidstat -d 1` | is the disk saturated (utilisation, await), and by whom? |
+| `vmstat 1`, `free -m` | is the machine swapping or short of memory? |
+| `strace -p <pid> -T -e trace=pread64,pwrite64,fsync` | which system calls the process makes and how long each takes (reads, writes, fsync stalls) |
+| `perf top -p <pid>`, `perf record -g -p <pid>` then `perf report` | which C functions burn the CPU (a regex, a JSON parse, a spinlock), with call stacks |
+| `gdb -p <pid>` then `bt` | where a stuck backend is right now (last resort, pauses the process) |
+
+`strace` and `gdb` slow or pause the traced process, so use them briefly and never on the
+postmaster. `perf` needs debug symbols (the `postgresql-NN-dbgsym` package) to show function
+names, and is cheap enough to run in production for a few seconds. On managed services
+(RDS, Cloud SQL, Azure) you have no shell: use Performance Insights or the equivalent, which
+shows wait events and OS metrics per query.
+
 ## Summary
 
 - Install `pg_stat_statements` everywhere; sort by total time, then explain the top queries;

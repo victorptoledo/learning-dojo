@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Locks you did not ask for"
 from_way: "A single-threaded event loop with no locks, and migration tools such as Knex, Prisma Migrate or node-pg-migrate."
 native_way: "Every statement takes table and row locks until the end of its transaction, and requests queue per table."

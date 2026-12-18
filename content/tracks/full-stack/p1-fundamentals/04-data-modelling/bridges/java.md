@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "From JPA entities to page queries"
 from_way: "Entities with lazy collections and ddl-auto=update, and a list page that triggers one query per row."
 native_way: "Flyway or Liquibase migrations own the schema, constraints live in it, and list pages use fetch joins, projections or native JSON queries with keyset paging."

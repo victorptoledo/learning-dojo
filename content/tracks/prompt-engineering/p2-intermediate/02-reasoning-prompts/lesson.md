@@ -50,6 +50,28 @@ right answer tends to be the most common one. The share of the vote is also a us
 **confidence signal**: 5 of 5 agreeing is different from 2 of 5. The cost is linear: five
 samples, five times the tokens.
 
+## Tree of thoughts
+
+Chain-of-thought follows one line of reasoning; self-consistency follows several and votes at
+the end. **Tree of thoughts** (ToT) searches: the reasoning is split into steps
+("thoughts"), and at each step the program
+
+1. **proposes** a few candidate next thoughts (one call: "give 3 possible next steps"),
+2. **evaluates** each partial solution (another call: "can this still reach the goal? answer
+   sure, likely or impossible", or a score from 1 to 10),
+3. keeps the best few (a **beam**), prunes the hopeless ones, and expands again,
+
+until a thought reaches the goal or the depth limit. Breadth-first search with a beam is the
+common form; depth-first search with backtracking works too. The search lives in **your
+code**, not in one prompt: the model only proposes and judges.
+
+ToT pays off on problems where an early wrong step dooms the answer and partial solutions can
+be judged: puzzles, planning, constrained writing, some code and maths. It costs many calls
+(branching × beam × depth), so measure it against plain CoT and self-consistency on your own
+evaluation set before using it. Reasoning models do much of this exploration inside their
+thinking, which makes hand-built ToT less often worth it, but the pattern (generate, judge,
+prune) reappears in agents and in evaluation pipelines.
+
 ## Reasoning models and thinking budgets
 
 Reasoning models (and "extended thinking" modes) do chain-of-thought by themselves, often

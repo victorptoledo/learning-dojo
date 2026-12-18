@@ -2,8 +2,8 @@
 
 Defensive application and infrastructure security: the OWASP Top 10, injection and XSS, authentication, cryptography and signatures, tokens, logging and detection, hardening, cloud and supply chain, threat modeling and incident response.
 
-- **Id:** `cyber-security` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `reviewed` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 27 nodes (15 lessons, 8 katas, 4 checkpoints), 6,750 XP; 0 nodes marked `reviewed`
+- **Id:** `cyber-security` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
+- **Size:** 5 phases, 29 nodes (16 lessons, 9 katas, 4 checkpoints), 7,350 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-java`, `dojo-linux`, `dojo-python` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/cyber-security/`](../../content/tracks/cyber-security/)
 
@@ -15,7 +15,7 @@ Defensive application and infrastructure security: the OWASP Top 10, injection a
 | P1 Fundamentals | The OWASP Top 10, injection, XSS, authentication and access control | 4 | 2 | 300 XP |
 | P2 Intermediate | Cryptography that holds up: password storage, signatures, certificates and tokens | 3 | 2 | 350 XP |
 | P3 Advanced | Detect and harden: security logging, server and web hardening, cloud and supply chain | 4 | 3 | 400 XP |
-| P4 Mastery | Threat modeling, incident response and running a security program | 3 | 0 | 450 XP |
+| P4 Mastery | Threat modeling, incident response and running a security program | 4 | 1 | 450 XP |
 
 ## Belts
 
@@ -31,12 +31,14 @@ Defensive application and infrastructure security: the OWASP Top 10, injection a
 
 ## Sidequests
 
-2 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Document access | 3 | `cyber-security:P1` | dojo-python |
 | N2 | Secrets scanner | 4 | `cyber-security:P2, python:P1, linux:P1, git:P1` | dojo-linux, dojo-python |
+| N3 | Supply chain guard | 4 | `cyber-security:P3` | dojo-python |
+| N4 | Incident kit | 5 | `cyber-security:P4` | dojo-python |
 
 ## Design decisions
 

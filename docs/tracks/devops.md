@@ -2,8 +2,8 @@
 
 The DevOps role from commit to production and back: delivery metrics, Linux and containers for operations, CI pipelines, configuration management, Kubernetes, continuous delivery and GitOps, Terraform, release strategies, observability, SLOs and burn-rate alerts, DevSecOps, cloud networking and cost, incident response, platform engineering and disaster recovery. It composes the Linux, Git, Docker and Kubernetes tracks; take them for depth.
 
-- **Id:** `devops` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `reviewed` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 27 nodes (17 lessons, 6 katas, 4 checkpoints), 7,750 XP; 0 nodes marked `reviewed`
+- **Id:** `devops` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
+- **Size:** 5 phases, 29 nodes (18 lessons, 7 katas, 4 checkpoints), 8,350 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-devops`, `dojo-k8s`, `dojo-linux` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/devops/`](../../content/tracks/devops/)
 
@@ -15,7 +15,7 @@ The DevOps role from commit to production and back: delivery metrics, Linux and 
 | P1 Fundamentals | Linux and containers for operations, CI pipelines and idempotent configuration management | 4 | 1 | 350 XP |
 | P2 Intermediate | Kubernetes, continuous delivery and GitOps, Terraform and safe release strategies | 4 | 2 | 450 XP |
 | P3 Advanced | Observability, SLOs and burn-rate alerts, DevSecOps, cloud networking and cost | 4 | 2 | 500 XP |
-| P4 Mastery | Incident response, platform engineering and disaster recovery | 3 | 0 | 550 XP |
+| P4 Mastery | Incident response, platform engineering and disaster recovery | 4 | 1 | 550 XP |
 
 ## Belts
 

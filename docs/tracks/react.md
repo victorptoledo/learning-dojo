@@ -2,8 +2,8 @@
 
 React 19 with TypeScript as it is written today: components and JSX, props and state, hooks, effects and refs, forms, custom hooks, context and reducers, data fetching, routing, reconciliation and performance, state management, testing with Testing Library, accessibility, Suspense and transitions, Server Components and frameworks.
 
-- **Id:** `react` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `reviewed` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 27 nodes (17 lessons, 6 katas, 4 checkpoints), 4,550 XP; 0 nodes marked `reviewed`
+- **Id:** `react` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
+- **Size:** 5 phases, 29 nodes (18 lessons, 7 katas, 4 checkpoints), 5,200 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-react` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/react/`](../../content/tracks/react/)
 
@@ -13,7 +13,7 @@ React 19 with TypeScript as it is written today: components and JSX, props and s
 |---|---|---|---|---|
 | P0 First Steps | Create a React 19 project with Vite and TypeScript, write a first component and meet the dojo's React katas | 1 | 1 | none |
 | P1 Fundamentals | JSX and components, props and state, events and lists, effects and refs, and forms | 5 | 1 | 300 XP |
-| P2 Intermediate | Custom hooks, context and reducers, data fetching without races, and routing | 4 | 1 | 350 XP |
+| P2 Intermediate | Custom hooks, context and reducers, data fetching without races, and routing | 5 | 2 | 350 XP |
 | P3 Advanced | Reconciliation, performance, state management at scale, testing and accessibility | 4 | 2 | 400 XP |
 | P4 Mastery | Suspense and transitions, Server Components and frameworks, and React in production | 3 | 1 | 450 XP |
 

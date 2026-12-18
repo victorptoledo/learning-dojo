@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Layered configuration"
 from_way: "Spring Boot's property sources: application.yml, profiles, environment variables and command-line arguments, later ones overriding earlier ones."
 native_way: "Defaults, postgresql.conf, ALTER SYSTEM, database, role, session, transaction and function settings, later ones winning; pg_settings.source says which one did."

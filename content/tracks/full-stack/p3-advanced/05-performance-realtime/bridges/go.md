@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Goroutines make connections cheap, not free"
 from_way: "One goroutine per WebSocket and an in-memory map of clients, which breaks with a second instance."
 native_way: "SSE with http.Flusher for server-to-client streams, WebSockets only for two-way traffic, and Redis or PostgreSQL LISTEN/NOTIFY to fan out across instances, with heartbeats."

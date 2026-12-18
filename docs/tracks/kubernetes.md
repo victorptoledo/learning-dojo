@@ -3,7 +3,7 @@
 Containers at scale, declared and reconciled: the control plane, Pods, Deployments, Services, configuration, probes and resources, scheduling, storage and StatefulSets, Ingress and the Gateway API, Jobs, Kustomize and Helm, RBAC, Pod security, NetworkPolicy, autoscaling, debugging, operators and production operation.
 
 - **Id:** `kubernetes` · **Archetype:** `platform` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 27 nodes (18 lessons, 5 katas, 4 checkpoints), 7,000 XP; 0 nodes marked `reviewed`
+- **Size:** 5 phases, 28 nodes (18 lessons, 6 katas, 4 checkpoints), 7,200 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-k8s` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/kubernetes/`](../../content/tracks/kubernetes/)
 
@@ -12,7 +12,7 @@ Containers at scale, declared and reconciled: the control plane, Pods, Deploymen
 | Phase | Goal | Lessons | Katas | Checkpoint |
 |---|---|---|---|---|
 | P0 First Steps | Why Kubernetes exists, a local cluster with kubectl and a first Pod manifest | 1 | 1 | none |
-| P1 Fundamentals | The control plane, Pods, Deployments and rollouts, Services and DNS, configuration, probes and resources | 6 | 0 | 300 XP |
+| P1 Fundamentals | The control plane, Pods, Deployments and rollouts, Services and DNS, configuration, probes and resources | 6 | 1 | 300 XP |
 | P2 Intermediate | Scheduling, storage and StatefulSets, Ingress and the Gateway API, Jobs and CronJobs, Kustomize and Helm | 5 | 1 | 400 XP |
 | P3 Advanced | RBAC, Pod security, NetworkPolicy, autoscaling and safe releases with Helm | 3 | 2 | 450 XP |
 | P4 Mastery | Debugging, operators and CRDs, and running clusters in production | 3 | 1 | 500 XP |

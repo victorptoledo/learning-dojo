@@ -1,0 +1,49 @@
+id: software-architect.p2.plugins-and-bindings
+kind: kata
+status: draft
+title: "Plugins and Bindings: a Microkernel and a View Model"
+summary: "Build a microkernel that starts plugins in dependency order, isolates failing plugins and skips their dependents, refuses cycles and shares services through the core; then an MVVM view model with observables, validation, a derived submit state and a command."
+objectives:
+  - { id: o1, text: "Implement a microkernel core with plugin ordering, isolation and a service registry", skills: [software-architect.styles] }
+  - { id: o2, text: "Put a screen's state and rules in a view model of observables that views bind to", skills: [software-architect.styles] }
+prerequisites: [software-architect.p2.architecture-styles]
+difficulty: 3
+estimated_minutes: 60
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 180 }
+  hints:
+    - |-
+      For the kernel, think of Kahn's algorithm: repeatedly pick the first registered plugin whose requirements have all been handled. If none can be picked while plugins remain, there is a cycle; work out the whole order before starting anything. For the view model, write `Observable` first, then make the constructor subscribe to `email` and `password` with one `update()` method that recomputes the three derived observables.
+    - |-
+      Keep the services a plugin provides in a map of its own while it starts, and copy them into the kernel's map only if `start` returns. A requirement that is not registered can be handled at once: the plugin is `SKIPPED`. In `Observable.set`, compare with `Objects.equals` and loop over `List.copyOf(listeners)` so a listener can unsubscribe during the loop. In `submit`, use a `busy` flag and `finally`.
+    - |-
+      ```java
+      while (!waiting.isEmpty()) {            // first pass: only the order, so a cycle fails early
+          Plugin next = null;
+          for (Plugin candidate : waiting) {
+              boolean ready = candidate.requires().stream().allMatch(handled::contains);
+              boolean missing = candidate.requires().stream().anyMatch(id -> !plugins.containsKey(id));
+              if (ready || missing) { next = candidate; break; }
+          }
+          if (next == null) throw new IllegalStateException("dependency cycle");
+          waiting.remove(next);
+          handled.add(next.id());
+          order.add(next);
+      }
+      for (Plugin plugin : order) states.put(plugin.id(), run(plugin, states));   // SKIPPED, FAILED or STARTED
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the grading tests.

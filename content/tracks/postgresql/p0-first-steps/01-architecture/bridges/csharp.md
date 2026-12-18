@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "What sits behind a database connection"
 from_way: "NpgsqlConnection with built-in pooling, and EF Core scaffolding the model from the database."
 native_way: "Each physical connection is a server process; pg_catalog is the metadata that scaffolding reads."

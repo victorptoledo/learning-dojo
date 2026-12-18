@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Validators in net/http"
 from_way: "Handlers that always write 200 with the full body and no caching headers."
 native_way: "Set Cache-Control per route, compute an ETag, answer If-None-Match with 304 and If-Match mismatches with 412."

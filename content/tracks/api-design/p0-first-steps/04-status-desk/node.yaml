@@ -1,0 +1,43 @@
+id: api-design.p0.status-desk
+kind: kata
+status: draft
+title: "The Status Desk: Methods and Status Codes"
+summary: "Classify HTTP methods as safe, idempotent and retryable, then answer requests to a small in-memory articles API with the right status code and headers: 401 with a challenge, 403, 404, 405 with Allow, 409, 412 on a stale If-Match, 422, 201 with Location, 204 and ETags."
+objectives:
+  - { id: o1, text: "Tell safe, idempotent and retryable methods apart", skills: [api-design.http-semantics] }
+  - { id: o2, text: "Choose status codes and headers for every outcome, in the order an API checks them", skills: [api-design.status-codes, api-design.http-semantics] }
+prerequisites: [api-design.p0.status-codes]
+difficulty: 2
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 180 }
+  hints:
+    - |-
+      Write `Methods` first: two `switch` expressions and one line. For `handle`, follow the README's first table from top to bottom with early `return`s; each row is one `if`. What do you need to know before you can decide on `405` (the path), and before `404` for an article (the method)?
+    - |-
+      Match the item path with `path.matches("/articles/[1-9][0-9]{0,17}")`. `Allow` can be a constant per path, and `allow.contains(method.name())` decides `405`. For writes, validate the title, check other articles' titles with `equalsIgnoreCase`, then store `new Article(title.strip(), version + 1)`. Remember the highest id so `POST` can use the next one.
+    - |-
+      ```java
+      var article = articles.get(id);
+      if (article == null && method != Method.PUT) {
+          return Response.of(404);
+      }
+      if (request.ifMatch() != null && (article == null || !request.ifMatch().equals(article.etag()))) {
+          return Response.of(412);
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the grading tests.

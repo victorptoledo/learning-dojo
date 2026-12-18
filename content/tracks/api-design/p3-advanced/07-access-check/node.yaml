@@ -1,0 +1,52 @@
+id: api-design.p3.access-check
+kind: kata
+status: draft
+title: "Access Check: Roles, Relations and Personal Data"
+summary: "Implement role-based access with inheritance and wildcards, a Zanzibar-style relation graph with usersets, editor and viewer rewrites and parent folders that terminates on cyclic data, and a redactor that masks personal data for callers without the pii:read scope."
+objectives:
+  - { id: o1, text: "Resolve role inheritance and wildcard permissions, refusing cycles", skills: [api-design.authorization] }
+  - { id: o2, text: "Check relationship-based permissions through usersets, rewrites and hierarchies", skills: [api-design.authorization] }
+  - { id: o3, text: "Mask or remove personal data by classification and scope without mutating the input", skills: [api-design.authorization] }
+prerequisites: [api-design.p3.authorization-models]
+difficulty: 4
+estimated_minutes: 60
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 120 }
+  hints:
+    - |-
+      For `Rbac`, compute each role's effective permissions once in the constructor and keep the roles on the current path to detect a cycle. For `RelationGraph`, write `check` as a recursive function: direct tuples first, then usersets, then the schema's rewrites. For the redactor, build a new `LinkedHashMap` field by field.
+    - |-
+      A cycle check needs the path, not just the roles already finished: push before recursing and pop after. In `check`, a subject containing `#` is a userset: split it into object and relation and recurse. Keep a `visited` set of `object#relation` pairs per check so cycles return false instead of overflowing the stack. `viewer` recurses into `editor` and into `viewer` of each subject of `object#parent`.
+    - |-
+      ```java
+      private boolean check(String object, String relation, String user, Set<String> visited) {
+          if (!visited.add(object + "#" + relation)) return false;
+          for (String subject : subjects.getOrDefault(object + "#" + relation, Set.of())) {
+              if (subject.equals(user)) return true;
+              int hash = subject.indexOf('#');
+              if (hash > 0 && check(subject.substring(0, hash), subject.substring(hash + 1), user, visited)) return true;
+          }
+          return switch (relation) {
+              case "editor" -> check(object, "owner", user, visited);
+              case "viewer" -> check(object, "editor", user, visited)
+                      || subjects.getOrDefault(object + "#parent", Set.of()).stream()
+                              .anyMatch(parent -> check(parent, "viewer", user, visited));
+              default -> false;
+          };
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the grading tests.

@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: billing
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: smtp-credentials
+  namespace: billing
+  labels:
+    app.kubernetes.io/part-of: billing
+type: Opaque
+stringData:
+  username: invoices@example.com
+  password: change-me-in-a-real-cluster
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: invoice-renderer
+  # todo: the namespace
+  labels:
+    app.kubernetes.io/name: invoice-renderer
+    # todo: the part-of label
+spec:
+  # todo: a 45-second grace period
+  # todo: initContainers: wait-for-db, then the log-shipper sidecar
+  containers:
+    # bug: a sidecar declared here is just a second app container: it does not start first
+    # and Kubernetes does not stop it after the app.
+    - name: log-shipper
+      image: fluent/fluent-bit:4.0.3
+      volumeMounts:
+        - { name: logs, mountPath: /var/log/app }
+    - name: renderer
+      image: ghcr.io/acme/invoice-renderer:2.4.1
+      ports:
+        - { name: http, containerPort: 8080 }
+      env:
+        - name: SMTP_PASSWORD   # todo: mount the Secret as files instead, and add POD_NAMESPACE
+          valueFrom:
+            secretKeyRef: { name: smtp-credentials, key: password }
+      volumeMounts:
+        - { name: logs, mountPath: /var/log/app }
+      resources:
+        requests: { cpu: 250m, memory: 256Mi }
+        limits: { cpu: 500m, memory: 512Mi }
+  volumes:
+    - name: logs
+      emptyDir: {}

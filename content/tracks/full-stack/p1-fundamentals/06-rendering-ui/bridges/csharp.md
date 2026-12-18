@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Razor Pages, Blazor and plain SPAs"
 from_way: "Razor Pages or MVC for everything, or Blazor WebAssembly even for public content pages."
 native_way: "Razor Pages for content and forms (with tag helpers for errors), interactive islands with Blazor or JavaScript where needed, and PRG after posts."

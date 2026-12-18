@@ -3,7 +3,7 @@
 Python 3.15 as it is written today: uv, the data model, type hints and protocols, dataclasses, generators, decorators, pytest, asyncio and the GIL, performance, the standard library for files, text and time, and Python in production.
 
 - **Id:** `python` · **Archetype:** `language` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 6 phases, 31 nodes (20 lessons, 6 katas, 5 checkpoints), 7,550 XP; 0 nodes marked `reviewed`
+- **Size:** 6 phases, 32 nodes (20 lessons, 7 katas, 5 checkpoints), 7,800 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-python` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/python/`](../../content/tracks/python/)
 
@@ -16,7 +16,7 @@ Python 3.15 as it is written today: uv, the data model, type hints and protocols
 | P2 Intermediate | Errors, packaging, generators, decorators, context managers and testing with pytest | 5 | 1 | 350 XP |
 | P3 Advanced | asyncio and the GIL, protocols and the deeper data model, performance and profiling | 3 | 1 | 400 XP |
 | P4 The Standard Library at Work | Files, paths and encodings, text with regular expressions and Unicode, and dates and times with zoneinfo | 3 | 1 | 450 XP |
-| P5 Mastery | CPython internals, typed web services and Python in production | 3 | 0 | 500 XP |
+| P5 Mastery | CPython internals, typed web services and Python in production | 3 | 1 | 500 XP |
 
 ## Belts
 

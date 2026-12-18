@@ -3,7 +3,7 @@
 Distributed version control from the inside out: the object model and the DAG, staging and commits, branches, merge and rebase, remotes, conflicts, history rewriting and the reflog, bisect, tags, hooks, worktrees, large repositories, signing and team workflows.
 
 - **Id:** `git` · **Archetype:** `platform` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 27 nodes (16 lessons, 7 katas, 4 checkpoints), 6,950 XP; 0 nodes marked `reviewed`
+- **Size:** 5 phases, 29 nodes (17 lessons, 8 katas, 4 checkpoints), 7,550 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-linux` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/git/`](../../content/tracks/git/)
 
@@ -15,7 +15,7 @@ Distributed version control from the inside out: the object model and the DAG, s
 | P1 Fundamentals | Objects and the DAG, the staging area and commits, branches and merging, and undoing local changes | 4 | 1 | 300 XP |
 | P2 Intermediate | Merge or rebase, work with remotes, resolve conflicts and rewrite history safely | 4 | 2 | 400 XP |
 | P3 Advanced | Hunt bugs with bisect, cut releases with tags, automate with hooks and juggle worktrees and submodules | 4 | 2 | 450 XP |
-| P4 Mastery | Large repositories, signed and secret-free history, team workflows and recovering from any mistake | 3 | 1 | 500 XP |
+| P4 Mastery | Large repositories, signed and secret-free history, team workflows and recovering from any mistake | 4 | 2 | 500 XP |
 
 ## Belts
 

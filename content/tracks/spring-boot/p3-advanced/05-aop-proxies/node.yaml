@@ -1,0 +1,24 @@
+id: spring-boot.p3.aop-proxies
+kind: lesson
+status: draft
+title: "AOP and Proxies: How Spring's Annotations Really Work"
+summary: "Aspects, pointcuts and advice, JDK and CGLIB proxies, the self-invocation trap, ordering advice around transactions, and the Spring features built on AOP."
+objectives:
+  - { id: o1, text: "Write aspects with @Around and other advice, selected by annotation-driven pointcuts", skills: [spring.aop] }
+  - { id: o2, text: "Explain how proxies apply @Transactional, @Cacheable and @Async, and why self-invocation, private and final methods are not advised", skills: [spring.aop, spring.data-jpa] }
+  - { id: o3, text: "Order advice correctly, such as a retry outside a transaction", skills: [spring.aop] }
+prerequisites: [spring-boot.p3.async-caching]
+difficulty: 4
+estimated_minutes: 40
+xp: 300
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: 'A payments service marks methods with @Transactional and a home-made @Idempotent annotation that should store the result under the request id and return it on a repeat. In production, repeats sometimes charge twice, and a batch method chargeAll() that calls this.charge() for each payment rolls back every payment when one fails. Explain what is going on with the proxies, how you would implement @Idempotent as an aspect, and in what order the advices must run.'
+  criteria:
+    - 'Explains that chargeAll() calling this.charge() bypasses the proxy, so neither @Transactional nor @Idempotent apply per payment'
+    - 'Fixes it by moving charge() to another bean (or self-injection / TransactionTemplate)'
+    - 'Implements @Idempotent as an @Around advice selected by @annotation that returns the stored result or proceeds and stores it'
+    - 'Orders the advices explicitly (for example idempotency outside the transaction) and justifies the order'
+    - 'Mentions that the idempotency store must be shared and atomic across instances'

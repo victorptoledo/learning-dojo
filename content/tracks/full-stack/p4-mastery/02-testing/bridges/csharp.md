@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "WebApplicationFactory and real databases"
 from_way: "The EF Core in-memory provider in tests, which ignores constraints and transactions."
 native_way: "WebApplicationFactory for HTTP-level tests, Testcontainers for .NET with PostgreSQL or SQL Server, Pact for contracts, and Playwright for .NET for journeys."

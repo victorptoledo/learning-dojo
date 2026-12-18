@@ -53,14 +53,25 @@ Three consequences follow, and they explain most prompting advice:
 
 ## Sampling and temperature
 
-Given the probabilities, the system **samples** the next token. Settings control how:
+The model's raw scores for the next token are **logits**; **softmax** turns them into
+probabilities that add up to 1. Given those probabilities, the system **samples** the next
+token. Settings control how:
 
 | Setting | Effect |
 | --- | --- |
-| `temperature` | Sharpens (low) or flattens (high) the distribution. Near 0: almost always the most likely token. Higher: more varied, more creative, more mistakes. |
-| `top_p` | Samples only from the smallest set of tokens whose probabilities add up to `p`. |
+| `temperature` | Divides the logits before softmax: below 1 it sharpens the distribution, above 1 it flattens it. Near 0: almost always the most likely token (**greedy decoding**). Higher: more varied, more creative, more mistakes. |
+| `top_k` | Keeps only the `k` most likely tokens, renormalised, before drawing. Cuts off the long tail of unlikely tokens. |
+| `top_p` (nucleus sampling) | Keeps the smallest set of most likely tokens whose probabilities add up to `p` (0.9: the top 90 % of the mass). Adapts to the situation: few candidates when the model is sure, many when it is not. |
+| presence and frequency penalties | Lower the logits of tokens already generated: once (presence) or once per use (frequency), to reduce repetition. Not every API has them. |
+| `seed` | Makes the draws repeatable on APIs that support it, as far as the hardware allows. |
 | `max_tokens` (or similar) | Hard limit on output length; the answer is cut off when it is reached. |
 | stop sequences | Strings that end generation as soon as they are produced. |
+
+They apply in order: penalties, temperature, top-k, top-p, then one random draw among what is
+left. Practical defaults: temperature 0 to 0.3 for extraction, classification and code; the
+provider's default (often 1) for writing and brainstorming; change **either** the
+temperature **or** `top_p`, not both, and leave `top_k` alone unless you know why. Several
+current models fix some of these or reject combinations, so check the API's documentation.
 
 Even at temperature 0 the output is not guaranteed to be byte-for-byte identical across runs
 (batching, hardware and model updates all play a part). Some reasoning models do not let you

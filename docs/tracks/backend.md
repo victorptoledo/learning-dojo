@@ -3,7 +3,7 @@
 The backend role from the ground up: HTTP, API design, SQL, authentication, caching, messaging, reliability, security, scale and architecture, practised in Java and Spring Boot. Take the Modern Java and Spring Boot tracks first.
 
 - **Id:** `backend` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 24 nodes (14 lessons, 6 katas, 4 checkpoints), 7,000 XP; 0 nodes marked `reviewed`
+- **Size:** 5 phases, 31 nodes (17 lessons, 10 katas, 4 checkpoints), 9,150 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-java` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/backend/`](../../content/tracks/backend/)
 
@@ -13,9 +13,9 @@ The backend role from the ground up: HTTP, API design, SQL, authentication, cach
 |---|---|---|---|---|
 | P0 First Steps | What the role does, the life of a request and a first HTTP kata | 1 | 1 | none |
 | P1 Fundamentals | HTTP, API design, SQL modelling and authentication | 4 | 2 | 300 XP |
-| P2 Intermediate | Transactions, caching, messaging and reliable APIs | 3 | 2 | 350 XP |
-| P3 Advanced | Scalability, API security, resilience and SRE | 3 | 1 | 400 XP |
-| P4 Mastery | System architecture, delivery and engineering leadership | 3 | 0 | 450 XP |
+| P2 Intermediate | Transactions, caching, messaging, reliable APIs and GraphQL | 4 | 3 | 350 XP |
+| P3 Advanced | Scalability, API security, resilience and SRE | 4 | 2 | 400 XP |
+| P4 Mastery | System architecture, delivery, web servers, reverse proxies and twelve-factor apps, and engineering leadership | 4 | 2 | 450 XP |
 
 ## Belts
 

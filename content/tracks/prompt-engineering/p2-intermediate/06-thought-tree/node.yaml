@@ -1,0 +1,50 @@
+id: prompt-engineering.p2.thought-tree
+kind: kata
+status: draft
+title: "The Thought Tree: Tree-of-Thoughts Search"
+summary: "Write the code side of tree of thoughts: parse a model's list of candidate steps and its sure/likely/impossible or N/10 verdicts, then run a breadth-first beam search that prunes weak paths, stops at a goal and counts every model call."
+objectives:
+  - { id: o1, text: "Parse free-form proposals and verdicts from a model into thoughts and scores", skills: [prompt-engineering.reasoning] }
+  - { id: o2, text: "Implement a beam search over thoughts with pruning, goals and a call budget, and reason about its cost", skills: [prompt-engineering.reasoning, prompt-engineering.decomposition] }
+prerequisites: [prompt-engineering.p2.tool-call-checker]
+difficulty: 3
+estimated_minutes: 60
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Write the two parsers first; the search only calls them. For the search, keep three things between levels: the beam (a list of `Node`), the best node so far, and the call counter. What does one level turn the beam into, and when does the loop end early?
+    - |-
+      `re.sub(r"^\s*(?:[-*•]|\d+[.)]|step\s+\d+:)\s*", "", line, flags=re.IGNORECASE)` removes the markers. For the score, `re.findall(r"\b(sure|likely|impossible)\b|(\d+(?:\.\d+)?)\s*/\s*10\b", text.lower())` gives every verdict as a pair `(word, number)`; take the last. `list.sort(key=lambda n: -n.score)` is stable, so equal scores keep their order.
+    - |-
+      ```python
+      for _ in range(depth):
+          children = []
+          for node in beam:
+              calls += 1
+              for thought in parse_proposals(propose(node.path), branching):
+                  path = (*node.path, thought)
+                  calls += 1
+                  score = parse_score(judge(path))
+                  if score >= threshold:
+                      children.append(Node(path, score))
+          if not children:
+              break
+          children.sort(key=lambda child: -child.score)
+          ...
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

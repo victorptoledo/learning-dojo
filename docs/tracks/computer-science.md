@@ -2,8 +2,8 @@
 
 What happens beneath your code, from bits to whole systems: binary and floating point, logic gates, CPUs and caches, processes, scheduling and virtual memory, file systems and networks, compilers and interpreters, automata, computability, P versus NP, concurrency theory and database internals. Every lesson connects the theory to something you can see in a real program, and the katas build the machinery yourself: a float decoder, a cache simulator, a scheduler, a page table, a parser, a bytecode compiler, a regex engine and a crash-safe storage engine, in Python, Rust and Java. Data structures and algorithms have their own track.
 
-- **Id:** `computer-science` · **Archetype:** `concept` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `reviewed` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 27 nodes (16 lessons, 7 katas, 4 checkpoints), 5,800 XP; 0 nodes marked `reviewed`
+- **Id:** `computer-science` · **Archetype:** `concept` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
+- **Size:** 5 phases, 29 nodes (17 lessons, 8 katas, 4 checkpoints), 6,500 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-java`, `dojo-python`, `dojo-rust` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/computer-science/`](../../content/tracks/computer-science/)
 
@@ -15,7 +15,7 @@ What happens beneath your code, from bits to whole systems: binary and floating 
 | P1 Fundamentals | Logic gates, the CPU, the memory hierarchy and caches, processes, threads and scheduling | 4 | 2 | 350 XP |
 | P2 Intermediate | Virtual memory, file systems, networking, and how compilers and interpreters turn text into running code | 4 | 2 | 400 XP |
 | P3 Advanced | Automata and regular languages, computability, complexity classes and the theory of concurrency | 4 | 1 | 400 XP |
-| P4 Mastery | How databases store and recover data, and reasoning about a whole system across its layers | 2 | 1 | 450 XP |
+| P4 Mastery | How databases store and recover data, and reasoning about a whole system across its layers | 3 | 2 | 450 XP |
 
 ## Belts
 
@@ -31,12 +31,14 @@ What happens beneath your code, from bits to whole systems: binary and floating 
 
 ## Sidequests
 
-2 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Circuit simulator | 3 | `computer-science:P1` | dojo-python |
 | N2 | Packet path | 4 | `computer-science:P2` | dojo-python |
+| N3 | Theory lab | 4 | `computer-science:P3` | dojo-python |
+| N4 | LSM store | 5 | `computer-science:P4` | dojo-python |
 
 ## Design decisions
 

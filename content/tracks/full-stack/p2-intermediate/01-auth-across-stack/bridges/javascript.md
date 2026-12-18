@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Where the SPA keeps its login"
 from_way: "localStorage.setItem(\"token\", jwt) and an axios interceptor that adds the Bearer header."
 native_way: "No token in JavaScript: the server sets an HttpOnly session cookie (or a BFF holds the tokens), fetch uses credentials: \"include\" and sends the CSRF header on writes."

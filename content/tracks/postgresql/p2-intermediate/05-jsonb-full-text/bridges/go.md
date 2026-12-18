@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Documents and search inside the database"
 from_way: "map[string]any or structs with json tags, encoding/json, and strings.Contains for search."
 native_way: "jsonb with containment and jsonpath, and full-text search with tsvector, tsquery and GIN indexes."

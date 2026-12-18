@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Static generation and server rendering in Go"
 from_way: "Go serves JSON, and pages are a separate JavaScript project."
 native_way: "Hugo builds static sites, html/template renders per request, templ adds typed components, and htmx or small islands add interaction without a full SPA."

@@ -3,7 +3,7 @@
 The data structures and algorithmic techniques behind every library and every coding interview: Big-O and amortised cost, arrays, hashing, lists, stacks and queues, two pointers and sliding windows, sorting and binary search, recursion and backtracking, trees and heaps, graphs, union-find, tries, dynamic programming, range queries with Fenwick and segment trees, string matching with KMP and rolling hashes, greedy algorithms and bits. Each structure is tied to where the JDK and real systems use it, and practised as Java katas whose hidden tests also check the running time.
 
 - **Id:** `datastructures-and-algorithms` · **Archetype:** `language` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 6 phases, 32 nodes (17 lessons, 10 katas, 5 checkpoints), 7,450 XP; 0 nodes marked `reviewed`
+- **Size:** 6 phases, 33 nodes (17 lessons, 11 katas, 5 checkpoints), 7,750 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-java` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/datastructures-and-algorithms/`](../../content/tracks/datastructures-and-algorithms/)
 
@@ -16,7 +16,7 @@ The data structures and algorithmic techniques behind every library and every co
 | P2 Intermediate | Sorting and binary search, recursion and backtracking, trees and heaps, and graph traversal | 4 | 2 | 400 XP |
 | P3 Advanced | Shortest paths and union-find, tries, and dynamic programming from memoisation to tables | 3 | 3 | 450 XP |
 | P4 Range Queries and Strings | Prefix sums, sparse tables, Fenwick and segment trees for range questions, and KMP and rolling hashes for searching text | 2 | 2 | 500 XP |
-| P5 Mastery | Greedy algorithms, bit manipulation and solving a problem out loud in an interview | 3 | 0 | 550 XP |
+| P5 Mastery | Greedy algorithms, bit manipulation and solving a problem out loud in an interview | 3 | 1 | 550 XP |
 
 ## Belts
 

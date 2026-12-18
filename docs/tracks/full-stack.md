@@ -2,9 +2,9 @@
 
 The end-to-end slice of a product: browser and server talking over HTTP, typed contracts, data modelling to UI, authentication across the stack, caching, deployment, observability and a full feature from database to page, practised in TypeScript on Node.js, Spring Boot, SQL and Compose. Take TypeScript, SQL and Backend Developer alongside or before it.
 
-- **Id:** `full-stack` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `reviewed` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 26 nodes (15 lessons, 7 katas, 4 checkpoints), 7,300 XP; 26 nodes marked `reviewed`
-- **Runner images:** `dojo-docker`, `dojo-java`, `dojo-node`, `dojo-sql` ([catalogue](../runner-images.md))
+- **Id:** `full-stack` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
+- **Size:** 5 phases, 28 nodes (16 lessons, 8 katas, 4 checkpoints), 8,000 XP; 0 nodes marked `reviewed`
+- **Runner images:** `dojo-devops`, `dojo-docker`, `dojo-java`, `dojo-node`, `dojo-sql` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/full-stack/`](../../content/tracks/full-stack/)
 
 ## Phases
@@ -15,7 +15,7 @@ The end-to-end slice of a product: browser and server talking over HTTP, typed c
 | P1 Fundamentals | HTTP between browser and server, typed contracts, data modelling and rendering UI | 4 | 2 | 350 XP |
 | P2 Intermediate | Authentication across the stack, data fetching and caching, rendering strategies and a full feature | 3 | 2 | 400 XP |
 | P3 Advanced | Deploying the stack, observability end to end, performance and real-time | 3 | 2 | 450 XP |
-| P4 Mastery | Architecture choices, testing strategy and production ownership | 3 | 0 | 500 XP |
+| P4 Mastery | Architecture choices, testing strategy and production ownership | 4 | 1 | 500 XP |
 
 ## Belts
 
@@ -31,12 +31,14 @@ The end-to-end slice of a product: browser and server talking over HTTP, typed c
 
 ## Sidequests
 
-2 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Link page | 3 | `full-stack:P1` | dojo-node, dojo-web |
 | N2 | Pre-rendered blog | 4 | `full-stack:P2` | dojo-node |
+| N3 | Live dashboard | 4 | `full-stack:P3` | dojo-node |
+| N4 | Release train | 5 | `full-stack:P4` | dojo-node |
 
 ## Design decisions
 

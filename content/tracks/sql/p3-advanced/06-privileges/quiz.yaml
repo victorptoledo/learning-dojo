@@ -1,0 +1,30 @@
+questions:
+  - id: group-roles
+    prompt: "Why grant privileges to a group role and put people in it, instead of granting to each person?"
+    options: ["It is faster to run", "Changing someone's access is one membership change, and every person in a job gets the same privileges", "Groups bypass permissions", "PostgreSQL requires it"]
+    answer: 1
+    explanation: "Grants accumulate on people; groups keep them reviewable."
+  - id: column-grant
+    prompt: "Which statement lets reporting read only id and name of customers?"
+    options: ["GRANT SELECT ON customers TO reporting", "GRANT SELECT (id, name) ON customers TO reporting", "GRANT SELECT ON customers(id, name) FROM reporting", "REVOKE email FROM reporting"]
+    answer: 1
+    explanation: "Column lists go in parentheses after the privilege."
+  - id: revoke-survives
+    prompt: "You run REVOKE SELECT ON orders FROM bob, but bob still reads orders. Why could that be?"
+    options: ["REVOKE needs a COMMIT", "bob gets SELECT another way: through a group he is in, or through PUBLIC", "REVOKE only works on columns", "bob is the table's member"]
+    answer: 1
+    explanation: "Check memberships and PUBLIC grants with has_table_privilege and \\dp."
+  - id: default-privileges
+    prompt: "Which statement makes tables created later in schema public readable by reporting?"
+    answers: ["ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO reporting", "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO reporting;"]
+    explanation: "GRANT ... ON ALL TABLES covers only the tables that exist now."
+  - id: append-only
+    prompt: "Which privileges make an audit log append-only for the app?"
+    options: ["SELECT and INSERT", "INSERT only: no SELECT, UPDATE or DELETE", "ALL", "UPDATE only"]
+    answer: 1
+    explanation: "The app writes the trail but cannot read or rewrite it."
+  - id: app-superuser
+    prompt: "What is the main risk of an application connecting as a superuser or as the tables' owner?"
+    options: ["Slower queries", "Any SQL injection or leaked password gets full control: dropping tables, reading every column, changing permissions", "None", "It cannot use indexes"]
+    answer: 1
+    explanation: "Least privilege limits what an attacker can do with the app's connection."

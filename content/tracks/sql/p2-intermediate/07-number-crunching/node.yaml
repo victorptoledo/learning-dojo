@@ -1,0 +1,42 @@
+id: sql.p2.number-crunching
+kind: kata
+status: draft
+title: "Number Crunching: CEIL, FLOOR, MOD and ROUND"
+summary: "Four back-office numbers that each break in a classic way: pages of an order history with ceil, parcels with integer division, mod and ceil, price bands with floor, and instalments rounded to cents that still add up to the total."
+objectives:
+  - { id: o1, text: "Avoid integer division and choose between floor, ceil, round and trunc for pages, bands and boxes", skills: [sql.select-basics] }
+  - { id: o2, text: "Combine numeric functions with joins and grouping, and split money so the parts add up", skills: [sql.select-basics, sql.aggregation] }
+prerequisites: [sql.p2.normalisation]
+difficulty: 2
+estimated_minutes: 35
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-sql, timeout_secs: 90 }
+  hints:
+    - |-
+      Every file is one query over `orders` (and `customers` for the pages). Before you write a division, ask which way the answer must round: up (a page or a box half full still counts), down (a price band), or to the nearest cent. Which function does each?
+    - |-
+      `count(o.id) / 3.0` keeps the fraction and `ceil` rounds it up; a `LEFT JOIN` keeps customers without orders, and `count(o.id)` counts 0 for them. `weight_g / 2000` (integers) is the number of full boxes and `mod(weight_g, 2000)` the rest. Bands: `floor(total / 25) * 25`. Cast with `::integer` if you like whole numbers.
+    - |-
+      ```sql
+      SELECT id, total,
+             round(total / 3, 2) AS first,
+             round(total / 3, 2) AS second,
+             total - 2 * round(total / 3, 2) AS last
+      FROM orders
+      ORDER BY id
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-sql runner image
+    image: dojo-sql
+    why: The Debian 13 container with PostgreSQL 17 that runs the grading tests.

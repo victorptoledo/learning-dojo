@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Seeing both the browser and Node.js"
 from_way: "console.log on the server and console.error in the browser, neither collected anywhere."
 native_way: "pino JSON logs with the trace id, the OpenTelemetry Node.js SDK for spans and metrics, OpenTelemetry or Sentry in the browser, and web-vitals for real-user metrics."

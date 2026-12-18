@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "From a fat JAR to a promoted release"
 from_way: "mvn package on the build server, copy the JAR to a VM, edit application.properties there per environment."
 native_way: "Build one image per commit (Jib or buildpacks), configure it with environment variables and mounted secrets, run Flyway as a separate step, and promote the same image."

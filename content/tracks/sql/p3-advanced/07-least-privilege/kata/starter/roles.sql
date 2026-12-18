@@ -1,0 +1,2 @@
+-- todo: the roles reporting, app and ana, the privileges of reporting, support and app, the
+-- clean-up of the first week's shortcuts, and the privileges of tables created later.

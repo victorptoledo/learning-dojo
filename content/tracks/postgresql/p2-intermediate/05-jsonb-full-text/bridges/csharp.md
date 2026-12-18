@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Documents and search inside the database"
 from_way: "System.Text.Json documents, SQL Server's JSON_VALUE and full-text catalogs, or a separate search service."
 native_way: "jsonb with containment and jsonpath operators and GIN indexes, and built-in full-text search with tsvector and tsquery."

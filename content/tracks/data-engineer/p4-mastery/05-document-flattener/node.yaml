@@ -1,0 +1,52 @@
+id: data-engineer.p4.document-flattener
+kind: kata
+status: draft
+title: "Document Flattener: From Collections to Tables"
+summary: "Flatten a collection of JSON documents into a root table and child tables: path columns for nested objects, child tables with parent keys and positions for arrays (recursively), missing fields as nulls, and type widening (int to float to string) with the widened columns reported."
+objectives:
+  - { id: o1, text: "Turn nested documents and arrays into related tables the way ingestion tools do", skills: [data-engineer.nosql, data-engineer.dimensional-modelling] }
+  - { id: o2, text: "Infer column types across drifting documents with explicit widening rules and report conflicts", skills: [data-engineer.nosql, data-engineer.data-quality] }
+prerequisites: [data-engineer.p4.nosql-sources]
+difficulty: 3
+estimated_minutes: 60
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Split the work in two passes. First walk the documents and collect, for every table, a list of rows as dictionaries from column name to raw value. Then, per table, decide the column list and each column's type, and convert the rows to tuples. Which information does a recursive walk need to carry: the path so far, the row being filled, the current table name, and the key of the current row?
+    - |-
+      `def walk(obj, prefix, row, table, key)`: for each field, the path is `prefix + field`; a dict recurses with `prefix = path + "."` into the same row; a list creates rows in `f"{table}__{path}"` with `_parent_id = key` and `_index`, and an object element recurses into the child row with `key = f"{key}.{index}"`. Use `dict.setdefault` so tables are created in order of first appearance. Check `bool` before `int`, because `True` is an `int` in Python.
+    - |-
+      ```python
+      def column_type(seen: set[str]) -> str:
+          seen = seen - {"null"}
+          if not seen:
+              return "null"
+          if len(seen) == 1:
+              return next(iter(seen))
+          return "float" if seen == {"int", "float"} else "string"
+
+      def convert(value, kind):
+          if value is None:
+              return None
+          if kind == "float" and type(value) is int:
+              return float(value)
+          if kind == "string" and not isinstance(value, str):
+              return json.dumps(value)
+          return value
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

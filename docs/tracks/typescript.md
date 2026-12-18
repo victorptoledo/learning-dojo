@@ -3,7 +3,7 @@
 TypeScript 7 on Node.js 26 as it is written today: strict mode, structural typing, narrowing, generics, type-level programming, ES modules, async code, runtime validation, iterators and async streams, declaration files, testing and TypeScript in production.
 
 - **Id:** `typescript` · **Archetype:** `language` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 6 phases, 29 nodes (16 lessons, 8 katas, 5 checkpoints), 6,300 XP; 0 nodes marked `reviewed`
+- **Size:** 6 phases, 30 nodes (16 lessons, 9 katas, 5 checkpoints), 6,600 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-node` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/typescript/`](../../content/tracks/typescript/)
 
@@ -16,7 +16,7 @@ TypeScript 7 on Node.js 26 as it is written today: strict mode, structural typin
 | P2 Intermediate | Type-level programming, enums vs unions, satisfies, ES modules, async code and errors | 3 | 2 | 350 XP |
 | P3 Advanced | Runtime validation, declaration files, testing and linting, typed APIs with mapped types | 3 | 2 | 400 XP |
 | P4 Iteration | Iterators and generators, lazy sequences, async iteration over streams, backpressure and cancellation | 2 | 1 | 450 XP |
-| P5 Mastery | Builds and CI, monorepos and project references, soundness and type-checking performance | 3 | 0 | 500 XP |
+| P5 Mastery | Builds and CI, monorepos and project references, soundness and type-checking performance | 3 | 1 | 500 XP |
 
 ## Belts
 

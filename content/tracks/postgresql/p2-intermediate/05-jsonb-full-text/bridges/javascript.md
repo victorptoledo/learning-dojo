@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Documents and search inside the database"
 from_way: "Plain JavaScript objects, JSON.parse, MongoDB queries, and filtering arrays with includes() for search."
 native_way: "jsonb documents queried with containment and jsonpath, and full-text search with tsvector, tsquery and GIN indexes."

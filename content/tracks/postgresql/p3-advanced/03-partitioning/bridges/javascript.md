@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "One logical table, many physical ones"
 from_way: "Writing to a collection per month in MongoDB, or a TTL index that deletes old documents one by one."
 native_way: "Declarative partitioning: one table for the application, partitions dropped whole when they expire."

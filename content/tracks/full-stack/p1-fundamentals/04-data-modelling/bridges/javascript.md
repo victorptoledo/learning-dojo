@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "From an ORM in Node.js to SQL you understand"
 from_way: "Prisma or TypeORM models, and a resolver or route that awaits a query inside a loop."
 native_way: "Prisma Migrate or Knex migrations, include or joins for related rows, cursor pagination, and plain SQL with JSON aggregation where it is clearer."

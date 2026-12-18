@@ -1,0 +1,24 @@
+id: backend.p4.web-servers
+kind: lesson
+status: draft
+title: "Web Servers, Reverse Proxies and the Twelve-Factor App"
+summary: "Application servers and web servers (nginx, Apache, Caddy, Envoy), what a reverse proxy does (TLS, load balancing, routing, buffering, limits), forwarded headers and how to trust them, and the twelve factors with startup validation of configuration, secrets and graceful shutdown."
+objectives:
+  - { id: o1, text: "Explain the layers between a client and a handler, and configure a reverse proxy for an application", skills: [backend.web-servers] }
+  - { id: o2, text: "Find the real client, scheme and host behind proxies without trusting forged headers", skills: [backend.web-servers, backend.api-security] }
+  - { id: o3, text: "Apply the twelve-factor rules: configuration in the environment, stateless and disposable processes, logs as streams", skills: [backend.web-servers, backend.delivery] }
+prerequisites: [backend.p4.delivery]
+difficulty: 3
+estimated_minutes: 40
+xp: 250
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: "A Spring Boot service runs on two VMs, configured by an application-prod.yml committed to the repository with the database password in it, behind an nginx you set up by hand; its logs go to /var/log/app.log and every deploy drops requests. The rate limiter keys on request.getRemoteAddr(). Plan how to move it to containers behind a managed load balancer and nginx: what changes in configuration, secrets, logging, shutdown, the proxy configuration and the way the service finds the client address."
+  criteria:
+    - "Moves configuration to environment variables, secrets to a secrets manager, and validates them at startup"
+    - "Logs to stdout as structured events collected by the platform"
+    - "Adds graceful shutdown with readiness and a grace period shorter than the platform's"
+    - "Configures the proxy to set forwarded headers and the app to trust only the known proxies"
+    - "Explains why the rate limiter must use the resolved client address and not getRemoteAddr or the leftmost X-Forwarded-For"

@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "OpenTelemetry and structured logs in Python"
 from_way: "logging.info with f-strings, and print debugging in production."
 native_way: "structlog or JSON formatters with the trace id, opentelemetry-instrument for Django, FastAPI and the database driver, and prometheus-client histograms."

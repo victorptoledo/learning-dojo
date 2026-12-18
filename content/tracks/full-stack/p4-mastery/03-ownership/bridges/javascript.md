@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Old bundles are still running"
 from_way: "Shipping an API change and a front-end change together and assuming every user gets both."
 native_way: "Users keep old tabs open for days: the API supports the old and the new shape during the transition, flags switch the UI gradually, and removal waits for metrics."

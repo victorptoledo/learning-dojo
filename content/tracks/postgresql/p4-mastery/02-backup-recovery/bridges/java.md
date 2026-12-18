@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Going back in time after a mistake"
 from_way: "Git history for code, Flyway migrations with undo scripts that nobody tests, and trusting the cloud provider's snapshots."
 native_way: "Base backups plus archived WAL, which let you replay the database to any moment, and pg_dump for portable copies."

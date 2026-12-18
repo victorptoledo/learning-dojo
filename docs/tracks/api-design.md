@@ -2,8 +2,8 @@
 
 Design HTTP APIs that clients can trust: HTTP semantics and status codes, resources and URLs, problem details (RFC 9457), pagination, versioning without breaking clients, idempotency keys, ETags and conditional requests, API keys and OAuth scopes, rate limits, OpenAPI as a contract, gRPC and GraphQL trade-offs, webhooks and API governance. Practised as Spring Boot katas checked with MockMvc.
 
-- **Id:** `api-design` · **Archetype:** `concept` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `reviewed` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 27 nodes (17 lessons, 6 katas, 4 checkpoints), 6,600 XP; 0 nodes marked `reviewed`
+- **Id:** `api-design` · **Archetype:** `concept` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
+- **Size:** 5 phases, 30 nodes (18 lessons, 8 katas, 4 checkpoints), 7,300 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-java` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/api-design/`](../../content/tracks/api-design/)
 
@@ -11,10 +11,10 @@ Design HTTP APIs that clients can trust: HTTP semantics and status codes, resour
 
 | Phase | Goal | Lessons | Katas | Checkpoint |
 |---|---|---|---|---|
-| P0 First Steps | What an API contract is, and the HTTP semantics every design builds on | 3 | 0 | none |
+| P0 First Steps | What an API contract is, and the HTTP semantics every design builds on | 3 | 1 | none |
 | P1 Fundamentals | Resources, URLs, errors as problem details and paginated collections | 4 | 2 | 400 XP |
 | P2 Intermediate | Cursors, versioning, idempotency and conditional requests: APIs that survive change and retries | 3 | 3 | 450 XP |
-| P3 Advanced | Auth and scopes, rate limits, OpenAPI contracts, other API styles and async APIs | 5 | 0 | 500 XP |
+| P3 Advanced | Auth and scopes, rate limits, OpenAPI contracts, other API styles and async APIs | 6 | 1 | 500 XP |
 | P4 Mastery | Governance, design review and what breaks APIs in production | 2 | 1 | 550 XP |
 
 ## Belts
@@ -31,12 +31,14 @@ Design HTTP APIs that clients can trust: HTTP semantics and status codes, resour
 
 ## Sidequests
 
-2 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Route linter | 3 | `api-design:P1` | dojo-java |
 | N2 | Polite client | 4 | `api-design:P2` | dojo-java |
+| N3 | Webhook relay | 4 | `api-design:P3` | dojo-java |
+| N4 | API lifecycle | 5 | `api-design:P4` | dojo-java |
 
 ## Design decisions
 

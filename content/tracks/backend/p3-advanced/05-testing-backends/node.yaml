@@ -1,0 +1,24 @@
+id: backend.p3.testing-backends
+kind: lesson
+status: draft
+title: "Testing Backends: Unit, Integration, Contract and Beyond"
+summary: "The test pyramid and trophy, good tests, test doubles and over-mocking, integration tests with Testcontainers and stub servers, consumer-driven contracts, testing asynchronous code, coverage versus mutation testing, and flaky tests."
+objectives:
+  - { id: o1, text: "Choose the kind of test (unit, integration, contract, end-to-end) that catches a given risk most cheaply", skills: [backend.testing] }
+  - { id: o2, text: "Use fakes, stubs and mocks appropriately, and test databases, brokers and HTTP dependencies for real", skills: [backend.testing] }
+  - { id: o3, text: "Judge a test suite with mutation testing, and remove the causes of flaky tests", skills: [backend.testing] }
+prerequisites: [backend.p3.sre-observability]
+difficulty: 4
+estimated_minutes: 45
+xp: 300
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: 'An order service (REST API, PostgreSQL, publishes OrderPlaced to Kafka, calls a payment service over HTTP) has 1 200 unit tests that mock the repository, the Kafka template and the payment client, 92 % line coverage, and a nightly end-to-end suite that fails one night in three. Last month a migration broke a unique constraint in production and the payment team renamed a response field without anyone noticing until checkout failed. Propose a test strategy: what you keep, what you add or remove at each level, and how you would know the new suite is better.'
+  criteria:
+    - 'Adds integration tests against a real PostgreSQL (for example Testcontainers) that would catch the migration and constraint problem'
+    - 'Adds consumer-driven contract tests with the payment service (or an equivalent provider verification) for the renamed field'
+    - 'Reduces over-mocking, replacing mocks of owned code with fakes or real components'
+    - 'Treats the flaky end-to-end suite: finds causes, quarantines, keeps only a few critical journeys'
+    - 'Measures quality with mutation testing or escaped defects rather than line coverage'

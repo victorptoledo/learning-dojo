@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "OpenAPI from ASP.NET Core to a typed client"
 from_way: "C# DTOs on the server and a front end that copies their shapes by hand."
 native_way: "ASP.NET Core's built-in OpenAPI document (or Swashbuckle) feeds a generated TypeScript client; data annotations or FluentValidation validate; ProblemDetails reports errors."

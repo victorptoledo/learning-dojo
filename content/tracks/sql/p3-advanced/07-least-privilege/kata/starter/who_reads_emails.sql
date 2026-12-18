@@ -1,0 +1,1 @@
+-- todo: every role (no superusers, no pg_ roles) that can read customers.email, by name.

@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "database/sql and explicit queries"
 from_way: "Go code with hand-written queries is explicit, but it is easy to call a query per row in a loop."
 native_way: "Migrations with golang-migrate or goose, sqlc to generate typed code from SQL, joins or ANY($1) batches for related rows, and keyset paging."

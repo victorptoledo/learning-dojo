@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Types that carry rules"
 from_way: "TypeScript union types such as 'new' | 'paid', Zod schemas, arrays and Date objects."
 native_way: "Enums, domains, arrays and ranges in the database, with exclusion constraints that hold for every client."

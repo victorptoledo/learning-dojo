@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Query execution plans"
 from_way: "pprof profiles and go test -bench to find where time goes."
 native_way: "EXPLAIN (ANALYZE, BUFFERS) is the profile of one query: each node with its rows, loops, time and buffers."

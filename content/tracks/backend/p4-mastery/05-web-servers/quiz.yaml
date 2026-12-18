@@ -1,0 +1,30 @@
+questions:
+  - id: proxy-jobs
+    prompt: "Which job is typical for a reverse proxy in front of application servers?"
+    options: ["Running the business logic", "Terminating TLS, balancing load and buffering slow clients", "Storing sessions", "Compiling the code"]
+    answer: 1
+    explanation: "The proxy handles connections and traffic; the app handles requests."
+  - id: xff-right
+    prompt: "X-Forwarded-For is '1.2.3.4, 203.0.113.9' and the connection comes from your load balancer. Which address do you use as the client?"
+    options: ["1.2.3.4, the leftmost", "203.0.113.9, the first untrusted address from the right", "The load balancer's", "None"]
+    answer: 1
+    explanation: "Your proxy appended 203.0.113.9; anything to its left was sent by the client and can be forged."
+  - id: untrusted-direct
+    prompt: "A request with X-Forwarded-For arrives straight from an unknown address on the internet. What do you do with the header?"
+    options: ["Use its leftmost value", "Ignore it: only trusted proxies may set forwarded headers", "Reject the request", "Use its rightmost value"]
+    answer: 1
+    explanation: "Forwarded headers are only as trustworthy as whoever set them."
+  - id: config-env
+    prompt: "Where does the twelve-factor app keep configuration such as the database URL?"
+    answers: ["environment", "in the environment", "environment variables"]
+    explanation: "One build runs in every environment; what differs is injected at run time."
+  - id: disposability
+    prompt: "The platform sends SIGTERM to an instance. What should a disposable service do?"
+    options: ["Exit immediately", "Stop taking new requests, finish in-flight ones within a grace period, close resources and exit", "Ignore it", "Restart itself"]
+    answer: 1
+    explanation: "Graceful shutdown makes deploys and scale-in invisible to users."
+  - id: config-errors
+    prompt: "Why report every configuration problem at startup instead of failing on the first?"
+    options: ["It is faster to run", "One deploy fixes them all, instead of a fix-redeploy loop per variable", "The JVM requires it", "To log secrets"]
+    answer: 1
+    explanation: "Validate all of it, fail fast once, and never print the secret values."

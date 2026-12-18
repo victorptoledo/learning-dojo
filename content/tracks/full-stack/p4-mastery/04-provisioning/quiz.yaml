@@ -1,0 +1,30 @@
+questions:
+  - id: layers
+    prompt: "Which tool usually creates the VM, firewall and DNS record, and which configures nginx on it?"
+    options: ["Ansible creates, Terraform configures", "Terraform creates, Ansible (or cloud-init) configures", "cloud-init does both", "nginx does both"]
+    answer: 1
+    explanation: "Infrastructure versus configuration."
+  - id: cloud-init-header
+    prompt: "What must the first line of cloud-config user data be?"
+    answers: ["#cloud-config"]
+    explanation: "Without it cloud-init treats the data as something else, such as a script."
+  - id: idempotent
+    prompt: "Why prefer ansible.builtin.apt over ansible.builtin.shell: apt-get install -y nginx?"
+    options: ["It is shorter", "The module describes the desired state, so a second run changes nothing and reports no change", "shell is deprecated", "apt is faster"]
+    answer: 1
+    explanation: "shell runs every time and always reports changed."
+  - id: handler
+    prompt: "A task templates nginx.conf and notifies the handler reload nginx. When does the reload run?"
+    options: ["After every run", "Once at the end of the play, and only if the template task changed the file", "Before the task", "Never automatically"]
+    answer: 1
+    explanation: "Handlers run when notified, once."
+  - id: hardening
+    prompt: "Which cloud-init settings stop root login and password SSH?"
+    options: ["ssh_pwauth: true", "disable_root: true and ssh_pwauth: false", "packages: [ssh]", "users: []"]
+    answer: 1
+    explanation: "Log in as a deploy user with keys, then sudo."
+  - id: state
+    prompt: "Where should Terraform state for a team live?"
+    options: ["In git, next to the code", "In a remote backend with locking and restricted access, since it can hold secrets", "On one laptop", "Nowhere"]
+    answer: 1
+    explanation: "Remote state with locking prevents two applies at once."

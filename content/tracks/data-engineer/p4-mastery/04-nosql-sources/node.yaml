@@ -1,0 +1,24 @@
+id: data-engineer.p4.nosql-sources
+kind: lesson
+status: draft
+title: "NoSQL Databases as Data Sources and Sinks"
+summary: "Document, key-value, wide-column, graph, time-series and search stores, modelling by access pattern, CAP, PACELC and eventual consistency; extracting with change streams, exports and replicas; flattening documents into tables with type widening; and serving data into NoSQL idempotently."
+objectives:
+  - { id: o1, text: "Compare the NoSQL families and explain modelling by access pattern and their consistency trade-offs", skills: [data-engineer.nosql] }
+  - { id: o2, text: "Extract from NoSQL stores incrementally without overloading them", skills: [data-engineer.nosql, data-engineer.incremental-loads] }
+  - { id: o3, text: "Flatten nested documents into tables and handle schema drift", skills: [data-engineer.nosql, data-engineer.file-formats] }
+prerequisites: [data-engineer.p4.platform-leadership]
+difficulty: 3
+estimated_minutes: 45
+xp: 300
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: 'An e-commerce app keeps customers and orders (with embedded items and a shipping address) in MongoDB, carts in Redis and product views in Cassandra. Analysts want daily revenue by product category and cart abandonment in the warehouse. Design the extraction from each store, the raw and flattened tables you would create, how you handle new fields and type conflicts, and how deletes and late updates reach the warehouse.'
+  criteria:
+    - 'Uses change streams, CDC or exports instead of full scans on production, with incremental state'
+    - 'Flattens orders into order and item tables with parent keys and positions, and nested addresses into path columns'
+    - 'Lands raw JSON and handles drift with type widening and a contract for critical fields'
+    - 'Treats Redis as transient (snapshots or events) and models Cassandra reads by partition'
+    - 'Explains how deletes and updates propagate (change events, soft deletes, merges)'

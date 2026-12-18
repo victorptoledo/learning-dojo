@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Documents and search inside the database"
 from_way: "Jackson JsonNode trees, a MongoDB or Elasticsearch next to the relational database, and JPA queries with LIKE."
 native_way: "jsonb columns queried with containment and jsonpath, and full-text search with tsvector, tsquery and GIN indexes."

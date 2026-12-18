@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "From Web Deploy to containers and slots"
 from_way: "Publishing from Visual Studio to a server, with appsettings.Production.json holding connection strings."
 native_way: "dotnet publish to a container image per commit, configuration from environment variables and Key Vault, EF Core migration bundles as a release step, and deployment slots or rolling updates."

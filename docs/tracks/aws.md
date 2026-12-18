@@ -2,8 +2,8 @@
 
 Amazon Web Services without an AWS bill: the shared responsibility model, IAM and least privilege, EC2, S3, VPC networking, CloudFormation and CDK, RDS and DynamoDB, Lambda and serverless, ECS and EKS, CloudWatch, multi-account guardrails, security services, high availability, cost and the Well-Architected Framework. Every kata is checked offline, with no account and no credentials.
 
-- **Id:** `aws` · **Archetype:** `platform` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `reviewed` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 27 nodes (16 lessons, 7 katas, 4 checkpoints), 6,700 XP; 0 nodes marked `reviewed`
+- **Id:** `aws` · **Archetype:** `platform` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
+- **Size:** 5 phases, 29 nodes (17 lessons, 8 katas, 4 checkpoints), 7,350 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-aws` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/aws/`](../../content/tracks/aws/)
 
@@ -15,7 +15,7 @@ Amazon Web Services without an AWS bill: the shared responsibility model, IAM an
 | P1 Fundamentals | IAM and least privilege, EC2, S3, VPC networking and infrastructure as code with CloudFormation and CDK | 5 | 1 | 300 XP |
 | P2 Intermediate | RDS and DynamoDB, Lambda and serverless messaging, ECS and EKS, and CloudWatch observability | 4 | 2 | 400 XP |
 | P3 Advanced | Multi-account IAM and guardrails, security services, high availability and disaster recovery, and cost | 4 | 2 | 450 XP |
-| P4 Mastery | The Well-Architected Framework, observable stacks and running AWS in production | 2 | 1 | 500 XP |
+| P4 Mastery | The Well-Architected Framework, observable stacks, running AWS in production, and DNS and email with Route 53 and SES | 3 | 2 | 500 XP |
 
 ## Belts
 

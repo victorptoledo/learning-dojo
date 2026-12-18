@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Code that runs next to the data"
 from_way: "T-SQL stored procedures and triggers on SQL Server, or EF Core SaveChanges interceptors."
 native_way: "PL/pgSQL functions, procedures and triggers; triggers call a separate trigger function."

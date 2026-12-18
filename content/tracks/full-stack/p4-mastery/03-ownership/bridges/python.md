@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Safe migrations in Django and Alembic"
 from_way: "RenameField in one migration, applied while old workers are still serving."
 native_way: "Split it into additive migrations, backfill in batches with RunPython or a management command, use AddIndexConcurrently, and gate the switch with a flag."

@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "What sits behind a database connection"
 from_way: "psycopg.connect() or a SQLAlchemy engine with a pool, and inspect(engine) to read the schema."
 native_way: "Each connection is a server process; pg_catalog holds the metadata that SQLAlchemy's inspector reads."

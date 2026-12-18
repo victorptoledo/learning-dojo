@@ -2,8 +2,8 @@
 
 The decisions above the code: quality attributes and trade-offs, decision records, modularity and package dependencies, layered, hexagonal and clean architecture, the modular monolith and microservices, strategic and tactical domain-driven design, event-driven architecture and integration patterns, evolutionary architecture with fitness functions, C4 documentation and the architect's role. The katas are Java codebases whose architecture you fix and then guard with fitness functions written over the compiled classes, ArchUnit-style.
 
-- **Id:** `software-architect` · **Archetype:** `concept` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `reviewed` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 25 nodes (14 lessons, 7 katas, 4 checkpoints), 5,700 XP; 0 nodes marked `reviewed`
+- **Id:** `software-architect` · **Archetype:** `concept` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
+- **Size:** 5 phases, 27 nodes (15 lessons, 8 katas, 4 checkpoints), 6,200 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-java` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/software-architect/`](../../content/tracks/software-architect/)
 
@@ -13,7 +13,7 @@ The decisions above the code: quality attributes and trade-offs, decision record
 |---|---|---|---|---|
 | P0 First Steps | What architecture is, quality attributes and trade-offs, decision records, and a first fitness function | 2 | 1 | none |
 | P1 Fundamentals | Modularity, coupling and cohesion between modules, layers, package cycles, and hexagonal, onion and clean architecture | 3 | 1 | 400 XP |
-| P2 Intermediate | The modular monolith and its boundaries, microservices and their costs, and strategic DDD with bounded contexts and context maps | 3 | 2 | 400 XP |
+| P2 Intermediate | The modular monolith and its boundaries, microservices and their costs, and strategic DDD with bounded contexts and context maps | 4 | 3 | 400 XP |
 | P3 Advanced | Tactical DDD and aggregates, event-driven architecture with CQRS and the outbox, and integration patterns and sagas | 3 | 2 | 400 XP |
 | P4 Mastery | Evolutionary architecture and fitness function suites, documenting with C4 and arc42, and the architect's role and governance | 3 | 1 | 450 XP |
 
@@ -31,12 +31,14 @@ The decisions above the code: quality attributes and trade-offs, decision record
 
 ## Sidequests
 
-2 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Dependency analyzer | 3 | `software-architect:P1` | dojo-java |
 | N2 | Service split | 4 | `software-architect:P2` | dojo-java |
+| N3 | Order saga | 4 | `software-architect:P3` | dojo-java |
+| N4 | Architecture guard | 5 | `software-architect:P4` | dojo-java |
 
 ## Design decisions
 

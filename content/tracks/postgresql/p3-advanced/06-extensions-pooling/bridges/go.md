@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Plug-ins for the database, and sharing its connections"
 from_way: "go get for a feature, and pgxpool or database/sql pools with their default sizes."
 native_way: "CREATE EXTENSION for features inside the database, small pools, and PgBouncer in front of the server."

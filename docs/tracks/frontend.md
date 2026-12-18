@@ -2,8 +2,8 @@
 
 The web platform without a framework: semantic HTML and accessibility, the CSS cascade and modern layout, the DOM and events, forms, fetch and browser storage, rendering and Core Web Vitals, browser security (XSS, CSP, CORS), build tools, testing, web components and running a frontend in production.
 
-- **Id:** `frontend` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `reviewed` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
-- **Size:** 5 phases, 27 nodes (16 lessons, 7 katas, 4 checkpoints), 5,850 XP; 0 nodes marked `reviewed`
+- **Id:** `frontend` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
+- **Size:** 5 phases, 29 nodes (17 lessons, 8 katas, 4 checkpoints), 6,450 XP; 0 nodes marked `reviewed`
 - **Runner images:** `dojo-web` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/frontend/`](../../content/tracks/frontend/)
 
@@ -15,7 +15,7 @@ The web platform without a framework: semantic HTML and accessibility, the CSS c
 | P1 Fundamentals | Semantic HTML, accessibility, the cascade and box model, flexbox, grid and responsive design | 4 | 2 | 300 XP |
 | P2 Intermediate | The DOM and events, forms and validation, fetch and async code, browser storage and client state | 4 | 2 | 400 XP |
 | P3 Advanced | The rendering pipeline, Core Web Vitals, browser security (XSS, CSP, CORS, cookies) and build tools | 4 | 2 | 450 XP |
-| P4 Mastery | Testing frontends, web components and architecture, and running a frontend in production | 3 | 0 | 500 XP |
+| P4 Mastery | Testing frontends, web components and architecture, and running a frontend in production | 4 | 1 | 500 XP |
 
 ## Belts
 
@@ -31,11 +31,14 @@ The web platform without a framework: semantic HTML and accessibility, the CSS c
 
 ## Sidequests
 
-1 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Printable resume | 3 | `frontend:P1` | dojo-web |
+| N2 | Trip expenses | 4 | `frontend:P2` | dojo-web |
+| N3 | Review wall | 4 | `frontend:P3` | dojo-web |
+| N4 | Feedback widget | 5 | `frontend:P4` | dojo-web |
 
 ## Design decisions
 
