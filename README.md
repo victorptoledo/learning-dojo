@@ -39,10 +39,8 @@ of your choice.
 - **Mentoring without AI.** Kata hints that cost a little XP, practice katas on the same skills
   when you want more drill (Rust for now), spaced review of past quiz questions, and career paths
   that recommend your next step.
-- **Sidequests.** Optional projects built from an almost empty folder, four per track (Rust,
-  Java, Python, Go, TypeScript, C++, Spring Boot, SQL, Docker, Linux, Node.js, React, PostgreSQL, Git, Kubernetes, AWS, DevOps, System Design, Data Structures & Algorithms and Backend for now; every other
-  track has started with its N1, and most with their N2), plus three
-  cross-track ones whose stages run on different images: the Data Engineer daily sales
+- **Sidequests.** Optional projects built from an almost empty folder, four in each of the 30
+  tracks (one per level, N1 to N4). Three of them are cross-track, and their stages run on different images: the Data Engineer daily sales
   pipeline (cleaned in Python, loaded and reported in PostgreSQL), the Backend URL shortener
   in production (a Go service, its Docker image, then Kubernetes manifests) and the Cyber
   Security secrets scanner (a Python scanner and the Git pre-commit hook in bash that calls it). Each unlocks on its own once you reach the checkpoints or phases it asks for,
