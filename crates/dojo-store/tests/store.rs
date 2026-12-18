@@ -56,6 +56,7 @@ fn catalog() -> Catalog {
     Catalog {
         careers: vec![],
         sidequests: vec![],
+        exams: vec![],
         tracks: vec![Track {
             id: "rust".into(),
             name: "Rust".into(),

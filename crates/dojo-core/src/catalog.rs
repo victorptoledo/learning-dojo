@@ -23,6 +23,8 @@ pub struct Catalog {
     pub careers: Vec<Career>,
     /// Optional projects, each listed on its main track.
     pub sidequests: Vec<Sidequest>,
+    /// Practice exams for certifications, from `content/exams`.
+    pub exams: Vec<crate::Exam>,
 }
 
 impl Catalog {

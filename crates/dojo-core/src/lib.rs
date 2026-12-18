@@ -6,6 +6,7 @@
 pub mod career;
 pub mod catalog;
 pub mod check;
+pub mod exam;
 pub mod interview;
 pub mod placement;
 pub mod ports;
@@ -23,6 +24,7 @@ pub use career::{
 };
 pub use catalog::{Catalog, Skill, SkillId};
 pub use check::{CheckOutcome, CheckRecord, CheckReport, TestCase};
+pub use exam::{DomainResult, Exam, ExamDomain, ExamQuestion, ExamResult, scaled_score};
 pub use interview::{InterviewBank, InterviewLevel, InterviewQuestion};
 pub use placement::{
     EarlyStop, EntryOption, PhaseRule, PhaseVerdict, PlacementAnswer, PlacementConfig,
