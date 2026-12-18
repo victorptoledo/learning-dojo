@@ -1,0 +1,51 @@
+# Full Stack Developer
+
+The end-to-end slice of a product: browser and server talking over HTTP, typed contracts, data modelling to UI, authentication across the stack, caching, deployment, observability and a full feature from database to page, practised in TypeScript on Node.js, Spring Boot, SQL and Compose. Take TypeScript, SQL and Backend Developer alongside or before it.
+
+- **Id:** `full-stack` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `reviewed` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
+- **Size:** 5 phases, 26 nodes (15 lessons, 7 katas, 4 checkpoints), 7,300 XP; 26 nodes marked `reviewed`
+- **Runner images:** `dojo-docker`, `dojo-java`, `dojo-node`, `dojo-sql` ([catalogue](../runner-images.md))
+- **Content:** [`content/tracks/full-stack/`](../../content/tracks/full-stack/)
+
+## Phases
+
+| Phase | Goal | Lessons | Katas | Checkpoint |
+|---|---|---|---|---|
+| P0 First Steps | What the role does, the web platform and a first page talking to a server | 2 | 1 | none |
+| P1 Fundamentals | HTTP between browser and server, typed contracts, data modelling and rendering UI | 4 | 2 | 350 XP |
+| P2 Intermediate | Authentication across the stack, data fetching and caching, rendering strategies and a full feature | 3 | 2 | 400 XP |
+| P3 Advanced | Deploying the stack, observability end to end, performance and real-time | 3 | 2 | 450 XP |
+| P4 Mastery | Architecture choices, testing strategy and production ownership | 3 | 0 | 500 XP |
+
+## Belts
+
+| Belt | XP | Title |
+|---|---|---|
+| White Belt | 0 | Page Builder |
+| Yellow Belt | 300 | REST Connector |
+| Green Belt | 800 | Fullstack Integrator |
+| Purple Belt | 1500 | Session Keeper |
+| Brown Belt | 2500 | Production Shipper |
+| Black Belt | 5000 | End-to-End Architect |
+| Sensei | 7000 | Fullstack Grandmaster |
+
+## Sidequests
+
+2 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+
+| Level | Title | Stages | Requires | Images |
+|---|---|---|---|---|
+| N1 | Link page | 3 | `full-stack:P1` | dojo-node, dojo-web |
+| N2 | Pre-rendered blog | 4 | `full-stack:P2` | dojo-node |
+
+## Design decisions
+
+Choices made for this track. The full original text (Portuguese) is archived in the maintainer's notes.
+
+- **D062** Checkpoints 3 and 4 without new phases: a live order tracker and splitting a name field without downtime.
+- **D083** First sidequest (N1) of the eight tracks that had none; themes that repeated a kata were swapped ([rule](../adr/D083-sidequests-never-repeat-a-kata.md)).
+- **D084** Backend completed and one N2 per track; themes that repeated katas were swapped.
+
+---
+
+Generated from the manifests in `content/` by `python docs/tracks/generate.py .` Run it again when the track changes.

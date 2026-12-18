@@ -22,9 +22,10 @@ of your choice.
 
 ## What you get
 
-- **Tracks in five phases.** Each track goes First Steps → Fundamentals → Intermediate → Advanced →
-  Mastery. Phases open in order, and Fundamentals and Intermediate end with a **checkpoint**: a
-  quiz plus an integration kata.
+- **Tracks in phases.** Each track goes from First Steps through Fundamentals, Intermediate and as
+  many Advanced phases as the subject needs, to Mastery. Phases open in order, and every phase from
+  Fundamentals on ends with a **checkpoint**: a quiz plus an integration kata. The last one is the
+  track's final exam.
 - **Lessons.** Each lesson has a document, a quiz you must pass and a written exercise, plus a
   "Further reading" list of reliable sources (official docs, man pages, well-known books and wikis).
 - **Katas.** You write real code in your editor; saving a file runs the hidden tests in a sandboxed
@@ -33,7 +34,7 @@ of your choice.
 - **Rosetta bridges.** Every lesson explains its ideas from a language you already know: Java,
   Python, JavaScript/TypeScript, C# or Go. In subjects that are not about one language (Design
   Patterns for now) the katas come in those five languages too: the dojo opens the one of your
-  bridge language, `L` switches it, and solving any of them completes the kata once (D079).
+  bridge language, `L` switches it, and solving any of them completes the kata once ([D079](docs/adr/D079-katas-in-several-languages.md)).
 - **Placement test.** If you already know part of a track, a short adaptive test lets you skip
   ahead. A Belt Exam then confirms the skip.
 - **Mentoring without AI.** Kata hints that cost a little XP, practice katas on the same skills
@@ -95,8 +96,9 @@ All 30 tracks are complete, with 819 lessons and checkpoints and 334 katas betwe
 | Data Engineer | pipelines, modelling, lakes, streaming | 27 | 11 | `dojo-sql`, `dojo-python` and `dojo-data` (pyarrow, DuckDB) |
 
 Every track has a checkpoint at the end of each phase from P1 on, the last one being its
-final exam (D046), plus a placement test, an interview bank and bridges from five languages. A track
-has as many phases, and so as many checkpoints, as its content needs, with no fixed limit.
+final exam ([D046](docs/adr/D046-variable-phases-with-a-checkpoint-each.md)), plus a placement test, an interview bank and bridges from five languages. A track
+has as many phases, and so as many checkpoints, as its content needs, with no fixed limit. Each
+track has its own page in [docs/tracks](docs/tracks/README.md).
 
 ## Requirements
 
@@ -114,7 +116,7 @@ builds on macOS and Linux, but those platforms get less testing.
 
 ## Quick start
 
-1. **Get the code.** The repository is private, so accept the GitHub invitation first.
+1. **Get the code.**
 
    ```bash
    git clone https://github.com/victorptoledo/learning-dojo.git
@@ -179,62 +181,11 @@ of its language (see the table of tracks). A function or file you still have to 
 in Go, `throw std::logic_error("todo ...")` in C++, and so on), and the panel shows it as "not
 written yet" instead of a failure.
 
-**Docker katas** are different: you write a `Dockerfile` (and sometimes a `compose.yaml`). The dojo
-builds it on your Docker engine with no network and a throwaway tag, runs it once with no network,
-no capabilities and small limits, and the `dojo-docker` image checks what it saw with hadolint and
-bats. The image and container are removed afterwards, and the Docker socket is never mounted.
-
-**Kubernetes katas** need no cluster: you write manifests, Kustomize overlays or a Helm chart, and
-the `dojo-k8s` image renders them (`kustomize build`, `helm template`), validates every object with
-kubeconform against the Kubernetes 1.36 schemas and checks them with bats policies (selectors match
-labels, Services reach a declared port, probes and resources, restricted Pod security, least-privilege
-RBAC), all offline.
-
-**C++ katas** are compiled by GCC 16 in C++23 mode with warnings on (`-Wall -Wextra -Wpedantic
--Wshadow`), and their GoogleTest tests run under AddressSanitizer and UndefinedBehaviorSanitizer
-(ThreadSanitizer for the concurrency kata), with libstdc++ assertions on. A use after free, a leak,
-a signed overflow, an index out of range or a data race fails the test that caused it, with the file
-and line; a crash does not stop the other tests. Each of your files also gets a clang-format and a
-clang-tidy result, and the compiler warnings in your files are one more test. Every kata is a CMake
-project, so `cmake -B build && cmake --build build && ctest --test-dir build` runs the visible tests
-on your machine if you have a compiler (optional).
-**AWS katas** need no AWS account and no credentials, and never reach AWS: the `dojo-aws` image runs
-with no network. CloudFormation and SAM templates are linted by cfn-lint (the AWS resource schemas)
-and checked by pytest tests over the parsed template and by cfn-guard rules; IAM policies (identity,
-trust, bucket, SCP, boundary) are sent a matrix of requests through the dojo's own policy evaluator,
-which follows AWS's documented evaluation logic and is self-tested when the image is built; Python
-code that calls AWS with boto3 runs against moto, an in-memory DynamoDB, SQS and S3. In one kata you
-write the cfn-guard rules yourself and they are tested against compliant and broken templates.
-**DevOps katas** need no cloud account either: you write GitHub Actions workflows, Terraform modules
-or Prometheus rules, and the `dojo-devops` image checks them offline with actionlint (and
-ShellCheck for every `run:` script), `terraform fmt`, `validate` and `terraform test` (with the
-`random`, `null` and `local` providers baked in), `promtool check rules` and `promtool test rules`,
-plus bats tests that read the files.
-
-**SQL katas** run against a throwaway PostgreSQL 17. To try your queries on a kata's tables, run
-this from the kata folder:
-
-```bash
-docker run -it --rm --network none -v "${PWD}:/work" dojo-sql play
-```
-
-**Frontend katas** are plain HTML, CSS and JavaScript. The `dojo-web` image serves the kata
-folder inside the container, opens it in a headless Chromium and runs tests that click, type,
-resize the window and measure where boxes land; axe-core checks accessibility and html-validate
-checks the HTML. To look at a kata in your own browser, run this from its folder and open
-<http://localhost:8080/>:
-
-```bash
-docker run --rm -p 8080:8080 -v "${PWD}:/work" dojo-web serve
-```
-**React katas** are TypeScript projects with `.tsx` components and `.ts` hooks. `tsc` type-checks
-them with the React 19 types and compiles them, then the tests render your components into a jsdom
-page with Testing Library and drive them with `user-event`, finding elements by role and label as a
-user would. React, jsdom and Testing Library are baked into the `dojo-react` image, so checks run
-offline.
-
-**Data Structures & Algorithms katas** also time some hidden tests on large inputs, so a correct
-but quadratic answer can still fail.
+Some subjects are checked in special ways: Docker katas build your `Dockerfile` on your own Docker
+engine, Kubernetes katas render and validate manifests with no cluster, AWS and DevOps katas run
+offline with no account, Frontend katas run in a headless browser, and Data Structures &
+Algorithms katas time some tests on large inputs. Every image and how to try a kata by hand are in
+[docs/runner-images.md](docs/runner-images.md).
 
 **Where your things live.** All of these stay on your machine and are never pushed:
 
@@ -322,48 +273,16 @@ recommended extensions are suggested, and a **Dojo** task starts the dojo in VS 
 | The first start is slow | The first build compiles the whole app and the first check of each language builds its image. Later starts are fast. |
 | The dojo says another one is running | Close the other window, or let the dojo close it for you. |
 
-## Project layout
+## Documentation
 
-```text
-crates/
-  dojo-core/      domain: tracks, phases, nodes, skills, progress, reviews, careers, interviews
-  dojo-content/   loads content/ (YAML + Markdown) and validates it with JSON Schema
-  dojo-store/     SQLite progress store (settings plus an append-only event log)
-  dojo-runner/    runs kata checks in Docker and parses the test output
-  dojo-app/       the dojo binary: TUI, screens and subcommands
-content/
-  schemas/        JSON Schema for every content file type
-  skills/         the skill taxonomy, one file per namespace
-  careers/        career paths built from track phases and skills
-  tracks/<id>/    track.yaml, placement.yaml, interview.yaml and p0-first-steps/ ... p4-mastery/<NN-slug>/
-                  with node.yaml, lesson.md, quiz.yaml, bridges/<language>.md
-                  and kata/ (README.md, starter/, tests/, reference/), or kata/<language>/ with the same
-                  folders plus naive/ for a kata offered in several languages
-runner-images/    one image per kata runtime: rust/, java/ (JUnit 6, Spring Boot), linux/ (bats, ShellCheck, git),
-                  docker/ (hadolint, bats), sql/ (PostgreSQL 17), python/ (pytest, ruff),
-                  go/ (go test -race, go vet, gofmt), node/ (TypeScript 7, node:test),
-                  dotnet/ (.NET 10 SDK, xUnit v3, offline NuGet),
-                  k8s/ (kubeconform, kustomize, helm, bats),
-                  aws/ (cfn-lint, cfn-guard, IAM policy evaluator, boto3 + moto)
-                  react/ (React 19, jsdom, Testing Library),
-                  k8s/ (kubeconform, kustomize, helm, bats)
-docs/
-  architecture.md the full design and its decisions; examples/ shows every file format
-```
-
-## Development
-
-```bash
-cargo test
-cargo clippy --all-targets -- -D warnings
-cargo run --bin dojo -- content validate
-cargo run --bin dojo -- content verify-katas    # needs Docker and the images; --track <id> for one track
-```
-
-To write content, copy the structure of a complete track (pick one whose katas use the same
-image as yours), then run `content validate` until it shows no errors or warnings for your track and
-`content verify-katas` until every kata's reference passes and its starter fails. The design,
-the content rules and the roadmap are in [`docs/architecture.md`](docs/architecture.md).
+| Document | What it covers |
+| :--- | :--- |
+| [docs/architecture.md](docs/architecture.md) | how the dojo works |
+| [docs/content-guide.md](docs/content-guide.md) | writing tracks, katas, sidequests and exams |
+| [docs/runner-images.md](docs/runner-images.md) | the kata images |
+| [docs/contributing.md](docs/contributing.md) | building, testing, branches and commits |
+| [docs/tracks/](docs/tracks/README.md) | one page per track |
+| [docs/adr/](docs/adr/README.md) | why things are the way they are |
 
 Content and code are in English. The kata reference solutions live in `content/` (`kata/reference`):
 if you are here to learn, try the hints before you peek.
