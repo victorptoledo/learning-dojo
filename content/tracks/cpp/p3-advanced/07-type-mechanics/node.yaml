@@ -1,0 +1,49 @@
+id: cpp.p3.type-mechanics
+kind: kata
+status: draft
+title: "Type Mechanics: Diamonds, RTTI, Specialisation and ADL"
+summary: "Use dynamic_cast to find and cross-cast capabilities in a diamond hierarchy with a virtual base, typeid for exact types, full and partial class template specialisations that compose, and a text_of customisation point that finds user overloads through argument-dependent lookup."
+objectives:
+  - { id: o1, text: "Navigate a multiple-inheritance hierarchy with a virtual base using dynamic_cast and typeid", skills: [cpp.type-mechanics, cpp.polymorphism] }
+  - { id: o2, text: "Write full and partial class template specialisations that compose", skills: [cpp.type-mechanics, cpp.templates-concepts] }
+  - { id: o3, text: "Build a customisation point with the using-declaration two-step so ADL finds user overloads", skills: [cpp.type-mechanics] }
+prerequisites: [cpp.p3.inheritance-and-lookup]
+difficulty: 4
+estimated_minutes: 60
+xp: 350
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-cpp, timeout_secs: 180 }
+  hints:
+    - |-
+      Start with the headers in any order; each has its own tests. For devices, remember that `dynamic_cast` to a pointer returns `nullptr` when the object is not of that type, and that `typeid` on a reference to a polymorphic class gives the dynamic type. For `describe`, a full specialisation starts with `template <>`, a partial one keeps some parameters: `template <class T> struct Describe<T*>`. For `text_of`, ask yourself which function names an unqualified call can find.
+    - |-
+      Specialisations call `Describe<T>::name()` for their parts, which is what makes them compose. `const T` and `T*` are separate partial specialisations; `int* const` matches `const T` with `T = int*`. In `text_of`, write `using fallback::to_text;` and then call `to_text(value)` without a namespace: ordinary lookup finds the fallbacks, and ADL adds any `to_text` from the namespaces of the argument's type (and of its template arguments). The vector fallback must call `text_of` on elements, not `to_text`, so elements get the same treatment.
+    - |-
+      ```cpp
+      template <class K, class V>
+      struct Describe<std::map<K, V>> {
+          static std::string name() { return "map from " + Describe<K>::name() + " to " + Describe<V>::name(); }
+      };
+
+      template <class T>
+      std::string text_of(const T& value) {
+          using fallback::to_text;
+          return to_text(value);
+      }
+
+      inline Actuator* as_actuator(Sensor& sensor) { return dynamic_cast<Actuator*>(&sensor); }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-cpp runner image
+    image: dojo-cpp
+    why: The GCC 16 container with GoogleTest, the sanitizers, clang-tidy and clang-format that runs the grading tests.
