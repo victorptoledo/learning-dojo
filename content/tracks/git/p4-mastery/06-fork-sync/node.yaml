@@ -1,0 +1,49 @@
+id: git.p4.fork-sync
+kind: kata
+status: draft
+title: "Fork Sync: Contributing from a Fork"
+summary: "Script the fork routine: fast-forward main to upstream and push it, rebase a branch and push it with a lease, abort cleanly on conflicts, and check a branch is ready for a pull request (rebased, no merges, no fixups, short subjects, no huge files)."
+objectives:
+  - { id: o1, text: "Keep a fork's main in step with upstream by fast-forward only, refusing divergence", skills: [git.github, git.remotes] }
+  - { id: o2, text: "Rebase a pull request branch and push it with --force-with-lease, aborting cleanly on conflicts", skills: [git.github, git.rebase-vs-merge] }
+  - { id: o3, text: "Check a branch against the usual pull request rules with rev-list, log and diff", skills: [git.github, git.history-rewriting] }
+prerequisites: [git.p4.github-platform]
+difficulty: 4
+estimated_minutes: 60
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-linux, timeout_secs: 90 }
+  hints:
+    - |-
+      Set up the three repositories by hand once, as the tests do: a bare `upstream.git`, a bare `fork.git` cloned from it, and a clone of the fork with an `upstream` remote. Then run each step of the README by hand before scripting it. Which command tells you whether `main` can fast-forward? What does a failed `git rebase` leave behind?
+    - |-
+      `git merge-base --is-ancestor main upstream/main` is true when `main` can fast-forward. Move `main` with `git branch -f main upstream/main` when it is not checked out, or `git merge --ff-only upstream/main` when it is. `git rebase main topic` checks out `topic`; if it fails, `git rebase --abort` restores it. Remember the starting branch with `git symbolic-ref --short HEAD` and switch back at the end. In `pr-ready.sh`, `git rev-list --merges`, `git log --format='%H %s'` and `git diff --name-only --diff-filter=AM upstream/main...BRANCH` give you everything to check.
+    - |-
+      ```bash
+      start=$(git symbolic-ref --short -q HEAD || git rev-parse HEAD)
+      git fetch -q upstream && git fetch -q origin
+      git merge-base --is-ancestor main upstream/main || fail 2 "main has diverged from upstream/main"
+      git branch -f main upstream/main 2> /dev/null || git merge -q --ff-only upstream/main
+      git push -q origin main
+      if [ -n "$branch" ]; then
+          if ! git rebase -q main "$branch" > /dev/null 2>&1; then
+              git rebase --abort; git checkout -q "$start"; fail 3 "conflict rebasing $branch"
+          fi
+          git push -q --force-with-lease="$branch" origin "$branch"
+      fi
+      git checkout -q "$start"
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-linux runner image
+    image: dojo-linux
+    why: The Debian 13 container with bash, Git, bats and shellcheck that runs the grading tests.
