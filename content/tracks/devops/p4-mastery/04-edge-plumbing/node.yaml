@@ -1,0 +1,24 @@
+id: devops.p4.edge-plumbing
+kind: lesson
+status: draft
+title: "The Edge and the Plumbing: Proxies, Service Mesh, Log Pipelines and Artifacts"
+summary: "Web servers, reverse and forward proxies and API gateways, forwarded headers, timeouts and caching layers; what a service mesh gives and costs; log pipelines from collection to storage (ELK, Loki) with redaction; and artifact repositories with promotion by digest, signing and scanning."
+objectives:
+  - { id: o1, text: "Configure a reverse proxy and reason about forwarded headers, timeouts and caching layers", skills: [devops.edge-infrastructure] }
+  - { id: o2, text: "Decide when a service mesh is worth its cost and what it provides", skills: [devops.edge-infrastructure] }
+  - { id: o3, text: "Design a log pipeline that parses, redacts, ships and stores logs at a controlled cost", skills: [devops.edge-infrastructure, devops.observability-sre] }
+  - { id: o4, text: "Run deployments from an artifact repository with immutable, signed artifacts promoted by digest", skills: [devops.edge-infrastructure] }
+prerequisites: [devops.p4.disaster-recovery]
+difficulty: 3
+estimated_minutes: 50
+xp: 300
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: 'A company runs 40 services on Kubernetes behind one cloud load balancer. Problems: rate limits block whole offices because every request seems to come from the load balancer, logs are plain text in three formats and cost a lot in Elasticsearch, a leaked token was found in the logs, services call each other in clear text, and production images are built again from the release branch. Propose the changes for the edge, service-to-service traffic, logging and artifacts, with the tools and the main settings.'
+  criteria:
+    - 'Fixes client addresses with trusted-proxy settings (real IP from X-Forwarded-For or Forwarded) before applying rate limits'
+    - 'Proposes mTLS between services (a mesh or an equivalent) and weighs its cost'
+    - 'Designs a log pipeline with structured logs, parsing at the collector, redaction before shipping, retention and a cheaper store or labels strategy'
+    - 'Builds once and promotes images by digest from a registry, with signing and scanning'

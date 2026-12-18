@@ -1,0 +1,45 @@
+id: devops.p4.edge-logs
+kind: kata
+status: draft
+title: "Edge Logs: Parse, Trust, Redact and Report"
+summary: "Turn reverse-proxy access logs into JSON with bash and jq: ISO times, the real client behind trusted proxies only, secrets redacted from query strings and malformed lines counted, then a report of cache hit rate, upstream errors and p95 latency."
+objectives:
+  - { id: o1, text: "Parse proxy access logs into structured fields, as a log shipper does", skills: [devops.edge-infrastructure, devops.observability-sre] }
+  - { id: o2, text: "Derive the client address from X-Forwarded-For trusting only your own proxies", skills: [devops.edge-infrastructure] }
+  - { id: o3, text: "Redact secrets before logs are stored and summarise cache and upstream behaviour", skills: [devops.edge-infrastructure, devops.observability-sre] }
+prerequisites: [devops.p4.edge-plumbing]
+difficulty: 4
+estimated_minutes: 60
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-devops, timeout_secs: 120 }
+  hints:
+    - |-
+      Do it all in jq: `jq -R` reads raw lines, and `capture(regex)` turns one line into an object of named groups. Write the regular expression for the sample line first and print the capture. Then build the output object field by field. For the report, `jq -s` reads every line into one array.
+    - |-
+      `capture(...) // null` gives `null` for a line that does not match, so the shell can count `null` lines and drop them. Write small functions: `def ms: if . == "-" then null else tonumber * 1000 | round end;`, one for the time (a months table and string interpolation), one for redaction (`split("&")`, `map`, `join("&")`). For the client, build the chain `X-Forwarded-For entries + [remote_addr]`, reverse it and take the first address not in the trusted list. In the report, `group_by(.upstream)` sorts the groups for you.
+    - |-
+      ```jq
+      def client($addr; $xff):
+        ($trusted | split(" ") | map(select(length > 0))) as $proxies
+        | if any($proxies[]; . == $addr) | not then $addr
+          else
+            ((if $xff == "-" or $xff == "" then [] else $xff | split(",") | map(gsub("^ +| +$"; "")) end) + [$addr]) as $chain
+            | ([$chain | reverse[] | select(. as $hop | any($proxies[]; . == $hop) | not)] | .[0]) // $chain[0]
+          end;
+      def p95: sort | .[((length * 95 + 99) / 100 | floor) - 1];
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your scripts are checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-devops runner image
+    image: dojo-devops
+    why: The container with actionlint, Terraform, promtool and bats that checks DevOps katas offline.
