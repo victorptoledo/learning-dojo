@@ -1,0 +1,154 @@
+"""A log-structured merge tree: sorted tables, a memtable, Bloom filters, compaction. See README.md."""
+
+MAGIC = b"LSM1"
+PUT, DELETE = 1, 0
+
+
+def encode_varint(n):
+    """Unsigned LEB128: 7 bits per byte, low bits first, high bit set on every byte but the last."""
+    if n < 0:
+        raise ValueError("varints are unsigned")
+    out = bytearray()
+    while True:
+        byte = n & 0x7F
+        n >>= 7
+        if n:
+            out.append(byte | 0x80)
+        else:
+            out.append(byte)
+            return bytes(out)
+
+
+def decode_varint(data, pos):
+    result, shift = 0, 0
+    while True:
+        if pos >= len(data):
+            raise ValueError("truncated varint")
+        byte = data[pos]
+        pos += 1
+        result |= (byte & 0x7F) << shift
+        if not byte & 0x80:
+            return result, pos
+        shift += 7
+
+
+def _record(key, seq, value):
+    kind = DELETE if value is None else PUT
+    body = value or b""
+    return (
+        encode_varint(len(key))
+        + key
+        + encode_varint(seq)
+        + bytes([kind])
+        + encode_varint(len(body))
+        + body
+    )
+
+
+def build_table(entries, block_size=64):
+    """Bytes of a sorted table: data blocks, an index of (first key, offset, length), a footer."""
+    entries = sorted(entries, key=lambda e: (e[0], -e[1]))
+    out, index, block, first = bytearray(), [], bytearray(), None
+
+    def close():
+        nonlocal block, first
+        if block:
+            stored = _store_block(bytes(block))
+            index.append((first, len(out), len(stored)))
+            out.extend(stored)
+        block, first = bytearray(), None
+
+    for key, seq, value in entries:
+        if first is None:
+            first = key
+        block.extend(_record(key, seq, value))
+        if len(block) >= block_size:
+            close()
+    close()
+    index_offset = len(out)
+    out.extend(encode_varint(len(index)))
+    for key, offset, length in index:
+        out.extend(
+            encode_varint(len(key))
+            + key
+            + encode_varint(offset)
+            + encode_varint(length)
+        )
+    out.extend(index_offset.to_bytes(8, "big") + MAGIC)
+    return bytes(out)
+
+
+def _store_block(block):
+    return block
+
+
+def _load_block(stored):
+    return stored
+
+
+class Table:
+    def __init__(self, data):
+        if len(data) < 12 or data[-4:] != MAGIC:
+            raise ValueError("not a table: bad footer")
+        self.data = data
+        self.reads = 0
+        pos = int.from_bytes(data[-12:-4], "big")
+        count, pos = decode_varint(data, pos)
+        self.index = []
+        for _ in range(count):
+            size, pos = decode_varint(data, pos)
+            key = data[pos : pos + size]
+            pos += size
+            offset, pos = decode_varint(data, pos)
+            length, pos = decode_varint(data, pos)
+            self.index.append((key, offset, length))
+
+    @property
+    def blocks(self):
+        return len(self.index)
+
+    def _block(self, i):
+        self.reads += 1
+        _, offset, length = self.index[i]
+        block = _load_block(self.data[offset : offset + length])
+        pos, out = 0, []
+        while pos < len(block):
+            size, pos = decode_varint(block, pos)
+            key = block[pos : pos + size]
+            pos += size
+            seq, pos = decode_varint(block, pos)
+            kind = block[pos]
+            pos += 1
+            size, pos = decode_varint(block, pos)
+            value = block[pos : pos + size] if kind == PUT else None
+            pos += size
+            out.append((key, seq, value))
+        return out
+
+    def versions(self, key):
+        """Every (seq, value) of the key, newest first, reading only the blocks that can hold it."""
+        lo, hi = 0, len(self.index)
+        while lo < hi:  # how many blocks start before the key
+            mid = (lo + hi) // 2
+            if self.index[mid][0] < key:
+                lo = mid + 1
+            else:
+                hi = mid
+        found = []
+        i = max(lo - 1, 0)
+        while i < len(self.index) and self.index[i][0] <= key:
+            for k, seq, value in self._block(i):
+                if k == key:
+                    found.append((seq, value))
+            i += 1
+        return found
+
+    def get(self, key):
+        versions = self.versions(key)
+        return versions[0] if versions else None
+
+    def scan(self):
+        out = []
+        for i in range(len(self.index)):
+            out.extend(self._block(i))
+        return out
