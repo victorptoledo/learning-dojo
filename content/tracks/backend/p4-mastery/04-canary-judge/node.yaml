@@ -1,0 +1,60 @@
+id: backend.p4.canary-judge
+kind: kata
+status: draft
+title: "Canary Judge: Measured Rollouts and an Anti-Corruption Layer"
+summary: "Decide whether a canary goes further by comparing its error rate and nearest-rank p99 with the baseline that ran beside it, drive a progressive rollout that holds, promotes and rolls back on those verdicts, and translate legacy order records at the boundary of a new bounded context."
+objectives:
+  - { id: o1, text: "Judge a canary against a concurrent baseline with minimum traffic, relative error-rate and latency thresholds", skills: [backend.delivery] }
+  - { id: o2, text: "Drive a progressive rollout that only advances on good evidence and cannot be promoted again after a rollback without a reset", skills: [backend.delivery] }
+  - { id: o3, text: "Keep a legacy model out of a new bounded context with an anti-corruption layer that validates and translates at the boundary", skills: [backend.architecture] }
+prerequisites: [backend.p4.delivery]
+difficulty: 4
+estimated_minutes: 60
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 120 }
+  hints:
+    - |-
+      Read the README's rules for `judge` in order and turn each into one `if`; the order matters, because a canary with too little traffic is not judged at all. For `p99`, work out by hand which index nearest rank picks for 100, 101 and 3 values before you code it. For the translator, list every way a legacy field can be wrong.
+    - |-
+      `p99`: clone, sort, `rank = ceil(0.99 * n)`, return `sorted[rank - 1]`. The error-rate rule compares a difference (`canaryRate - baselineRate > maxErrorRateIncrease`); the latency rule compares a ratio (`canaryP99 > baselineP99 * (1 + maxLatencyIncrease)`). Format the rates with `String.format(Locale.ROOT, "%.2f%%", rate * 100)`. In `RolloutController`, keep an index into the steps (-1 for 0 %) and a `rolledBack` flag. In the translator, read each field through one helper that throws when it is missing, and match `AMT` against `\\d{9}` after removing one trailing `-`.
+    - |-
+      ```java
+      public static Verdict judge(Window baseline, Window canary, Thresholds t) {
+          check(baseline, "baseline");
+          check(canary, "canary");
+          if (baseline.requests() < t.minRequests() || canary.requests() < t.minRequests()) {
+              return new Verdict(Decision.HOLD, List.of("not enough traffic"));
+          }
+          List<String> reasons = new ArrayList<>();
+          double b = rate(baseline), c = rate(canary);
+          if (c - b > t.maxErrorRateIncrease()) {
+              reasons.add(String.format(Locale.ROOT, "error rate %.2f%% vs %.2f%%", c * 100, b * 100));
+          }
+          // the same for p99 latency
+          return reasons.isEmpty() ? new Verdict(Decision.PROMOTE, List.of()) : new Verdict(Decision.ROLLBACK, List.copyOf(reasons));
+      }
+
+      private static OrderStatus status(String code) {
+          return switch (code) {
+              case "A" -> OrderStatus.OPEN;
+              case "C" -> OrderStatus.CLOSED;
+              case "X" -> OrderStatus.CANCELLED;
+              default -> throw new LegacyDataException("STAT_CD has an unknown code: " + code);
+          };
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the grading tests.

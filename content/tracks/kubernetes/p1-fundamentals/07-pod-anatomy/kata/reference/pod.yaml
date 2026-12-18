@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: billing
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: smtp-credentials
+  namespace: billing
+  labels:
+    app.kubernetes.io/part-of: billing
+type: Opaque
+stringData:
+  username: invoices@example.com
+  password: change-me-in-a-real-cluster
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: invoice-renderer
+  namespace: billing
+  labels:
+    app.kubernetes.io/name: invoice-renderer
+    app.kubernetes.io/part-of: billing
+spec:
+  terminationGracePeriodSeconds: 45
+  initContainers:
+    - name: wait-for-db
+      image: busybox:1.37
+      command: ["sh", "-c", "until nc -z postgres.billing.svc.cluster.local 5432; do sleep 2; done"]
+      resources:
+        requests: { cpu: 50m, memory: 32Mi }
+        limits: { cpu: 50m, memory: 32Mi }
+    - name: log-shipper
+      image: fluent/fluent-bit:4.0.3
+      restartPolicy: Always
+      volumeMounts:
+        - { name: logs, mountPath: /var/log/app, readOnly: true }
+      resources:
+        requests: { cpu: 100m, memory: 64Mi }
+        limits: { cpu: 100m, memory: 64Mi }
+  containers:
+    - name: renderer
+      image: ghcr.io/acme/invoice-renderer:2.4.1
+      ports:
+        - { name: http, containerPort: 8080 }
+      env:
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+      volumeMounts:
+        - { name: logs, mountPath: /var/log/app }
+        - { name: smtp, mountPath: /etc/smtp, readOnly: true }
+      resources:
+        requests: { cpu: 500m, memory: 512Mi }
+        limits: { cpu: 500m, memory: 512Mi }
+  volumes:
+    - name: logs
+      emptyDir: {}
+    - name: smtp
+      secret:
+        secretName: smtp-credentials
+        defaultMode: 0400

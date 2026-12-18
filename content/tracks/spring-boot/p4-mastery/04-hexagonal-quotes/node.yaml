@@ -1,0 +1,58 @@
+id: spring-boot.p4.hexagonal-quotes
+kind: kata
+status: draft
+title: "Hexagonal Quotes: Ports, Adapters and a Production-Ready Boot App"
+summary: "Reshape a shipping-quote service into ports and adapters: a domain in plain Java, table and optional flat-rate carriers as adapters, wiring in one configuration class, validated properties that fail fast, a readiness group with a custom health indicator, a locked-down Actuator and graceful shutdown."
+objectives:
+  - { id: o1, text: "Keep the domain free of the framework and make dependencies point into it, with the port defined by the domain", skills: [spring.architecture] }
+  - { id: o2, text: "Plug adapters in through configuration alone, with conditional beans and one wiring class", skills: [spring.architecture] }
+  - { id: o3, text: "Make a Boot application production-ready: validated configuration, readiness that includes a custom indicator, minimal Actuator exposure and graceful shutdown", skills: [spring.production] }
+prerequisites: [spring-boot.p4.architecture]
+difficulty: 5
+estimated_minutes: 75
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 300 }
+  hints:
+    - |-
+      Start in the domain: remove `@Service` from `QuoteService` and fix `cheapest` with the domain test first; it runs without Spring. Then ask who should create the `QuoteService` now that it is not a component, and who should know the list of carriers: neither the domain nor the controller.
+    - |-
+      `QuotesConfig` declares a `@Bean QuoteService` that turns every entry of `QuotesProperties.carriers()` into a `TableRates` and adds the other `CarrierRates` beans from an `ObjectProvider<CarrierRates>`. `@ConditionalOnProperty(prefix = "quotes.flat", name = "enabled", havingValue = "true")` keeps `FlatRates` out by default. `@Validated` on the properties record, with `@Valid` on the map's value type, checks each carrier's rate. A `HealthIndicator` bean named `carriers` joins readiness with `management.endpoint.health.group.readiness.include`.
+    - |-
+      ```java
+      @ConfigurationProperties("quotes")
+      @Validated
+      public record QuotesProperties(@NotEmpty Map<String, @Valid Rate> carriers) {
+          public record Rate(@PositiveOrZero long baseCents, @Positive long perKgCents,
+                             @Positive int maxGrams, @NotEmpty Set<String> zones) {}
+      }
+
+      @Bean
+      QuoteService quoteService(QuotesProperties properties, ObjectProvider<CarrierRates> others) {
+          List<CarrierRates> carriers = new ArrayList<>();
+          properties.carriers().forEach((name, rate) -> carriers.add(new TableRates(name, /* ... */)));
+          others.orderedStream().forEach(carriers::add);
+          return new QuoteService(carriers);
+      }
+      ```
+      ```properties
+      spring.lifecycle.timeout-per-shutdown-phase=20s
+      management.endpoints.web.exposure.include=health,info
+      management.endpoint.health.group.readiness.include=readinessState,carriers
+      management.endpoint.health.group.readiness.show-components=always
+      management.endpoint.health.group.readiness.show-details=always
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.

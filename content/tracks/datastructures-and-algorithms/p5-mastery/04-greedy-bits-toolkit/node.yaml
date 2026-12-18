@@ -1,0 +1,51 @@
+id: datastructures-and-algorithms.p5.greedy-bits-toolkit
+kind: kata
+status: draft
+title: "Greedy and Bits Toolkit"
+summary: "Interval scheduling, meeting rooms, arrows and the smallest number after removing digits, then XOR cancelling, the next number with the same bit count and an assignment solved by DP over bitmasks."
+objectives:
+  - { id: o1, text: "Solve interval and digit problems greedily, sorting on the key an exchange argument justifies", skills: [datastructures-and-algorithms.greedy, datastructures-and-algorithms.sorting-searching] }
+  - { id: o2, text: "Use XOR, the lowest set bit and bitmasks as sets, including a DP over subsets", skills: [datastructures-and-algorithms.bit-manipulation, datastructures-and-algorithms.dynamic-programming] }
+prerequisites: [datastructures-and-algorithms.p5.interview-practice]
+difficulty: 4
+estimated_minutes: 75
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 180 }
+  hints:
+    - |-
+      For each greedy method, ask which interval (or digit) you can commit to first without ever regretting it. Is it the one that starts first, the shortest, or the one that ends first? For digits, when is it always better to drop the digit you just kept? For the assignment, a brute force tries n! orders; what is the state that two different orders reaching the same set of filled jobs share?
+    - |-
+      `maxNonOverlapping` and `minArrows`: sort by end and keep the end of the last chosen one (the two differ only in `<` versus `<=` because one is half-open and the other closed). `minRooms`: sort the starts and the ends separately and sweep with two indexes, releasing a room when the next end is `<=` the next start. `removeKDigits`: a `StringBuilder` used as a stack that pops while the top is larger than the new digit and `k > 0`. `singleNumber`: XOR everything. `nextSameBitCount`: Gosper's hack. `minAssignmentCost`: `dp[mask]` is the cheapest way to give the jobs in `mask` to the first `bitCount(mask)` workers.
+    - |-
+      ```java
+      long lowest = x & -x;          // the lowest set bit
+      long ripple = x + lowest;      // carries it into the first 0 above the lowest block of 1s
+      long ones = ((x ^ ripple) >>> 2) / lowest;   // the 1s that must move back to the bottom
+      long next = ripple | ones;
+
+      int[] dp = new int[1 << n];
+      Arrays.fill(dp, Integer.MAX_VALUE);
+      dp[0] = 0;
+      for (int mask = 0; mask < (1 << n); mask++) {
+          int worker = Integer.bitCount(mask);
+          if (dp[mask] == Integer.MAX_VALUE || worker == n) continue;
+          for (int job = 0; job < n; job++) {
+              if ((mask & (1 << job)) == 0) { /* relax dp[mask | 1 << job] */ }
+          }
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
