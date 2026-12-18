@@ -1,0 +1,52 @@
+id: backend.p3.test-sharpener
+kind: kata
+status: draft
+title: "Test Sharpener: Killing Mutants"
+summary: "The pricing code is correct and its tests are weak: write tests that pass on the real rules and fail on each of ten mutants, which hide at boundaries, in the order of steps, in rounding and in error paths."
+objectives:
+  - { id: o1, text: "Write deterministic tests that pin each business rule at its boundaries", skills: [backend.testing] }
+  - { id: o2, text: "Find the cases that distinguish the order of steps and the rounding of a calculation", skills: [backend.testing] }
+  - { id: o3, text: "Use mutation testing to judge a test suite instead of line coverage", skills: [backend.testing] }
+prerequisites: [backend.p3.testing-backends]
+difficulty: 3
+estimated_minutes: 45
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 180 }
+  hints:
+    - |-
+      Take the README's rules one at a time and, for each, write down the values on both sides of the boundary: 9 and 10 units, 0 and 1, 100 and 101, a subtotal of 4 999 and 5 000, an amount of 2 999 and 3 000. Work out the expected totals by hand before you run anything. Then look for the two subtler ones: a case where the order of coupon and GOLD changes the answer, and one where rounding differs.
+    - |-
+      Exactly 3 000 must not pay shipping; 2 999 must. A GOLD order of 5 200 with SAVE5 is 4 465 (coupon first), but 4 940 if GOLD came first, because the coupon no longer applies. A bulk line of 10 × 15 cents is 135, but 130 if each unit were rounded. A GOLD amount of 3 010 is 2 859 when rounded down, 2 860 when rounded to nearest.
+    - |-
+      ```java
+      static long total(String coupon, Tier tier, Line... lines) {
+          return PricingFactory.create().total(List.of(lines), coupon, tier);
+      }
+
+      @Test
+      void the_coupon_needs_a_subtotal_of_at_least_5000() {
+          assertEquals(4_999, total("SAVE5", Tier.STANDARD, new Line("lamp", 4_999, 1)));
+          assertEquals(4_500, total("SAVE5", Tier.STANDARD, new Line("lamp", 5_000, 1)));
+      }
+
+      @Test
+      void quantities_must_be_between_1_and_100() {
+          assertThrows(IllegalArgumentException.class, () -> total(null, Tier.STANDARD, new Line("pen", 100, 0)));
+          // ... 101, and 100 is fine
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the grading tests.

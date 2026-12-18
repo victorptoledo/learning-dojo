@@ -1,0 +1,52 @@
+id: spring-boot.p4.resilient-client
+kind: kata
+status: draft
+title: "Resilient Client: Zone-Aware Balancing and Circuit Breakers"
+summary: "Build what Spring Cloud LoadBalancer and Circuit Breaker do: zone-aware round robin over healthy instances, a circuit breaker with closed, open and half-open states, and a client that keeps one breaker per instance, retries once elsewhere and falls back."
+objectives:
+  - { id: o1, text: "Choose instances with zone-aware round robin over healthy instances", skills: [spring.cloud] }
+  - { id: o2, text: "Implement a circuit breaker's closed, open and half-open states with a clock", skills: [spring.cloud] }
+  - { id: o3, text: "Combine per-instance breakers, one retry on another instance and a fallback", skills: [spring.cloud, spring.http-clients] }
+prerequisites: [spring-boot.p4.spring-cloud]
+difficulty: 4
+estimated_minutes: 60
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 120 }
+  hints:
+    - |-
+      Do the three parts in order; each test class targets one. For the breaker, draw the state diagram from the lesson and decide, for each state, what `call` does and what changes after a success or a failure. Make `state()` notice that the wait is over, so the clock alone moves OPEN to HALF_OPEN.
+    - |-
+      Balancer: filter healthy, then filter the own zone, fall back to all healthy if that is empty, then pick `candidates.get(counter++ % size)`. Breaker: keep `state`, a consecutive `failures` count and `openedAt`; in `state()`, turn OPEN into HALF_OPEN when `now >= openedAt + openFor`. Client: give the balancer a way to skip instances (an extra `choose(instances, predicate)` is fine), keep breakers in a `ConcurrentHashMap` with `computeIfAbsent`, and remember which instance you already tried.
+    - |-
+      ```java
+      public <T> T call(Supplier<T> call, Function<Throwable, T> fallback) {
+          if (state() == BreakerState.OPEN) return fallback.apply(new CallNotPermittedException(name));
+          T result;
+          try {
+              result = call.get();
+          } catch (RuntimeException e) {
+              failures++;
+              if (state == BreakerState.HALF_OPEN || failures >= failureThreshold) {
+                  state = BreakerState.OPEN; openedAt = clock.instant(); failures = 0;
+              }
+              return fallback.apply(e);
+          }
+          state = BreakerState.CLOSED; failures = 0;
+          return result;
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the grading tests.

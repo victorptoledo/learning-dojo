@@ -1,0 +1,24 @@
+id: spring-boot.p4.spring-cloud
+kind: lesson
+status: draft
+title: "Spring Cloud: Gateways, Discovery, Configuration and Resilience"
+summary: "Spring Cloud Gateway, discovery and client-side load balancing, Config Server, HTTP interfaces instead of OpenFeign, circuit breakers, retries and fallbacks, and when the platform already does the job."
+objectives:
+  - { id: o1, text: "Map distributed-system problems to Spring Cloud projects and to what the platform already provides", skills: [spring.cloud] }
+  - { id: o2, text: "Explain client-side load balancing with discovery and configure gateway routes", skills: [spring.cloud] }
+  - { id: o3, text: "Combine timeouts, retries, circuit breakers and fallbacks so a failing dependency does not spread", skills: [spring.cloud, spring.http-clients] }
+prerequisites: [spring-boot.p4.hexagonal-quotes]
+difficulty: 5
+estimated_minutes: 45
+xp: 300
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: 'A shop has a storefront, catalog, pricing and stock services, each with 3 instances in 2 zones, running on VMs without Kubernetes. Pricing sometimes answers in 20 seconds instead of 50 ms, and when it does the storefront stops answering at all. Design how the storefront finds and calls the other services, where configuration lives, what sits at the edge, and how the storefront survives a slow pricing service. Then say what you would drop if the system moved to Kubernetes with a service mesh.'
+  criteria:
+    - 'Uses discovery with client-side load balancing (or an equivalent) and prefers same-zone instances'
+    - 'Puts a gateway at the edge for routing and cross-cutting concerns, without business logic'
+    - 'Sets timeouts on every call and explains why their absence froze the storefront'
+    - 'Adds a circuit breaker and a safe fallback for pricing (cached or last known price, or a clear degraded state), and retries only idempotent calls'
+    - 'Names what Kubernetes and a mesh would replace (discovery, balancing, some retries) and what stays in the application'

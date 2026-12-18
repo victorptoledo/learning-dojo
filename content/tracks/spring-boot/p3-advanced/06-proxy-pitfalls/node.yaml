@@ -1,0 +1,52 @@
+id: spring-boot.p3.proxy-pitfalls
+kind: kata
+status: draft
+title: "Proxy Pitfalls: Audit, Retry and Self-Invocation"
+summary: "Write an audit aspect and a retry-on-conflict aspect, order them outside the transaction advice so every retry gets a fresh transaction, and fix a REQUIRES_NEW method that self-invocation silently disabled."
+objectives:
+  - { id: o1, text: "Write @Around aspects selected by annotations, binding the annotation to read its attributes", skills: [spring.aop] }
+  - { id: o2, text: "Order advice so a retry runs outside the transaction and an audit sees one call", skills: [spring.aop, spring.data-jpa] }
+  - { id: o3, text: "Find and fix a self-invocation that bypasses the transactional proxy", skills: [spring.aop, spring.data-jpa] }
+prerequisites: [spring-boot.p3.aop-proxies]
+difficulty: 4
+estimated_minutes: 60
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 240 }
+  hints:
+    - |-
+      Start with the audit: fix the pointcut so it selects `@Audited` methods, then record the entry in both the normal and the exceptional path. Then the retry: a loop around `proceed()`. Run the tests and look at the commit and rollback counts: if the retry is inside the transaction, the probe shows commits where you expected rollbacks. Last, ask what `this` refers to inside `reserveAll`.
+    - |-
+      `@Around("@annotation(dojo.audit.Audited)")` selects the methods; `call.getSignature().getDeclaringType().getSimpleName()` and `getName()` give the method name. Bind the retry annotation with `@Around("@annotation(retry)")` and a `RetryOnConflict retry` parameter. Catch `OptimisticLockingFailureException` only. `@Order(1)` on the audit and `@Order(2)` on the retry put both outside the transaction advice. Move `reserveOne` to a new `@Component` and inject it into `InventoryService`.
+    - |-
+      ```java
+      @Aspect
+      @Component
+      @Order(2)
+      public class RetryAspect {
+          @Around("@annotation(retry)")
+          public Object retry(ProceedingJoinPoint call, RetryOnConflict retry) throws Throwable {
+              for (int attempt = 1; ; attempt++) {
+                  try {
+                      return call.proceed();
+                  } catch (OptimisticLockingFailureException e) {
+                      if (attempt >= retry.attempts()) throw e;
+                  }
+              }
+          }
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.
