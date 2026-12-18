@@ -1,15 +1,15 @@
 # Sidequest: Document digest
 
-A 200-page contract does not fit in one prompt, and even when it does, models miss what sits
-in the middle. The reliable pattern is **map-reduce**: ask each piece for what it knows, check
-what comes back, then answer from the checked pieces with citations. You build that pipeline
-in `digest.py`, offline: the model replies are given to your functions as strings. Four
-stages:
+A 200-page contract does not fit in one prompt, and even when it does, models miss what sits in
+the middle. The reliable pattern is **map-reduce**: ask the pieces that matter for what they
+know, check what comes back, then answer from the checked pieces with citations. You build that
+pipeline in `digest.py`, offline: the model replies are given to your functions as strings.
+Four stages:
 
 1. **Chunks:** paragraphs grouped under a token budget, overlapping so nothing is cut out of
    its context.
-2. **Extract:** a prompt per chunk asking for facts with word-for-word quotes, a parser that
-   survives chatty replies, and a check that every quote is really in the chunk.
+2. **Retrieve:** BM25 picks the chunks worth asking, in an order that keeps the weakest out
+   of the edges, then a prompt per chunk asks for facts and a parser survives chatty replies.
 3. **Synthesis:** facts merged across chunks, a prompt that numbers them, and a check that every
    sentence of the answer cites real facts.
 4. **Judge:** an LLM judge with a rubric, pairwise comparison asked in both orders, and how
