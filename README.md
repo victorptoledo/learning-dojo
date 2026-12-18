@@ -59,37 +59,37 @@ of your choice.
 
 ### Tracks
 
-All 30 tracks are complete, with 857 lessons and checkpoints and 358 katas between them:
+All 30 tracks are complete, with 885 lessons and checkpoints and 374 katas between them:
 
 | Track | Teaches | Nodes | Katas | Katas run in |
 | :--- | :--- | ---: | ---: | :--- |
 | Rust | Rust 2024 edition | 33 | 13 | `dojo-rust` (cargo test) |
-| Modern Java | Java 25 | 30 | 12 | `dojo-java` (JUnit 6) |
+| Modern Java | Java 25 | 32 | 13 | `dojo-java` (JUnit 6) |
 | Modern Python | Python 3.15 | 32 | 12 | `dojo-python` (pytest, ruff; FastAPI for a sidequest and the final exam) |
-| Go | Go 1.27 | 30 | 12 | `dojo-go` (go test -race, go vet, gofmt) |
+| Go | Go 1.27 | 32 | 13 | `dojo-go` (go test -race, go vet, gofmt) |
 | TypeScript | TypeScript 7 on Node.js 26 | 30 | 14 | `dojo-node` (tsc, node:test) |
-| Node.js | Node.js 26 backends in TypeScript | 27 | 11 | `dojo-node` (tsc, node:test; real servers, workers and child processes) |
+| Node.js | Node.js 26 backends in TypeScript | 29 | 12 | `dojo-node` (tsc, node:test; real servers, workers and child processes) |
 | Modern C++ | C++23 on GCC 16 | 33 | 14 | `dojo-cpp` (GoogleTest under the sanitizers, clang-tidy, clang-format) |
 | Spring Boot | Boot 4.1 on Java 25 | 29 | 12 | `dojo-java` (MockMvc, JPA on H2, Spring Security, Actuator and cache) |
-| React Developer | React 19 with TypeScript | 27 | 10 | `dojo-react` (tsc, Testing Library in jsdom) |
+| React Developer | React 19 with TypeScript | 29 | 11 | `dojo-react` (tsc, Testing Library in jsdom) |
 | Linux | Debian 13, bash 5.2 | 26 | 11 | `dojo-linux` (bats, ShellCheck) |
 | Git & GitHub | Git from the object model to rescues | 29 | 12 | `dojo-linux` (bash scripts that drive `git`) |
 | Docker & Containers | images, Compose, production | 27 | 11 | your Docker engine + `dojo-docker` (hadolint, bats) |
 | Kubernetes | Kubernetes 1.36, Kustomize, Helm | 28 | 10 | `dojo-k8s` (kubeconform, bats; no cluster) |
-| AWS Cloud Architecture | IAM, VPC, EC2, S3, CloudFormation, serverless, containers, security, cost | 27 | 11 | `dojo-aws` (cfn-lint, cfn-guard, IAM policy evaluator, moto; no AWS account) |
-| SQL & Relational Databases | standard SQL on PostgreSQL 17 | 27 | 10 | `dojo-sql` (a throwaway PostgreSQL 17) |
+| AWS Cloud Architecture | IAM, VPC, EC2, S3, CloudFormation, serverless, containers, security, cost | 29 | 12 | `dojo-aws` (cfn-lint, cfn-guard, IAM policy evaluator, moto; no AWS account) |
+| SQL & Relational Databases | standard SQL on PostgreSQL 17 | 30 | 12 | `dojo-sql` (a throwaway PostgreSQL 17) |
 | PostgreSQL | PostgreSQL 17 internals and operations | 27 | 11 | `dojo-sql` (other sessions opened with dblink for lock katas) |
 | System Design | building blocks of large systems | 27 | 13 | `dojo-java` |
 | Data Structures & Algorithms | structures, techniques, interview problems | 33 | 16 | `dojo-java` (with time limits on large inputs) |
-| Design Patterns | principles and patterns, with katas in Java, Python, TypeScript, C# and Go | 26 | 12 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet` (.NET 10, xUnit), `dojo-go` (refactoring katas in five languages) |
-| API Design | HTTP, REST, errors, evolution, contracts | 29 | 11 | `dojo-java` (Spring Boot and MockMvc, plus an OpenAPI linter) |
+| Design Patterns | principles and patterns, with katas in Java, Python, TypeScript, C# and Go | 28 | 13 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet` (.NET 10, xUnit), `dojo-go` (refactoring katas in five languages) |
+| API Design | HTTP, REST, errors, evolution, contracts | 30 | 12 | `dojo-java` (Spring Boot and MockMvc, plus an OpenAPI linter) |
 | Software Architecture | modularity, hexagonal, DDD, events, fitness functions | 27 | 12 | `dojo-java` (fitness functions over compiled classes) |
-| Computer Science | from bits and caches to compilers, computability and database internals | 27 | 11 | `dojo-python`, `dojo-rust` and `dojo-java` |
+| Computer Science | from bits and caches to compilers, computability and database internals | 29 | 12 | `dojo-python`, `dojo-rust` and `dojo-java` |
 | Cyber Security | defensive application and infrastructure security | 29 | 13 | `dojo-python`, `dojo-java` (JCA) and `dojo-linux` (bash, awk); defensive and offline |
-| Prompt Engineering | prompts for LLMs, from instructions to evals | 29 | 13 | `dojo-python` (prompt builders, parsers and eval harnesses; no model calls) |
-| Backend Developer | HTTP, auth, data, reliability | 27 | 12 | `dojo-java` |
-| Frontend Developer | HTML, CSS, the DOM and browser APIs, no framework | 27 | 11 | `dojo-web` (headless Chromium, axe-core, html-validate) |
-| Full Stack Developer | browser to database: contracts, auth, caching, deploys, observability | 26 | 11 | `dojo-node`, `dojo-java`, `dojo-sql`, `dojo-docker` |
+| Prompt Engineering | prompts for LLMs, from instructions to evals | 31 | 15 | `dojo-python` (prompt builders, parsers and eval harnesses; no model calls) |
+| Backend Developer | HTTP, auth, data, reliability | 31 | 14 | `dojo-java` |
+| Frontend Developer | HTML, CSS, the DOM and browser APIs, no framework | 29 | 12 | `dojo-web` (headless Chromium, axe-core, html-validate) |
+| Full Stack Developer | browser to database: contracts, auth, caching, deploys, observability | 28 | 12 | `dojo-node`, `dojo-java`, `dojo-sql`, `dojo-docker` |
 | DevOps & Cloud | CI/CD, Terraform, GitOps, releases, SLOs, DevSecOps | 29 | 11 | `dojo-devops` (actionlint, Terraform 1.17, promtool, bats), `dojo-linux`, `dojo-k8s` |
 | AI Engineer | LLM features: APIs, RAG, tools, evals, guardrails | 28 | 13 | `dojo-python` (pytest against a fake, offline model) |
 | Data Engineer | pipelines, modelling, lakes, streaming | 31 | 13 | `dojo-sql`, `dojo-python` and `dojo-data` (pyarrow, DuckDB) |

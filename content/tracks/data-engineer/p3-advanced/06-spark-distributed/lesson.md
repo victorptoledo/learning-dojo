@@ -5,6 +5,22 @@ processes them in parallel on a cluster. It is the most used engine for large ba
 transformations (on Databricks, EMR, Dataproc, Synapse, Fabric), and its ideas explain
 most performance problems of distributed SQL engines too.
 
+## Where Spark came from: Hadoop and MapReduce
+
+In 2004 Google described **MapReduce**: write a `map` function that turns each record into
+key-value pairs and a `reduce` function that combines all values of one key, and the
+framework runs them on thousands of machines, moving data between them (the **shuffle**)
+and rerunning failed tasks. **Hadoop** made it open source with **HDFS**, a distributed file
+system that splits files into replicated blocks, and later **YARN**, which schedules jobs on
+the cluster. Hive put SQL on top. Every job wrote its intermediate results to disk, so
+multi-step pipelines and iterative algorithms were slow.
+
+Spark (2014) kept the model (partitions, map-side work, shuffles, retrying tasks) but plans
+the whole job as a graph and keeps data in memory between steps. Hadoop clusters are now rare
+in new projects, replaced by object storage (S3, ADLS, GCS) and engines such as Spark,
+warehouses and lakehouses, but the vocabulary (map, shuffle, reduce, data locality, the
+small-files problem) comes from there and still explains how they behave.
+
 ## Driver, executors, partitions
 
 ```text
