@@ -1,0 +1,23 @@
+id: go.p4.database-and-builds
+kind: lesson
+status: draft
+title: "database/sql, Variadic Functions and Build Configuration"
+summary: "database/sql with drivers and the connection pool, QueryRow, Query, Exec, Null types, ErrNoRows, placeholders and transactions; variadic functions, spreading slices and functional options; build constraints and tags, -ldflags -X and embedded build information."
+objectives:
+  - { id: o1, text: "Use database/sql safely: the pool, context methods, scanning, Null types, placeholders and transactions", skills: [go.database-sql] }
+  - { id: o2, text: "Write and call variadic functions and design constructors with functional options", skills: [go.database-sql, go.structs-methods] }
+  - { id: o3, text: "Select files with build constraints and stamp builds with linker flags and build information", skills: [go.database-sql, go.production] }
+prerequisites: [go.p4.strict-config]
+difficulty: 3
+estimated_minutes: 45
+xp: 300
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: 'A team''s Go service opens a new sql.DB in every HTTP handler, builds queries like "SELECT * FROM users WHERE name = ''" + name + "''", and sometimes runs out of connections. Its constructor NewClient(url, timeout, retries, logger, tracer) keeps growing, its slow tests run on every go test, and nobody knows which commit a running binary was built from. Explain each problem and the fix.'
+  criteria:
+    - 'Opens one sql.DB at startup and shares it, and explains the pool and closing rows'
+    - 'Replaces string building with placeholders, explaining SQL injection'
+    - 'Proposes functional options (or a config struct) for the constructor, with variadic ...Option'
+    - 'Uses a //go:build integration tag for slow tests and -ldflags -X or debug.ReadBuildInfo for the version and revision'
