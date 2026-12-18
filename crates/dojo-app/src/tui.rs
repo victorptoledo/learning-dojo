@@ -103,6 +103,7 @@ fn event_loop(
     loop {
         app.poll_checks();
         app.poll_setup();
+        app.poll_exam();
         if let Some(changed) = watcher.settled_change() {
             app.on_workspace_change(&changed);
         }
@@ -135,6 +136,7 @@ fn handle_key(app: &mut App, key: KeyEvent) -> Flow {
         Screen::BridgePicker => handle_bridge_key(app, key.code),
         Screen::TopicStudy => handle_topic_key(app, key.code),
         Screen::Interview => handle_interview_key(app, key.code),
+        Screen::Exam => handle_exam_key(app, key.code),
         Screen::Sidequests => handle_sidequest_key(app, key.code),
         Screen::TrackView => return handle_track_key(app, key.code),
     }
@@ -192,6 +194,21 @@ fn handle_interview_key(app: &mut App, code: KeyCode) {
         KeyCode::Char('p' | 'P') => app.interview_prompt(),
         KeyCode::Char('e' | 'E') => app.interview_evaluation_prompt(),
         KeyCode::Char('w' | 'W') => app.open_interview_answers(),
+        _ => {}
+    }
+}
+
+fn handle_exam_key(app: &mut App, code: KeyCode) {
+    match code {
+        KeyCode::Esc => app.exam_escape(),
+        KeyCode::Up | KeyCode::Char('k') => app.exam_up(),
+        KeyCode::Down | KeyCode::Char('j') => app.exam_down(),
+        KeyCode::Enter => app.exam_enter(),
+        KeyCode::Right | KeyCode::Char('n' | 'N') => app.exam_step(1),
+        KeyCode::Left | KeyCode::Char('p' | 'P') => app.exam_step(-1),
+        KeyCode::Char(c @ '1'..='4') => app.exam_answer(c as usize - '1' as usize),
+        KeyCode::Char(c @ ('a' | 'b' | 'c' | 'd')) => app.exam_answer(c as usize - 'a' as usize),
+        KeyCode::Char('f' | 'F') => app.exam_finish(),
         _ => {}
     }
 }
@@ -286,6 +303,7 @@ fn handle_track_key(app: &mut App, code: KeyCode) -> Flow {
         KeyCode::Char('l' | 'L') => app.switch_kata_language(),
         KeyCode::Char('/') => app.open_topic_study(),
         KeyCode::Char('i' | 'I') => app.open_interview(),
+        KeyCode::Char('x' | 'X') => app.open_exam(),
         KeyCode::Char('p' | 'P') => app.start_placement(),
         KeyCode::Char('h' | 'H') => app.reveal_hint(),
         KeyCode::Char('f' | 'F') => app.start_practice(),
