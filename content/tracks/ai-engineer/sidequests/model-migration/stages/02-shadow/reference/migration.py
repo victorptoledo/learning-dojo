@@ -1,52 +1,93 @@
-"""Moving an AI feature to a new model, safely: capacity, shadow, canary, registry, drift. See README.md."""
+"""Moving an AI feature to a new model, safely: data, shadow, experiment, configuration, drift. See README.md."""
 
+import hashlib
 import math
+import re
 from dataclasses import dataclass
 
-BYTES_PER_GB = 1_000_000_000
+ROLES = ("system", "user", "assistant")
+MAX_TOKENS = 4096
 
 
-def weights_gb(params_billion, bits):
-    """Memory for the weights alone: parameters × bits / 8, in GB (10^9 bytes), 2 decimals."""
-    return round(params_billion * 1e9 * bits / 8 / BYTES_PER_GB, 2)
+def count_tokens(text):
+    """A rough count, about four characters a token, as most tokenizers give for English."""
+    return math.ceil(len(text) / 4)
 
 
-def kv_cache_gb(layers, kv_heads, head_dim, tokens, batch, bytes_per_value=2):
-    """Keys and values for every layer, head and token of every sequence in the batch."""
-    return round(
-        2
-        * layers
-        * kv_heads
-        * head_dim
-        * tokens
-        * batch
-        * bytes_per_value
-        / BYTES_PER_GB,
-        2,
-    )
+def check_example(example):
+    messages = example.get("messages") if isinstance(example, dict) else None
+    if not isinstance(messages, list) or not messages:
+        return ["no messages"]
+    problems = []
+    expected = "user"
+    for i, message in enumerate(messages, start=1):
+        role = message.get("role") if isinstance(message, dict) else None
+        content = message.get("content") if isinstance(message, dict) else None
+        if role not in ROLES:
+            problems.append(f"message {i}: unknown role {role!r}")
+            continue
+        if not isinstance(content, str) or not content.strip():
+            problems.append(f"message {i}: empty content")
+        if role == "system":
+            if i != 1:
+                problems.append(f"message {i}: system must come first")
+            continue
+        if role != expected:
+            problems.append(f"message {i}: expected {expected}, got {role}")
+        expected = "assistant" if role == "user" else "user"
+    if not problems and messages[-1].get("role") != "assistant":
+        problems.append("the last message must be the assistant's")
+    if not problems:
+        tokens = sum(count_tokens(m["content"]) for m in messages)
+        if tokens > MAX_TOKENS:
+            problems.append(f"too long: {tokens} tokens > {MAX_TOKENS}")
+    return problems
 
 
-def gpus_needed(model, gpu_gb, tokens, batch, bits=16, headroom=0.9):
-    """GPUs to hold the weights and the KV cache, using `headroom` of each GPU's memory."""
-    total = weights_gb(model["params_billion"], bits) + kv_cache_gb(
-        model["layers"], model["kv_heads"], model["head_dim"], tokens, batch
-    )
-    return math.ceil(round(total / (gpu_gb * headroom), 6))
+def normalize(text):
+    return " ".join(re.findall(r"\w+", text.lower()))
 
 
-def max_batch(model, gpus, gpu_gb, tokens, bits=16, headroom=0.9):
-    """The largest batch of `tokens`-long sequences that fits; 0 when the weights alone do not fit."""
-    free = gpus * gpu_gb * headroom - weights_gb(model["params_billion"], bits)
-    per_sequence = (
-        2
-        * model["layers"]
-        * model["kv_heads"]
-        * model["head_dim"]
-        * tokens
-        * 2
-        / BYTES_PER_GB
-    )
-    return max(0, math.floor(round(free / per_sequence, 6)))
+def dedupe(examples):
+    seen, kept = set(), []
+    for example in examples:
+        key = tuple(normalize(m["content"]) for m in example["messages"] if m["role"] != "system")
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append(example)
+    return kept, len(examples) - len(kept)
+
+
+def split(examples, group_key, eval_share=0.1):
+    """Whole groups go to one side, chosen by a stable hash, so no conversation leaks into eval."""
+    if not 0 <= eval_share < 1:
+        raise ValueError("eval_share must be in [0, 1)")
+    train, evaluation = [], []
+    for example in examples:
+        digest = hashlib.sha256(str(group_key(example)).encode()).hexdigest()
+        (evaluation if int(digest[:8], 16) % 1000 < eval_share * 1000 else train).append(example)
+    return train, evaluation
+
+
+def prepare(examples, group_key, eval_share=0.1):
+    invalid, valid = {}, []
+    for index, example in enumerate(examples):
+        problems = check_example(example)
+        if problems:
+            invalid[index] = problems
+        else:
+            valid.append(example)
+    unique, duplicates = dedupe(valid)
+    train, evaluation = split(unique, group_key, eval_share)
+    return {
+        "received": len(examples),
+        "invalid": invalid,
+        "duplicates": duplicates,
+        "train": len(train),
+        "eval": len(evaluation),
+        "train_tokens": sum(count_tokens(m["content"]) for e in train for m in e["messages"]),
+    }
 
 
 def wilson_lower(successes, trials, z=1.96):
@@ -107,3 +148,4 @@ class ShadowRunner:
             round(wins / decided, 4) if decided else 0.0,
             wilson_lower(wins, decided),
         )
+

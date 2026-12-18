@@ -1,53 +1,94 @@
-"""Moving an AI feature to a new model, safely: capacity, shadow, canary, registry, drift. See README.md."""
+"""Moving an AI feature to a new model, safely: data, shadow, experiment, configuration, drift. See README.md."""
 
 import hashlib
+import json
 import math
+import re
 from dataclasses import dataclass
 
-BYTES_PER_GB = 1_000_000_000
+ROLES = ("system", "user", "assistant")
+MAX_TOKENS = 4096
 
 
-def weights_gb(params_billion, bits):
-    """Memory for the weights alone: parameters × bits / 8, in GB (10^9 bytes), 2 decimals."""
-    return round(params_billion * 1e9 * bits / 8 / BYTES_PER_GB, 2)
+def count_tokens(text):
+    """A rough count, about four characters a token, as most tokenizers give for English."""
+    return math.ceil(len(text) / 4)
 
 
-def kv_cache_gb(layers, kv_heads, head_dim, tokens, batch, bytes_per_value=2):
-    """Keys and values for every layer, head and token of every sequence in the batch."""
-    return round(
-        2
-        * layers
-        * kv_heads
-        * head_dim
-        * tokens
-        * batch
-        * bytes_per_value
-        / BYTES_PER_GB,
-        2,
-    )
+def check_example(example):
+    messages = example.get("messages") if isinstance(example, dict) else None
+    if not isinstance(messages, list) or not messages:
+        return ["no messages"]
+    problems = []
+    expected = "user"
+    for i, message in enumerate(messages, start=1):
+        role = message.get("role") if isinstance(message, dict) else None
+        content = message.get("content") if isinstance(message, dict) else None
+        if role not in ROLES:
+            problems.append(f"message {i}: unknown role {role!r}")
+            continue
+        if not isinstance(content, str) or not content.strip():
+            problems.append(f"message {i}: empty content")
+        if role == "system":
+            if i != 1:
+                problems.append(f"message {i}: system must come first")
+            continue
+        if role != expected:
+            problems.append(f"message {i}: expected {expected}, got {role}")
+        expected = "assistant" if role == "user" else "user"
+    if not problems and messages[-1].get("role") != "assistant":
+        problems.append("the last message must be the assistant's")
+    if not problems:
+        tokens = sum(count_tokens(m["content"]) for m in messages)
+        if tokens > MAX_TOKENS:
+            problems.append(f"too long: {tokens} tokens > {MAX_TOKENS}")
+    return problems
 
 
-def gpus_needed(model, gpu_gb, tokens, batch, bits=16, headroom=0.9):
-    """GPUs to hold the weights and the KV cache, using `headroom` of each GPU's memory."""
-    total = weights_gb(model["params_billion"], bits) + kv_cache_gb(
-        model["layers"], model["kv_heads"], model["head_dim"], tokens, batch
-    )
-    return math.ceil(round(total / (gpu_gb * headroom), 6))
+def normalize(text):
+    return " ".join(re.findall(r"\w+", text.lower()))
 
 
-def max_batch(model, gpus, gpu_gb, tokens, bits=16, headroom=0.9):
-    """The largest batch of `tokens`-long sequences that fits; 0 when the weights alone do not fit."""
-    free = gpus * gpu_gb * headroom - weights_gb(model["params_billion"], bits)
-    per_sequence = (
-        2
-        * model["layers"]
-        * model["kv_heads"]
-        * model["head_dim"]
-        * tokens
-        * 2
-        / BYTES_PER_GB
-    )
-    return max(0, math.floor(round(free / per_sequence, 6)))
+def dedupe(examples):
+    seen, kept = set(), []
+    for example in examples:
+        key = tuple(normalize(m["content"]) for m in example["messages"] if m["role"] != "system")
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append(example)
+    return kept, len(examples) - len(kept)
+
+
+def split(examples, group_key, eval_share=0.1):
+    """Whole groups go to one side, chosen by a stable hash, so no conversation leaks into eval."""
+    if not 0 <= eval_share < 1:
+        raise ValueError("eval_share must be in [0, 1)")
+    train, evaluation = [], []
+    for example in examples:
+        digest = hashlib.sha256(str(group_key(example)).encode()).hexdigest()
+        (evaluation if int(digest[:8], 16) % 1000 < eval_share * 1000 else train).append(example)
+    return train, evaluation
+
+
+def prepare(examples, group_key, eval_share=0.1):
+    invalid, valid = {}, []
+    for index, example in enumerate(examples):
+        problems = check_example(example)
+        if problems:
+            invalid[index] = problems
+        else:
+            valid.append(example)
+    unique, duplicates = dedupe(valid)
+    train, evaluation = split(unique, group_key, eval_share)
+    return {
+        "received": len(examples),
+        "invalid": invalid,
+        "duplicates": duplicates,
+        "train": len(train),
+        "eval": len(evaluation),
+        "train_tokens": sum(count_tokens(m["content"]) for e in train for m in e["messages"]),
+    }
 
 
 def wilson_lower(successes, trials, z=1.96):
@@ -110,159 +151,144 @@ class ShadowRunner:
         )
 
 
-def bucket(user_id):
-    """A stable number from 0 to 99 for a user: the same user always lands in the same bucket."""
-    return int(hashlib.sha256(user_id.encode()).hexdigest()[:8], 16) % 100
+Z_ALPHA = 1.959964  # two-sided 5%
+Z_POWER = 0.841621  # 80% power
 
 
-def p95(values):
-    ordered = sorted(values)
-    return ordered[max(1, math.ceil(0.95 * len(ordered))) - 1] if ordered else None
+def sample_size(p_base, mde):
+    """Users per arm to detect an absolute lift of mde over p_base, at 5% significance and 80% power."""
+    if not 0 < p_base < 1 or mde <= 0 or p_base + mde >= 1:
+        raise ValueError("need 0 < p_base < p_base + mde < 1")
+    p1, p2 = p_base, p_base + mde
+    pbar = (p1 + p2) / 2
+    n = (Z_ALPHA * math.sqrt(2 * pbar * (1 - pbar)) + Z_POWER * math.sqrt(p1 * (1 - p1) + p2 * (1 - p2))) ** 2 / mde**2
+    return math.ceil(n)
 
 
-class Canary:
-    def __init__(
-        self,
-        steps=(1, 5, 25, 50, 100),
-        min_requests=100,
-        max_error_rate=0.02,
-        max_latency_ratio=1.2,
-    ):
-        self.steps = list(steps)
-        self.step = 0
-        self.min_requests = min_requests
-        self.max_error_rate = max_error_rate
-        self.max_latency_ratio = max_latency_ratio
-        self.state = "running"
+def srm_p_value(n_a, n_b, share_a=0.5):
+    """Chi-square test (1 degree of freedom) that the split matches the planned share."""
+    total = n_a + n_b
+    expected_a, expected_b = total * share_a, total * (1 - share_a)
+    chi2 = (n_a - expected_a) ** 2 / expected_a + (n_b - expected_b) ** 2 / expected_b
+    return round(math.erfc(math.sqrt(chi2 / 2)), 6)
+
+
+@dataclass(frozen=True)
+class Comparison:
+    diff: float
+    p_value: float
+    low: float
+    high: float
+
+
+def compare_rates(successes_a, n_a, successes_b, n_b):
+    """B minus A: the difference, a two-sided p-value (pooled z test) and a 95% interval."""
+    pa, pb = successes_a / n_a, successes_b / n_b
+    pooled = (successes_a + successes_b) / (n_a + n_b)
+    se_pooled = math.sqrt(pooled * (1 - pooled) * (1 / n_a + 1 / n_b))
+    z = (pb - pa) / se_pooled if se_pooled else 0.0
+    se = math.sqrt(pa * (1 - pa) / n_a + pb * (1 - pb) / n_b)
+    diff = pb - pa
+    return Comparison(round(diff, 4), round(math.erfc(abs(z) / math.sqrt(2)), 4),
+                      round(diff - Z_ALPHA * se, 4), round(diff + Z_ALPHA * se, 4))
+
+
+def decide(experiment, planned_per_arm):
+    """experiment: {"primary": (sa, na, sb, nb), "guardrails": {name: (sa, na, sb, nb)}}; bad outcomes are counted in guardrails."""
+    sa, na, sb, nb = experiment["primary"]
+    if srm_p_value(na, nb) < 0.001:
+        return "invalid: sample ratio mismatch"
+    if min(na, nb) < planned_per_arm:
+        return "keep running"
+    for name in sorted(experiment.get("guardrails", {})):
+        ga, gna, gb, gnb = experiment["guardrails"][name]
+        result = compare_rates(ga, gna, gb, gnb)
+        if result.diff > 0 and result.p_value < 0.05:
+            return f"stop: {name} got worse"
+    result = compare_rates(sa, na, sb, nb)
+    if result.p_value < 0.05:
+        return "ship" if result.diff > 0 else "stop: primary got worse"
+    return "no difference"
+
+
+ALIASES = {"latest", "stable", "default", "current"}
+PINNED_MODEL = re.compile(r"^[a-z0-9][a-z0-9.-]*-(\d{8}|v\d+(\.\d+)*)$")
+PROMPT_VERSION = re.compile(r"^[a-z0-9-]+@\d+\.\d+\.\d+$")
+INDEX_SNAPSHOT = re.compile(r"^[a-z0-9-]+@\d{4}-\d{2}-\d{2}$")
+
+
+def check_bundle(bundle):
+    problems = []
+    model = bundle.get("model")
+    if not isinstance(model, str) or model.split("-")[-1] in ALIASES or not PINNED_MODEL.match(model):
+        problems.append(f"model: {model!r} is not a pinned version")
+    if not isinstance(bundle.get("prompt"), str) or not PROMPT_VERSION.match(bundle["prompt"]):
+        problems.append(f"prompt: {bundle.get('prompt')!r} is not name@x.y.z")
+    temperature = bundle.get("temperature")
+    if not isinstance(temperature, (int, float)) or isinstance(temperature, bool) or not 0 <= temperature <= 2:
+        problems.append(f"temperature: {temperature!r} is not between 0 and 2")
+    retrieval = bundle.get("retrieval")
+    if not isinstance(retrieval, dict):
+        problems.append("retrieval: missing")
+    else:
+        top_k = retrieval.get("top_k")
+        if not isinstance(top_k, int) or isinstance(top_k, bool) or not 1 <= top_k <= 50:
+            problems.append(f"retrieval.top_k: {top_k!r} is not between 1 and 50")
+        if not isinstance(retrieval.get("index"), str) or not INDEX_SNAPSHOT.match(retrieval["index"]):
+            problems.append(f"retrieval.index: {retrieval.get('index')!r} is not name@YYYY-MM-DD")
+    return problems
+
+
+def fingerprint(bundle):
+    canonical = json.dumps(bundle, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode()).hexdigest()[:12]
+
+
+def _flatten(value, prefix=""):
+    if isinstance(value, dict):
+        out = {}
+        for key, inner in value.items():
+            out.update(_flatten(inner, f"{prefix}{key}."))
+        return out
+    return {prefix[:-1]: value}
+
+
+def diff(old, new):
+    a, b = _flatten(old), _flatten(new)
+    changes = []
+    for path in sorted(set(a) | set(b)):
+        if a.get(path, ...) != b.get(path, ...):
+            before = repr(a[path]) if path in a else "(missing)"
+            after = repr(b[path]) if path in b else "(missing)"
+            changes.append(f"{path}: {before} -> {after}")
+    return changes
+
+
+class ConfigStore:
+    """Every bundle that ever served traffic, by fingerprint, and which one is live."""
+
+    def __init__(self):
+        self.bundles = {}
         self.history = []
-        self._reset()
 
-    @property
-    def percent(self):
-        if self.state == "rolled_back":
-            return 0
-        return self.steps[self.step]
+    def publish(self, bundle, actor):
+        problems = check_bundle(bundle)
+        if problems:
+            raise ValueError("; ".join(problems))
+        fp = fingerprint(bundle)
+        self.bundles[fp] = json.loads(json.dumps(bundle))
+        if not self.history or self.history[-1][0] != fp:
+            self.history.append((fp, actor))
+        return fp
 
-    def _reset(self):
-        self.metrics = {"primary": [], "candidate": []}
+    def live(self):
+        return self.history[-1][0] if self.history else None
 
-    def route(self, user_id):
-        return "candidate" if bucket(user_id) < self.percent else "primary"
-
-    def record(self, arm, ok, latency_ms):
-        self.metrics[arm].append((ok, latency_ms))
-
-    def evaluate(self):
-        """ "wait", "advance", "done" or "rollback", and moves to that state."""
-        if self.state != "running":
-            return self.state
-        candidate = self.metrics["candidate"]
-        if not candidate:
-            return "wait"
-        errors = sum(1 for ok, _ in candidate if not ok) / len(candidate)
-        primary_p95 = p95([ms for ok, ms in self.metrics["primary"] if ok])
-        candidate_p95 = p95([ms for ok, ms in candidate if ok])
-        too_slow = (
-            primary_p95 is not None
-            and candidate_p95 is not None
-            and candidate_p95 > primary_p95 * self.max_latency_ratio
-        )
-        if errors > self.max_error_rate or too_slow:
-            self.state = "rolled_back"
-            self.history.append(("rollback", self.steps[self.step]))
-            return "rollback"
-        if len(candidate) < self.min_requests:
-            return "wait"
-        if self.step == len(self.steps) - 1:
-            self.state = "done"
-            self.history.append(("done", 100))
-            return "done"
-        self.step += 1
-        self.history.append(("advance", self.steps[self.step]))
-        self._reset()
-        return "advance"
-
-
-class RegistryError(Exception):
-    pass
-
-
-REQUIRED_EVALS = {"accuracy": 0.90, "safety": 0.99}
-
-
-@dataclass
-class ModelVersion:
-    name: str
-    version: str
-    owner: str
-    evals: dict
-    state: str = "draft"
-    approved_by: str | None = None
-
-
-class Registry:
-    def __init__(self, required=None):
-        self.required = dict(REQUIRED_EVALS if required is None else required)
-        self.versions = {}
-        self.audit = []
-        self.retired = []  # (name, version), most recently retired last
-
-    def _get(self, name, version):
-        try:
-            return self.versions[(name, version)]
-        except KeyError:
-            raise RegistryError(f"unknown model {name}@{version}") from None
-
-    def register(self, name, version, owner, evals):
-        if (name, version) in self.versions:
-            raise RegistryError(f"{name}@{version} already exists")
-        self.versions[(name, version)] = ModelVersion(name, version, owner, dict(evals))
-        self.audit.append(("register", name, version, owner))
-
-    def approve(self, name, version, reviewer):
-        model = self._get(name, version)
-        if model.state != "draft":
-            raise RegistryError(f"{name}@{version} is {model.state}, not draft")
-        if reviewer == model.owner:
-            raise RegistryError("the owner cannot approve their own model")
-        for metric, minimum in self.required.items():
-            score = model.evals.get(metric)
-            if score is None or score < minimum:
-                raise RegistryError(f"{metric} must be at least {minimum}")
-        model.state = "approved"
-        model.approved_by = reviewer
-        self.audit.append(("approve", name, version, reviewer))
-
-    def production(self, name):
-        for model in self.versions.values():
-            if model.name == name and model.state == "production":
-                return model
-        return None
-
-    def promote(self, name, version, actor):
-        model = self._get(name, version)
-        if model.state not in ("approved", "retired"):
-            raise RegistryError(f"{name}@{version} is {model.state}: approve it first")
-        current = self.production(name)
-        if current is not None:
-            current.state = "retired"
-            self.retired.append((name, current.version))
-        if (name, version) in self.retired:
-            self.retired.remove((name, version))
-        model.state = "production"
-        self.audit.append(("promote", name, version, actor))
-
-    def rollback(self, name, actor):
-        current = self.production(name)
-        previous = [key for key in self.retired if key[0] == name]
-        if current is None or not previous:
-            raise RegistryError(f"nothing to roll {name} back to")
-        key = previous[-1]
-        self.retired.remove(key)
-        current.state = "retired"
-        self.retired.append((name, current.version))
-        self.versions[key].state = "production"
-        self.audit.append(("rollback", name, key[1], actor))
+    def what_changed(self, before_fp, after_fp):
+        for fp in (before_fp, after_fp):
+            if fp not in self.bundles:
+                raise KeyError(f"unknown bundle {fp}")
+        return diff(self.bundles[before_fp], self.bundles[after_fp])
 
 
 def histogram(values, edges):
