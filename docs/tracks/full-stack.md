@@ -37,7 +37,7 @@ The end-to-end slice of a product: browser and server talking over HTTP, typed c
 |---|---|---|---|---|
 | N1 | Link page | 3 | `full-stack:P1` | dojo-node, dojo-web |
 | N2 | Pre-rendered blog | 4 | `full-stack:P2` | dojo-node |
-| N3 | Live dashboard | 4 | `full-stack:P3` | dojo-node |
+| N3 | Dashboard back end | 4 | `full-stack:P3` | dojo-node |
 | N4 | Release train | 5 | `full-stack:P4` | dojo-node |
 
 ## Design decisions
