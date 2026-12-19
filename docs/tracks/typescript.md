@@ -32,12 +32,13 @@ TypeScript 7 on Node.js 26 as it is written today: strict mode, structural typin
 
 ## Sidequests
 
-4 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Form validator | 3 | `typescript:P1` | dojo-node |
 | N2 | Typed HTTP client | 4 | `typescript:P2, api-design:P1` | dojo-node |
+| N3 | Paged API reader | 4 | `typescript:P4` | dojo-node |
 | N3 | Typed state machine | 4 | `typescript:P3` | dojo-node |
 | N4 | Monorepo with a shared package | 5 | `typescript:P5, git:P2` | dojo-node |
 

@@ -61,7 +61,7 @@ Statuses: **accepted**, **superseded** (by a later record), **discarded** (dropp
 |---|---|---|---|
 | [D024](D024-bridges-in-five-languages.md) | Bridges in five source languages | accepted | 2026-11-14 |
 | [D028](D028-sidequests-are-optional-projects.md) | Sidequests are optional projects | accepted | 2026-11-15 |
-| [D030](D030-sidequests-unlock-by-requirements.md) | Four sidequests per track, unlocked by requirements | accepted | 2026-11-16 |
+| [D030](D030-sidequests-unlock-by-requirements.md) | Four sidequests per track, unlocked by requirements | superseded by D089 (unlocking still applies) | 2026-11-16 |
 | [D031](D031-sidequest-engine.md) | Sidequest engine, one stage at a time | accepted | 2026-11-17 |
 | [D052](D052-java-checkpoints-3-and-4.md) | Java checkpoints 3 and 4 without new phases | superseded by D057 | 2026-11-25 |
 | [D079](D079-katas-in-several-languages.md) | Katas in several languages | accepted | 2026-11-26 |
@@ -69,6 +69,7 @@ Statuses: **accepted**, **superseded** (by a later record), **discarded** (dropp
 | [D085](D085-certification-mock-exams.md) | Certification mock exams with a pass mark | accepted | 2026-12-11 |
 | [D086](D086-reviewed-means-human-reviewed.md) | `reviewed` means a person reviewed it | accepted | 2026-12-18 |
 | [D088](D088-which-certifications-get-a-mock-exam.md) | Which certifications get a mock exam | accepted | 2026-12-18 |
+| [D089](D089-sidequests-follow-the-track-content.md) | Sidequests follow the track's content: at least one per phase, levels are not a quota | accepted | 2026-12-19 |
 
 ## Decisions about one track
 

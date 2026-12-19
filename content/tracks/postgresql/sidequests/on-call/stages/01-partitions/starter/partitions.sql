@@ -1,0 +1,1 @@
+-- todo: statements that turn events into monthly partitions, and ensure_partitions.
