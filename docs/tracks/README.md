@@ -33,4 +33,4 @@ One page per track: its phases, belts, sidequests and the decisions that shaped 
 | [Spring Boot](spring-boot.md) | `platform` | `draft` | 5 | 29 | 8 | 4 |
 | [SQL & Relational Databases](sql.md) | `language` | `draft` | 5 | 30 | 8 | 4 |
 | [System Design](system-design.md) | `concept` | `draft` | 5 | 27 | 9 | 4 |
-| [TypeScript](typescript.md) | `language` | `draft` | 6 | 30 | 9 | 4 |
+| [TypeScript](typescript.md) | `language` | `draft` | 6 | 30 | 9 | 5 |
