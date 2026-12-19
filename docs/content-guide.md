@@ -112,7 +112,8 @@ skills, which the Belt Exam uses.
 - Contract tests check visible behaviour (HTTP, CLI output, files), not internal structure
   ([D028](adr/D028-sidequests-are-optional-projects.md)).
 - Each stage is checked with the tests of all earlier stages ([D031](adr/D031-sidequest-engine.md)).
-- Level N asks for P<N> of the main track; other tracks for an equal or lower phase ([D030](adr/D030-sidequests-unlock-by-requirements.md)).
+- Level N asks for P<N> of the main track or a later phase; other tracks for an equal or lower phase ([D030](adr/D030-sidequests-unlock-by-requirements.md)).
+- Every phase from P1 on has at least one sidequest whose first requirement is that phase, and a central block of the track that no sidequest integrates may get an extra one. Levels say difficulty and stage count (3, 4, 4, 5), not a quota: a track may have two sidequests of one level ([D089](adr/D089-sidequests-follow-the-track-content.md)). `content validate` warns about an uncovered phase.
 - A theme must not repeat an existing kata or checkpoint of the track ([D083](adr/D083-sidequests-never-repeat-a-kata.md)).
 
 ## Certification mock exam
