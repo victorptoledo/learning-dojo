@@ -31,12 +31,13 @@ PostgreSQL 17 from the inside, after the SQL track: the catalog and psql, its ow
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Price book | 3 | `postgresql:P1` | dojo-sql |
 | N2 | Job queue | 4 | `postgresql:P2` | dojo-sql |
+| N3 | Database on call | 4 | `postgresql:P4` | dojo-sql |
 | N3 | Property search | 4 | `postgresql:P3` | dojo-sql |
 | N4 | Ledger | 5 | `postgresql:P4` | dojo-sql |
 
