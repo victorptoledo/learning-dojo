@@ -40,8 +40,10 @@ of your choice.
 - **Mentoring without AI.** Kata hints that cost a little XP, practice katas on the same skills
   when you want more drill (Rust for now), spaced review of past quiz questions, and career paths
   that recommend your next step.
-- **Sidequests.** Optional projects built from an almost empty folder, four in each of the 30
-  tracks (one per level, N1 to N4). Three of them are cross-track, and their stages run on different images: the Data Engineer daily sales
+- **Sidequests.** Optional projects built from an almost empty folder, at least one for every
+  phase of each of the 30 tracks, from N1 to N4 in difficulty, plus extras where a central block
+  of a track needs a project of its own (PostgreSQL operations, web application security, Git
+  team work, an internal platform with disaster recovery). Three of them are cross-track, and their stages run on different images: the Data Engineer daily sales
   pipeline (cleaned in Python, loaded and reported in PostgreSQL), the Backend URL shortener
   in production (a Go service, its Docker image, then Kubernetes manifests) and the Cyber
   Security secrets scanner (a Python scanner and the Git pre-commit hook in bash that calls it). Each unlocks on its own once you reach the checkpoints or phases it asks for,
@@ -163,7 +165,7 @@ To update later, run `git pull` and start the dojo again; it rebuilds itself.
    unlock the next phase.
 5. **Keep it fresh.** Questions from finished lessons come back after 1, 3, 7, 21 and 60 days:
    press `R` when the footer shows reviews are due.
-6. **Take a sidequest.** `S` lists the four sidequests of the track. A locked one says what is
+6. **Take a sidequest.** `S` lists the sidequests of the track. A locked one says what is
    missing ("Checkpoint 1 of Linux"); `Enter` on an unlocked one creates its project folder in
    `<workspace>/<track>/sidequests/` and opens it. Saving a file checks the open stage, and the
    tests of the stages you already passed keep running. A pass gives 30 sidequest XP, commits

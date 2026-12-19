@@ -31,7 +31,7 @@ The decisions above the code: quality attributes and trade-offs, decision record
 
 ## Sidequests
 
-4 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|

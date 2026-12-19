@@ -1,0 +1,153 @@
+//! Safe Rust bindings to the cbuf C library. See README.md.
+
+mod ffi;
+
+use std::ffi::CStr;
+use std::ffi::c_int;
+use std::fmt;
+use std::ptr::NonNull;
+
+/// Declares a fieldless enum for C status codes: `#[repr(i32)]`, `code()`, `ALL`, and
+/// `TryFrom<c_int>` that gives back the unknown code as the error.
+#[macro_export]
+macro_rules! ffi_enum {
+    (
+        $(#[$meta:meta])*
+        $vis:vis enum $name:ident {
+            $($(#[$vmeta:meta])* $variant:ident = $value:expr),+ $(,)?
+        }
+    ) => {
+        $(#[$meta])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+        #[repr(i32)]
+        $vis enum $name {
+            $($(#[$vmeta])* $variant = $value),+
+        }
+
+        impl $name {
+            /// Every variant, in declaration order.
+            pub const ALL: &'static [$name] = &[$($name::$variant),+];
+
+            /// The C value of this variant.
+            pub const fn code(self) -> ::std::ffi::c_int {
+                self as ::std::ffi::c_int
+            }
+        }
+
+        impl ::core::convert::TryFrom<::std::ffi::c_int> for $name {
+            type Error = ::std::ffi::c_int;
+
+            fn try_from(code: ::std::ffi::c_int) -> ::core::result::Result<Self, Self::Error> {
+                $(if code == $value { return ::core::result::Result::Ok($name::$variant); })+
+                ::core::result::Result::Err(code)
+            }
+        }
+    };
+}
+
+ffi_enum! {
+    /// What can go wrong in cbuf.
+    pub enum CbufError {
+        Empty = 1,
+        Full = 2,
+        Invalid = 3,
+        NoMem = 4,
+    }
+}
+
+impl CbufError {
+    fn from_code(code: c_int) -> Self {
+        Self::try_from(code).unwrap_or(Self::Invalid)
+    }
+}
+
+impl fmt::Display for CbufError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // SAFETY: cbuf_strerror returns a static, NUL-terminated string for any code.
+        let message = unsafe { CStr::from_ptr(ffi::cbuf_strerror(self.code())) };
+        f.write_str(&message.to_string_lossy())
+    }
+}
+
+impl std::error::Error for CbufError {}
+
+/// A byte ring buffer owned by the C library.
+pub struct RingBuffer {
+    raw: NonNull<ffi::Cbuf>,
+}
+
+impl RingBuffer {
+    /// A buffer of 1 to 1,048,576 bytes.
+    pub fn new(capacity: usize) -> Result<Self, CbufError> {
+        let mut err: c_int = 0;
+        // SAFETY: err is a valid place for the C function to write a status.
+        let raw = unsafe { ffi::cbuf_new(capacity, &mut err) };
+        NonNull::new(raw)
+            .map(|raw| Self { raw })
+            .ok_or_else(|| CbufError::from_code(err))
+    }
+
+    pub fn capacity(&self) -> usize {
+        // SAFETY: self.raw is a live buffer until drop.
+        unsafe { ffi::cbuf_capacity(self.raw.as_ptr()) }
+    }
+
+    pub fn len(&self) -> usize {
+        // SAFETY: as above.
+        unsafe { ffi::cbuf_len(self.raw.as_ptr()) }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// Copies as much of data as fits; how many bytes it copied (0 when full).
+    pub fn push(&mut self, data: &[u8]) -> usize {
+        let mut written = 0;
+        // SAFETY: data is valid for data.len() bytes (an empty slice's pointer is non-null and
+        // never read); written is a valid place.
+        unsafe { ffi::cbuf_push(self.raw.as_ptr(), data.as_ptr(), data.len(), &mut written) };
+        written
+    }
+
+    /// Moves up to out.len() bytes, oldest first, into out; how many (0 when empty).
+    pub fn pop(&mut self, out: &mut [u8]) -> usize {
+        let mut read = 0;
+        // SAFETY: out is valid for writes of out.len() bytes.
+        unsafe { ffi::cbuf_pop(self.raw.as_ptr(), out.as_mut_ptr(), out.len(), &mut read) };
+        read
+    }
+
+    /// The library's own description, such as "cbuf len=3 cap=8".
+    pub fn describe(&self) -> Result<String, CbufError> {
+        // SAFETY: self.raw is live; the result is NULL or a string we must free.
+        let raw = unsafe { ffi::cbuf_describe(self.raw.as_ptr()) };
+        if raw.is_null() {
+            return Err(CbufError::NoMem);
+        }
+        // SAFETY: raw is a NUL-terminated string from cbuf_describe, freed right after the copy.
+        let text = unsafe { CStr::from_ptr(raw) }
+            .to_string_lossy()
+            .into_owned();
+        // SAFETY: raw came from cbuf_describe and is freed exactly once.
+        unsafe { ffi::cbuf_string_free(raw) };
+        Ok(text)
+    }
+}
+
+impl Drop for RingBuffer {
+    fn drop(&mut self) {
+        // SAFETY: self.raw came from cbuf_new and is freed exactly once, here.
+        unsafe { ffi::cbuf_free(self.raw.as_ptr()) };
+    }
+}
+
+/// How many buffers are alive in the C library.
+pub fn live_buffers() -> i64 {
+    ffi::cbuf_live_buffers() as i64
+}
+
+/// How many strings from cbuf_describe are not freed yet.
+pub fn live_strings() -> i64 {
+    ffi::cbuf_live_strings() as i64
+}

@@ -95,10 +95,10 @@ fn track_location(track: &Track) -> String {
 /// Stages by sidequest level: N1 is small, N2 and N3 medium, N4 large.
 const STAGES_BY_LEVEL: [usize; 4] = [3, 4, 4, 5];
 
-/// Sidequests (D030): one per level and track, unlocked by `track:PN` requirements whose
-/// main track comes first at the sidequest's own level and the others at most that.
+/// Sidequests (D030, D089): unlocked by `track:PN` requirements whose main track comes first
+/// at the sidequest's own level or a later phase, and the others at most that level. Levels
+/// say difficulty, not a quota (D089): a track may have several sidequests of one level.
 fn check_sidequests(catalog: &Catalog, report: &mut Report) {
-    let mut levels = BTreeSet::new();
     for quest in &catalog.sidequests {
         let location = format!(
             "tracks/{}/sidequests/{}/sidequest.yaml",
@@ -106,15 +106,6 @@ fn check_sidequests(catalog: &Catalog, report: &mut Report) {
         );
         if catalog.track(&quest.track_id).is_none() {
             report.error(&location, format!("unknown track `{}`", quest.track_id));
-        }
-        if !levels.insert((quest.track_id.as_str(), quest.level)) {
-            report.error(
-                &location,
-                format!(
-                    "track `{}` already has a level {} sidequest",
-                    quest.track_id, quest.level
-                ),
-            );
         }
         check_sidequest_requirements(catalog, quest, &location, report);
         for skill in &quest.skills {
@@ -134,6 +125,37 @@ fn check_sidequests(catalog: &Catalog, report: &mut Report) {
             );
         }
         check_stage_test_names(quest, &location, report);
+    }
+    check_phase_coverage(catalog, report);
+}
+
+/// D089: every phase from P1 on has at least one sidequest whose main requirement is that
+/// phase, so each stretch of the track ends in a project.
+fn check_phase_coverage(catalog: &Catalog, report: &mut Report) {
+    for track in &catalog.tracks {
+        let covered: BTreeSet<u8> = catalog
+            .sidequests_of(&track.id)
+            .iter()
+            .filter_map(|quest| quest.requires.first())
+            .filter(|main| main.track == track.id)
+            .map(|main| main.milestone.level())
+            .collect();
+        for phase in &track.phases {
+            let Some(number) = phase
+                .id
+                .strip_prefix('p')
+                .and_then(|n| n.parse::<u8>().ok())
+            else {
+                continue;
+            };
+            if number == 0 || phase.nodes.is_empty() || covered.contains(&number) {
+                continue;
+            }
+            report.warning(
+                format!("tracks/{}/sidequests", track.id),
+                format!("phase P{number} has no sidequest (D089: at least one per phase from P1)"),
+            );
+        }
     }
 }
 

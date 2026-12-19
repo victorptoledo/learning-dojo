@@ -31,13 +31,14 @@ Distributed version control from the inside out: the object model and the DAG, s
 
 ## Sidequests
 
-4 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Repository X-ray | 3 | `git:P1` | dojo-linux |
 | N2 | Release from commits | 4 | `git:P2` | dojo-linux |
 | N3 | History surgeon | 4 | `git:P3` | dojo-linux |
+| N3 | The team's repository | 4 | `git:P3` | dojo-linux |
 | N4 | Mini-git on plumbing | 5 | `git:P4` | dojo-linux |
 
 ## Design decisions

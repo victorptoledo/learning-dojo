@@ -32,12 +32,13 @@ Go 1.27 as it is written today: modules and the toolchain, slices and maps insid
 
 ## Sidequests
 
-4 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Unit converter | 3 | `go:P1` | dojo-go |
 | N2 | Backup CLI | 4 | `go:P2, linux:P1, git:P1` | dojo-go |
+| N3 | Calendar sync | 4 | `go:P4` | dojo-go |
 | N3 | Reverse proxy with rate limiting | 4 | `go:P3, api-design:P1` | dojo-go |
 | N4 | Job scheduler | 5 | `go:P5, system-design:P2` | dojo-go |
 

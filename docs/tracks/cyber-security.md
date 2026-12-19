@@ -31,12 +31,13 @@ Defensive application and infrastructure security: the OWASP Top 10, injection a
 
 ## Sidequests
 
-4 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Document access | 3 | `cyber-security:P1` | dojo-python |
 | N2 | Secrets scanner | 4 | `cyber-security:P2, python:P1, linux:P1, git:P1` | dojo-linux, dojo-python |
+| N3 | Fix a vulnerable web app | 4 | `cyber-security:P3` | dojo-python |
 | N3 | Supply chain guard | 4 | `cyber-security:P3` | dojo-python |
 | N4 | Incident kit | 5 | `cyber-security:P4` | dojo-python |
 

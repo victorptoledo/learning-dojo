@@ -32,13 +32,14 @@ C++23 on GCC 16 as it is written today: the build model and CMake, values and re
 
 ## Sidequests
 
-4 of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Matrix calculator | 3 | `cpp:P1` | dojo-cpp |
 | N2 | INI config reader | 4 | `cpp:P2` | dojo-cpp |
 | N3 | Expression interpreter | 4 | `cpp:P3` | dojo-cpp |
+| N4 | Log converter | 5 | `cpp:P5` | dojo-cpp |
 | N4 | Minimal HTTP server | 5 | `cpp:P4, linux:P2, computer-science:P2` | dojo-cpp |
 
 ## Design decisions
