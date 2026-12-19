@@ -37,7 +37,7 @@ The decisions above the code: quality attributes and trade-offs, decision record
 |---|---|---|---|---|
 | N1 | Dependency analyzer | 3 | `software-architect:P1` | dojo-java |
 | N2 | Service split | 4 | `software-architect:P2` | dojo-java |
-| N3 | Order saga | 4 | `software-architect:P3` | dojo-java |
+| N3 | Order events | 4 | `software-architect:P3` | dojo-java |
 | N4 | Architecture guard | 5 | `software-architect:P4` | dojo-java |
 
 ## Design decisions

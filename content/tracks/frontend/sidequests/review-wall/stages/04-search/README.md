@@ -10,9 +10,9 @@ Add a search field before the status:
 - **Debounce:** search runs **200 ms after the last keystroke**, not on each one. Typing
   `Reviewer 42` letter by letter changes the list once, and the input stays responsive (a
   good INP) however long the list.
-- **Matching:** the trimmed query is found anywhere in the author or the review's text
-  (`body`, or the **text** of the sanitized `bodyHtml`, never its markup), ignoring case and
-  accents: `jose` finds `José`, `creme brulee` finds `Crème brûlée`.
+- **Matching:** the trimmed query is found anywhere in the author or the review's `body`
+  (never in the page's own labels, such as `Helpful`), ignoring case and accents: `jose`
+  finds `José`, `creme brulee` finds `Crème brûlée`.
 - **Results:** the feed shows only the matches, as a feed of their own (`aria-setsize` is the
   number of matches, positions start at 1, the sizer fits them) scrolled to the top. The status
   says `111 of 5000 reviews match "Reviewer 42"`, `1 of 5000 reviews matches "kim"` or

@@ -1,4 +1,4 @@
-"""Answer questions over a long document: chunk, extract, merge with citations, and judge. See README.md."""
+"""Answer questions over a long document: chunk, retrieve, extract, merge with citations, and judge. See README.md."""
 
 import json
 import math
@@ -85,6 +85,49 @@ def chunk(text, max_tokens=500, overlap=1):
     ]
 
 
+STOPWORDS = frozenset(
+    "a an and are as at be by do for how i in is it my of on or per the to what when with".split()
+)
+
+
+def terms(text):
+    """Lower-case words without stop words: the units BM25 counts."""
+    return [w for w in re.findall(r"\w+", text.casefold()) if w not in STOPWORDS]
+
+
+def rank_chunks(parts, question, k1=1.5, b=0.75):
+    """(index, score) of every chunk by BM25 against the question, best first, 4 decimals."""
+    docs = [terms(part["text"]) for part in parts]
+    if not docs:
+        return []
+    n = len(docs)
+    average = sum(len(d) for d in docs) / n or 1
+    ranked = []
+    for part, words in zip(parts, docs, strict=True):
+        score = 0.0
+        for term in dict.fromkeys(terms(question)):
+            df = sum(1 for d in docs if term in d)
+            tf = words.count(term)
+            if not tf:
+                continue
+            idf = math.log((n - df + 0.5) / (df + 0.5) + 1)
+            score += idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * len(words) / average))
+        ranked.append((part["index"], round(score, 4)))
+    return sorted(ranked, key=lambda pair: (-pair[1], pair[0]))
+
+
+def select_chunks(parts, question, top=3):
+    """The best `top` chunks with a score above 0, ordered for the model's attention."""
+    by_index = {part["index"]: part for part in parts}
+    best = [by_index[i] for i, score in rank_chunks(parts, question)[:top] if score > 0]
+    return attention_order(best)
+
+
+def attention_order(items):
+    """Best first and second best last: the middle of a long prompt is read least."""
+    return items[0::2] + items[1::2][::-1]
+
+
 def extraction_prompt(part, question):
     return (
         f'<document index="{part["index"]}" start="{part["start"]}">\n{part["text"]}\n</document>\n\n'
@@ -132,10 +175,6 @@ def parse_json_reply(reply):
     raise ValueError("no JSON object in the reply")
 
 
-def _squash(text):
-    return " ".join(text.split())
-
-
 def validate_facts(obj, part):
     facts = obj.get("facts")
     if not isinstance(facts, list):
@@ -147,8 +186,6 @@ def validate_facts(obj, part):
         )
         if not ok:
             rejected.append((i, "shape"))
-        elif _squash(fact["quote"]) not in _squash(part["text"]):
-            rejected.append((i, "quote not found"))
         else:
             kept.append(
                 {

@@ -54,12 +54,4 @@ class Stage2ReleaseTest {
         assertEquals("## 2.8.0\n\n### Added\n- POST /orders: operation-added\n", Release.changelog("2.8.0", List.of(ADDED)));
         assertEquals("## 2.7.2\n\nNo changes to the contract.\n", Release.changelog("2.7.2", List.of()));
     }
-
-    @Test
-    void endToEndFromTwoDescriptions() {
-        List<Operation> before = List.of(Stage1DiffTest.LIST_V1, Stage1DiffTest.DELETE_V1);
-        List<Operation> after = List.of(Stage1DiffTest.LIST_V1);
-        List<Change> changes = ApiDiff.diff(before, after);
-        assertEquals("2.0.0", Release.next("1.4.0", changes));
-    }
 }

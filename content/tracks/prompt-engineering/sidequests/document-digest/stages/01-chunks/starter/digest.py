@@ -1,4 +1,4 @@
-"""Answer questions over a long document: chunk, extract, merge with citations, and judge. See README.md."""
+"""Answer questions over a long document: chunk, retrieve, extract, merge with citations, and judge. See README.md."""
 
 import math
 

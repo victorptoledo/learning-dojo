@@ -1,4 +1,4 @@
-// A live dashboard backend: configuration and readiness, observability, performance and real time.
+// A live dashboard backend: configuration and readiness, what the browser saw, performance and a connection pool.
 // The README of each stage lists the rules.
 
 export type FieldType = "string" | "int" | "bool" | "url";

@@ -37,7 +37,7 @@ Build products on top of language models: how LLMs work, calling model APIs, str
 |---|---|---|---|---|
 | N1 | Ticket classifier | 3 | `ai-engineer:P1` | dojo-python |
 | N2 | Hybrid search | 4 | `ai-engineer:P2` | dojo-python |
-| N3 | Traced assistant | 4 | `ai-engineer:P3` | dojo-python |
+| N3 | Assistant in production | 4 | `ai-engineer:P3` | dojo-python |
 | N4 | Model migration | 5 | `ai-engineer:P4` | dojo-python |
 
 ## Design decisions

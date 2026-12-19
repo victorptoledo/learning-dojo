@@ -1,14 +1,13 @@
 # Sidequest: Review wall
 
 The Lumen desk lamp has 5000 reviews, and the product page has to show every one of them on a
-mid-range phone without freezing, without running anything a reviewer typed, and without
-making every visitor download code only a few will use. You build it in four stages:
+mid-range phone without freezing, let readers vote without waiting or being tricked by another
+site, and not make every visitor download code only a few will use. You build it in four stages:
 
 1. **Feed:** a virtualized list. The feed scrolls through 5000 rows but keeps only the dozen
    in view in the DOM, as an ARIA `feed` a screen reader can walk.
-2. **Trusted HTML:** reviews arrive as HTML. Your allowlist sanitizer keeps a few tags, and
-   a strict Content-Security-Policy with **Trusted Types** makes every other path to
-   `innerHTML` throw.
+2. **Helpful votes:** optimistic, rolled back when the server refuses, protected by a
+   double-submit CSRF cookie, and kept in the data so the virtual rows do not lose them.
 3. **Lazy statistics:** a ratings table in its own module, loaded with `import()` the first
    time someone opens it.
 4. **Search:** debounced, accent-insensitive search over authors and text, with the feed and

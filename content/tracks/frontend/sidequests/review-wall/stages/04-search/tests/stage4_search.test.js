@@ -9,8 +9,8 @@ const many = Array.from({ length: 4998 }, (_, i) => ({
   body: `Review number ${i + 1}.`,
 }));
 many.push(
-  { id: 4999, author: "José Álvarez", rating: 5, body: "", bodyHtml: "<p>Très <em>bien</em>, a lovely lamp</p>" },
-  { id: 5000, author: "Kim", rating: 4, body: "", bodyHtml: "<p>Crème brûlée colour</p><script>nothing</script>" },
+  { id: 4999, author: "José Álvarez", rating: 5, body: "Très bien, a lovely lamp", helpful: 3 },
+  { id: 5000, author: "Kim", rating: 4, body: "Crème brûlée colour" },
 );
 const site = await openSite({ routes: { "GET /api/reviews": () => ({ json: many }) } });
 
@@ -70,11 +70,11 @@ test("matches ignore case and accents, in authors and text", async () => {
   assert.deepEqual(await authors(page), ["José Álvarez"]);
 });
 
-test("the markup of rich text is not searched", async () => {
+test("only the reviews are searched, not the page's own labels", async () => {
   const page = await site.open("/index.html");
   await loaded(page);
-  await searchFor(page, "script");
-  assert.equal(await status(page), 'No reviews match "script"');
+  await searchFor(page, "helpful");
+  assert.equal(await status(page), 'No reviews match "helpful"');
   assert.equal(await page.locator("#reviews article").count(), 0);
 });
 
