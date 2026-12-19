@@ -31,13 +31,14 @@ The DevOps role from commit to production and back: delivery metrics, Linux and 
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | CI for a script toolbox | 3 | `devops:P1, git:P1` | dojo-devops |
 | N2 | Reproducible releases | 4 | `devops:P2` | dojo-devops |
 | N3 | SLOs as code | 4 | `devops:P3` | dojo-devops |
+| N3 | The internal platform | 4 | `devops:P4` | dojo-devops |
 | N4 | Canary controller | 5 | `devops:P4, kubernetes:P2` | dojo-devops |
 
 ## Design decisions

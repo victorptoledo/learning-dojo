@@ -14,7 +14,7 @@ One page per track: its phases, belts, sidequests and the decisions that shaped 
 | [Data Engineer](data-engineer.md) | `role` | `draft` | 5 | 31 | 9 | 4 |
 | [Data Structures & Algorithms](datastructures-and-algorithms.md) | `language` | `draft` | 6 | 33 | 11 | 5 |
 | [Design Patterns](design-patterns.md) | `concept` | `draft` | 5 | 28 | 9 | 4 |
-| [DevOps & Cloud](devops.md) | `role` | `draft` | 5 | 29 | 7 | 4 |
+| [DevOps & Cloud](devops.md) | `role` | `draft` | 5 | 29 | 7 | 5 |
 | [Docker & Containers](docker.md) | `platform` | `draft` | 5 | 27 | 7 | 4 |
 | [Frontend Developer](frontend.md) | `role` | `draft` | 5 | 29 | 8 | 4 |
 | [Full Stack Developer](full-stack.md) | `role` | `draft` | 5 | 28 | 8 | 4 |
