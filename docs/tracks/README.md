@@ -12,7 +12,7 @@ One page per track: its phases, belts, sidequests and the decisions that shaped 
 | [Modern C++ (C++20/23)](cpp.md) | `language` | `draft` | 6 | 33 | 9 | 5 |
 | [Cyber Security](cyber-security.md) | `role` | `draft` | 5 | 29 | 9 | 4 |
 | [Data Engineer](data-engineer.md) | `role` | `draft` | 5 | 31 | 9 | 4 |
-| [Data Structures & Algorithms](datastructures-and-algorithms.md) | `language` | `draft` | 6 | 33 | 11 | 4 |
+| [Data Structures & Algorithms](datastructures-and-algorithms.md) | `language` | `draft` | 6 | 33 | 11 | 5 |
 | [Design Patterns](design-patterns.md) | `concept` | `draft` | 5 | 28 | 9 | 4 |
 | [DevOps & Cloud](devops.md) | `role` | `draft` | 5 | 29 | 7 | 4 |
 | [Docker & Containers](docker.md) | `platform` | `draft` | 5 | 27 | 7 | 4 |
