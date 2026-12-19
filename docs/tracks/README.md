@@ -20,7 +20,7 @@ One page per track: its phases, belts, sidequests and the decisions that shaped 
 | [Full Stack Developer](full-stack.md) | `role` | `draft` | 5 | 28 | 8 | 4 |
 | [Git & GitHub](git.md) | `platform` | `draft` | 5 | 29 | 8 | 4 |
 | [Go](go.md) | `language` | `draft` | 6 | 32 | 8 | 4 |
-| [Modern Java](java.md) | `language` | `draft` | 6 | 32 | 8 | 4 |
+| [Modern Java](java.md) | `language` | `draft` | 6 | 32 | 8 | 5 |
 | [Kubernetes](kubernetes.md) | `platform` | `draft` | 5 | 28 | 6 | 4 |
 | [Linux](linux.md) | `platform` | `draft` | 5 | 26 | 7 | 4 |
 | [Node.js](nodejs.md) | `language` | `draft` | 5 | 29 | 8 | 4 |

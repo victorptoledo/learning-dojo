@@ -32,7 +32,7 @@ Java 25 as it is written today: records, sealed types, pattern matching, streams
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
@@ -40,6 +40,7 @@ Java 25 as it is written today: records, sealed types, pattern matching, streams
 | N2 | Discount engine | 4 | `java:P2` | dojo-java |
 | N3 | Resilient task queue | 3 | `java:P3, postgresql:P1, system-design:P1` | dojo-java, dojo-sql |
 | N4 | Mini dependency injection | 5 | `java:P4, design-patterns:P1` | dojo-java |
+| N4 | Time-series store | 5 | `java:P5` | dojo-java |
 
 ## Design decisions
 
