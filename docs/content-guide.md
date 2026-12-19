@@ -117,10 +117,12 @@ skills, which the Belt Exam uses.
 
 ## Certification mock exam
 
-`content/exams/<id>.yaml`: `duration_minutes`, `questions_per_exam`, `pass_score` (700 of 1000),
+`content/exams/<id>.yaml`: `duration_minutes`, `questions_per_exam`, `pass_score` (the official pass mark on a 0 to 1000 scale),
 weighted `domains` from the official study guide, and four-option questions with an explanation
 each. Explanations must not refer to options by letter, since options are shuffled
 ([D085](adr/D085-certification-mock-exams.md)).
+Which certifications get an exam, and when one is removed, is in [D088](adr/D088-which-certifications-get-a-mock-exam.md).
+The correct option should not be the longest one by habit: keep the four options of similar length.
 
 ## Careers
 

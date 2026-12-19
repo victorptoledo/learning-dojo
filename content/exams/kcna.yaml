@@ -1,0 +1,623 @@
+# Practice exam for KCNA: original questions, not reviewed by a person yet (D086).
+# Domains and weights follow the Linux Foundation exam page; no real exam question is reproduced.
+# The Linux Foundation states a 75% pass mark for its multiple-choice exams; the question count is not published, 60 is an estimate.
+id: kcna
+title: "Kubernetes and Cloud Native Associate KCNA (practice)"
+source: "https://training.linuxfoundation.org/certification/kubernetes-cloud-native-associate/"
+duration_minutes: 90
+questions_per_exam: 60
+pass_score: 750
+domains:
+  - { name: "Kubernetes Fundamentals", weight: 44 }
+  - { name: "Container Orchestration", weight: 28 }
+  - { name: "Cloud Native Application Delivery", weight: 16 }
+  - { name: "Cloud Native Architecture", weight: 12 }
+questions:
+  - id: kcna-001
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 1
+    prompt: "What is the smallest deployable unit of computing that you create and manage in Kubernetes?"
+    options: ["A Pod", "A Namespace", "A Node", "A container image"]
+    answer: 0
+    explanation: "A Pod is the smallest deployable unit: one or more containers that share network and storage. Images are templates for containers, Nodes are machines and Namespaces group objects."
+  - id: kcna-002
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 1
+    prompt: "Which control plane component is the front end that every client and component talks to?"
+    options: ["kubelet", "kube-proxy", "kube-apiserver", "kube-scheduler"]
+    answer: 2
+    explanation: "The API server exposes the Kubernetes API and is the only component that talks to etcd directly; kubectl, controllers and kubelets all go through it. The scheduler assigns Pods, while kubelet and kube-proxy run on nodes."
+  - id: kcna-003
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 1
+    prompt: "Where does Kubernetes store the cluster's state?"
+    options: ["etcd", "A ConfigMap in kube-system", "The container registry", "The kubelet's local disk"]
+    answer: 0
+    explanation: "etcd is a consistent, distributed key-value store that holds all cluster data. The kubelet does not store cluster state, ConfigMaps are objects stored in etcd, and registries store images."
+  - id: kcna-004
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 2
+    prompt: "Which component runs on every node and makes sure the containers described in Pod specs are running?"
+    options: ["kubelet", "cloud-controller-manager", "kube-controller-manager", "etcd"]
+    answer: 0
+    explanation: "The kubelet is the node agent: it receives Pod specs from the API server and works with the container runtime to run and report on containers. The others are control plane components."
+  - id: kcna-005
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 2
+    prompt: "What does a Deployment manage in order to run a set number of identical Pods?"
+    options: ["A StatefulSet", "A Job", "A ReplicaSet", "A DaemonSet"]
+    answer: 2
+    explanation: "A Deployment creates and manages ReplicaSets, which keep the desired number of Pod replicas, and it handles rolling updates by switching between ReplicaSets."
+  - id: kcna-006
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 2
+    prompt: "A logging agent must run exactly one Pod on every node, including nodes added later. Which workload object fits?"
+    options: ["DaemonSet", "Deployment with 3 replicas", "CronJob", "StatefulSet"]
+    answer: 0
+    explanation: "A DaemonSet ensures one copy of a Pod runs on each (or each selected) node, and adds Pods to new nodes automatically. The other objects do not tie Pods to nodes."
+  - id: kcna-007
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 2
+    prompt: "Which workload object gives each Pod a stable network identity and its own persistent storage, such as for a database cluster?"
+    options: ["StatefulSet", "ReplicaSet", "Deployment", "DaemonSet"]
+    answer: 0
+    explanation: "StatefulSets give Pods ordered, stable names (db-0, db-1) and per-Pod PersistentVolumeClaims. Deployments and ReplicaSets treat Pods as interchangeable, and DaemonSets run per node."
+  - id: kcna-008
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 2
+    prompt: "Which object runs a task to completion, retrying failed Pods, rather than keeping it running forever?"
+    options: ["Service", "Deployment", "DaemonSet", "Job"]
+    answer: 3
+    explanation: "A Job creates Pods that run until a set number complete successfully. A CronJob creates Jobs on a schedule. Deployments and DaemonSets keep Pods running, and a Service is networking."
+  - id: kcna-009
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 1
+    prompt: "What is a Namespace used for?"
+    options: ["Dividing cluster resources between teams and scoping object names", "Storing and versioning container images for every team in the cluster", "Choosing which node each Pod is scheduled on based on its labels", "Encrypting all network traffic between Pods in different teams"]
+    answer: 0
+    explanation: "Namespaces partition a cluster into virtual groups: names must be unique within a namespace, and quotas and RBAC can apply per namespace. They do not encrypt, store images or schedule."
+  - id: kcna-010
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 2
+    prompt: "What is the role of labels and selectors in Kubernetes?"
+    options: ["Labels replace Namespaces and isolate objects from each other", "Labels are key-value pairs on objects; selectors pick objects by them", "Labels set CPU and memory limits for the containers in a Pod", "Selectors encrypt the Secrets that match a given set of labels"]
+    answer: 1
+    explanation: "Labels identify objects and selectors group them; Services, Deployments and many tools rely on this to find the Pods they manage. Labels do not set resources or replace namespaces."
+  - id: kcna-011
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 2
+    prompt: "What does the Kubernetes declarative model mean?"
+    options: ["You run commands in order and Kubernetes forgets them afterwards", "Every change requires restarting the control plane of the cluster", "Pods can only be created by hand, one at a time, with kubectl run", "You declare the desired state and controllers make reality match it"]
+    answer: 3
+    explanation: "Kubernetes is built on reconciliation: you submit desired state, and control loops compare it with actual state and act to close the gap, for example recreating a deleted Pod."
+  - id: kcna-012
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 2
+    prompt: "Which component runs the control loops for objects such as ReplicaSets, Nodes and endpoints?"
+    options: ["CoreDNS", "kube-controller-manager", "kube-proxy", "kubelet"]
+    answer: 1
+    explanation: "kube-controller-manager runs core controllers that reconcile objects to their desired state. kube-proxy handles Service networking on nodes, the kubelet runs Pods, and CoreDNS provides DNS."
+  - id: kcna-013
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 3
+    prompt: "A user deletes a Pod that belongs to a Deployment with 3 replicas. What happens?"
+    options: ["The cluster stays with 2 Pods until someone runs kubectl apply", "The ReplicaSet controller creates a new Pod to restore 3 replicas", "The node is drained", "The Deployment is deleted too"]
+    answer: 1
+    explanation: "The ReplicaSet notices fewer Pods than desired and creates a replacement. To reduce replicas you change the Deployment spec, not delete Pods."
+  - id: kcna-014
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 2
+    prompt: "Which object stores non-confidential configuration data, such as feature flags, for Pods to consume?"
+    options: ["ServiceAccount", "Secret", "ConfigMap", "PersistentVolume"]
+    answer: 2
+    explanation: "ConfigMaps hold non-sensitive configuration as key-value pairs or files. Secrets are for sensitive data, PersistentVolumes provide storage, and ServiceAccounts provide Pod identities."
+  - id: kcna-015
+    domain: "Kubernetes Fundamentals"
+    skill: "Kubernetes Core Concepts"
+    difficulty: 2
+    prompt: "How is data in a Kubernetes Secret stored by default?"
+    options: ["In plain text inside the container image that uses the Secret", "Base64-encoded, which is not encryption unless at-rest encryption is on", "Encrypted with a separate key that is generated inside every Pod", "Hashed with SHA-256 so that the value can never be read back"]
+    answer: 1
+    explanation: "By default Secret values are only base64-encoded in etcd, so clusters should enable encryption at rest and restrict access with RBAC. They are readable by anyone with permission to get them."
+  - id: kcna-016
+    domain: "Kubernetes Fundamentals"
+    skill: "Administration"
+    difficulty: 1
+    prompt: "Which command-line tool is used to interact with the Kubernetes API?"
+    options: ["crictl", "kubeadm", "etcdctl", "kubectl"]
+    answer: 3
+    explanation: "kubectl is the general-purpose CLI for the Kubernetes API. kubeadm bootstraps clusters, etcdctl talks to etcd, and crictl inspects the container runtime on a node."
+  - id: kcna-017
+    domain: "Kubernetes Fundamentals"
+    skill: "Administration"
+    difficulty: 2
+    prompt: "Which file does kubectl use by default to find clusters, users and contexts?"
+    options: ["~/.kube/config", "/etc/kubernetes/manifests", "~/.docker/config.json", "/var/lib/etcd"]
+    answer: 0
+    explanation: "kubectl reads ~/.kube/config (or the KUBECONFIG variable). /etc/kubernetes/manifests holds static Pod manifests, /var/lib/etcd holds etcd data, and the Docker file stores registry credentials."
+  - id: kcna-018
+    domain: "Kubernetes Fundamentals"
+    skill: "Administration"
+    difficulty: 2
+    prompt: "Which command applies a manifest file declaratively, creating or updating the objects it defines?"
+    options: ["kubectl logs -f app.yaml", "kubectl apply -f app.yaml", "kubectl exec -f app.yaml", "kubectl run app.yaml"]
+    answer: 1
+    explanation: "kubectl apply creates objects that do not exist and updates those that do, based on the file. kubectl run starts a Pod from an image, exec runs a command in a container, and logs shows output."
+  - id: kcna-019
+    domain: "Kubernetes Fundamentals"
+    skill: "Administration"
+    difficulty: 2
+    prompt: "Which tool is commonly used to bootstrap a minimal, conformant Kubernetes cluster?"
+    options: ["Prometheus", "Helm", "kubeadm", "Argo CD"]
+    answer: 2
+    explanation: "kubeadm initializes a control plane and joins nodes to it. Helm packages applications, Prometheus collects metrics and Argo CD performs GitOps delivery."
+  - id: kcna-020
+    domain: "Kubernetes Fundamentals"
+    skill: "Administration"
+    difficulty: 2
+    prompt: "What limits the total CPU, memory and object counts a team can use in a namespace?"
+    options: ["A PodDisruptionBudget", "A NetworkPolicy", "A LimitRange only for one Pod", "A ResourceQuota"]
+    answer: 3
+    explanation: "A ResourceQuota caps aggregate resource use and object counts per namespace. A LimitRange sets default and per-container limits, NetworkPolicy controls traffic, and PodDisruptionBudget limits voluntary evictions."
+  - id: kcna-021
+    domain: "Kubernetes Fundamentals"
+    skill: "Administration"
+    difficulty: 3
+    prompt: "How are Kubernetes API objects versioned and grouped?"
+    options: ["By the operating system that each node in the cluster runs", "By API groups and versions, such as apps/v1 for Deployments", "By the version of kubectl installed on the administrator's machine", "By the name of the container runtime used on the worker nodes"]
+    answer: 1
+    explanation: "Each kind belongs to an API group and version, written in apiVersion (for example apps/v1 or batch/v1). The kubectl version, node OS and runtime do not define object versions."
+  - id: kcna-022
+    domain: "Kubernetes Fundamentals"
+    skill: "Scheduling"
+    difficulty: 1
+    prompt: "Which component decides which node a new Pod should run on?"
+    options: ["kubelet", "kube-proxy", "etcd", "kube-scheduler"]
+    answer: 3
+    explanation: "kube-scheduler watches for unscheduled Pods and picks a node based on resources, constraints and policies. The kubelet then runs the Pod on that node."
+  - id: kcna-023
+    domain: "Kubernetes Fundamentals"
+    skill: "Scheduling"
+    difficulty: 2
+    prompt: "What do resource requests in a Pod spec affect?"
+    options: ["Only the size of the container image pulled for the Pod", "The IP address that the Pod receives from the network plugin", "Scheduling: the Pod goes only to a node with enough unreserved capacity", "The number of replicas that the Deployment keeps running"]
+    answer: 2
+    explanation: "Requests are the resources reserved for a container, and the scheduler uses them to choose a node with room. Limits cap usage at run time. Requests do not affect images, IPs or replicas."
+  - id: kcna-024
+    domain: "Kubernetes Fundamentals"
+    skill: "Scheduling"
+    difficulty: 2
+    prompt: "A Pod must run only on nodes labeled disktype=ssd. What is the simplest way to express this?"
+    options: ["A containerPort entry in the Pod's container spec", "A Service selector that matches the Pod's labels", "A ConfigMap mounted into the Pod as a volume", "A nodeSelector with disktype: ssd"]
+    answer: 3
+    explanation: "nodeSelector restricts a Pod to nodes with matching labels; node affinity offers more expressive rules. Service selectors pick Pods, not nodes."
+  - id: kcna-025
+    domain: "Kubernetes Fundamentals"
+    skill: "Scheduling"
+    difficulty: 3
+    prompt: "Some nodes have a taint 'gpu=true:NoSchedule'. What must a Pod have to be scheduled on them?"
+    options: ["A matching toleration", "A larger memory limit", "A higher priority only", "A hostPath volume"]
+    answer: 0
+    explanation: "Taints repel Pods that do not tolerate them; a Pod with a matching toleration may be scheduled there (affinity is needed to force it there). Priority and resources do not bypass taints."
+  - id: kcna-026
+    domain: "Kubernetes Fundamentals"
+    skill: "Scheduling"
+    difficulty: 3
+    prompt: "Which feature spreads replicas of a Deployment across zones to avoid placing them all in one failure domain?"
+    options: ["A ResourceQuota on the namespace of the Deployment", "A single nodeSelector that targets one specific zone", "Topology spread constraints or Pod anti-affinity rules", "An init container that runs before the application starts"]
+    answer: 2
+    explanation: "Topology spread constraints and Pod anti-affinity tell the scheduler to distribute Pods across topology domains such as zones or nodes. A nodeSelector for one zone does the opposite."
+  - id: kcna-027
+    domain: "Kubernetes Fundamentals"
+    skill: "Scheduling"
+    difficulty: 2
+    prompt: "What happens to a Pod whose requests cannot be satisfied by any node?"
+    options: ["It is scheduled on a control plane node anyway", "It is converted into a Job that retries later", "It stays Pending until a node has enough resources", "It runs immediately with no resources reserved"]
+    answer: 2
+    explanation: "Unschedulable Pods remain Pending, and kubectl describe shows the reason in the events. A cluster autoscaler may add nodes to fit them."
+  - id: kcna-028
+    domain: "Kubernetes Fundamentals"
+    skill: "Containerization"
+    difficulty: 1
+    prompt: "What is a container image?"
+    options: ["A virtual machine snapshot that ships with its own kernel", "An immutable package of an app and its dependencies for containers", "A Kubernetes object that stores the logs of finished containers", "A running process on a node that serves other containers"]
+    answer: 1
+    explanation: "An image is a layered, read-only package of a filesystem and metadata; a container is a running instance of an image. Containers share the host kernel, unlike VMs."
+  - id: kcna-029
+    domain: "Kubernetes Fundamentals"
+    skill: "Containerization"
+    difficulty: 2
+    prompt: "How do containers differ from virtual machines?"
+    options: ["Containers each include their own kernel, just like virtual machines", "Containers share the host kernel, while each VM runs its own guest OS", "Containers cannot be isolated from each other on the same host", "Virtual machines start faster than containers because they are smaller"]
+    answer: 1
+    explanation: "Containers isolate processes with kernel features (namespaces, cgroups) and share the kernel, so they are lighter and start faster. VMs virtualize hardware and run full guest operating systems."
+  - id: kcna-030
+    domain: "Kubernetes Fundamentals"
+    skill: "Containerization"
+    difficulty: 2
+    prompt: "Which interface lets the kubelet work with different container runtimes such as containerd and CRI-O?"
+    options: ["The Open Policy Agent", "The Container Runtime Interface (CRI)", "The Container Network Interface (CNI)", "The Container Storage Interface (CSI)"]
+    answer: 1
+    explanation: "CRI is the plugin interface between the kubelet and container runtimes. CNI handles Pod networking, CSI handles storage, and OPA is a policy engine."
+  - id: kcna-031
+    domain: "Kubernetes Fundamentals"
+    skill: "Containerization"
+    difficulty: 2
+    prompt: "Which organization defines the image and runtime specifications that make container images portable between tools?"
+    options: ["The Apache Software Foundation", "The W3C", "The Internet Engineering Task Force", "The Open Container Initiative (OCI)"]
+    answer: 3
+    explanation: "The OCI publishes the image, runtime and distribution specifications that Docker, containerd, Podman and others follow. The other bodies set different standards."
+  - id: kcna-032
+    domain: "Kubernetes Fundamentals"
+    skill: "Containerization"
+    difficulty: 2
+    prompt: "Why is it recommended to reference images by a specific tag or digest instead of 'latest'?"
+    options: ["Because Kubernetes rejects any image that uses the 'latest' tag", "Because a pinned tag makes the image smaller to download", "Because images tagged 'latest' are always insecure by design", "So deployments are reproducible and the running version is known"]
+    answer: 3
+    explanation: "'latest' can point to different images over time, making rollbacks and debugging unpredictable. Pinning a tag or, better, a digest gives reproducible deployments."
+  - id: kcna-033
+    domain: "Kubernetes Fundamentals"
+    skill: "Containerization"
+    difficulty: 3
+    prompt: "Which practice makes a container image smaller and safer?"
+    options: ["Multi-stage builds with a minimal base image that contains only what the app needs at run time", "Running the app as root by default", "Copying the whole source repository, including secrets, into the image", "Installing compilers and debugging tools in the final image"]
+    answer: 0
+    explanation: "Multi-stage builds compile in one stage and copy only the result into a small base image, reducing size and attack surface. Extra tools, root users and copied secrets increase risk."
+  - id: kcna-034
+    domain: "Container Orchestration"
+    skill: "Networking"
+    difficulty: 1
+    prompt: "What does a Kubernetes Service of type ClusterIP provide?"
+    options: ["A public IP address reachable from the internet", "A persistent disk shared by the matching Pods", "A TLS certificate for HTTPS on the matching Pods", "A stable cluster IP and DNS name that load-balances to Pods"]
+    answer: 3
+    explanation: "ClusterIP, the default Service type, gives Pods a stable internal address and name in front of changing Pod IPs. NodePort and LoadBalancer types add external access."
+  - id: kcna-035
+    domain: "Container Orchestration"
+    skill: "Networking"
+    difficulty: 2
+    prompt: "Which Service type asks the cloud provider for an external load balancer?"
+    options: ["Headless (clusterIP: None)", "ClusterIP", "LoadBalancer", "ExternalName"]
+    answer: 2
+    explanation: "A LoadBalancer Service provisions an external load balancer through the cloud controller. ClusterIP is internal, ExternalName is a DNS alias, and headless Services return Pod IPs directly."
+  - id: kcna-036
+    domain: "Container Orchestration"
+    skill: "Networking"
+    difficulty: 2
+    prompt: "Which object routes external HTTP traffic to different Services based on host name and path?"
+    options: ["A NetworkPolicy that allows ingress traffic on port 80", "A DaemonSet that runs a web server on every node", "A ConfigMap that lists the hostnames and their routes", "An Ingress with an Ingress controller, or Gateway API HTTPRoute"]
+    answer: 3
+    explanation: "Ingress rules, implemented by an Ingress controller, route HTTP(S) by host and path; the Gateway API is the newer, more expressive successor. NetworkPolicy filters traffic, it does not route it."
+  - id: kcna-037
+    domain: "Container Orchestration"
+    skill: "Networking"
+    difficulty: 2
+    prompt: "What is the Kubernetes networking model's basic rule for Pods?"
+    options: ["Pods need a VPN to reach each other", "Pods can only talk within the same node", "Every Pod gets its own IP address and can reach other Pods without NAT", "Pods share the node's IP and must use port mapping"]
+    answer: 2
+    explanation: "Each Pod has a unique IP, and Pods communicate across nodes without NAT; CNI plugins implement this model. Port mapping and VPNs are not required."
+  - id: kcna-038
+    domain: "Container Orchestration"
+    skill: "Networking"
+    difficulty: 2
+    prompt: "Which component provides DNS names such as my-svc.my-namespace.svc.cluster.local?"
+    options: ["kube-scheduler", "CoreDNS (cluster DNS)", "the container registry", "etcd"]
+    answer: 1
+    explanation: "CoreDNS, the cluster DNS add-on, resolves Service and Pod names to IPs. etcd stores state, the scheduler places Pods and registries store images."
+  - id: kcna-039
+    domain: "Container Orchestration"
+    skill: "Networking"
+    difficulty: 3
+    prompt: "What does a NetworkPolicy do?"
+    options: ["It limits how much CPU the selected Pods are allowed to use", "It assigns public IP addresses to the Pods that it selects", "It controls which traffic may reach or leave the selected Pods", "It encrypts all traffic in the cluster automatically with mTLS"]
+    answer: 2
+    explanation: "NetworkPolicies are allow rules for ingress and egress traffic of selected Pods; they require a CNI plugin that enforces them. They do not assign IPs, encrypt traffic or limit CPU."
+  - id: kcna-040
+    domain: "Container Orchestration"
+    skill: "Networking"
+    difficulty: 2
+    prompt: "Which plugin type is responsible for setting up Pod network interfaces and IP addresses?"
+    options: ["CRI (Container Runtime Interface)", "CNI (Container Network Interface)", "The scheduler extender", "CSI (Container Storage Interface)"]
+    answer: 1
+    explanation: "CNI plugins, such as Calico or Cilium, configure Pod networking. CSI is for storage and CRI for container runtimes."
+  - id: kcna-041
+    domain: "Container Orchestration"
+    skill: "Security"
+    difficulty: 1
+    prompt: "Which Kubernetes mechanism controls what actions users and service accounts can perform on API resources?"
+    options: ["ResourceQuota", "NetworkPolicy", "RBAC (Role-Based Access Control)", "Liveness probes"]
+    answer: 2
+    explanation: "RBAC uses Roles and ClusterRoles bound to subjects to allow verbs on resources. NetworkPolicy controls traffic, ResourceQuota limits consumption, and probes check health."
+  - id: kcna-042
+    domain: "Container Orchestration"
+    skill: "Security"
+    difficulty: 2
+    prompt: "What is the difference between a Role and a ClusterRole?"
+    options: ["A ClusterRole can only deny permissions, never grant them", "There is no difference; the two names are interchangeable", "A Role is namespaced; a ClusterRole can grant cluster-wide access", "A Role is meant for users and a ClusterRole is meant for Pods"]
+    answer: 2
+    explanation: "Roles are namespaced; ClusterRoles are cluster-scoped and can cover cluster-wide resources or be bound per namespace with RoleBindings. RBAC only has allow rules."
+  - id: kcna-043
+    domain: "Container Orchestration"
+    skill: "Security"
+    difficulty: 2
+    prompt: "What identity do processes in a Pod use when they call the Kubernetes API?"
+    options: ["An anonymous identity always", "The developer's kubeconfig", "The node's root user", "The Pod's ServiceAccount"]
+    answer: 3
+    explanation: "Pods run with a ServiceAccount whose token authenticates them to the API server, and RBAC grants it permissions. It is not the node's or a developer's identity."
+  - id: kcna-044
+    domain: "Container Orchestration"
+    skill: "Security"
+    difficulty: 2
+    prompt: "Which built-in feature enforces the Pod Security Standards (Privileged, Baseline, Restricted) per namespace?"
+    options: ["ConfigMaps", "PodSecurityPolicy", "Pod Security Admission", "The scheduler"]
+    answer: 2
+    explanation: "Pod Security Admission applies the Pod Security Standards using namespace labels. PodSecurityPolicy was removed in Kubernetes 1.25. The scheduler and ConfigMaps do not enforce security standards."
+  - id: kcna-045
+    domain: "Container Orchestration"
+    skill: "Security"
+    difficulty: 3
+    prompt: "Which securityContext setting reduces risk if a container is compromised?"
+    options: ["Mounting the host's root filesystem as a volume", "runAsNonRoot: true with allowPrivilegeEscalation: false", "hostNetwork: true so the Pod uses the node's network", "privileged: true so the container can manage devices"]
+    answer: 1
+    explanation: "Running as a non-root user without privilege escalation limits what an attacker can do. Privileged mode, host networking and host filesystem mounts expand access to the node."
+  - id: kcna-046
+    domain: "Container Orchestration"
+    skill: "Security"
+    difficulty: 2
+    prompt: "Which mechanism can reject or modify objects when they are submitted to the API server, for example to enforce policies?"
+    options: ["kube-proxy, which programs the Service rules", "The kubelet on the node that runs the Pod", "The container runtime that starts the container", "Admission controllers, including webhooks"]
+    answer: 3
+    explanation: "Admission controllers run after authentication and authorization and can validate or mutate requests; tools such as Kyverno and OPA Gatekeeper use admission webhooks."
+  - id: kcna-047
+    domain: "Container Orchestration"
+    skill: "Troubleshooting"
+    difficulty: 2
+    prompt: "A Pod shows status CrashLoopBackOff. What does this indicate?"
+    options: ["The container keeps exiting with an error and is restarted with backoff", "The Pod has completed successfully and will not run again", "The image cannot be downloaded from the container registry", "The Pod is still waiting for the scheduler to assign a node"]
+    answer: 0
+    explanation: "CrashLoopBackOff means the container keeps crashing after starting; check kubectl logs (and --previous) and events. Image download failures show ImagePullBackOff, and waiting for a node shows Pending."
+  - id: kcna-048
+    domain: "Container Orchestration"
+    skill: "Troubleshooting"
+    difficulty: 2
+    prompt: "A Pod is stuck with ErrImagePull or ImagePullBackOff. What is a likely cause?"
+    options: ["A full etcd database on the control plane", "Not enough replicas in the Deployment", "A failing readiness probe in the container", "A wrong image name or tag, or missing registry credentials"]
+    answer: 3
+    explanation: "Image pull errors mean the node cannot fetch the image: the name or tag is wrong, the registry is unreachable, or credentials (imagePullSecrets) are missing."
+  - id: kcna-049
+    domain: "Container Orchestration"
+    skill: "Troubleshooting"
+    difficulty: 2
+    prompt: "Which command shows a Pod's events, such as scheduling failures and probe failures?"
+    options: ["kubectl get nodes -o wide", "kubectl version --output=yaml", "kubectl describe pod <name>", "kubectl config view --minify"]
+    answer: 2
+    explanation: "kubectl describe shows details and recent events for the object, which explain why a Pod is Pending or restarting. The other commands show nodes, versions and kubeconfig."
+  - id: kcna-050
+    domain: "Container Orchestration"
+    skill: "Troubleshooting"
+    difficulty: 3
+    prompt: "A Service sends no traffic to its Pods even though the Pods are Running. What should you check first?"
+    options: ["That the Service selector matches the Pods' labels and they are Ready", "That the cluster runs the latest available Kubernetes version", "That the number of Namespaces in the cluster is below the limit", "That the container image is smaller than the node's free disk"]
+    answer: 0
+    explanation: "A Service only routes to Ready Pods whose labels match its selector; mismatched labels or failing readiness probes leave it with no endpoints (check kubectl get endpointslices)."
+  - id: kcna-051
+    domain: "Container Orchestration"
+    skill: "Storage"
+    difficulty: 1
+    prompt: "What is a PersistentVolumeClaim (PVC)?"
+    options: ["A disk physically attached to the control plane", "A backup of etcd", "A request by a user for storage of a certain size and access mode", "A container image layer"]
+    answer: 2
+    explanation: "A PVC asks for storage; Kubernetes binds it to a PersistentVolume, often provisioned dynamically by a StorageClass. Pods then mount the PVC."
+  - id: kcna-052
+    domain: "Container Orchestration"
+    skill: "Storage"
+    difficulty: 2
+    prompt: "What does a StorageClass enable?"
+    options: ["Dynamic provisioning of PersistentVolumes when a PVC asks for them", "Scheduling Pods only to the zones where their volumes already exist", "Encryption of Secrets at rest in the etcd database of the cluster", "Caching container images on each node to speed up Pod startup"]
+    answer: 0
+    explanation: "A StorageClass names a provisioner and parameters (for example an SSD disk type), so PVCs referencing it get volumes created automatically."
+  - id: kcna-053
+    domain: "Container Orchestration"
+    skill: "Storage"
+    difficulty: 2
+    prompt: "Which volume type is deleted when the Pod is removed and is useful for scratch space shared by containers in the Pod?"
+    options: ["A PersistentVolume with Retain policy", "A cloud disk via CSI", "An NFS share", "emptyDir"]
+    answer: 3
+    explanation: "emptyDir is created when the Pod starts on a node and removed when the Pod is deleted. PersistentVolumes and network storage outlive the Pod."
+  - id: kcna-054
+    domain: "Container Orchestration"
+    skill: "Storage"
+    difficulty: 3
+    prompt: "Which interface allows storage vendors to add drivers to Kubernetes without changing Kubernetes code?"
+    options: ["CSI (Container Storage Interface)", "The Metrics API", "CNI (Container Network Interface)", "CRI (Container Runtime Interface)"]
+    answer: 0
+    explanation: "CSI is the standard for exposing block and file storage to container orchestrators through external drivers. CNI and CRI cover networking and runtimes."
+  - id: kcna-055
+    domain: "Cloud Native Application Delivery"
+    skill: "Application Delivery"
+    difficulty: 1
+    prompt: "What is GitOps?"
+    options: ["Git as the source of truth for desired state, synced by an agent", "Running a Git server inside every Pod of the application", "Deploying only from a developer's laptop with kubectl apply", "Storing container images as binary files in a Git repository"]
+    answer: 0
+    explanation: "In GitOps, declarative configuration lives in Git and a controller such as Argo CD or Flux continuously reconciles the cluster to it, so changes are reviewed and auditable."
+  - id: kcna-056
+    domain: "Cloud Native Application Delivery"
+    skill: "Application Delivery"
+    difficulty: 2
+    prompt: "Which CNCF projects are GitOps continuous delivery tools?"
+    options: ["Prometheus and Jaeger", "Envoy and Linkerd", "etcd and CoreDNS", "Argo CD and Flux"]
+    answer: 3
+    explanation: "Argo CD and Flux sync Kubernetes clusters with Git repositories. Prometheus and Jaeger are observability tools, etcd and CoreDNS are cluster components, and Envoy and Linkerd are networking/service mesh."
+  - id: kcna-057
+    domain: "Cloud Native Application Delivery"
+    skill: "Application Delivery"
+    difficulty: 2
+    prompt: "What is Helm in the Kubernetes ecosystem?"
+    options: ["A package manager that installs apps from templated charts", "A logging agent that ships container logs to a backend", "A service mesh that adds mTLS between the workloads", "A container runtime that implements the CRI interface"]
+    answer: 0
+    explanation: "Helm packages Kubernetes manifests as charts with templates and values, and manages releases, upgrades and rollbacks. It does not run containers or route traffic."
+  - id: kcna-058
+    domain: "Cloud Native Application Delivery"
+    skill: "Application Delivery"
+    difficulty: 2
+    prompt: "How does Kustomize customize Kubernetes manifests?"
+    options: ["By editing the objects stored in etcd directly", "By layering patches and overlays on plain YAML bases", "By generating new container images for each environment", "By compiling Go code into Kubernetes manifests"]
+    answer: 1
+    explanation: "Kustomize uses bases and overlays with patches to produce environment-specific manifests from plain YAML, and is built into kubectl (kubectl apply -k)."
+  - id: kcna-059
+    domain: "Cloud Native Application Delivery"
+    skill: "Application Delivery"
+    difficulty: 2
+    prompt: "What is the default update strategy of a Deployment?"
+    options: ["Blue-green with two clusters", "Recreate, deleting all Pods first", "Manual, one Pod at a time by a person", "RollingUpdate, replacing Pods gradually"]
+    answer: 3
+    explanation: "Deployments default to RollingUpdate, controlled by maxUnavailable and maxSurge, so the application stays available during updates. Recreate is an option, and blue-green or canary need extra configuration or tools."
+  - id: kcna-060
+    domain: "Cloud Native Application Delivery"
+    skill: "Application Delivery"
+    difficulty: 2
+    prompt: "Which command rolls a Deployment back to its previous revision?"
+    options: ["kubectl delete deployment/web", "kubectl scale deployment/web --replicas=0", "kubectl logs deployment/web", "kubectl rollout undo deployment/web"]
+    answer: 3
+    explanation: "kubectl rollout undo returns to the previous ReplicaSet revision. Deleting or scaling to zero stops the app, and logs only shows output."
+  - id: kcna-061
+    domain: "Cloud Native Application Delivery"
+    skill: "Application Delivery"
+    difficulty: 3
+    prompt: "What is a canary release?"
+    options: ["Deploying the new version only to a separate test cluster", "Releasing the new version to all users at once at night", "Rolling back to the previous version automatically every hour", "Sending a small share of traffic to the new version first"]
+    answer: 3
+    explanation: "A canary exposes the new version to a small portion of users, watches its metrics, then expands or rolls back. Tools such as Argo Rollouts or Flagger automate this."
+  - id: kcna-062
+    domain: "Cloud Native Application Delivery"
+    skill: "Application Delivery"
+    difficulty: 2
+    prompt: "What is the role of continuous integration (CI) in cloud native delivery?"
+    options: ["Scheduling Pods onto the nodes that have enough capacity", "Storing the cluster state in a highly available database", "Building and testing every change into versioned artifacts", "Editing the production clusters by hand after each release"]
+    answer: 2
+    explanation: "CI builds, tests and packages each change, producing images that continuous delivery then deploys. It does not schedule Pods or store cluster state."
+  - id: kcna-063
+    domain: "Cloud Native Application Delivery"
+    skill: "Debugging"
+    difficulty: 2
+    prompt: "Which command opens a shell inside a running container to investigate a problem?"
+    options: ["kubectl cordon <node>", "kubectl annotate pod <pod>", "kubectl apply -f pod.yaml", "kubectl exec -it <pod> -- sh"]
+    answer: 3
+    explanation: "kubectl exec runs a command, such as a shell, in a running container. apply changes objects, cordon marks a node unschedulable and annotate adds metadata."
+  - id: kcna-064
+    domain: "Cloud Native Application Delivery"
+    skill: "Debugging"
+    difficulty: 3
+    prompt: "A container image has no shell, so kubectl exec fails. How can you debug the running Pod?"
+    options: ["Edit the Pod object directly in etcd", "Delete the Namespace and recreate it", "Use kubectl debug to add an ephemeral container", "Rebuild the cluster with debugging enabled"]
+    answer: 2
+    explanation: "kubectl debug can attach an ephemeral container with debugging tools to a running Pod, sharing its namespaces, without rebuilding the image. The other actions are destructive or unsafe."
+  - id: kcna-065
+    domain: "Cloud Native Application Delivery"
+    skill: "Debugging"
+    difficulty: 2
+    prompt: "Which command shows the logs of the previous instance of a container that restarted?"
+    options: ["kubectl get events --watch only", "kubectl explain pod", "kubectl logs <pod> --previous", "kubectl top pod"]
+    answer: 2
+    explanation: "kubectl logs --previous shows output of the last terminated container instance, which often contains the crash reason. kubectl top shows resource usage and explain documents fields."
+  - id: kcna-066
+    domain: "Cloud Native Application Delivery"
+    skill: "Debugging"
+    difficulty: 2
+    prompt: "What is the difference between a liveness probe and a readiness probe?"
+    options: ["Readiness probes restart containers, and liveness probes only write logs", "They are the same check with two names, and either can be used", "Both delete the Pod immediately when a single check fails", "Liveness failure restarts the container; readiness failure removes it from endpoints"]
+    answer: 3
+    explanation: "Liveness detects a stuck container and triggers a restart; readiness tells Kubernetes whether to send traffic. A startup probe can delay both for slow-starting apps."
+  - id: kcna-067
+    domain: "Cloud Native Architecture"
+    skill: "Observability"
+    difficulty: 1
+    prompt: "What are the three commonly cited pillars of observability?"
+    options: ["Metrics, logs and traces", "CPU, memory and disk", "Pods, Services and Deployments", "Build, test and deploy"]
+    answer: 0
+    explanation: "Metrics show numeric trends, logs record events and traces follow requests across services. Together they help explain system behavior."
+  - id: kcna-068
+    domain: "Cloud Native Architecture"
+    skill: "Observability"
+    difficulty: 2
+    prompt: "Which CNCF project collects time-series metrics by scraping HTTP endpoints and lets you query them with PromQL?"
+    options: ["Prometheus", "Harbor", "Jaeger", "Fluentd"]
+    answer: 0
+    explanation: "Prometheus pulls metrics from targets and stores them as time series queried with PromQL. Fluentd collects logs, Jaeger traces requests and Harbor is a registry."
+  - id: kcna-069
+    domain: "Cloud Native Architecture"
+    skill: "Observability"
+    difficulty: 2
+    prompt: "What does OpenTelemetry provide?"
+    options: ["Vendor-neutral APIs, SDKs and a collector for traces, metrics and logs", "A container runtime that replaces containerd on the worker nodes", "A Kubernetes scheduler plugin that places Pods by observed latency", "A storage driver that writes telemetry to persistent volumes"]
+    answer: 0
+    explanation: "OpenTelemetry standardizes how applications produce and export telemetry, so you can switch observability backends without re-instrumenting code."
+  - id: kcna-070
+    domain: "Cloud Native Architecture"
+    skill: "Cloud Native Ecosystem and Principles"
+    difficulty: 1
+    prompt: "Which foundation hosts Kubernetes and many other cloud native projects?"
+    options: ["The Cloud Native Computing Foundation (CNCF)", "The Eclipse Foundation", "The Apache Software Foundation", "The Python Software Foundation"]
+    answer: 0
+    explanation: "Kubernetes was donated to the CNCF, part of the Linux Foundation, which hosts projects such as Prometheus, Envoy, Helm and Argo."
+  - id: kcna-071
+    domain: "Cloud Native Architecture"
+    skill: "Cloud Native Ecosystem and Principles"
+    difficulty: 2
+    prompt: "What are the CNCF project maturity levels?"
+    options: ["Draft, Review and Final", "Sandbox, Incubating and Graduated", "Bronze, Silver and Gold", "Alpha, Beta and Stable"]
+    answer: 1
+    explanation: "CNCF projects enter as Sandbox, move to Incubating and become Graduated as adoption, governance and security mature. Alpha/beta/stable apply to Kubernetes API features."
+  - id: kcna-072
+    domain: "Cloud Native Architecture"
+    skill: "Cloud Native Ecosystem and Principles"
+    difficulty: 2
+    prompt: "Which property describes a cloud native application?"
+    options: ["A single large binary that must run on one specific server", "Configured only by editing files on each server by hand", "Loosely coupled services in containers, managed declaratively", "Designed to avoid automation so that people approve each step"]
+    answer: 2
+    explanation: "Cloud native systems are loosely coupled, resilient, observable and managed through automation and declarative APIs. Hand-configured monoliths tied to one server are the opposite."
+  - id: kcna-073
+    domain: "Cloud Native Architecture"
+    skill: "Cloud Native Ecosystem and Principles"
+    difficulty: 3
+    prompt: "What is the main purpose of a service mesh such as Istio or Linkerd?"
+    options: ["Storing and signing container images for the cluster", "Replacing etcd as the store for the cluster state", "Scheduling Pods onto nodes based on network latency", "Handling mTLS, retries and traffic splitting between services"]
+    answer: 3
+    explanation: "A service mesh adds a data plane (sidecars or node proxies) and a control plane that manage traffic, security and telemetry between services without changing application code."
+  - id: kcna-074
+    domain: "Cloud Native Architecture"
+    skill: "Cloud Native Ecosystem and Principles"
+    difficulty: 2
+    prompt: "What is autoscaling with the Horizontal Pod Autoscaler (HPA)?"
+    options: ["Changing the number of Pod replicas based on metrics such as CPU", "Adding new nodes to the cluster when Pods cannot be scheduled", "Adding CPU cores to a running container without a restart", "Upgrading the Kubernetes version of the cluster automatically"]
+    answer: 0
+    explanation: "HPA adjusts replica counts from metrics. The Vertical Pod Autoscaler changes requests, and the Cluster Autoscaler adds or removes nodes."
+  - id: kcna-075
+    domain: "Cloud Native Architecture"
+    skill: "Cloud Native Community and Collaboration"
+    difficulty: 2
+    prompt: "How are major changes to Kubernetes proposed and tracked by the community?"
+    options: ["Through support tickets opened with a commercial vendor", "Through KEPs owned by Special Interest Groups (SIGs)", "They are decided privately and never discussed publicly", "Through private emails sent to a single maintainer"]
+    answer: 1
+    explanation: "Kubernetes is developed in the open: SIGs own areas of the project, and features go through KEPs that describe design, graduation criteria and status."
+  - id: kcna-076
+    domain: "Cloud Native Architecture"
+    skill: "Cloud Native Community and Collaboration"
+    difficulty: 2
+    prompt: "Which statement about open governance in CNCF projects is true?"
+    options: ["Contributions are accepted only from paying member companies", "Projects use open governance, so no single vendor controls them", "Roadmaps are kept secret until a release is published", "Each project belongs to the cloud provider that donated it"]
+    answer: 1
+    explanation: "CNCF projects use open, vendor-neutral governance with public meetings, issues and roadmaps, and anyone can contribute."
