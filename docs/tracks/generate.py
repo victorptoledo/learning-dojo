@@ -141,7 +141,7 @@ for tdir in sorted((ROOT / "content" / "tracks").iterdir()):
     md += ["## Belts", "", "| Belt | XP | Title |", "|---|---|---|"] + [f"| {b} | {x} | {t} |" for b, x, t in belts] + [""]
     md += ["## Sidequests", ""]
     if sq_rows:
-        md += [f"{len(sq_rows)} of 4 ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).", "", "| Level | Title | Stages | Requires | Images |", "|---|---|---|---|---|"] + [r for _, r in sq_rows] + [""]
+        md += [f"{len(sq_rows)}: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).", "", "| Level | Title | Stages | Requires | Images |", "|---|---|---|---|---|"] + [r for _, r in sq_rows] + [""]
     else:
         md += ["None yet.", ""]
     md += ["## Design decisions", ""]
@@ -151,7 +151,7 @@ for tdir in sorted((ROOT / "content" / "tracks").iterdir()):
         md += ["No track-specific decision: the track follows the general rules in [docs/adr](../adr/README.md).", ""]
     md += ["---", "", "Generated from the manifests in `content/` by `python docs/tracks/generate.py .` Run it again when the track changes.", ""]
     (OUT / f"{tid}.md").write_text("\n".join(md), encoding="utf-8", newline="\n")
-    rows_index.append(f"| [{name}]({tid}.md) | `{arch}` | `{status}` | {len(phases)} | {n_nodes} | {n_katas} | {len(sq_rows)}/4 |")
+    rows_index.append(f"| [{name}]({tid}.md) | `{arch}` | `{status}` | {len(phases)} | {n_nodes} | {n_katas} | {len(sq_rows)} |")
 
 idx = ["# Tracks", "", "One page per track: its phases, belts, sidequests and the decisions that shaped it. Pages are generated from `content/` by `python docs/tracks/generate.py .` (Python 3, no packages needed). Katas counts kata nodes; every checkpoint also has its own integration kata.", "",
        "| Track | Archetype | Status | Phases | Nodes | Katas | Sidequests |", "|---|---|---|---|---|---|---|"] + rows_index + [""]
