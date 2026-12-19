@@ -1,6 +1,6 @@
 # D030 Four sidequests per track, unlocked by requirements
 
-- **Status:** accepted
+- **Status:** superseded by D089 (the number of sidequests per track); unlocking by requirements still applies
 - **Date:** 2026-11-16
 - **Area:** content
 
@@ -21,3 +21,7 @@ Sidequests should unlock when the learner meets their basic requirements, with e
 ## Alternatives considered
 
 - Unlock by a skill list: finer, hard to explain. Only cross-track sidequests: too few. Require the previous level: holds back those who know the subject.
+
+## Superseded
+
+On 2026-12-19 [D089](D089-sidequests-follow-the-track-content.md) replaced the fixed four sidequests per track, one per level, with at least one per phase plus extras for central blocks. The unlocking rules above still apply.
