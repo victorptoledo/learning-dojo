@@ -25,7 +25,7 @@ One page per track: its phases, belts, sidequests and the decisions that shaped 
 | [Linux](linux.md) | `platform` | `draft` | 5 | 26 | 7 | 4 |
 | [Node.js](nodejs.md) | `language` | `draft` | 5 | 29 | 8 | 4 |
 | [PostgreSQL](postgresql.md) | `platform` | `draft` | 5 | 27 | 7 | 4 |
-| [Prompt Engineering](prompt-engineering.md) | `concept` | `draft` | 6 | 31 | 10 | 4 |
+| [Prompt Engineering](prompt-engineering.md) | `concept` | `draft` | 6 | 31 | 10 | 5 |
 | [Modern Python](python.md) | `language` | `draft` | 6 | 32 | 7 | 5 |
 | [React Developer](react.md) | `role` | `draft` | 5 | 29 | 7 | 4 |
 | [Rust](rust.md) | `language` | `draft` | 6 | 33 | 8 | 5 |
