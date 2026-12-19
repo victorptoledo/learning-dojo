@@ -32,13 +32,14 @@ Master the systems language without fearing the borrow checker and without a gar
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Terminal calculator | 3 | `rust:P1` | dojo-rust |
 | N2 | File indexer | 4 | `rust:P2` | dojo-rust |
 | N3 | LRU cache with metrics | 3 | `rust:P3, devops:P1` | dojo-devops, dojo-rust |
+| N3 | Safe bindings to a C ring buffer | 4 | `rust:P4` | dojo-rust |
 | N4 | TCP key-value server | 5 | `rust:P5, linux:P1` | dojo-rust |
 
 ## Design decisions

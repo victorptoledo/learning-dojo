@@ -28,7 +28,7 @@ One page per track: its phases, belts, sidequests and the decisions that shaped 
 | [Prompt Engineering](prompt-engineering.md) | `concept` | `draft` | 6 | 31 | 10 | 4 |
 | [Modern Python](python.md) | `language` | `draft` | 6 | 32 | 7 | 5 |
 | [React Developer](react.md) | `role` | `draft` | 5 | 29 | 7 | 4 |
-| [Rust](rust.md) | `language` | `draft` | 6 | 33 | 8 | 4 |
+| [Rust](rust.md) | `language` | `draft` | 6 | 33 | 8 | 5 |
 | [Software Architecture](software-architect.md) | `concept` | `draft` | 5 | 27 | 8 | 4 |
 | [Spring Boot](spring-boot.md) | `platform` | `draft` | 5 | 29 | 8 | 4 |
 | [SQL & Relational Databases](sql.md) | `language` | `draft` | 5 | 30 | 8 | 4 |
