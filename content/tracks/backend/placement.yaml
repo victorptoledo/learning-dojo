@@ -199,7 +199,11 @@ items:
     skills: [backend.graphql]
     difficulty: 3
     prompt: "A GraphQL query lists 100 orders with their customer, and the database sees 101 queries. What is the standard fix?"
-    options: ["Add an index on orders", "Batch the customer lookups of the level into one query with a DataLoader or @BatchMapping", "Cache the HTTP response", "Make customer non-null"]
+    options:
+      - "Add an index on the orders table"
+      - "Batch each level's lookups with a DataLoader"
+      - "Cache the whole HTTP response for a minute"
+      - "Make the customer field non-null in the schema"
     answer: 1
     explanation: "Resolvers run per object; a loader collects the keys of the level and loads them in one call."
   # ---- P3 Advanced -------------------------------------------------------------
@@ -230,7 +234,10 @@ items:
     skills: [backend.testing]
     difficulty: 3
     prompt: "A suite has 95 % line coverage, yet changing a >= into > in the pricing code breaks no test. What does this show?"
-    options: ["The code is dead", "Coverage shows which lines ran, not whether a test would notice a wrong result; a mutant survived", "The test runner is broken"]
+    options:
+      - "The pricing code is dead and never runs"
+      - "Coverage shows what ran, not what tests would catch"
+      - "The test runner is broken and skips assertions"
     answer: 1
     explanation: "Mutation testing finds behaviour the tests do not pin down, usually at boundaries."
   - id: p3-bola
@@ -357,6 +364,10 @@ items:
     skills: [backend.web-servers]
     difficulty: 4
     prompt: "Behind your load balancer, a rate limiter keys on the leftmost X-Forwarded-For address. What is wrong?"
-    options: ["Nothing: the leftmost address is the client", "Any client can send its own X-Forwarded-For, so the leftmost value is attacker-controlled; take the first untrusted address from the right", "It should use the Host header", "Rate limiters cannot work behind proxies"]
+    options:
+      - "Nothing: the leftmost address is the real client"
+      - "Clients can forge it; take the first untrusted from the right"
+      - "It should key on the Host header instead"
+      - "Rate limiters cannot work behind any proxy"
     answer: 1
     explanation: "Each proxy appends what it saw; only the entries your own proxies added can be trusted."
