@@ -1,6 +1,6 @@
 # Data Engineer
 
-The data engineer role from the ground up: batch pipelines, dimensional modelling, incremental and idempotent loads, slowly changing dimensions, CDC, data quality, orchestration, Parquet lakes and lakehouses, streaming with Kafka, Spark, lineage and governance, practised in SQL and Python. Take the SQL & Relational Databases and Modern Python tracks first; Docker & Containers helps.
+The data engineer role from the ground up: batch pipelines, dimensional modelling, incremental and idempotent loads, slowly changing dimensions, CDC, data quality, orchestration, Parquet lakes and lakehouses, streaming with Kafka, Spark, lineage and governance, practised in SQL and Python. Take the SQL & Relational Databases and Python tracks first; Docker & Containers helps.
 
 - **Id:** `data-engineer` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
 - **Size:** 5 phases, 31 nodes (18 lessons, 9 katas, 4 checkpoints), 9,500 XP; 0 nodes marked `reviewed`

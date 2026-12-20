@@ -1,6 +1,6 @@
 # AI Engineer
 
-Build products on top of language models: how LLMs work, calling model APIs, structured output, tool calling and agents, embeddings, RAG, evaluation, guardrails, cost, latency, observability and fine-tuning trade-offs. Katas in Python against a fake, offline model. Take Modern Python through Intermediate first; prompt-writing technique lives in the Prompt Engineering track.
+Build products on top of language models: how LLMs work, calling model APIs, structured output, tool calling and agents, embeddings, RAG, evaluation, guardrails, cost, latency, observability and fine-tuning trade-offs. Katas in Python against a fake, offline model. Take Python through Intermediate first; prompt-writing technique lives in the Prompt Engineering track.
 
 - **Id:** `ai-engineer` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
 - **Size:** 5 phases, 28 nodes (15 lessons, 9 katas, 4 checkpoints), 7,800 XP; 0 nodes marked `reviewed`

@@ -1,4 +1,4 @@
-# Modern C++ (C++20/23)
+# C++
 
 C++23 on GCC 16 as it is written today: the build model and CMake, values and references, containers and algorithms, classes, RAII and smart pointers, move semantics, exceptions and std::expected, templates and concepts, ranges and generators, threads and the memory model, polymorphism, std::format and std::from_chars, files and std::filesystem, std::chrono time zones, performance, compile-time code and C++ in production.
 

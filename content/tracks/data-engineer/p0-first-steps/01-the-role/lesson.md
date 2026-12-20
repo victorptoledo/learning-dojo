@@ -68,7 +68,7 @@ really needs**, not by fashion.
 | Tool | Used for | Learn it in |
 | --- | --- | --- |
 | **SQL** | transformations, modelling, quality checks: the language of the warehouse | the SQL & Relational Databases track |
-| **Python** | extraction, glue code, orchestration, data quality frameworks, PySpark | the Modern Python track |
+| **Python** | extraction, glue code, orchestration, data quality frameworks, PySpark | the Python track |
 | **Docker** | running databases and tools locally, packaging pipelines | the Docker & Containers track |
 | Orchestrator | scheduling and retrying DAGs of tasks (Airflow, Dagster, Prefect) | this track, phase 2 |
 | Git and CI | versioning pipelines and SQL models like any other code | the Git & GitHub track |

@@ -83,7 +83,7 @@ def test_refunds_are_negative_revenue():
 ```
 
 Fixtures for edge cases (nulls, duplicates, time zones, empty inputs) pay for themselves.
-The Modern Python track covers pytest itself.
+The Python track covers pytest itself.
 
 ## Summary
 

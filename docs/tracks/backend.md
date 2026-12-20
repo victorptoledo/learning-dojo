@@ -1,6 +1,6 @@
 # Backend Developer
 
-The backend role from the ground up: HTTP, API design, SQL, authentication, caching, messaging, reliability, security, scale and architecture, practised in Java and Spring Boot. Take the Modern Java and Spring Boot tracks first.
+The backend role from the ground up: HTTP, API design, SQL, authentication, caching, messaging, reliability, security, scale and architecture, practised in Java and Spring Boot. Take the Java and Spring Boot tracks first.
 
 - **Id:** `backend` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
 - **Size:** 5 phases, 31 nodes (17 lessons, 10 katas, 4 checkpoints), 9,150 XP; 0 nodes marked `reviewed`
