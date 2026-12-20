@@ -4,10 +4,10 @@ questions:
     skills: [kubernetes.scheduling]
     prompt: "A Pod is Pending with 'node(s) had untolerated taint {dedicated: batch}'. Which change lets it run on those nodes?"
     options:
-      - "A nodeSelector dedicated: batch"
-      - "A toleration for dedicated=batch with the taint's effect"
-      - "A higher CPU request"
-      - "A PodDisruptionBudget"
+      - "A nodeSelector of dedicated: batch"
+      - "A toleration for dedicated=batch"
+      - "A higher CPU request on the Pod"
+      - "A PodDisruptionBudget for the Pod"
     answer: 1
     explanation: "Only a matching toleration lets a Pod past a taint; a selector alone does not."
   - id: zone-spread
@@ -19,26 +19,30 @@ questions:
     skills: [kubernetes.storage]
     prompt: "Ten web Pods on different nodes must write to the same uploads folder. What do they need?"
     options:
-      - "One ReadWriteOnce PVC"
-      - "A ReadWriteMany volume from a shared file system class, or better, object storage"
-      - "An emptyDir"
-      - "A StatefulSet"
+      - "One ReadWriteOnce PVC shared by all"
+      - "A ReadWriteMany volume, or object storage"
+      - "An emptyDir volume in each of the Pods"
+      - "A StatefulSet, so each Pod keeps its folder"
     answer: 1
     explanation: "ReadWriteOnce allows one node; block disks cannot be shared across nodes."
   - id: sts-identity
     skills: [kubernetes.storage]
     prompt: "What does a StatefulSet give each replica that a Deployment does not?"
     options:
-      - "More CPU"
-      - "A stable ordinal name, a stable DNS name through a headless Service and its own PVC"
-      - "Automatic database replication"
-      - "A public IP"
+      - "A larger CPU share on each node"
+      - "A stable name, DNS name and its own PVC"
+      - "Automatic replication of its database"
+      - "A public IP address of its own"
     answer: 1
     explanation: "Replication and failover are the database's (or an operator's) job."
   - id: reclaim
     skills: [kubernetes.storage]
     prompt: "A PVC is deleted. Its StorageClass has reclaimPolicy: Retain. What happens to the disk?"
-    options: ["It is deleted", "It is kept, with its PV in the Released state, for manual recovery", "It is wiped and reused", "It moves to another claim"]
+    options:
+      - "It is deleted along with the claim"
+      - "It is kept, its PV Released, for recovery"
+      - "It is wiped and reused by the next claim"
+      - "It moves to another claim automatically"
     answer: 1
     explanation: "Delete (the default for dynamic provisioning) removes the disk; Retain keeps it."
   - id: gateway-owner
@@ -50,7 +54,11 @@ questions:
   - id: ingress-class
     skills: [kubernetes.ingress-gateway]
     prompt: "A cluster runs two Ingress controllers. How does an Ingress pick one?"
-    options: ["By namespace", "With spec.ingressClassName", "By the host name", "Randomly"]
+    options:
+      - "By the namespace it lives in"
+      - "With spec.ingressClassName"
+      - "By the host name in its rules"
+      - "At random, per request"
     answer: 1
     explanation: "The IngressClass names the controller; one class can be marked as the default."
   - id: cron-overlap
@@ -63,18 +71,18 @@ questions:
     prompt: "In a Kustomize overlay, what is the simplest way to deploy image tag 2.3.1 for prod only?"
     options:
       - "Copy deployment.yaml into the overlay and edit it"
-      - "images: [{ name: <image>, newTag: 2.3.1 }] in the overlay's kustomization.yaml"
-      - "A Helm values file"
-      - "kubectl set image after applying"
+      - "An images: entry with newTag: 2.3.1 in the overlay"
+      - "A Helm values file passed to kustomize build"
+      - "kubectl set image right after applying it"
     answer: 1
     explanation: "The images transformer rewrites every matching reference and keeps the base untouched."
   - id: helm-rollback
     skills: [kubernetes.kustomize-helm]
     prompt: "What lets helm rollback return a release to a previous version?"
     options:
-      - "Git history"
-      - "Helm stores each release revision (its rendered manifests and values) in the cluster"
-      - "The registry keeps old charts"
-      - "Kubernetes keeps old ReplicaSets"
+      - "The chart's Git history"
+      - "Revisions Helm stores in the cluster"
+      - "Old charts kept in the registry"
+      - "Old ReplicaSets kept by Kubernetes"
     answer: 1
     explanation: "Revisions are stored as Secrets in the release's namespace; helm history lists them."
