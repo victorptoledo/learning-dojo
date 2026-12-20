@@ -1,12 +1,20 @@
 questions:
   - id: vacuum-size
     prompt: "After VACUUM orders removes a million dead tuples, what happens to the size of the table's file?"
-    options: ["It shrinks by the dead tuples' size", "It mostly stays the same; the space is reused by later writes", "It doubles", "It is rewritten compactly"]
+    options:
+      - "It shrinks by the size of the dead tuples"
+      - "It mostly stays; the space is reused"
+      - "It doubles while VACUUM rewrites it"
+      - "It is rewritten compactly on disk"
     answer: 1
     explanation: "Plain VACUUM records free space for reuse and only truncates empty pages at the end. VACUUM FULL or pg_repack rewrite the table."
   - id: vacuum-full-lock
     prompt: "Why is VACUUM FULL dangerous on a busy production table?"
-    options: ["It deletes live rows", "It takes an ACCESS EXCLUSIVE lock, blocking even SELECTs, for the whole rewrite", "It disables autovacuum", "It cannot be cancelled"]
+    options:
+      - "It deletes live rows that look dead"
+      - "ACCESS EXCLUSIVE: blocks reads too"
+      - "It disables autovacuum on the table"
+      - "It cannot be cancelled once started"
     answer: 1
     explanation: "VACUUM FULL rewrites the table under the strongest lock. pg_repack does the same online with only a brief lock."
   - id: trigger-formula
@@ -21,12 +29,20 @@ questions:
     explanation: "Per-table autovacuum settings are storage parameters, stored in pg_class.reloptions."
   - id: horizon
     prompt: "VACUUM VERBOSE reports 'dead but not yet removable' tuples. Which of these is a likely cause?"
-    options: ["A missing index", "A session that has been idle in transaction for hours", "Too many autovacuum workers", "fillfactor 80"]
+    options:
+      - "A missing index on the table"
+      - "A session idle in transaction"
+      - "Too many autovacuum workers"
+      - "A fillfactor of 80 on it"
     answer: 1
     explanation: "An old snapshot holds back the xmin horizon. Replication slots, replica feedback and prepared transactions can do the same."
   - id: freeze
     prompt: "Why must VACUUM freeze old tuples?"
-    options: ["To compress them", "Because 32-bit transaction ids wrap around, and an unfrozen old tuple would look like it was created in the future", "To move them to TOAST", "To make them read-only for users"]
+    options:
+      - "To compress old tuples on disk"
+      - "32-bit xids wrap; old ones would look future"
+      - "To move them out to the TOAST table"
+      - "To make them read-only for normal users"
     answer: 1
     explanation: "Freezing marks a tuple as visible forever, so its xmin stops mattering before the id counter wraps."
   - id: freeze-max-age

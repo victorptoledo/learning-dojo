@@ -15,21 +15,37 @@ questions:
     explanation: "pg_reload_conf() sends SIGHUP to the postmaster; sighup-context settings change without a restart."
   - id: work-mem
     prompt: "Why is setting work_mem = '1GB' in postgresql.conf on a server with 200 connections risky?"
-    options: ["work_mem is per connection and 200 GB is too much", "work_mem is per sort or hash operation, so one query can use several times it, in every connection", "It requires a restart", "It disables parallel queries"]
+    options:
+      - "It is per connection, so 200 GB is too much in total"
+      - "Per sort or hash node: several per query, per session"
+      - "It requires a server restart to take any effect"
+      - "It disables parallel queries for every session"
     answer: 1
     explanation: "Raise work_mem per role or with SET LOCAL for the queries that need it; spills show as external merge in EXPLAIN ANALYZE."
   - id: effective-cache
     prompt: "What does effective_cache_size do?"
-    options: ["Allocates a second buffer cache", "Tells the planner how much data is likely cached, which makes index scans look cheaper", "Limits the OS file cache", "Sets the WAL buffer size"]
+    options:
+      - "Allocates a second buffer cache in RAM"
+      - "Tells the planner how much is likely cached"
+      - "Limits the size of the OS file cache"
+      - "Sets the size of the WAL buffers"
     answer: 1
     explanation: "It allocates nothing; it is an estimate the planner uses."
   - id: idle-in-tx
     prompt: "Which setting ends sessions that sit inside an open transaction doing nothing?"
-    options: ["statement_timeout", "lock_timeout", "idle_in_transaction_session_timeout", "tcp_keepalives_idle"]
+    options:
+      - "statement_timeout"
+      - "lock_timeout"
+      - "idle_in_transaction_session_timeout"
+      - "tcp_keepalives_idle and tcp_keepalives_count"
     answer: 2
     explanation: "statement_timeout only covers running statements; an idle open transaction runs no statement."
   - id: source
     prompt: "How do you find out whether a setting's value came from postgresql.conf, ALTER SYSTEM, a role or the session?"
-    options: ["SHOW setting VERBOSE", "The source and sourcefile columns of pg_settings", "pg_stat_activity", "It is not possible"]
+    options:
+      - "SHOW setting VERBOSE in psql"
+      - "pg_settings' source and sourcefile"
+      - "The pg_stat_activity view"
+      - "It is not possible to find out"
     answer: 1
     explanation: "pg_settings has source (default, configuration file, database, user, session ...), sourcefile and sourceline."
