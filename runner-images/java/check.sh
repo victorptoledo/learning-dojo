@@ -44,10 +44,27 @@ fi
 
 # javac prints "File.java:12: error: ..."; the dojo shows everything after "error: ".
 # -parameters keeps parameter names, which Spring uses to bind @PathVariable and @RequestParam.
-if ! javac $release_flag -encoding UTF-8 -Xlint:none -parameters -d "$out/classes" -cp "$lib/*" $sources > "$out/javac.log" 2>&1; then
-    echo "error: the code does not compile"
-    sed 's#^/work/##' "$out/javac.log"
-    exit 1
+compile() {
+    if ! javac "$@" -encoding UTF-8 -Xlint:none -parameters -d "$out/classes" > "$out/javac.log" 2>&1; then
+        echo "error: the code does not compile"
+        sed 's#^/work/##' "$out/javac.log"
+        exit 1
+    fi
+}
+
+if [ -n "$release_flag" ]; then
+    # The solution compiles alone with --release; the tests then compile against it with the
+    # JDK's own release, since JUnit 6 needs Java 17 and could not be read by --release 8 or 11.
+    main_sources=$(find /work/src/main -name '*.java' 2>/dev/null)
+    test_sources=$(find /work/src /work/tests -name '*.java' ! -path '/work/src/main/*' 2>/dev/null)
+    if [ -n "$main_sources" ]; then
+        compile $release_flag -cp "$lib/*" $main_sources
+    fi
+    if [ -n "$test_sources" ]; then
+        compile -cp "$out/classes:$lib/*" $test_sources
+    fi
+else
+    compile -cp "$lib/*" $sources
 fi
 
 # Resources (application.properties, data.sql, ...) go next to the classes.
