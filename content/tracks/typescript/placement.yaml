@@ -80,9 +80,9 @@ items:
     difficulty: 2
     prompt: "Why is `unknown` safer than `any` for the result of JSON.parse?"
     options:
-      - "unknown is checked at runtime"
-      - "unknown forces a check before the value is used; any allows everything unchecked"
-      - "unknown makes parsing faster"
+      - "unknown is checked at runtime by Node"
+      - "unknown must be narrowed before use"
+      - "unknown makes JSON.parse run faster"
     answer: 1
     explanation: "unknown is the type-safe top type: you must narrow it first."
   - id: p1-intersection-conflict
@@ -138,7 +138,11 @@ items:
     skills: [typescript.utility-conditional]
     difficulty: 3
     prompt: "`async function load() { return { id: 1 } }`. Which type is `{ id: number }`?"
-    options: ["ReturnType<typeof load>", "Awaited<ReturnType<typeof load>>", "typeof load", "Parameters<typeof load>"]
+    options:
+      - "ReturnType<typeof load>"
+      - "Awaited<ReturnType<typeof load>>"
+      - "typeof load extends () => infer R ? R : never"
+      - "Parameters<typeof load>[0]"
     answer: 1
     explanation: "ReturnType gives Promise<{ id: number }>; Awaited unwraps it."
   - id: p2-distributive
@@ -156,9 +160,9 @@ items:
     prompt: "What does `{ [K in keyof T as Exclude<K, \"password\">]: T[K] }` do?"
     options:
       - "Makes password optional"
-      - "Builds T without the password key"
-      - "Renames password"
-      - "Nothing"
+      - "Builds T without password"
+      - "Renames password to never"
+      - "Nothing at all"
     answer: 1
     explanation: "Excluded keys map to never, and never keys are removed: this is Omit written by hand."
   - id: p2-as-const
@@ -188,9 +192,9 @@ items:
     difficulty: 2
     prompt: "Node.js 26 runs `main.ts`, which contains `import { sum } from \"./math\"`. What happens?"
     options:
-      - "It works: Node adds .ts"
-      - "It fails: ES modules on Node need the file extension, ./math.ts"
-      - "It works only with CommonJS"
+      - "It works: Node adds .ts for you"
+      - "It fails: ESM needs ./math.ts"
+      - "It works only under CommonJS"
     answer: 1
     explanation: "ESM resolution never guesses extensions; with nodenext, tsc reports it as well."
   - id: p2-promise-all-fail
@@ -199,9 +203,9 @@ items:
     difficulty: 2
     prompt: "`await Promise.all([a(), b(), c()])`. b() rejects first. What happens to c()?"
     options:
-      - "It is cancelled"
-      - "It keeps running; Promise.all just stops waiting and rejects with b's error"
-      - "It is retried"
+      - "It is cancelled automatically"
+      - "It keeps running; all() rejects"
+      - "It is retried once by Promise.all"
     answer: 1
     explanation: "Promises cannot be cancelled by the combinator; use an AbortSignal to stop the others."
   - id: p2-catch-narrow
@@ -212,7 +216,7 @@ items:
     options:
       - "console.log(error.message)"
       - "if (error instanceof Error) console.log(error.message)"
-      - "const e: Error = error"
+      - "const e: Error = error; console.log(e.message)"
     answer: 1
     explanation: "error is unknown, so you must narrow it first."
   - id: p2-foreach-async
@@ -221,9 +225,9 @@ items:
     difficulty: 3
     prompt: "Why does `items.forEach(async (item) => { await save(item) })` not wait for the saves?"
     options:
-      - "async callbacks are not allowed in forEach"
-      - "forEach ignores the returned promises, so nothing awaits them"
-      - "save runs synchronously"
+      - "async callbacks are not allowed there"
+      - "forEach ignores the returned promises"
+      - "save runs synchronously inside it"
     answer: 1
     explanation: "Use for...of with await, or Promise.all(items.map(...)), so the promises are awaited."
   # ---- P3 Advanced ---------------------------------------------------------------
@@ -234,8 +238,8 @@ items:
     prompt: "Where should an API validate the shape of a request body?"
     options:
       - "Everywhere the body is used"
-      - "Once, at the boundary (the handler), turning unknown into a typed value"
-      - "Nowhere: the TypeScript types already guarantee it"
+      - "Once, in the handler: unknown in, typed out"
+      - "Nowhere: TypeScript types guarantee it"
     answer: 1
     explanation: "Parse at the boundary; the code behind it can then trust the types."
   - id: p3-zod-infer
@@ -252,8 +256,8 @@ items:
     prompt: "Why can `z.coerce.number()` be dangerous for an environment variable that is set but empty?"
     options:
       - "It throws a TypeError"
-      - "Number(\"\") is 0, so an empty value silently becomes 0"
-      - "It returns NaN, which zod accepts"
+      - "Number(\"\") is 0, silently"
+      - "It returns NaN, which passes"
     answer: 1
     explanation: "Coercion runs Number() first; check for empty strings explicitly when 0 is not a sensible value."
   - id: p3-declare-module
@@ -281,9 +285,9 @@ items:
     difficulty: 2
     prompt: "What is the difference between `// @ts-expect-error` and `// @ts-ignore`?"
     options:
-      - "None"
-      - "@ts-expect-error is itself an error when the next line compiles, so it works as a test; @ts-ignore never complains"
-      - "@ts-ignore only works in tests"
+      - "None: they are aliases"
+      - "expect-error fails if nothing errors"
+      - "@ts-ignore only works in test files"
     answer: 1
     explanation: "Prefer @ts-expect-error: it tells you when the suppression is no longer needed."
   - id: p3-typed-lint
@@ -292,9 +296,9 @@ items:
     difficulty: 3
     prompt: "Why do rules like no-floating-promises need `projectService` (type information) in typescript-eslint?"
     options:
-      - "To read tsconfig paths"
-      - "Only the compiler knows whether an expression is a promise"
-      - "To run faster"
+      - "To read the tsconfig paths"
+      - "Only types say what a promise is"
+      - "To make linting run faster"
     answer: 1
     explanation: "Type-aware rules ask the TypeScript compiler for the type of each expression."
   # ---- P4 Iteration --------------------------------------------------------------
@@ -336,8 +340,8 @@ items:
     difficulty: 4
     prompt: "Reading a UTF-8 stream with `for await (const chunk of stream) text += new TextDecoder().decode(chunk)` sometimes prints a replacement character. Why?"
     options:
-      - "A multi-byte character was split between chunks, and each new decoder sees half of it"
-      - "for await reorders chunks"
+      - "A character was split across chunks"
+      - "for await reorders the chunks"
       - "TextDecoder does not support UTF-8"
     answer: 0
     explanation: "Use one decoder with decode(chunk, { stream: true }) and flush with decode() at the end."
@@ -369,7 +373,11 @@ items:
     skills: [typescript.production-builds]
     difficulty: 3
     prompt: "A service runs its .ts sources on Node.js 26 and is bundled for a serverless function with esbuild. Which step catches type errors?"
-    options: ["Node type stripping", "esbuild", "A separate tsc --noEmit step", "All of them"]
+    options:
+      - "Node's type stripping"
+      - "esbuild's bundling step"
+      - "A separate tsc --noEmit"
+      - "All three of them"
     answer: 2
     explanation: "Runtimes and bundlers strip types without checking them."
   - id: p5-ts7-tools
@@ -379,8 +387,8 @@ items:
     prompt: "After upgrading to TypeScript 7.0, typescript-eslint fails because it cannot load the compiler API. What is the recommended fix?"
     options:
       - "Downgrade the whole project to TypeScript 5"
-      - "Install @typescript/typescript6 (for example as an npm alias of typescript) for tools, and keep tsc on 7.0"
-      - "Remove ESLint"
+      - "Give tools @typescript/typescript6; tsc stays 7"
+      - "Remove ESLint until it supports TypeScript 7"
     answer: 1
     explanation: "7.0 ships no programmatic API; the 6.0 compatibility package serves tools until the 7.1 API."
   - id: p5-references
@@ -401,7 +409,7 @@ items:
     prompt: "Why can `interface H { handle(x: Dog): void }` be assigned to `{ handle(x: Animal): void }` without an error?"
     options:
       - "Dog extends Animal, so it is safe"
-      - "Method parameters are checked bivariantly, a deliberate unsoundness; a property-style function type would be checked strictly"
+      - "Methods are checked bivariantly on purpose"
       - "strictFunctionTypes is off by default"
     answer: 1
     explanation: "strictFunctionTypes applies to function-typed properties, not to method declarations."

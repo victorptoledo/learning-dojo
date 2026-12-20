@@ -8,7 +8,10 @@ questions:
   - id: wildcard
     skills: [java.generics-lambdas]
     prompt: "A method takes Predicate<? super Book>. Can you pass a Predicate<Object>?"
-    options: ["Yes: ? super Book accepts Book and its supertypes", "No: only Predicate<Book>", "Only with a cast"]
+    options:
+      - "Yes: it accepts Book or any supertype"
+      - "No: only a Predicate<Book> fits"
+      - "Only with an explicit unchecked cast"
     answer: 0
     explanation: "A consumer of Books (the predicate tests them) can be declared for any supertype of Book."
   - id: stream-sorted-names
@@ -20,9 +23,9 @@ questions:
     skills: [java.streams]
     prompt: "How do you make groupingBy return a map sorted by key?"
     options:
-      - "Call .sorted() before collect"
-      - "Pass TreeMap::new as the map factory: groupingBy(key, TreeMap::new, downstream)"
-      - "groupingBy always sorts its keys"
+      - "Call .sorted() on the stream before collect"
+      - "Pass TreeMap::new as groupingBy's map factory"
+      - "Nothing: groupingBy always sorts its keys"
     answer: 1
     explanation: "The three-argument groupingBy takes the map factory; TreeMap keeps the keys sorted."
   - id: optional-throw
@@ -32,15 +35,16 @@ questions:
       - "findById(id).get()"
       - "findById(id).orElseThrow(() -> new NotFound(\"book\", id))"
       - "findById(id).orElse(null)"
+      - "findById(id).ifPresentOrElse(b -> {}, NotFound::new)"
     answer: 1
     explanation: "orElseThrow with a supplier throws your exception only when the Optional is empty."
   - id: unchecked-choice
     skills: [java.errors]
     prompt: "Why are the library's refusals unchecked exceptions (RuntimeException)?"
     options:
-      - "Checked exceptions cannot have messages"
-      - "They work with lambdas and streams and do not force every caller to declare them"
-      - "RuntimeException is faster"
+      - "Checked exceptions cannot carry messages"
+      - "They fit lambdas and need no throws clause"
+      - "RuntimeException is faster to throw"
     answer: 1
     explanation: "Unchecked exceptions compose with functional code; callers that can react still catch the specific type."
   - id: before-each-fresh
@@ -53,8 +57,8 @@ questions:
     skills: [java.build-testing]
     prompt: "Code calls LocalDate.now() inside. How do you test what happens 30 days later?"
     options:
-      - "Wait 30 days"
-      - "Pass the date source in (a Clock or Supplier<LocalDate>) so the test controls it"
-      - "Change the computer's clock"
+      - "Wait 30 days and run it again"
+      - "Inject the date source, such as a Clock"
+      - "Change the computer's system clock"
     answer: 1
     explanation: "Inject the clock: tests then set any date and stay repeatable."
