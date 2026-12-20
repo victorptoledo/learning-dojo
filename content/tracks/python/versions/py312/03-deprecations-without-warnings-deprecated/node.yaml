@@ -1,0 +1,42 @@
+id: python.py312.deprecations-without-warnings-deprecated
+kind: kata
+status: draft
+title: "Deprecations Without warnings.deprecated"
+summary: "Write a deprecated decorator for functions and classes on Python 3.12, with type parameter syntax and without warnings.deprecated."
+objectives:
+  - { id: o1, text: "Write a decorator that keeps the signature with a ParamSpec in the 3.12 syntax", skills: [python.decorators-context, python.modern-typing-pydantic] }
+  - { id: o2, text: "Emit warnings that point at the caller with the right category and stacklevel", skills: [python.errors] }
+prerequisites: [python.py312.missing]
+difficulty: 3
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      A decorator factory: `deprecated(message)` returns the real decorator, which gets the function and returns a wrapper. Which module emits warnings, and which argument makes the warning name the line that called the old function rather than your wrapper?
+    - |-
+      `def decorator[**P, R](func: Callable[P, R]) -> Callable[P, R]:` with `@functools.wraps(func)` on the wrapper; inside it, `warnings.warn(message, category, stacklevel=2)` and then `return func(*args, **kwargs)`. Set `wrapper.__deprecated__ = message`. For a class, wrap its `__init__` the same way and return the class itself, so `isinstance` keeps working.
+    - |-
+      ```python
+      def deprecated(message: str, *, category: type[Warning] | None = DeprecationWarning):
+          def decorate[T](target: T) -> T:
+              if isinstance(target, type):
+                  original_init = target.__init__
+
+                  @functools.wraps(original_init)
+                  def __init__(self, *args, **kwargs):
+                      _warn(message, category)
+                      original_init(self, *args, **kwargs)
+
+                  target.__init__ = __init__
+                  target.__deprecated__ = message
+                  return target
+              # ...wrap the function the same way
+          return decorate
+      ```
