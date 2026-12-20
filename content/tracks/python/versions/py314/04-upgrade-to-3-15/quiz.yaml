@@ -1,0 +1,35 @@
+questions:
+  - id: utf8
+    prompt: "On Windows, a 3.14 program read cp1252 files correctly with open(path). What happens on 3.15?"
+    options:
+      - "Nothing changes"
+      - "They are decoded as UTF-8, so accented letters fail or come out wrong"
+      - "open raises EncodingWarning and stops"
+    answer: 1
+    explanation: "PEP 686: UTF-8 is the default; pass encoding=\"cp1252\"."
+  - id: locale
+    prompt: "Which encoding argument keeps the old locale-dependent behaviour on purpose?"
+    answers: ["encoding=\"locale\"", "locale", "\"locale\""]
+    explanation: "Supported since 3.10; PYTHONUTF8=0 does the same for the whole process."
+  - id: sqlite
+    prompt: "Why does sqlite3.connect(\"app.db\", 10) fail on 3.15?"
+    options:
+      - "The timeout must be a float"
+      - "Every parameter except database is now keyword-only"
+      - "sqlite3 was removed"
+    answer: 1
+    explanation: "Write sqlite3.connect(\"app.db\", timeout=10)."
+  - id: strptime
+    prompt: "What does datetime.strptime(\"29/02\", \"%d/%m\") do on 3.15?"
+    options: ["Returns 29 February 1900", "Raises ValueError: %d without a year", "Returns None"]
+    answer: 1
+    explanation: "A day of the month without a year is ambiguous (29 February); add the year."
+  - id: warn
+    prompt: "Which option makes 3.14 and 3.15 report each open() without an encoding?"
+    answers: ["-X warn_default_encoding", "PYTHONWARNDEFAULTENCODING=1"]
+    explanation: "It emits EncodingWarning, pointing at the code the UTF-8 default changes."
+  - id: argparse
+    prompt: "On 3.15, add_argument(\"-o\", \"-output\") stores the value under which name?"
+    options: ["o", "output", "-output"]
+    answer: 1
+    explanation: "dest is now inferred from the single-dash long option; pass dest= to keep o."

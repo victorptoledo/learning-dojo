@@ -1,0 +1,23 @@
+id: python.py314.missing
+kind: lesson
+status: draft
+title: "What Python 3.14 Lacks Next to 3.15"
+summary: "Lazy imports, frozendict, sentinel, unpacking in comprehensions, UTF-8 by default, the profiling package and TypedDict extra items: what 3.15 added, and how 3.14 code does without them."
+objectives:
+  - { id: o1, text: "Recognise code that needs Python 3.15 and tell syntax from library changes", skills: [python.data-model, python.collections] }
+  - { id: o2, text: "Write read-only mappings, sentinels, flattening and deferred imports the Python 3.14 way", skills: [python.collections, python.performance] }
+  - { id: o3, text: "Keep a 3.14 codebase honest with requires-python, ruff's target-version and tests on 3.14", skills: [python.tooling-uv] }
+prerequisites: [python.py314.whats-new, python.p1.collections-comprehensions]
+difficulty: 3
+estimated_minutes: 35
+xp: 150
+lesson: lesson.md
+quiz: quiz.yaml
+exercise:
+  task: 'A patch for a 3.14 CLI starts with lazy import pandas, returns frozendict(config) from load_config, uses MISSING = sentinel("MISSING") as a default, merges layers with {**layer for layer in layers}, and reads files with open(path) on Windows. Explain what fails on 3.14 and how, and rewrite each part.'
+  criteria:
+    - 'Notes that lazy import and comprehension unpacking are syntax errors that ruff with target-version py314 reports, while frozendict and sentinel fail with NameError at run time'
+    - 'Imports pandas inside the function that uses it'
+    - 'Returns MappingProxyType over a private copy, or a small immutable Mapping class if it must be hashable'
+    - 'Uses a unique object() (or a one-member enum) as the sentinel, and a loop or dict union to merge'
+    - 'Passes encoding="utf-8" to open'
