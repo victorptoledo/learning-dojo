@@ -1,0 +1,44 @@
+id: nodejs.node22.cleanup-without-using
+kind: kata
+status: draft
+title: "Cleanup Without using"
+summary: "Release files and temporary folders in the right order on Node.js 22, without using, DisposableStack or SuppressedError, and escape text for regular expressions without RegExp.escape."
+objectives:
+  - { id: o1, text: "Run cleanups in reverse order, always, and report every error with AggregateError", skills: [nodejs.async-patterns, nodejs.errors-testing] }
+  - { id: o2, text: "Manage temporary folders and file handles safely with node:fs/promises", skills: [nodejs.fs-path] }
+prerequisites: [nodejs.node22.missing]
+difficulty: 3
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-node, timeout_secs: 60 }
+  hints:
+    - |-
+      `withResources` keeps an array of cleanup functions. It calls `fn` with a `defer` function that pushes onto that array. Whatever `fn` does, the cleanups must run afterwards, last one first. Which statement runs code after a `try` block whether or not it threw? How do you remember the error of `fn` and the errors of the cleanups without losing any?
+    - |-
+      Wrap `await fn(defer)` in `try`/`catch` and keep the error in a variable (with a flag, since `undefined` can be thrown). Then loop over `cleanups.reverse()` and `await` each one inside its own `try`/`catch`, collecting failures. No cleanup error: return the result, or rethrow the error of `fn` unchanged. Otherwise `throw new AggregateError([...], "cleanup failed")`, with the error of `fn` first when there was one. For `escapeRegExp`, one `replace` with a character class and `"\\$&"`.
+    - |-
+      ```ts
+      export async function withResources<T>(fn: (defer: Defer) => Promise<T>): Promise<T> {
+        const cleanups: Array<() => unknown> = [];
+        let failed = false;
+        let failure: unknown;
+        let result: T | undefined;
+        try {
+          result = await fn((cleanup) => { cleanups.push(cleanup); });
+        } catch (error) {
+          failed = true;
+          failure = error;
+        }
+        const errors: unknown[] = [];
+        for (const cleanup of cleanups.reverse()) {
+          // await cleanup(), keeping any error
+        }
+        // decide what to return or throw
+      }
+      ```
