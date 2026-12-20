@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Types that carry rules"
 from_way: "enum.Enum, Pydantic validators, list fields and timezone-aware datetime objects."
 native_way: "Enums, domains, arrays and ranges in the database, with exclusion constraints that hold for every client."

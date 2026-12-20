@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Readers that never block writers"
 from_way: "Immutable objects and copy-on-write collections such as CopyOnWriteArrayList, where readers keep the old array while a writer builds a new one."
 native_way: "MVCC: every update writes a new row version, each transaction reads the versions its snapshot allows, and VACUUM collects the garbage."

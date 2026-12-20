@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "A static binary is not yet a release"
 from_way: "go build, scp the binary, restart a systemd unit, flags passed by hand."
 native_way: "A distroless image per commit, configuration from the environment, secrets mounted as files, migrations as a one-shot job, health endpoints for the platform."

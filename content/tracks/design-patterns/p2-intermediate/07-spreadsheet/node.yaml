@@ -1,0 +1,107 @@
+id: design-patterns.p2.spreadsheet
+kind: kata
+status: draft
+title: "Spreadsheet"
+summary: "Build a small spreadsheet engine in which each part is the home of one pattern: formulas as an interpreter, ranges as iterators, the sheet as the mediator that recalculates dependents in order, snapshots as mementos, shared styles as flyweights, and reports bridged to their formats."
+objectives:
+  - { id: o1, text: "Parse formulas into expression objects that evaluate themselves, and walk ranges lazily", skills: [design-patterns.more-gof] }
+  - { id: o2, text: "Coordinate cells through a mediator that recalculates dependents in order and refuses cycles", skills: [design-patterns.more-gof, design-patterns.observer-command] }
+  - { id: o3, text: "Save opaque snapshots, share immutable styles, and vary reports and formats independently", skills: [design-patterns.more-gof] }
+prerequisites: [design-patterns.p2.more-gof]
+difficulty: 4
+estimated_minutes: 120
+xp: 400
+lesson: lesson.md
+kata:
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Start with the parts that stand alone. `Formula.parse` is a recursive-descent parser: one function per grammar rule (`expr` calls `term`, `term` calls `factor`, `factor` calls `expr` for parentheses), each returning a node object that knows how to evaluate itself. For the range, `Range implements Iterable<String>` can be an anonymous Iterator<String> with the current column and row.
+        - |-
+          The sheet keeps, per cell, the input, the parsed formula and the value. When a cell changes: put the new cell, check that its formula cannot reach itself through the other formulas (undo the put and fail if it can), collect every cell whose formula refers to it, transitively, then sort them so each comes after the cells it reads (a depth-first walk that adds a cell after its dirty inputs). Remember the old values first, recompute in that order, and return the cells whose value differs.
+        - |-
+          Flyweight: a pool `Map<Style, Style> pool`; pool.computeIfAbsent(key, k -> k). Memento: the snapshot copies the inputs and styles into package-private fields; `restore` rebuilds the cells and evaluates each one after its inputs. Bridge: abstract class Report holds the format and builds the header and rows once; each report only provides protected abstract String cell(Sheet sheet, String name).
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Start with the parts that stand alone. `parse` is a recursive-descent parser: one function per grammar rule (`expr` calls `term`, `term` calls `factor`, `factor` calls `expr` for parentheses), each returning a node object that knows how to evaluate itself. For the range, `Range.__iter__` can be a generator: two nested `for` loops with `yield`.
+        - |-
+          The sheet keeps, per cell, the input, the parsed formula and the value. When a cell changes: put the new cell, check that its formula cannot reach itself through the other formulas (undo the put and fail if it can), collect every cell whose formula refers to it, transitively, then sort them so each comes after the cells it reads (a depth-first walk that adds a cell after its dirty inputs). Remember the old values first, recompute in that order, and return the cells whose value differs.
+        - |-
+          Flyweight: a pool `dict[Style, Style]`; pool.setdefault(key, key). Memento: the snapshot copies the inputs and styles into `__slots__` with underscore names, read by the Sheet; `restore` rebuilds the cells and evaluates each one after its inputs. Bridge: class Report(ABC) holds the format and builds the header and rows once; each report only provides an abstract `_cell(sheet, name)`.
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Start with the parts that stand alone. `parse` is a recursive-descent parser: one function per grammar rule (`expr` calls `term`, `term` calls `factor`, `factor` calls `expr` for parentheses), each returning a node object that knows how to evaluate itself. For the range, `*[Symbol.iterator]()` can be a generator method: two nested `for` loops with `yield`.
+        - |-
+          The sheet keeps, per cell, the input, the parsed formula and the value. When a cell changes: put the new cell, check that its formula cannot reach itself through the other formulas (undo the put and fail if it can), collect every cell whose formula refers to it, transitively, then sort them so each comes after the cells it reads (a depth-first walk that adds a cell after its dirty inputs). Remember the old values first, recompute in that order, and return the cells whose value differs.
+        - |-
+          Flyweight: a pool `Map<string, Style> keyed by `${bold}|${color}``; Object.freeze({ bold, color }) the first time. Memento: the snapshot copies the inputs and styles into a module-level WeakMap<Snapshot, ...>; `restore` rebuilds the cells and evaluates each one after its inputs. Bridge: abstract class Report holds the format and builds the header and rows once; each report only provides protected abstract cell(sheet, name).
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Start with the parts that stand alone. `Formula.Parse` is a recursive-descent parser: one function per grammar rule (`expr` calls `term`, `term` calls `factor`, `factor` calls `expr` for parentheses), each returning a node object that knows how to evaluate itself. For the range, `CellRange : IEnumerable<string>` can be `yield return` inside two nested `for` loops.
+        - |-
+          The sheet keeps, per cell, the input, the parsed formula and the value. When a cell changes: put the new cell, check that its formula cannot reach itself through the other formulas (undo the put and fail if it can), collect every cell whose formula refers to it, transitively, then sort them so each comes after the cells it reads (a depth-first walk that adds a cell after its dirty inputs). Remember the old values first, recompute in that order, and return the cells whose value differs.
+        - |-
+          Flyweight: a pool `Dictionary<Style, Style>`; TryGetValue, else add the new record. Memento: the snapshot copies the inputs and styles into internal properties; `restore` rebuilds the cells and evaluates each one after its inputs. Bridge: abstract class Report(IFormat format) holds the format and builds the header and rows once; each report only provides protected abstract string Cell(Sheet sheet, string name).
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Start with the parts that stand alone. `Parse` is a recursive-descent parser: one function per grammar rule (`expr` calls `term`, `term` calls `factor`, `factor` calls `expr` for parentheses), each returning a node object that knows how to evaluate itself. For the range, `Range.All() iter.Seq[string]` can be a func(yield func(string) bool) with two nested loops that stops when yield returns false.
+        - |-
+          The sheet keeps, per cell, the input, the parsed formula and the value. When a cell changes: put the new cell, check that its formula cannot reach itself through the other formulas (undo the put and fail if it can), collect every cell whose formula refers to it, transitively, then sort them so each comes after the cells it reads (a depth-first walk that adds a cell after its dirty inputs). Remember the old values first, recompute in that order, and return the cells whose value differs.
+        - |-
+          Flyweight: a pool `map[Style]*Style`; return the stored pointer, or store &key. Memento: the snapshot copies the inputs and styles into unexported fields; `restore` rebuilds the cells and evaluates each one after its inputs. Bridge: type Report struct{ format Format; cell func(*Sheet, string) string } holds the format and builds the header and rows once; each report only provides a different `cell` function per constructor.
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.

@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "From EF Core models to page queries"
 from_way: "Navigation properties with lazy loading, and a Razor page that loops over them."
 native_way: "EF Core migrations reviewed in pull requests, Include or projections with Select for lists, keyset paging, and check constraints configured in the model."

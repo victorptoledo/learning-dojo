@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Code that runs next to the data"
 from_way: "Plain functions in the service and explicit audit writes in each repository method."
 native_way: "PL/pgSQL functions and triggers, so the rule holds for every client, not only for this binary."

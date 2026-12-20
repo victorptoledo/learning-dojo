@@ -1,0 +1,55 @@
+id: go.p4.order-store
+kind: kata
+status: draft
+title: "Order Store: database/sql, Transactions and Variadic Options"
+summary: "A repository over database/sql: functional options, context timeouts on every call, nullable columns with sql.NullString, sql.ErrNoRows wrapped in a domain error, a variadic filter built into placeholders, and a transaction that commits an order and its items or rolls everything back."
+objectives:
+  - { id: o1, text: "Query and scan with database/sql: QueryRowContext, QueryContext, rows.Close, rows.Err and Null types", skills: [go.database-sql] }
+  - { id: o2, text: "Run several statements in one transaction with commit and rollback on error", skills: [go.database-sql, go.errors-idiomatic] }
+  - { id: o3, text: "Write variadic functions and functional options, and pass a slice with ...", skills: [go.database-sql, go.context-lifecycle] }
+prerequisites: [go.p4.database-and-builds]
+difficulty: 3
+estimated_minutes: 60
+xp: 400
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-go, timeout_secs: 90 }
+  hints:
+    - |-
+      Start with `New` and `WithTimeout`: a loop over `opts` calling each one on the store. Then `Get`: `QueryRowContext(...).Scan(...)` returns `sql.ErrNoRows` when there is no row, and scanning a `NULL` into a plain `string` fails, so what type should `note` have?
+    - |-
+      For `ByStatus`, build two slices side by side: `"$1"`, `"$2"`, ... with `fmt.Sprintf("$%d", i+1)` and the statuses as `[]any`, then `strings.Join(placeholders, ", ")` and `QueryContext(ctx, query, args...)`. For `Place`, `tx, err := s.db.BeginTx(ctx, nil)`, use named results and a deferred `if err != nil { tx.Rollback() }`, and run the statements on `tx`, not on `s.db`. Wrap errors with `%w`.
+    - |-
+      ```go
+      func (s *Store) Place(ctx context.Context, customer, note string, items ...Item) (id int64, err error) {
+      	if len(items) == 0 {
+      		return 0, ErrEmptyOrder
+      	}
+      	ctx, cancel := context.WithTimeout(ctx, s.timeout)
+      	defer cancel()
+      	tx, err := s.db.BeginTx(ctx, nil)
+      	if err != nil {
+      		return 0, fmt.Errorf("place order: %w", err)
+      	}
+      	defer func() {
+      		if err != nil {
+      			_ = tx.Rollback()
+      		}
+      	}()
+      	err = tx.QueryRowContext(ctx, insertOrder, customer, sql.NullString{String: note, Valid: note != ""}).Scan(&id)
+      	// ... then one ExecContext per item, then tx.Commit()
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The Go 1.27 container with the race detector, go vet and gofmt that runs the grading tests.

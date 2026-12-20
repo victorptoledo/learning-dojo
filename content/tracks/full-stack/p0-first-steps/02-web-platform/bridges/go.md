@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "html/template on one side, the DOM on the other"
 from_way: "Go developers render pages with html/template and seldom think about what the browser does next."
 native_way: "The browser parses that HTML into a DOM, submits forms by itself, and fetch reports HTTP errors as successful promises."

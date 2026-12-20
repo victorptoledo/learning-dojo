@@ -1,0 +1,45 @@
+id: backend.p4.behind-the-proxy
+kind: kata
+status: draft
+title: "Behind the Proxy: Twelve-Factor Config and Forwarded Headers"
+summary: "Get a service ready to run behind reverse proxies: IPv4 networks for trusted proxies, configuration from environment variables that reports every problem at once and redacts the database password, and the real client address, scheme and host from X-Forwarded-* headers without trusting forged ones."
+objectives:
+  - { id: o1, text: "Read twelve-factor configuration from the environment with defaults, validation of every value and redaction of secrets", skills: [backend.web-servers] }
+  - { id: o2, text: "Resolve the client behind a chain of reverse proxies from X-Forwarded-For, -Proto and -Host, trusting only known proxies", skills: [backend.web-servers, backend.api-security] }
+prerequisites: [backend.p4.web-servers]
+difficulty: 3
+estimated_minutes: 60
+xp: 350
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 180 }
+  hints:
+    - |-
+      Start with `Cidr`: an IPv4 address is a 32-bit number (`a << 24 | b << 16 | c << 8 | d`, kept in a `long` so it stays positive), and a network is that number with its host bits cleared. With `contains`, the trust checks of `Forwarding` become one line. For `Settings`, read each variable into a local, add a message to a list instead of throwing, and throw once at the end.
+    - |-
+      The mask of a prefix is `(0xFFFFFFFFL << (32 - prefix)) & 0xFFFFFFFFL`, and 0 for a /0. `X-Forwarded-For` is appended to by each proxy, so the right end is the most trustworthy: build the list `values + remoteAddr`, walk it backwards, and stop at the first address no trusted network contains. Collect header values by comparing names with `equalsIgnoreCase`.
+    - |-
+      ```java
+      static String redact(String url) {
+          int scheme = url.indexOf("://");
+          int at = url.indexOf('@', scheme + 3);
+          int colon = url.indexOf(':', scheme + 3);
+          if (scheme < 0 || at < 0 || colon < 0 || colon > at) {
+              return url;
+          }
+          return url.substring(0, colon + 1) + "***" + url.substring(at);
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.

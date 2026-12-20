@@ -1,0 +1,42 @@
+id: java.p5.allocation-budget
+kind: kata
+status: draft
+title: "Allocation Budget: a Garbage-Free Parser and Two Leaks"
+summary: "Make a hot-path parser allocate nothing per line, measured with ThreadMXBean, and fix a listener leak and an unbounded history that keep objects reachable from the heap."
+objectives:
+  - { id: o1, text: "Remove allocation from a hot path and measure it with the thread's allocated bytes", skills: [java.jvm] }
+  - { id: o2, text: "Find and fix references that keep objects reachable, and check the fix with weak references and the GC", skills: [java.jvm, java.production] }
+prerequisites: [java.p5.production-java]
+difficulty: 4
+estimated_minutes: 60
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 180 }
+  hints:
+    - |-
+      For the parser, list every object the current version creates per line: `toString()`, `split` (with a regex compiled each time), `matches`, `Long.valueOf` (a boxed `Long`) and the exception. Which of them do you need if you walk the characters once with `charAt`? For the feed, what object does the list hold, and what object does `close()` try to remove?
+    - |-
+      One pass: find the first `:`, check the name characters before it, read an optional `-` and the digits, and require exactly `|` plus one of `cgt` at the end (`i + 2 == length`). Before `value = value * 10 + digit`, check `value > (Long.MAX_VALUE - digit) / 10`. In `PriceFeed`, close over the exact object you added (the lambda you stored, not the listener), and keep the history in an `ArrayDeque` that drops the oldest when it reaches `HISTORY`.
+    - |-
+      ```java
+      public AutoCloseable subscribe(Consumer<Price> listener) {
+          Consumer<Price> subscription = listener::accept;   // a distinct object per subscription
+          subscribers.add(subscription);
+          return () -> subscribers.remove(subscription);     // List.remove(Object) uses equals: identity here
+      }
+      ```
+      Removing `listener` itself would remove the first equal entry, which is the wrong one when the same listener is subscribed twice.
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the grading tests.

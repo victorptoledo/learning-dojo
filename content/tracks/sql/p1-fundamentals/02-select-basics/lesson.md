@@ -88,9 +88,38 @@ FROM products;
 The first `WHEN` that is true wins; with no `ELSE` the result is NULL. `CASE` works anywhere
 an expression does: `SELECT`, `WHERE`, `ORDER BY`, inside aggregates.
 
-Useful functions: `lower`, `upper`, `length`, `trim`, `substring`, `replace`, `round(x, 2)`,
-`abs`, `coalesce` (next lesson), `now()`, `current_date`, `extract(year FROM d)`,
+Useful functions: `lower`, `upper`, `length`, `trim`, `substring`, `replace`, the numeric
+functions below, `coalesce` (next lesson), `now()`, `current_date`, `extract(year FROM d)`,
 `date_trunc('month', ts)` (PostgreSQL), `cast(x AS integer)` or PostgreSQL's `x::integer`.
+
+## Arithmetic and numeric functions
+
+The operators are `+ - * /` and `%` (remainder). Two rules cause most surprises:
+
+- **Integer division truncates.** If both sides are integers, `7 / 2` is `3`, and
+  `count(*) / 3` drops the fraction. Make one side a decimal (`7 / 2.0`, `count(*) / 3.0`) or
+  cast (`cast(a AS numeric) / b`).
+- **Use `numeric` (`decimal`) for money.** `real` and `double precision` are binary floats:
+  `0.1 + 0.2` is not exactly `0.3`. `numeric(10, 2)` stores exact decimals.
+
+| Function | Does | Example |
+| --- | --- | --- |
+| `round(x)`, `round(x, 2)` | nearest, halves away from zero for `numeric` | `round(2.345, 2)` → `2.35` |
+| `trunc(x)`, `trunc(x, 2)` | cuts digits off, towards zero | `trunc(-2.7)` → `-2` |
+| `floor(x)` | largest integer ≤ x | `floor(2.7)` → `2`, `floor(-2.7)` → `-3` |
+| `ceil(x)` (`ceiling`) | smallest integer ≥ x | `ceil(2.1)` → `3` |
+| `mod(a, b)`, `a % b` | remainder, sign of `a` | `mod(17, 5)` → `2` |
+| `div(a, b)` | integer quotient | `div(17, 5)` → `3` |
+| `abs`, `sign` | absolute value, -1/0/1 | `abs(-4)` → `4` |
+| `power(a, b)`, `sqrt`, `exp`, `ln`, `log` | powers and logarithms | `power(2, 10)` → `1024` |
+| `greatest`, `least` | the largest or smallest argument | `greatest(0, balance)` |
+| `width_bucket(x, lo, hi, n)` | which of `n` equal buckets `x` falls in (PostgreSQL, Oracle) | |
+
+Typical uses: `ceil(rows / 20.0)` pages of 20, `ceil(weight / 2000.0)` boxes, `floor(price / 25)
+* 25` price bands of 25 (`round` would put 24.99 in the 25 band), `mod(id, 4)` to spread work
+over four workers, and splitting a total into parts with `round` and giving the remainder to
+the last part so the parts add up. MySQL and SQL Server have the same functions with small
+differences (`CEILING` in SQL Server, `%` only for integers in some engines).
 
 ## Sorting
 
@@ -129,6 +158,8 @@ a better way to page.
 - Aliases from SELECT work in ORDER BY, not in WHERE.
 - Use parentheses when you mix AND and OR; BETWEEN includes both ends.
 - CASE returns the first matching branch, NULL without ELSE.
+- Integer division truncates: divide by `3.0` or cast; `floor`, `ceil`, `round` and `mod` cover
+  bands, pages, money and remainders, and money is `numeric`.
 - Sort on a unique combination when order matters; FETCH FIRST is the standard LIMIT.
 
 ## Further reading

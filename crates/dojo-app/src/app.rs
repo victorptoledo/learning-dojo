@@ -49,6 +49,13 @@ pub enum Screen {
     TopicStudy,
     Interview,
     Sidequests,
+    Exam,
+    /// Every key, by what it acts on (`?`).
+    Help,
+    /// Theme, icons, bridge language, editor and workspace (`,`).
+    Settings,
+    /// What is due for review today, across every track.
+    Reviews,
 }
 
 /// Everything the TUI shows and the actions it can take. Rendering lives in `ui`.
@@ -65,10 +72,18 @@ pub struct App {
     pub bridge_cursor: usize,
     /// Highlighted sidequest on the sidequest screen.
     pub sidequest_cursor: usize,
+    /// Highlighted row of the settings screen.
+    pub settings_cursor: usize,
+    /// Highlighted track on the review screen.
+    pub reviews_cursor: usize,
+    /// The track selector lists only tracks with progress (Tab).
+    pub selector_started_only: bool,
     /// The study-a-topic screen while it is open.
     pub topic_study: Option<crate::topic_study::TopicStudy>,
     /// The mock interview while it runs.
     pub interview: Option<crate::interview_sim::InterviewSession>,
+    /// The mock certification exam while it runs.
+    pub exam: Option<crate::exam_sim::ExamSession>,
     pub status_message: Option<String>,
     /// Lines scrolled in the detail panel (PageUp/PageDown).
     pub detail_scroll: u16,
@@ -126,7 +141,7 @@ impl App {
         let quiz_history = load_quiz_history(&catalog, store.as_ref())?;
 
         let mut app = Self {
-            tree: TrackTree::new(&catalog.tracks[active_track]),
+            tree: TrackTree::default(),
             profile: Profile::replay(settings, &events),
             catalog,
             mode,
@@ -135,8 +150,12 @@ impl App {
             career_cursor: 0,
             bridge_cursor: 0,
             sidequest_cursor: 0,
+            settings_cursor: 0,
+            reviews_cursor: 0,
+            selector_started_only: false,
             topic_study: None,
             interview: None,
+            exam: None,
             status_message: None,
             detail_scroll: 0,
             quiet_kata: None,
@@ -156,6 +175,7 @@ impl App {
             store,
             active_track,
         };
+        app.tree = app.learner_tree(active_track);
         if is_first_run {
             app.save_settings();
         }
@@ -221,6 +241,7 @@ impl App {
             return;
         }
         self.profile.apply(&event);
+        self.refresh_tree_extras();
         let message = match event {
             ProgressEvent::NodeCompleted { xp, .. } => format!("⭐ Node completed! +{xp} XP"),
             ProgressEvent::NodeReset { xp, .. } => format!("Node reset (-{xp} XP)."),
@@ -249,17 +270,91 @@ impl App {
     }
 
     pub fn selector_down(&mut self) {
-        self.selector_cursor = (self.selector_cursor + 1) % self.catalog.tracks.len();
+        self.selector_step(1);
     }
 
     pub fn selector_up(&mut self) {
-        let count = self.catalog.tracks.len();
-        self.selector_cursor = (self.selector_cursor + count - 1) % count;
+        self.selector_step(-1);
+    }
+
+    fn selector_step(&mut self, direction: isize) {
+        let order: Vec<usize> = self
+            .selector_groups()
+            .into_iter()
+            .flat_map(|(_, tracks)| tracks)
+            .collect();
+        if order.is_empty() {
+            return;
+        }
+        let at = order
+            .iter()
+            .position(|index| *index == self.selector_cursor)
+            .map_or(0, |at| {
+                (at as isize + direction).rem_euclid(order.len() as isize) as usize
+            });
+        self.selector_cursor = order[at];
+    }
+
+    /// Tab: all tracks, or only those with progress.
+    pub fn toggle_selector_filter(&mut self) {
+        self.selector_started_only = !self.selector_started_only;
+        let groups = self.selector_groups();
+        let shown = groups
+            .iter()
+            .any(|(_, tracks)| tracks.contains(&self.selector_cursor));
+        if !shown && let Some(first) = groups.iter().flat_map(|(_, tracks)| tracks).next() {
+            self.selector_cursor = *first;
+        }
+    }
+
+    /// The track selector's groups in order: the target career's tracks by stage, then
+    /// every category with the rest. Each track shows once.
+    pub fn selector_groups(&self) -> Vec<(String, Vec<usize>)> {
+        let career = self
+            .profile
+            .settings
+            .target_career
+            .as_deref()
+            .and_then(|id| self.catalog.careers.iter().find(|career| career.id == id));
+        let shown = |index: &usize| {
+            !self.selector_started_only
+                || self.profile.track_xp(&self.catalog.tracks[*index]) > 0
+                || *index == self.active_track
+        };
+        let mut groups = Vec::new();
+        let mut in_career = Vec::new();
+        if let Some(career) = career {
+            let mut tracks: Vec<(usize, usize)> = self
+                .catalog
+                .tracks
+                .iter()
+                .enumerate()
+                .filter_map(|(index, track)| {
+                    Some((career.first_stage_with_track(&track.id)?, index))
+                })
+                .collect();
+            tracks.sort();
+            in_career = tracks.iter().map(|(_, index)| *index).collect();
+            let listed: Vec<usize> = in_career.iter().copied().filter(shown).collect();
+            if !listed.is_empty() {
+                groups.push((format!("🎯 {}", career.title), listed));
+            }
+        }
+        for (index, track) in self.catalog.tracks.iter().enumerate() {
+            if in_career.contains(&index) || !shown(&index) {
+                continue;
+            }
+            match groups.iter_mut().find(|(name, _)| *name == track.category) {
+                Some((_, tracks)) => tracks.push(index),
+                None => groups.push((track.category.clone(), vec![index])),
+            }
+        }
+        groups
     }
 
     pub fn confirm_selection(&mut self) {
         self.active_track = self.selector_cursor;
-        self.tree = TrackTree::new(&self.catalog.tracks[self.active_track]);
+        self.tree = self.learner_tree(self.active_track);
         self.profile.settings.active_track_id = self.active_track().id.clone();
         self.screen = Screen::TrackView;
         self.status_message = Some(format!("🥋 Now training: {}", self.active_track().name));

@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "CORS and cookies from Spring's side"
 from_way: "@CrossOrigin(\"*\") on a controller until the console error goes away, and session cookies left at their defaults."
 native_way: "One CorsConfigurationSource with the exact origins, credentials only where needed, and session cookies set Secure, HttpOnly and SameSite."

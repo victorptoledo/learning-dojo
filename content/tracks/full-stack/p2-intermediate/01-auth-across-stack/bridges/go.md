@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Sessions, CSRF and OIDC in Go web apps"
 from_way: "A JWT returned to the front end on login and parsed by a middleware on every request."
 native_way: "A server-side session (scs, gorilla/sessions) in an HttpOnly cookie, CSRF protection (http.CrossOriginProtection or gorilla/csrf), and golang.org/x/oauth2 with go-oidc for the provider."

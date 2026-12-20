@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "One logical table, many physical ones"
 from_way: "Building table names such as events_202611 in Go code and writing to the right one."
 native_way: "Declarative partitioning: the application writes to events, and the database routes and prunes."

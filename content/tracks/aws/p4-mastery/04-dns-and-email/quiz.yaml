@@ -1,0 +1,35 @@
+questions:
+  - id: apex-alias
+    prompt: "The apex shop.example.com must point at a CloudFront distribution. What do you create?"
+    options: ["A CNAME at the apex", "An A (and AAAA) alias record to the distribution, in CloudFront's hosted zone", "An A record with CloudFront's current IPs", "An MX record"]
+    answer: 1
+    explanation: "A CNAME is not allowed at the apex, and CloudFront's IPs change; alias records solve both."
+  - id: delegation
+    prompt: "The domain is registered at another registrar. What makes the Route 53 public zone answer for it?"
+    options: ["Nothing: Route 53 answers automatically", "Setting the zone's four name servers at the registrar", "A private hosted zone", "A CNAME at the registrar"]
+    answer: 1
+    explanation: "Delegation is the NS records at the parent: the registrar points .com at your zone's name servers."
+  - id: private-zone
+    prompt: "What is a private hosted zone for?"
+    options: ["Hiding a website from search engines", "Names that resolve only inside the VPCs attached to it, such as an internal database name", "Cheaper public DNS", "Email"]
+    answer: 1
+    explanation: "Private zones answer only within their VPCs (and through Resolver endpoints)."
+  - id: failover-speed
+    prompt: "A failover record's primary fails. What bounds how quickly clients move to the secondary?"
+    options: ["The size of the zone", "The health check's interval times its threshold, plus the record's TTL in resolvers' caches", "The registrar", "DKIM"]
+    answer: 1
+    explanation: "Detection time plus caching: keep both short on records that fail over."
+  - id: dkim-spf-dmarc
+    prompt: "Which mechanism tells receivers what to do when a message fails authentication, and where to send reports?"
+    answers: ["DMARC", "dmarc"]
+    explanation: "DMARC builds on SPF and DKIM alignment, with a policy (none, quarantine, reject) and report addresses."
+  - id: suppression
+    prompt: "Why does a configuration set with a suppression list for bounces and complaints matter?"
+    options: ["It makes email faster", "It stops sending to addresses that bounced or complained, keeping the rates that receivers and SES judge you by low", "It encrypts email", "It is required for DKIM"]
+    answer: 1
+    explanation: "High bounce or complaint rates hurt deliverability and can get the account paused."
+  - id: from-address
+    prompt: "How do you stop a compromised service from sending email as ceo@shop.example.com through SES?"
+    options: ["Turn off DKIM", "Allow ses:SendEmail only with the condition ses:FromAddress = no-reply@shop.example.com", "Use a private hosted zone", "Lower the TTL"]
+    answer: 1
+    explanation: "The ses:FromAddress condition key limits the From address an identity may use."

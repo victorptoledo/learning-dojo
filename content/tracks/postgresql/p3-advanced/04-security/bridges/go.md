@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Who may touch which rows"
 from_way: "Middleware putting the tenant in context.Context and every repository function adding WHERE tenant_id = $1."
 native_way: "Database roles with least privilege, and row-level security policies that filter every query."

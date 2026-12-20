@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "From Razor and tag helpers to the raw platform"
 from_way: "Razor tag helpers generate forms and validation attributes, so the HTML itself stays hidden."
 native_way: "Read the HTML they generate: method, action, names and encoding are what the browser sends, and the DOM is what scripts change."

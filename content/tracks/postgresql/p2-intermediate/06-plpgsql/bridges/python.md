@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Code that runs next to the data"
 from_way: "Model methods, Django signals (pre_save, post_save) and libraries such as django-simple-history."
 native_way: "PL/pgSQL functions and procedures, and triggers that fire for every client and every statement."

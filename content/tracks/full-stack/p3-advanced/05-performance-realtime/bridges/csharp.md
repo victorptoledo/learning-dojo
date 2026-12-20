@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "SignalR and the rest of the path"
 from_way: "SignalR for everything live, and performance work limited to the server's CPU."
 native_way: "Measure the page in the browser first; for live updates, SSE (TypedResults.ServerSentEvents in .NET 10) or SignalR with a Redis backplane to fan out across instances."

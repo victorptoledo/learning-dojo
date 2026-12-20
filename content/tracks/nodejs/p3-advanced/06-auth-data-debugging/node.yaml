@@ -1,0 +1,23 @@
+id: nodejs.p3.auth-data-debugging
+kind: lesson
+status: draft
+title: "Authentication, Data Access and Debugging in Node.js"
+summary: "Database drivers, node:sqlite, pools, parameterised queries, transactions, ORMs, query builders and migrations; password hashing with scrypt, uniform login errors, server-side sessions versus JWTs, cookies, revocation and OAuth; debugging with --inspect, Chrome DevTools and VS Code, safely."
+objectives:
+  - { id: o1, text: "Access databases from Node.js with pools, parameters, transactions and migrations", skills: [nodejs.auth-data] }
+  - { id: o2, text: "Authenticate users with hashed passwords and sessions or tokens, and revoke them", skills: [nodejs.auth-data, nodejs.security] }
+  - { id: o3, text: "Debug Node.js processes and tests with the inspector, locally and remotely", skills: [nodejs.auth-data] }
+prerequisites: [nodejs.p3.security]
+difficulty: 3
+estimated_minutes: 50
+xp: 300
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: 'A Node.js API stores passwords as MD5, builds SQL with template literals, issues JWTs that last 30 days with no way to revoke them, opens a new database connection per request, and has a bug that only happens in staging after a few hours. Write the plan: what to change in data access and authentication (with a migration path for existing passwords), and exactly how you would attach a debugger to the staging process to find the bug safely.'
+  criteria:
+    - 'Switches to a shared pool and parameterised queries, with transactions where needed'
+    - 'Moves to scrypt, argon2 or bcrypt, re-hashing on next login, with constant-time comparison'
+    - 'Replaces long-lived JWTs with short-lived tokens plus refresh or server-side sessions, revocable on logout and password change'
+    - 'Attaches with --inspect on 127.0.0.1 (or SIGUSR1) through an SSH tunnel, with breakpoints or logpoints, never exposing the port'

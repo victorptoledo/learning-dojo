@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Who may touch which rows"
 from_way: "Spring Security roles checked in the service layer, and Hibernate filters (@Filter) or a WHERE tenant_id = ? added to every repository query."
 native_way: "Database roles with least privilege, and row-level security policies that filter every query of a role, whatever code sent it."

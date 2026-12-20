@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Async Python for live updates"
 from_way: "Polling an endpoint every second from the browser because WSGI cannot hold connections."
 native_way: "ASGI (FastAPI, Starlette, Django Channels) for SSE and WebSockets, Redis pub/sub for fan-out, and asyncio.gather for parallel calls."

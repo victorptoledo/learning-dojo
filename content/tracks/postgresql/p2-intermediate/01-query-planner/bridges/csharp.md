@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Query execution plans"
 from_way: "SQL Server's graphical execution plans in SSMS, or EF Core's ToQueryString() and logging."
 native_way: "EXPLAIN (ANALYZE, BUFFERS) gives the same information as text or JSON: nodes, estimates, actual rows, loops and buffers."

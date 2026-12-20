@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Readers that never block writers"
 from_way: "Immutable records with with-expressions (row with { Balance = 80 }) and the .NET garbage collector."
 native_way: "MVCC: every update writes a new row version, each transaction reads the versions its snapshot allows, and VACUUM collects the garbage."

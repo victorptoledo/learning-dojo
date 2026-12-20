@@ -1,0 +1,45 @@
+id: cyber-security.p4.packet-triage
+kind: kata
+status: draft
+title: "Packet Triage: Captures, Firewall Rules and ATT&CK"
+summary: "Decode a classic pcap capture with struct (Ethernet, IPv4, TCP flags, UDP, ICMP), evaluate first-match firewall rules with CIDR networks, port ranges and default deny, and detect SYN scans, SSH brute force and ping sweeps mapped to MITRE ATT&CK techniques."
+objectives:
+  - { id: o1, text: "Read packets at the byte level: pcap records, Ethernet, IPv4 and transport headers", skills: [cyber-security.network-security] }
+  - { id: o2, text: "Evaluate firewall policy the way packet filters do: ordered rules, first match, default deny", skills: [cyber-security.network-security, cyber-security.hardening] }
+  - { id: o3, text: "Detect reconnaissance in traffic and name it with ATT&CK techniques", skills: [cyber-security.network-security, cyber-security.logging-detection] }
+prerequisites: [cyber-security.p4.network-security]
+difficulty: 4
+estimated_minutes: 75
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 90 }
+  hints:
+    - |-
+      Work in layers and print as you go: first the global header and the record loop (just count records), then the Ethernet type, then the IPv4 addresses, then ports and flags. `pcapgen.py` builds every frame the tests use, so you can read it to see which byte is where. The firewall and the detector only need `Packet`s, so you can test them before the parser works.
+    - |-
+      `struct.unpack(endian + "IIII", data[offset:offset + 16])` reads a record header, with `endian` `<` or `>` from the magic number. Protocol headers are always big-endian (`"!HH"`). `ipaddress.IPv4Address(ip[12:16])` turns 4 bytes into an address. For rules, parse each line into a small object once in the constructor and use `ipaddress.IPv4Network(text, strict=False)` and `address in network`. For detection, build dictionaries keyed by `(src, dst)` with sets of ports.
+    - |-
+      ```python
+      ihl = (ip[0] & 0x0F) * 4
+      proto, body = ip[9], ip[ihl:]
+      if proto == 6:
+          sport, dport = struct.unpack("!HH", body[:4])
+          bits = body[13]
+          flags = "".join(letter for bit, letter in
+                          [(0x02, "S"), (0x10, "A"), (0x01, "F"), (0x04, "R"), (0x08, "P"), (0x20, "U")]
+                          if bits & bit)
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

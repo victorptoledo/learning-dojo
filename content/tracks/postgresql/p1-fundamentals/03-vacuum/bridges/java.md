@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Garbage collection for row versions"
 from_way: "The JVM's garbage collector: G1 or ZGC run concurrently, tuned with heap and pause settings, and a full GC stops the world."
 native_way: "VACUUM collects dead row versions concurrently; VACUUM FULL is the stop-the-world compaction; autovacuum is the collector's scheduler."

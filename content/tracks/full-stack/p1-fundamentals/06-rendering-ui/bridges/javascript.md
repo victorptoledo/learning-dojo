@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Not everything needs to be a SPA"
 from_way: "Every screen is a client-rendered React page, including public pages that would be faster as plain HTML."
 native_way: "Server-render or pre-render content pages, keep SPA routes for interactive tools, and treat forms, states and escaping the same way in both."

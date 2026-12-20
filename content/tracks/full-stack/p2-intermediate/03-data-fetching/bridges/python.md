@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Conditional views and cache headers in Django"
 from_way: "No cache headers at all, or @cache_page on a view that shows per-user data."
 native_way: "@condition(etag_func=...) for 304s and 412s, cache_control(private=True) for user data, and a client cache in the SPA that revalidates."

@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Query execution plans"
 from_way: "Chrome DevTools' performance tab, or timing a Prisma query with console.time."
 native_way: "EXPLAIN (ANALYZE, BUFFERS) shows the tree of operations, with estimates, actual rows, loops and buffers."

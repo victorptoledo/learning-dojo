@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "From a Django or FastAPI view to the whole journey"
 from_way: "A Python web developer writes views and lets someone else worry about the browser and the infrastructure."
 native_way: "Follow each click from the page through nginx or a CDN to the view, the ORM's SQL and back to what the user sees."

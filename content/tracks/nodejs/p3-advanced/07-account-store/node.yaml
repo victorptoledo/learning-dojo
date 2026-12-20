@@ -1,0 +1,50 @@
+id: nodejs.p3.account-store
+kind: kata
+status: draft
+title: "Account Store: Passwords, Sessions and node:sqlite"
+summary: "Accounts and sessions on node:sqlite and node:crypto: scrypt hashes with salts and parameters, constant-time verification, random session tokens stored as SHA-256, expiry with an injected clock, prepared statements, uniform login errors and a password change that revokes sessions in a transaction."
+objectives:
+  - { id: o1, text: "Store and verify passwords with scrypt, salts and timingSafeEqual", skills: [nodejs.auth-data, nodejs.security] }
+  - { id: o2, text: "Issue, check, expire and revoke opaque session tokens stored as hashes", skills: [nodejs.auth-data] }
+  - { id: o3, text: "Use node:sqlite with prepared statements, constraints and transactions", skills: [nodejs.auth-data] }
+prerequisites: [nodejs.p3.auth-data-debugging]
+difficulty: 3
+estimated_minutes: 60
+xp: 400
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-node, timeout_secs: 90 }
+  hints:
+    - |-
+      Start with the two password functions; everything else uses them. `scryptSync(password, salt, 32, { N: 16384, r: 8, p: 1 })` returns a `Buffer`, and `Buffer.toString("base64")` and `Buffer.from(text, "base64")` go back and forth. Then `register` and `login`, then `authenticate`.
+    - |-
+      `db.prepare("SELECT id, password_hash FROM users WHERE email = ?").get(email)` returns a row or `undefined`; `.run(...)` returns `{ changes, lastInsertRowid }`. A duplicate e-mail throws an error whose message contains `UNIQUE constraint failed`. Hash tokens with `createHash("sha256").update(token).digest("hex")` before storing or looking them up. For the transaction, `db.exec("BEGIN")`, the two statements, then `COMMIT`, or `ROLLBACK` in a `catch`.
+    - |-
+      ```ts
+      export function verifyPassword(password: string, stored: string): boolean {
+        const parts = stored.split("$");
+        if (parts.length !== 6 || parts[0] !== "scrypt") return false;
+        const [n, r, p] = parts.slice(1, 4).map(Number);
+        const salt = Buffer.from(parts[4] ?? "", "base64");
+        const expected = Buffer.from(parts[5] ?? "", "base64");
+        if (!n || !r || !p || salt.length === 0 || expected.length === 0) return false;
+        try {
+          return timingSafeEqual(scryptSync(password, salt, expected.length, { N: n, r, p }), expected);
+        } catch {
+          return false;
+        }
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The Node.js 26 container with TypeScript 7 that type-checks your code and runs the tests.

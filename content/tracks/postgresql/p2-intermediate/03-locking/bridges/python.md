@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Locks you did not ask for"
 from_way: "threading.Lock and RLock, and Django or Alembic migrations that are just a series of ALTER TABLEs."
 native_way: "Table and row locks taken by every statement until the end of the transaction, with a queue per table."

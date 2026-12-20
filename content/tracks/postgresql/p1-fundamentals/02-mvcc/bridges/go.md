@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Readers that never block writers"
 from_way: "atomic.Pointer or atomic.Value swapping in a new immutable struct while readers keep the old pointer, and the GC freeing it later."
 native_way: "MVCC: every update writes a new row version, each transaction reads the versions its snapshot allows, and VACUUM collects the garbage."

@@ -1,0 +1,44 @@
+id: linux.p4.backup-job
+kind: kata
+status: draft
+title: "Backup Job: Archives, Checksums, Retention and a Lock"
+summary: "The nightly backup script a cron job or systemd timer runs: an archive written atomically, a checksum you can verify before trusting it, retention that prunes only its own files, and a lock so two runs never overlap."
+objectives:
+  - { id: o1, text: "Write a backup that is atomic, verifiable by checksum and pruned by a retention rule", skills: [linux.operations] }
+  - { id: o2, text: "Make a scheduled job safe to run twice with flock and meaningful exit codes", skills: [linux.operations, linux.scripting] }
+prerequisites: [linux.p4.production-ops]
+difficulty: 3
+estimated_minutes: 50
+xp: 250
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-linux, timeout_secs: 60 }
+  hints:
+    - |-
+      Order the steps so that a crash at any moment leaves nothing that looks like a good backup: take the lock, write the archive under a temporary name, write its checksum, check both, and only then rename and prune. What would a half-written `.tar.gz` with the final name do to the next restore?
+    - |-
+      Open the lock on a file descriptor and try it without waiting: `exec 9> "$dest/.$name.lock"; flock -n 9 || { echo 'backup: already running' >&2; exit 75; }`. Archive with `tar -C "$src" -czf "$tmp" .`. The checksum file must be in `sha256sum` format with the final file name, so run `sha256sum` from inside `$dest` (`(cd "$dest" && sha256sum "$file")`). For retention, list `"$dest/$name"-*.tar.gz`, which glob sorts by name and so by time, and remove all but the last `$keep`.
+    - |-
+      ```bash
+      mapfile -t archives < <(printf '%s\n' "$dest/$name"-*.tar.gz | sort)
+      pruned=0
+      while (( ${#archives[@]} > keep )); do
+          rm -f -- "${archives[0]}" "${archives[0]}.sha256"
+          archives=("${archives[@]:1}")
+          pruned=$(( pruned + 1 ))
+      done
+      ```
+      For `verify`: `(cd "$(dirname "$archive")" && sha256sum --status -c "$(basename "$archive").sha256")` and then `tar -tzf "$archive" > /dev/null`.
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-linux runner image
+    image: dojo-linux
+    why: The Debian 13 container with bash, bats and shellcheck that runs the grading tests.

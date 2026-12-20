@@ -1,0 +1,52 @@
+id: system-design.p4.valet-key
+kind: kata
+status: draft
+title: "Valet Key and Claim Check"
+summary: "Issue and verify HMAC-signed URLs for direct, short-lived, scoped access to object storage, checked in order for shape, signature in constant time, expiry, permission and size, and a content-addressed claim check that keeps large payloads off the message bus."
+objectives:
+  - { id: o1, text: "Issue narrowly scoped, short-lived signed URLs and verify them against tampering in constant time", skills: [system-design.cloud-patterns] }
+  - { id: o2, text: "Keep large payloads off a message bus with a content-addressed, idempotent and verifiable claim check", skills: [system-design.cloud-patterns, system-design.message-queues-events] }
+prerequisites: [system-design.p4.cloud-design-patterns]
+difficulty: 4
+estimated_minutes: 50
+xp: 400
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 180 }
+  hints:
+    - |-
+      Write one private `sign(key, perm, exp, max)` and use it in both `issue` and `verify`: verifying is signing again what the URL says and comparing. Then follow the README's five checks in order; most bugs come from checking the expiry or the permission before the signature, which trusts fields nobody has verified yet.
+    - |-
+      Parse with `indexOf('?')`, then split the query on `&` and each pair on the first `=`; put the pairs in a map and refuse a duplicate (the map's `put` returns the old value). `Mac.getInstance("HmacSHA256")`, `init(new SecretKeySpec(secret, "HmacSHA256"))`, `HexFormat.of().formatHex(...)`. Compare the two hex strings' bytes with `MessageDigest.isEqual`. For the claim check, hash with `MessageDigest.getInstance("SHA-256")` and check `store.get(id).isEmpty()` before `put`.
+    - |-
+      ```java
+      public Check verify(String url, Permission needed, long contentLength) {
+          // 1. parse into objectKey and a map of exactly perm, exp, max, sig; otherwise MALFORMED
+          byte[] expected = sign(objectKey, perm, params.get("exp"), params.get("max")).getBytes(US_ASCII);
+          if (!MessageDigest.isEqual(expected, params.get("sig").getBytes(US_ASCII))) return Check.BAD_SIGNATURE;
+          if (clock.instant().getEpochSecond() >= exp) return Check.EXPIRED;
+          if (!perm.equals(needed.name().toLowerCase(Locale.ROOT))) return Check.WRONG_PERMISSION;
+          if (contentLength > max) return Check.TOO_LARGE;
+          return Check.OK;
+      }
+
+      public Envelope wrap(byte[] payload) {
+          if (payload.length <= inlineLimit) return new Envelope(payload.clone(), null);
+          String id = "sha256:" + sha256Hex(payload);
+          if (store.get(id).isEmpty()) store.put(id, payload);
+          return new Envelope(null, id);
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the grading tests.

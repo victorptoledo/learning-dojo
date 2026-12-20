@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "From DTOs to a contract the front end can compile against"
 from_way: "Java records as DTOs on the server and hand-written TypeScript interfaces in the SPA that drift apart."
 native_way: "springdoc generates OpenAPI from the controllers in CI, the front end generates its types and client from it, and Bean Validation plus ProblemDetail shape the errors."

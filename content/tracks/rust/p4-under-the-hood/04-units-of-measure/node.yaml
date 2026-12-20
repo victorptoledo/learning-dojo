@@ -1,0 +1,70 @@
+id: rust.p4.units-of-measure
+kind: kata
+status: draft
+title: "Units of Measure: Newtypes, Operators and Macros"
+summary: "Meters, Seconds and MetersPerSecond as newtypes with the std::ops traits, a Polyline with Index, IntoIterator and an exact-size iterator, and two macro_rules! macros that build values and write the repetitive impls."
+objectives:
+  - { id: o1, text: "Use newtypes and the std::ops traits so that only meaningful unit arithmetic compiles", skills: [rust.advanced-traits] }
+  - { id: o2, text: "Implement Index, IntoIterator, FromIterator, Sum and an iterator with an associated Item type", skills: [rust.advanced-traits] }
+  - { id: o3, text: "Write macro_rules! macros with several rules, repetitions, a trailing comma and $crate paths", skills: [rust.macros] }
+prerequisites: [rust.p4.unsafe-ffi]
+difficulty: 3
+estimated_minutes: 60
+xp: 250
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-rust, timeout_secs: 180 }
+  hints:
+    - |-
+      Which `std::ops` trait does each expression need, and what is its `Output`? `Meters + Meters` is `Add<Meters> for Meters`; `0.5 * Seconds(8.0)` is a trait implemented for `f64`, which the orphan rule allows because `Seconds` is yours. For `qty!`, how many rules do you need so that `3 m`, `1.5 m/s` and `-4 m` each match exactly one of them?
+    - |-
+      One `macro_rules! unit { ($name:ident, $symbol:literal) => { impl Add for $name { ... } ... } }` called three times writes section 1. `Sum<&'a Meters>` is a second impl next to `Sum<Meters>`. In `Display`, `f.precision()` tells you whether `{:.2}` was used: `write!(f, "{:.*} {}", p, self.0, symbol)`. For `&Polyline`, `type IntoIter = std::slice::Iter<'a, Point>`. In the macros, write `$crate::Meters(...)` and convert with `($x) as f64`.
+    - |-
+      ```rust
+      #[macro_export]
+      macro_rules! qty {
+          ($value:literal m / s) => { $crate::MetersPerSecond($value as f64) };
+          (- $value:literal m / s) => { $crate::MetersPerSecond(-($value as f64)) };
+          ($value:literal m) => { $crate::Meters($value as f64) };
+          // ... and the same for s and the leading minus
+      }
+
+      #[macro_export]
+      macro_rules! polyline {
+          () => { $crate::Polyline::new() };
+          ( $( ($x:expr, $y:expr) ),+ $(,)? ) => {{
+              let mut line = $crate::Polyline::new();
+              $( line.push($crate::Point::new(($x) as f64, ($y) as f64)); )+
+              line
+          }};
+      }
+      ```
+remedial:
+  - id: cents
+    title: "Cents: Operators, Sum and Two Macros"
+    summary: "Money as a newtype with the arithmetic operators, Sum by value and by reference, a Display with two digits, and two macro_rules! macros."
+    skills: [rust.advanced-traits, rust.macros]
+    kata:
+      statement: remedial/cents/README.md
+      starter: remedial/cents/starter
+      tests: remedial/cents/tests
+      reference: remedial/cents/reference
+      runner: { image: dojo-rust, timeout_secs: 120 }
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-rust runner image
+    image: dojo-rust
+    why: The container with Rust, clippy and rustfmt that runs the grading tests.
+  - kind: vscode-extension
+    name: CodeLLDB
+    id: vadimcn.vscode-lldb
+    required: false
+    why: Breakpoints and step-by-step debugging of your tests.

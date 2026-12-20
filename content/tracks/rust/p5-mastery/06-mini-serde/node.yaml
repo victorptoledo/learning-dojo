@@ -1,0 +1,64 @@
+id: rust.p5.mini-serde
+kind: kata
+status: draft
+title: "Mini Serde: A Data Model, a Format and a Derive"
+summary: "Build serde in miniature: Serialize impls for the standard types over a small data model, a JSON Serializer with correct escaping and non-finite float errors, and a macro_rules! macro that generates what #[derive(Serialize)] would, checked by a second format and a property test."
+objectives:
+  - { id: o1, text: "Implement a trait-based data model where types and formats meet in the middle, as serde does", skills: [rust.ecosystem, rust.traits-generics] }
+  - { id: o2, text: "Write a Serializer with associated state types that borrow one output buffer", skills: [rust.ecosystem, rust.advanced-traits] }
+  - { id: o3, text: "Generate impls with a macro_rules! macro that handles renames, counts and enums", skills: [rust.macros, rust.ecosystem] }
+prerequisites: [rust.p5.ecosystem]
+difficulty: 4
+estimated_minutes: 75
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-rust, timeout_secs: 180 }
+  hints:
+    - |-
+      Start with the impls: each one is a single call on the serializer, except `Option`, slices and references. Then write the JSON serializer for scalars and strings only, and run `to_json(&5)` and `to_json("a\"b")`. Sequences and structs come next: what must a sequence remember between two `serialize_element` calls to know whether to write a comma?
+    - |-
+      `struct Json<'a> { out: &'a mut String }` implements `Serializer` with `Ok = ()`. Its `SerializeSeq` is `JsonSeq<'a> { out: &'a mut String, first: bool }`; in `serialize_element`, reborrow with `Json { out: &mut *self.out }` to serialize the element. Use `{:?}` for floats and check `is_finite()` first. For the macro, `$field:ident $(as $name:literal)?` matches an optional rename; helper rules such as `(@key $f:ident) => { stringify!($f) }` and `(@key $f:ident $n:literal) => { $n }` pick the key, and `(@count $head:ident $($tail:ident)*)` counts the fields.
+    - |-
+      ```rust
+      ($ty:ident { $($field:ident $(as $name:literal)?),* $(,)? }) => {
+          impl $crate::Serialize for $ty {
+              fn serialize<S: $crate::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                  use $crate::SerializeStruct as _;
+                  let mut state = serializer.serialize_struct(
+                      stringify!($ty), $crate::impl_serialize!(@count $($field)*))?;
+                  $(state.serialize_field($crate::impl_serialize!(@key $field $($name)?), &self.$field)?;)*
+                  state.end()
+              }
+          }
+      };
+      ```
+remedial:
+  - id: query-string
+    title: "Query String: A Trait and a Derive by Macro"
+    summary: "QueryValue for the standard types, percent-encoding, and a macro_rules! macro that writes ToQuery for a struct with renamed fields."
+    skills: [rust.macros, rust.traits-generics]
+    kata:
+      statement: remedial/query-string/README.md
+      starter: remedial/query-string/starter
+      tests: remedial/query-string/tests
+      reference: remedial/query-string/reference
+      runner: { image: dojo-rust, timeout_secs: 120 }
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-rust runner image
+    image: dojo-rust
+    why: The container with Rust, clippy and rustfmt that runs the grading tests.
+  - kind: vscode-extension
+    name: CodeLLDB
+    id: vadimcn.vscode-lldb
+    required: false
+    why: Breakpoints and step-by-step debugging of your tests.

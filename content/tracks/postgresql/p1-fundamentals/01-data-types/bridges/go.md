@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Types that carry rules"
 from_way: "typed string constants, struct validation tags, []string slices and time.Time."
 native_way: "Enums, domains, arrays and ranges in the database, with exclusion constraints that hold for every client."

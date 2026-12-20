@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Code that runs next to the data"
 from_way: "Service methods, JPA entity listeners (@PrePersist, @PreUpdate) and Hibernate Envers for auditing."
 native_way: "PL/pgSQL functions and procedures, and triggers that fire for every client, including psql and other services."

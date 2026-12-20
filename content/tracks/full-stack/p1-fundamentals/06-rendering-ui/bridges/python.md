@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Django templates and when to add a SPA"
 from_way: "Django templates for everything, or a separate React app talking to DRF for everything."
 native_way: "Server pages for content and forms, a client-rendered part where interaction demands it, and the same validation feeding both."

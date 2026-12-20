@@ -1,0 +1,30 @@
+questions:
+  - id: valet-key
+    prompt: "Users upload videos of up to 4 GB through your API servers, which stream them to object storage. Which pattern removes the servers from the data path?"
+    options: ["Gateway aggregation", "Valet key: hand the client a short-lived, scoped pre-signed URL and let it upload directly", "Claim check", "Backends for Frontends"]
+    answer: 1
+    explanation: "The server only signs a narrowly scoped, expiring permission; the bytes go straight to storage."
+  - id: claim-check
+    prompt: "An event carries a 30 MB PDF and the broker rejects messages over 1 MB. What does the claim check pattern do?"
+    options: ["Compresses the message", "Stores the PDF in blob storage and sends only a reference to it", "Splits the PDF into 30 messages", "Raises the broker limit"]
+    answer: 1
+    explanation: "The message carries the claim (a key, ideally a content hash); the consumer fetches the payload."
+  - id: async-reply
+    prompt: "A report takes three minutes to build. How does asynchronous request-reply answer the POST?"
+    options: ["200 with the report after three minutes", "202 Accepted with a Location to poll and a Retry-After", "500 and the client retries", "204 No Content"]
+    answer: 1
+    explanation: "The client polls the status resource and is redirected to the result when it is ready."
+  - id: strangler
+    prompt: "What makes the strangler fig pattern safer than a big-bang rewrite?"
+    options: ["It needs no tests", "A façade moves functionality to the new system route by route, each step small and reversible in production", "It copies the database first", "It keeps both systems forever"]
+    answer: 1
+    explanation: "Traffic moves incrementally behind a façade until the legacy system serves nothing and can be switched off."
+  - id: chatty
+    prompt: "A trace of one product page shows 180 separate database queries, one per review. Which antipattern is this?"
+    answers: ["chatty i/o", "chatty io", "chatty", "n+1", "n+1 queries"]
+    explanation: "Chatty I/O: many small round trips; batch or join to fetch the reviews in one query."
+  - id: improper-instantiation
+    prompt: "A service creates a new HTTP client with its own connection pool for every request and runs out of sockets under load. Which antipattern is it?"
+    options: ["Busy database", "Improper instantiation", "No caching", "Monolithic persistence"]
+    answer: 1
+    explanation: "Clients and pools meant to be shared are created per request; create them once and reuse them."

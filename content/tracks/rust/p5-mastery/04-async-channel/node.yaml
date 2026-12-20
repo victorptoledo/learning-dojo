@@ -1,0 +1,66 @@
+id: rust.p5.async-channel
+kind: kata
+status: draft
+title: "Async Channel: Back Pressure and the Waker Contract"
+summary: "A bounded multi-producer channel whose send and recv futures are written by hand: senders wait while it is full, the receiver waits while it is empty, and every wait ends with the right wake, also when a side is dropped."
+objectives:
+  - { id: o1, text: "Implement Future by hand for both sides of a channel and keep the waker contract, including on drop", skills: [rust.futures-internals] }
+  - { id: o2, text: "Give async producers back pressure with a bounded queue, the way tokio::sync::mpsc does", skills: [rust.async-tokio, rust.futures-internals] }
+prerequisites: [rust.p5.production-rust]
+difficulty: 4
+estimated_minutes: 75
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-rust, timeout_secs: 180 }
+  hints:
+    - |-
+      List every way a wait can end: for a receiver, a value arrives or the last sender leaves; for a sender, a slot frees up or the receiver leaves. Each of those events must find the waker that the waiting future stored, under the same lock that guards the queue. Which side stores one waker, and which side may have many waiting at once?
+    - |-
+      Keep in `Shared<T>`: the `VecDeque<T>`, the capacity, the number of senders, whether the receiver is alive, `recv_waker: Option<Waker>` (replaced on every pending poll, which gives you "the latest waker") and `send_wakers: VecDeque<Waker>`. `Send` holds `value: Option<T>`: `take()` it, and put it back before returning `Pending`. Add `impl<T> Unpin for Send<'_, T> {}` so `poll` can use `&mut *self`.
+    - |-
+      ```rust
+      fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<T>> {
+          let mut shared = self.receiver.shared.lock().unwrap();
+          if let Some(value) = shared.queue.pop_front() {
+              if let Some(waker) = shared.send_wakers.pop_front() {
+                  waker.wake();
+              }
+              return Poll::Ready(Some(value));
+          }
+          if shared.senders == 0 {
+              return Poll::Ready(None);
+          }
+          shared.recv_waker = Some(cx.waker().clone());
+          Poll::Pending
+      }
+      ```
+remedial:
+  - id: oneshot
+    title: "Oneshot: One Value, One Waker"
+    summary: "A channel for a single value whose receiver is a hand-written future: ready, canceled when the sender is dropped, or pending with the latest waker."
+    skills: [rust.futures-internals]
+    kata:
+      statement: remedial/oneshot/README.md
+      starter: remedial/oneshot/starter
+      tests: remedial/oneshot/tests
+      reference: remedial/oneshot/reference
+      runner: { image: dojo-rust, timeout_secs: 120 }
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-rust runner image
+    image: dojo-rust
+    why: The container with Rust, clippy and rustfmt that runs the grading tests.
+  - kind: vscode-extension
+    name: CodeLLDB
+    id: vadimcn.vscode-lldb
+    required: false
+    why: Breakpoints and step-by-step debugging of your tests.

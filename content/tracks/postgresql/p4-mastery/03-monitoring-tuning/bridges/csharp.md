@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Measuring before tuning"
 from_way: "SQL Server's Query Store and DMVs (sys.dm_exec_query_stats), and Application Insights."
 native_way: "pg_stat_statements (the closest thing to Query Store's statistics), pg_stat_* views and auto_explain."

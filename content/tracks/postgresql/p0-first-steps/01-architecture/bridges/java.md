@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "What sits behind a JDBC connection"
 from_way: "A HikariCP pool of java.sql.Connection objects, treated as cheap handles, and JPA metadata from annotations."
 native_way: "Each connection is a server process with its own memory; the database describes itself in the pg_catalog tables."

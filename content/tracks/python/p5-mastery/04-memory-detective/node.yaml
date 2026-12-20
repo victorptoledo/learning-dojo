@@ -1,0 +1,48 @@
+id: python.p5.memory-detective
+kind: kata
+status: draft
+title: "Memory Detective: Slots, Streams, Cycles and Caches"
+summary: "Four reasons a correct service runs out of memory, fixed with what CPython does underneath: __slots__, a generator that is really lazy, a weak parent link that reference counting can free, and a per-instance cache; plus reading bytecode with dis."
+objectives:
+  - { id: o1, text: "Reduce memory with __slots__ and streaming, and measure the peak with tracemalloc", skills: [python.internals] }
+  - { id: o2, text: "Break reference cycles with weakref and find caches that keep objects alive", skills: [python.internals, python.data-model] }
+  - { id: o3, text: "Read a function's bytecode with the dis module", skills: [python.internals] }
+prerequisites: [python.p5.production-python]
+difficulty: 3
+estimated_minutes: 50
+xp: 250
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      For each suspect, ask what keeps the memory alive. A list built before the first `yield` (or a `read_text()`) holds the whole file. A child that holds its parent while the parent holds the child forms a cycle that reference counting can never bring to zero. And where does `lru_cache` store its entries when it decorates a method: on the instance, or on the class, with `self` as part of every key?
+    - |-
+      `__slots__ = ("sensor", "ts", "value")`. Iterate the open file (`for line in file`) inside a generator, and let `summarize` keep only a count, a total and a maximum. Store the parent as `weakref.ref(parent)` in a private attribute and expose `parent` as a property that calls it. Give `PriceService` a plain `dict` in `__init__`. For `global_names`, look at `dis.get_instructions(func)`: each instruction has an `opname` and an `argval`.
+    - |-
+      ```python
+      class Node:
+          def __init__(self, name, parent=None):
+              self.name = name
+              self.children = []
+              self._parent = weakref.ref(parent) if parent is not None else None
+              if parent is not None:
+                  parent.children.append(self)
+
+          @property
+          def parent(self):
+              return self._parent() if self._parent is not None else None
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

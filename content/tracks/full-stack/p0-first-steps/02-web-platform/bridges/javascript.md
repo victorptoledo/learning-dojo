@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "The platform under the framework"
 from_way: "React or Vue developers rarely write a plain form or a fetch call without a library around it."
 native_way: "Native forms, the DOM and fetch are what every framework compiles to; knowing them explains framework behaviour and failures."

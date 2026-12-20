@@ -1,0 +1,24 @@
+id: system-design.p4.cloud-design-patterns
+kind: lesson
+status: draft
+title: "Cloud Design Patterns and Performance Antipatterns"
+summary: "Gateway routing, aggregation and offloading, BFF, sidecar and ambassador, strangler fig and anti-corruption layer, valet key and claim check, asynchronous request-reply, load levelling, competing consumers and pipes and filters, and the performance antipatterns that make systems slow."
+objectives:
+  - { id: o1, text: "Choose edge, migration and data-movement patterns (gateway, BFF, sidecar, strangler fig, valet key, claim check) from the problem they solve, and state their cost", skills: [system-design.cloud-patterns] }
+  - { id: o2, text: "Turn long or bursty work into asynchronous request-reply, queues and pipelines", skills: [system-design.cloud-patterns, system-design.message-queues-events] }
+  - { id: o3, text: "Recognise the common performance antipatterns from their symptoms and name their fixes", skills: [system-design.cloud-patterns] }
+prerequisites: [system-design.p4.design-end-to-end]
+difficulty: 4
+estimated_minutes: 45
+xp: 300
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: 'A photo-printing service runs as one web application: customers upload 50 MB RAW files through it, it converts and resizes them inside the HTTP request (often for 90 seconds), it sends the converted image in a message to the printing service, and the order page makes one database query per photo. Under the holiday load, requests time out, the broker rejects messages, and the database is at 100 % CPU. A partner also wants a mobile app with its own API needs. Redesign it with named cloud patterns and say which antipatterns you are removing and what each change costs.'
+  criteria:
+    - 'Uses a valet key (pre-signed URL) for uploads and downloads, with a short expiry and a narrow scope'
+    - 'Moves conversion out of the request with asynchronous request-reply and a queue of workers (load levelling, competing consumers, possibly pipes and filters)'
+    - 'Uses a claim check so messages carry a reference to the image, not the image'
+    - 'Names chatty I/O (or N+1) for the order page and fixes it with a batched query or a read model'
+    - 'Considers a BFF or gateway for the mobile app, and states the cost of each added component'

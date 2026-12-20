@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Struct tags are not a contract"
 from_way: "json struct tags define the wire format implicitly, and nothing tells the front end when a tag changes."
 native_way: "Write the OpenAPI spec (or generate it), generate Go server interfaces with oapi-codegen and TypeScript types for the UI, and validate input explicitly."

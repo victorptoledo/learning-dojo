@@ -1,0 +1,36 @@
+id: computer-science.p4.huffman-codec
+kind: kata
+status: draft
+title: "Huffman Codec: Entropy and Canonical Codes"
+summary: "Compute Shannon entropy, build optimal code lengths with Huffman's algorithm, assign canonical codes from the lengths alone, and write a bit-packed format with a code-length table, then decode it and reject damaged input."
+objectives:
+  - { id: o1, text: "Measure information with Shannon entropy and relate it to compressed size", skills: [computer-science.compression] }
+  - { id: o2, text: "Build optimal prefix codes with Huffman's algorithm and canonical code assignment", skills: [computer-science.compression] }
+  - { id: o3, text: "Pack and unpack variable-length codes in a byte-oriented file format", skills: [computer-science.compression, computer-science.data-representation] }
+prerequisites: [computer-science.p4.compression]
+difficulty: 3
+estimated_minutes: 60
+xp: 400
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Start with `frequencies` (`collections.Counter`) and `entropy`. For the lengths, keep a heap of `(weight, tie-breaker, [symbols])`; pop two, add 1 to the length of every symbol in both, push the merged entry. A unique tie-breaker keeps Python from comparing the lists.
+    - |-
+      Canonical codes: walk the symbols sorted by `(length, symbol)` with an integer `code` starting at 0; before each symbol shift `code` left by `length - previous_length`, write it with `format(code, f"0{length}b")`, then add 1. To encode, join the codes into one string of bits, pad with zeros to a multiple of 8, and `int(bits, 2).to_bytes(len(bits) // 8, "big")`.
+    - |-
+      To decode, rebuild the codes from the table, invert them into `{bit string: symbol}`, and read bits one at a time, emitting a symbol whenever the bits so far are a code. Stop as soon as you have the original length (the padding is ignored); if the bits run out first, raise `ValueError`.
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

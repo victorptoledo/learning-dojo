@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Garbage collection for row versions"
 from_way: "Reference counting plus the cyclic gc module, which frees objects when nothing points to them."
 native_way: "VACUUM frees row versions once no snapshot can see them; autovacuum decides when, from thresholds per table."

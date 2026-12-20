@@ -1,0 +1,47 @@
+id: prompt-engineering.p0.sampler
+kind: kata
+status: draft
+title: "The Sampler: Temperature, Top-k and Top-p"
+summary: "Build the piece that turns a model's scores into text: penalties for repeated tokens, softmax with a temperature, greedy decoding, top-k and top-p (nucleus) filtering, and a seeded draw, so every sampling setting of a model API has a concrete meaning."
+objectives:
+  - { id: o1, text: "Turn logits into probabilities with softmax and explain what the temperature does to them", skills: [prompt-engineering.how-models-read] }
+  - { id: o2, text: "Implement top-k, top-p and penalties, and choose sampling settings for a task", skills: [prompt-engineering.how-models-read] }
+prerequisites: [prompt-engineering.p0.hello-prompt]
+difficulty: 2
+estimated_minutes: 40
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Start with `softmax` and `greedy`; the filters and the draw only reorder and cut a dict of probabilities. For every filter, ask: in which order do I visit the tokens, when do I stop, and what must the kept probabilities add up to afterwards?
+    - |-
+      `softmax`: scale every logit by `1 / temperature`, subtract the largest, `math.exp`, divide by the sum. `top_k` and `top_p` both walk `ranked(probs)`, keep a prefix and divide each kept probability by the prefix's total. `sample` draws once and walks the same order with a running sum: `if draw < mass: return token`.
+    - |-
+      ```python
+      def top_p(probs, p):
+          if not 0 < p <= 1:
+              raise ValueError("p must be above 0 and at most 1")
+          keep, mass = [], 0.0
+          for token in ranked(probs):
+              keep.append(token)
+              mass += probs[token]
+              if mass >= p - 1e-12:
+                  break
+          total = sum(probs[t] for t in keep)
+          return {t: probs[t] / total for t in keep}
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

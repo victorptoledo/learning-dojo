@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "From create-react-app to per-route strategies"
 from_way: "A client-rendered SPA where every route shows a blank page and a spinner first."
 native_way: "A meta-framework (Next.js, Remix and React Router, Nuxt, SvelteKit, Astro) where each route is static, revalidated, server-rendered or client-only, with server components and streaming."

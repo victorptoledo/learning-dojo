@@ -1,0 +1,44 @@
+id: react.p2.dialog-kit
+kind: kata
+status: draft
+title: "Dialog Kit: Portals, HOCs and Class Names"
+summary: "An accessible modal rendered with createPortal (accessible name, aria-modal, focus moved in and restored, Escape and backdrop clicks, listeners cleaned up), a generic withLoading higher-order component with a displayName and a required prop, and a cx class-name helper for strings, objects and nested arrays."
+objectives:
+  - { id: o1, text: "Render outside the parent's DOM with createPortal while keeping focus and keyboard behaviour accessible", skills: [react.composition-styling, react.hooks-lifecycle] }
+  - { id: o2, text: "Write a typed higher-order component and know when a hook is the better tool", skills: [react.composition-styling] }
+  - { id: o3, text: "Compose conditional class names for CSS Modules, BEM or utility classes", skills: [react.composition-styling] }
+prerequisites: [react.p2.composition-styling]
+difficulty: 3
+estimated_minutes: 60
+xp: 350
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-react, timeout_secs: 90 }
+  hints:
+    - |-
+      Start with `cx`: a loop with three cases (string, array, object) and a recursive call for arrays. For `withLoading`, destructure `loading` out of the props so the rest can be passed on. For the modal, `createPortal(jsx, container ?? document.body)` is the whole portal; the rest is one effect that runs while `open` is true.
+    - |-
+      In the effect: remember `document.activeElement`, call `dialogRef.current?.focus()`, add a `keydown` listener on `document`, and in the cleanup remove it and focus the remembered element again. Depend only on `open`; keep the latest `onClose` in a ref so a new arrow function from the parent does not re-run the effect. On the backdrop, compare `event.target === event.currentTarget` to ignore clicks that started inside the dialog.
+    - |-
+      ```tsx
+      export function withLoading<P extends object>(Component: ComponentType<P>): ComponentType<P & { loading: boolean }> {
+        function WithLoading({ loading, ...rest }: P & { loading: boolean }) {
+          return loading ? <p role="status">Loading…</p> : <Component {...(rest as P)} />;
+        }
+        WithLoading.displayName = `withLoading(${Component.displayName || Component.name || "Component"})`;
+        return WithLoading;
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-react runner image
+    image: dojo-react
+    why: The Node.js 26 container with TypeScript 7, React 19, jsdom and Testing Library that checks your components.

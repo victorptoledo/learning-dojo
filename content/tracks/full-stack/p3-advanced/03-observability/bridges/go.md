@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "slog, OpenTelemetry and Prometheus in Go"
 from_way: "log.Printf lines and a manual timer printed at the end of a handler."
 native_way: "slog's JSON handler with the trace id from the context, otelhttp wrapping handlers and clients, and client_golang histograms by route."

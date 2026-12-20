@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Locks you did not ask for"
 from_way: "lock, SemaphoreSlim and Monitor.TryEnter, and EF Core migrations applied at startup."
 native_way: "Table and row locks taken by every statement until the end of the transaction, with a queue per table."

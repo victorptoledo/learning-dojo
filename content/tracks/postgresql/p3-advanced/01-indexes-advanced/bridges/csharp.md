@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Choosing an index structure"
 from_way: "SQL Server's clustered and nonclustered indexes, filtered indexes and INCLUDE columns, or HasIndex in EF Core."
 native_way: "Six index types for six shapes of data and query, plus partial (filtered) and expression indexes."

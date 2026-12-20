@@ -124,7 +124,7 @@ serving them from a cache" is a design; "use Kafka and Redis" is a shopping list
 | P3 | replication, sharding, consistency, quorums, messaging | partition rebalancer, quorum store |
 | P4 | consensus, leases, cells, multi-region, full designs | fenced lease |
 
-The katas are Java with JUnit, like the Modern Java track: each one builds a block you would
+The katas are Java with JUnit, like the Java track: each one builds a block you would
 otherwise only draw as a box, with a clock you control so the tests are exact.
 
 ## Summary

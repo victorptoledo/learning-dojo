@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "From mocked repositories to Testcontainers"
 from_way: "Mockito mocks for every repository, an H2 database that behaves differently from production, and no tests of the UI at all."
 native_way: "@SpringBootTest or slices with Testcontainers PostgreSQL, MockMvc for HTTP and security, contract checks against the generated OpenAPI, and a few Playwright journeys."

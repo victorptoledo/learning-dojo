@@ -1,0 +1,51 @@
+id: aws.p4.domain-and-mail
+kind: kata
+status: draft
+title: "Domain and Mail: Route 53 and SES in One Template"
+summary: "Give a two-region shop its names and its email: public and private hosted zones, alias records for CloudFront, health-checked failover for the API, an internal database name, a domain identity with DKIM, MAIL FROM and SPF, DMARC, a configuration set with suppression and bounce events, and a sender policy limited to no-reply@."
+objectives:
+  - { id: o1, text: "Declare hosted zones, alias, CNAME and failover records with a health check in CloudFormation", skills: [aws.dns-email, aws.high-availability] }
+  - { id: o2, text: "Publish DKIM, SPF and DMARC for an SES domain identity and track bounces and complaints", skills: [aws.dns-email] }
+  - { id: o3, text: "Limit who sends as whom with ses:SendEmail and the ses:FromAddress condition", skills: [aws.dns-email, aws.iam-least-privilege] }
+prerequisites: [aws.p4.dns-and-email]
+difficulty: 4
+estimated_minutes: 75
+xp: 400
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-aws, timeout_secs: 120 }
+  hints:
+    - |-
+      Work down the two README tables; almost every row is one resource. For each record, ask three things: which zone it lives in (public or private), what its name and type are, and whether it is an alias (no TTL, an `AliasTarget` with the target's own hosted zone id) or a plain record (`TTL` and `ResourceRecords`).
+    - |-
+      Failover records share a name and differ in `SetIdentifier` and `Failover: PRIMARY|SECONDARY`; only the primary needs `HealthCheckId: !Ref ApiHealthCheck`. The DKIM records can be one `AWS::Route53::RecordSetGroup` with three `RecordSets`, named `!GetAtt EmailIdentity.DkimDNSTokenName1` and valued `[!GetAtt EmailIdentity.DkimDNSTokenValue1]`. TXT values carry their quotes: `ResourceRecords: ['"v=spf1 include:amazonses.com ~all"']`.
+    - |-
+      ```yaml
+        SenderPolicy:
+          Type: AWS::IAM::ManagedPolicy
+          Properties:
+            PolicyDocument:
+              Version: "2012-10-17"
+              Statement:
+                - Effect: Allow
+                  Action: ses:SendEmail
+                  Resource:
+                    - !Sub "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${DomainName}"
+                    - !Sub "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:configuration-set/shop-transactional"
+                  Condition:
+                    StringEquals:
+                      ses:FromAddress: !Sub "no-reply@${DomainName}"
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your template is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-aws runner image
+    image: dojo-aws
+    why: The container with cfn-lint, cfn-guard, the dojo's IAM policy evaluator, boto3 and moto that checks your AWS work offline.

@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Setting CORS and cookie headers by hand"
 from_way: "w.Header().Set(\"Access-Control-Allow-Origin\", \"*\") in a middleware copied from a blog post."
 native_way: "Echo only allowed origins, add Vary: Origin, answer OPTIONS preflights, and build http.Cookie with Secure, HttpOnly and SameSite."

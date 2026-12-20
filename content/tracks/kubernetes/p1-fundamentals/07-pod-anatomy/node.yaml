@@ -1,0 +1,50 @@
+id: kubernetes.p1.pod-anatomy
+kind: kata
+status: draft
+title: "Pod Anatomy: Init Containers, a Sidecar, a Secret and QoS"
+summary: "One Pod that uses what Phase 1 taught about Pods: a namespace and labels, an init container that waits on a Service by its DNS name, a native sidecar sharing a volume, a Secret mounted read-only and the Guaranteed QoS class."
+objectives:
+  - { id: o1, text: "Write a Pod with an init container and a native sidecar that share an emptyDir volume", skills: [kubernetes.pods] }
+  - { id: o2, text: "Mount a Secret as read-only files and read the Pod's namespace through the downward API", skills: [kubernetes.config-secrets, kubernetes.pods] }
+  - { id: o3, text: "Size every container so the Pod lands in the Guaranteed QoS class", skills: [kubernetes.probes-resources] }
+prerequisites: [kubernetes.p1.probes-resources]
+difficulty: 2
+estimated_minutes: 40
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-k8s, timeout_secs: 60 }
+  hints:
+    - |-
+      Sort the containers by when they run. Which one must finish before anything else starts, which one starts next and keeps running beside the app, and which one is the app? Kubernetes decides which list a container goes in (and so when it runs) by where you declare it, not by its name.
+    - |-
+      Both `wait-for-db` and `log-shipper` go under `initContainers`, in that order; `restartPolicy: Always` on `log-shipper` is what turns it into a sidecar. The Secret is a volume with `secret.secretName: smtp-credentials` and `defaultMode: 0400`, mounted with `readOnly: true`. `POD_NAMESPACE` uses `valueFrom.fieldRef.fieldPath: metadata.namespace`. Guaranteed means every container has CPU and memory requests equal to its limits, the init containers included.
+    - |-
+      ```yaml
+      initContainers:
+        - name: wait-for-db
+          image: busybox:1.37
+          command: ["sh", "-c", "until nc -z postgres.billing.svc.cluster.local 5432; do sleep 2; done"]
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { cpu: 50m, memory: 32Mi }
+        - name: log-shipper
+          image: fluent/fluent-bit:4.0.3
+          restartPolicy: Always
+          volumeMounts:
+            - { name: logs, mountPath: /var/log/app, readOnly: true }
+          # resources: requests equal to limits, like every container
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your manifests are checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-k8s runner image
+    image: dojo-k8s
+    why: The container with kubeconform, yq, jq and bats that checks your manifests, with no cluster.

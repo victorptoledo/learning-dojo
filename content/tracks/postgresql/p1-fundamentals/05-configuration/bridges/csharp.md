@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Layered configuration"
 from_way: "IConfiguration with appsettings.json, appsettings.Production.json, environment variables and command-line providers."
 native_way: "Defaults, postgresql.conf, ALTER SYSTEM, database, role, session and transaction settings, later ones winning."

@@ -1,7 +1,7 @@
 //! On-disk file formats. They mirror the JSON Schemas in `content/schemas/`
 //! and are converted into `dojo-core` types by the loader.
 
-use dojo_core::{Archetype, ContentStatus, NodeKind};
+use dojo_core::{Archetype, ContentStatus, NodeKind, VersionSupport};
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
@@ -32,6 +32,19 @@ pub struct PhaseManifest {
     pub dir: String,
     pub title: String,
     pub goal: String,
+}
+
+/// `versions/<id>/version.yaml` (D091).
+#[derive(Debug, Deserialize)]
+pub struct VersionManifest {
+    pub id: String,
+    pub name: String,
+    pub support: VersionSupport,
+    pub released: String,
+    #[serde(default)]
+    pub support_until: Option<String>,
+    pub summary: String,
+    pub status: ContentStatus,
 }
 
 #[derive(Debug, Deserialize)]
@@ -129,6 +142,39 @@ pub struct QuestionManifest {
     pub explanation: String,
     #[serde(default)]
     pub skills: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ExamManifest {
+    pub id: String,
+    pub title: String,
+    pub source: String,
+    pub duration_minutes: u32,
+    pub questions_per_exam: usize,
+    pub pass_score: u32,
+    /// Tracks whose tree lists this exam (D090).
+    #[serde(default)]
+    pub tracks: Vec<String>,
+    pub domains: Vec<ExamDomainManifest>,
+    pub questions: Vec<ExamQuestionManifest>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ExamDomainManifest {
+    pub name: String,
+    pub weight: f64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ExamQuestionManifest {
+    pub id: String,
+    pub domain: String,
+    pub skill: String,
+    pub difficulty: u8,
+    pub prompt: String,
+    pub options: Vec<String>,
+    pub answer: usize,
+    pub explanation: String,
 }
 
 #[derive(Debug, Deserialize)]

@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "A log that everything else is built on"
 from_way: "Event streams and change streams (MongoDB), read replicas behind a provider's endpoint."
 native_way: "The WAL is the database's log: standbys replay it, logical replication decodes it into row changes, and failover promotes a standby."

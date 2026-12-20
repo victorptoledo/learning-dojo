@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "A log that everything else is built on"
 from_way: "Append-only logs and journals, a Redis replica for reads, and Celery consumers that acknowledge messages."
 native_way: "The WAL is the database's journal: replicas replay it, slots remember how far each consumer got, and failover promotes a standby."

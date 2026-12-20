@@ -6,6 +6,7 @@
 pub mod career;
 pub mod catalog;
 pub mod check;
+pub mod exam;
 pub mod interview;
 pub mod placement;
 pub mod ports;
@@ -23,6 +24,7 @@ pub use career::{
 };
 pub use catalog::{Catalog, Skill, SkillId};
 pub use check::{CheckOutcome, CheckRecord, CheckReport, TestCase};
+pub use exam::{DomainResult, Exam, ExamDomain, ExamQuestion, ExamResult, scaled_score};
 pub use interview::{InterviewBank, InterviewLevel, InterviewQuestion};
 pub use placement::{
     EarlyStop, EntryOption, PhaseRule, PhaseVerdict, PlacementAnswer, PlacementConfig,
@@ -30,8 +32,8 @@ pub use placement::{
 };
 pub use ports::{KataRunner, ProgressStore, RunnerError, StoreError};
 pub use progress::{
-    Evidence, HINT_COST_PERCENT, HintRefusal, Mode, Profile, ProgressEvent, Refusal, Settings,
-    StreakBaseline,
+    DEFAULT_THEME, Evidence, HINT_COST_PERCENT, HintRefusal, Mode, Profile, ProgressEvent, Refusal,
+    Settings, StreakBaseline,
 };
 pub use quiz::{
     Answer, DEFAULT_PASS_PERCENT, Question, QuestionKind, Quiz, QuizAttempt, QuizScore,
@@ -46,5 +48,5 @@ pub use sidequest::{
 pub use track::{
     Archetype, Belt, Bridge, ContentStatus, Exercise, GENERIC_BRIDGE, KATA_LANGUAGES, Kata,
     KataLanguage, Node, NodeId, NodeKind, Objective, Phase, PhaseId, REMEDIAL_XP, Remedial,
-    RunnerSpec, Track, TrackId,
+    RunnerSpec, Track, TrackId, TrackVersion, VERSION_ORDER, VersionSupport,
 };

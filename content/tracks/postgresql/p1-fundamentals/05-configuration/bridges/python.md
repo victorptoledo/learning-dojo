@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Layered configuration"
 from_way: "Django settings modules, environment variables and pydantic-settings, where later sources override earlier ones."
 native_way: "Defaults, postgresql.conf, ALTER SYSTEM, database, role, session and transaction settings, later ones winning."

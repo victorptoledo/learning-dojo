@@ -289,11 +289,70 @@ pub struct Phase {
     pub nodes: Vec<Node>,
 }
 
+/// The `order` of a version's phase (D091): it never sorts among the track's phases.
+pub const VERSION_ORDER: u8 = u8::MAX;
+
 impl Phase {
+    /// True for the phase of a version folder (D091).
+    pub fn is_version(&self) -> bool {
+        self.order == VERSION_ORDER
+    }
+
+    /// `P1 Fundamentals` for a phase, `Java 21` for a version.
+    pub fn label(&self) -> String {
+        if self.is_version() {
+            self.title.clone()
+        } else {
+            format!("{} {}", self.id.to_uppercase(), self.title)
+        }
+    }
+
     pub fn checkpoint(&self) -> Option<&Node> {
         self.nodes
             .iter()
             .find(|node| node.kind == NodeKind::Checkpoint)
+    }
+}
+
+/// How a language names the releases a track has a version folder for (D091).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum VersionSupport {
+    /// A long-term support release (Java, Node.js).
+    Lts,
+    /// A release still supported upstream, for languages without LTS (Python).
+    Supported,
+    /// A published edition of the language (Rust).
+    Edition,
+    /// An ISO standard (C++).
+    Standard,
+}
+
+/// A version folder of a track (D091): content about one release of the language,
+/// shown in the Versions section below the phases. The main track teaches the newest
+/// release; a version covers what that release added and how to move on from it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrackVersion {
+    /// `java21`, `py312`, `cpp20`: the folder under `versions/` and the middle part of
+    /// its node ids.
+    pub id: String,
+    /// `Java 21`.
+    pub name: String,
+    pub support: VersionSupport,
+    /// `YYYY-MM`; versions are listed oldest first.
+    pub released: String,
+    /// `YYYY-MM`, when upstream has one date for the end of support.
+    pub support_until: Option<String>,
+    pub status: ContentStatus,
+    /// The version's nodes, held as a phase so lessons, katas and workspace folders
+    /// work as in any phase: its id is the version id, its title the name and its goal
+    /// the summary. It is never one of `Track::phases`.
+    pub phase: Phase,
+}
+
+impl TrackVersion {
+    pub fn summary(&self) -> &str {
+        &self.phase.goal
     }
 }
 
@@ -314,15 +373,52 @@ pub struct Track {
     pub placement: Option<PlacementConfig>,
     /// Technical interview questions, when the track has them.
     pub interview: Option<crate::InterviewBank>,
+    /// Version folders (D091), oldest first; empty for most tracks.
+    pub versions: Vec<TrackVersion>,
 }
 
 impl Track {
+    /// The nodes of the phases: what completion, placement and belt exams count.
     pub fn nodes(&self) -> impl Iterator<Item = &Node> {
         self.phases.iter().flat_map(|phase| phase.nodes.iter())
     }
 
+    /// The phases, then the phase of every version.
+    pub fn all_phases(&self) -> impl Iterator<Item = &Phase> {
+        self.phases
+            .iter()
+            .chain(self.versions.iter().map(|version| &version.phase))
+    }
+
+    /// Phase `index` of `all_phases`: the phases first, then the versions.
+    pub fn phase_at(&self, index: usize) -> Option<&Phase> {
+        match index.checked_sub(self.phases.len()) {
+            None => self.phases.get(index),
+            Some(version) => self.versions.get(version).map(|version| &version.phase),
+        }
+    }
+
+    /// The nodes of the phases and of the versions.
+    pub fn all_nodes(&self) -> impl Iterator<Item = &Node> {
+        self.all_phases().flat_map(|phase| phase.nodes.iter())
+    }
+
+    /// A node of a phase or of a version.
     pub fn node(&self, node_id: &str) -> Option<&Node> {
-        self.nodes().find(|node| node.id == node_id)
+        self.all_nodes().find(|node| node.id == node_id)
+    }
+
+    /// The phase or version phase that holds `node_id`.
+    pub fn container_of(&self, node_id: &str) -> Option<&Phase> {
+        self.all_phases()
+            .find(|phase| phase.nodes.iter().any(|node| node.id == node_id))
+    }
+
+    /// The version that holds `node_id`; `None` for a node of a phase.
+    pub fn version_of(&self, node_id: &str) -> Option<&TrackVersion> {
+        self.versions
+            .iter()
+            .find(|version| version.phase.nodes.iter().any(|node| node.id == node_id))
     }
 
     pub fn phase_of(&self, node_id: &str) -> Option<&Phase> {
@@ -449,6 +545,25 @@ pub(crate) mod fixtures {
             requirements: vec![],
             placement: None,
             interview: None,
+            versions: vec![],
+        }
+    }
+
+    pub fn version(id: &str, nodes: Vec<Node>) -> TrackVersion {
+        TrackVersion {
+            id: id.to_string(),
+            name: id.to_string(),
+            support: VersionSupport::Lts,
+            released: "2023-09".to_string(),
+            support_until: None,
+            status: ContentStatus::Draft,
+            phase: Phase {
+                id: id.to_string(),
+                order: VERSION_ORDER,
+                title: id.to_string(),
+                goal: String::new(),
+                nodes,
+            },
         }
     }
 }
@@ -612,5 +727,34 @@ mod tests {
         assert_eq!(rust.total_xp(), 250);
         assert_eq!(rust.phase_of("rust.p1.loops").unwrap().id, "p1");
         assert!(rust.node("rust.p9.missing").is_none());
+    }
+
+    #[test]
+    fn version_nodes_are_found_but_not_counted_as_phase_nodes() {
+        let mut rust = track(vec![vec![node("rust.p0.setup", &[], 100)]]);
+        rust.versions = vec![super::fixtures::version(
+            "edition2021",
+            vec![node("rust.edition2021.closures", &["rust.p0.setup"], 80)],
+        )];
+
+        assert_eq!(rust.node_count(), 1);
+        assert_eq!(rust.total_xp(), 100);
+        assert_eq!(rust.all_nodes().count(), 2);
+        assert!(rust.node("rust.edition2021.closures").is_some());
+        assert!(rust.phase_of("rust.edition2021.closures").is_none());
+        assert_eq!(
+            rust.container_of("rust.edition2021.closures").unwrap().id,
+            "edition2021"
+        );
+        assert_eq!(
+            rust.version_of("rust.edition2021.closures").unwrap().id,
+            "edition2021"
+        );
+        assert!(rust.version_of("rust.p0.setup").is_none());
+        assert_eq!(rust.phase_at(0).unwrap().id, "p0");
+        assert_eq!(rust.phase_at(1).unwrap().id, "edition2021");
+        assert!(rust.phase_at(2).is_none());
+        assert_eq!(rust.phase_at(0).unwrap().label(), "P0 Phase 0");
+        assert_eq!(rust.phase_at(1).unwrap().label(), "edition2021");
     }
 }

@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Locks you did not ask for"
 from_way: "synchronized, ReentrantLock and ReadWriteLock, with jstack thread dumps to find who holds a monitor."
 native_way: "Table and row locks taken by every statement until the end of the transaction, a lock queue per table, and pg_blocking_pids as the thread dump."

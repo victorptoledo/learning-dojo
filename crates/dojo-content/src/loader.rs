@@ -3,7 +3,7 @@ use crate::manifest::{
     BeltManifest, BridgeFrontMatter, CareerManifest, CareerRequirementManifest, InterviewManifest,
     KataManifest, NodeKataManifest, NodeManifest, ObjectiveManifest, PhaseManifest,
     PlacementManifest, QuestionManifest, QuizManifest, RemedialManifest, RequirementManifest,
-    RunnerManifest, SidequestManifest, SkillsManifest, TrackManifest,
+    RunnerManifest, SidequestManifest, SkillsManifest, TrackManifest, VersionManifest,
 };
 use crate::report::Report;
 use crate::schema::{self, Schemas};
@@ -13,6 +13,7 @@ use dojo_core::{
     Exercise, KATA_LANGUAGES, Kata, Node, Objective, Phase, PhaseRule, PlacementConfig,
     PlacementItem, Question, QuestionKind, Quiz, Remedial, Requirement, RequirementKind,
     RunnerSpec, Sidequest, SidequestRequirement, SidequestStage, Skill, SkillId, Stage, Track,
+    TrackVersion,
 };
 use regex::Regex;
 use serde::de::DeserializeOwned;
@@ -29,6 +30,9 @@ static REMEDIAL_SLUG: LazyLock<Regex> =
 
 /// The folder of a track that holds its sidequests, one subfolder each.
 pub const SIDEQUESTS_FOLDER: &str = "sidequests";
+
+/// The folder of a track that holds its version folders, one subfolder each (D091).
+pub const VERSIONS_FOLDER: &str = "versions";
 /// The statement of a sidequest stage, inside its folder.
 const STAGE_STATEMENT: &str = "README.md";
 
@@ -43,6 +47,8 @@ enum FileKind {
     Interview,
     Career,
     Sidequest,
+    Exam,
+    Version,
 }
 
 pub fn load_catalog(root: &Path, report: &mut Report) -> Result<Catalog> {
@@ -59,11 +65,13 @@ pub fn load_catalog(root: &Path, report: &mut Report) -> Result<Catalog> {
     let tracks = reader.load_tracks();
     let careers = reader.load_careers();
     let sidequests = reader.load_sidequests();
+    let exams = reader.load_exams();
     Ok(Catalog {
         tracks,
         skills,
         careers,
         sidequests,
+        exams,
     })
 }
 
@@ -160,6 +168,7 @@ impl ContentReader<'_> {
         } else {
             None
         };
+        let versions = self.load_versions(&manifest.id, &track_dir.join(VERSIONS_FOLDER));
         Some(Track {
             id: manifest.id,
             name: manifest.name,
@@ -177,6 +186,50 @@ impl ContentReader<'_> {
                 .collect(),
             placement,
             interview,
+            versions,
+        })
+    }
+
+    /// Every `versions/<id>/version.yaml` of a track, oldest release first (D091).
+    fn load_versions(&mut self, track_id: &str, versions_dir: &Path) -> Vec<TrackVersion> {
+        let mut versions: Vec<TrackVersion> = subdirectories(versions_dir)
+            .into_iter()
+            .filter_map(|dir| self.load_version(track_id, &dir))
+            .collect();
+        versions.sort_by(|a, b| a.released.cmp(&b.released).then(a.id.cmp(&b.id)));
+        versions
+    }
+
+    fn load_version(&mut self, track_id: &str, dir: &Path) -> Option<TrackVersion> {
+        let manifest_path = dir.join("version.yaml");
+        if !manifest_path.is_file() {
+            self.report
+                .error(self.relative(dir), "missing version.yaml");
+            return None;
+        }
+        let manifest = self.read_manifest::<VersionManifest>(&manifest_path, FileKind::Version)?;
+        if folder_name(dir) != manifest.id {
+            self.report.error(
+                self.relative(&manifest_path),
+                format!("version id `{}` must match its folder name", manifest.id),
+            );
+        }
+        let phase_manifest = PhaseManifest {
+            id: manifest.id.clone(),
+            dir: folder_name(dir),
+            title: manifest.name.clone(),
+            goal: manifest.summary.clone(),
+        };
+        let mut phase = self.load_phase(track_id, &phase_manifest, dir);
+        phase.order = dojo_core::VERSION_ORDER;
+        Some(TrackVersion {
+            id: manifest.id,
+            name: manifest.name,
+            support: manifest.support,
+            released: manifest.released,
+            support_until: manifest.support_until,
+            status: manifest.status,
+            phase,
         })
     }
 
@@ -540,6 +593,49 @@ impl ContentReader<'_> {
             .collect()
     }
 
+    // ---- exams --------------------------------------------------------------
+
+    /// Every `exams/<id>.yaml`.
+    fn load_exams(&mut self) -> Vec<dojo_core::Exam> {
+        files_with_extension(&self.root.join("exams"), "yaml")
+            .into_iter()
+            .filter_map(|path| {
+                self.read_manifest::<crate::manifest::ExamManifest>(&path, FileKind::Exam)
+            })
+            .map(|m| dojo_core::Exam {
+                id: m.id,
+                title: m.title,
+                source: m.source,
+                duration_minutes: m.duration_minutes,
+                questions_per_exam: m.questions_per_exam,
+                pass_score: m.pass_score,
+                tracks: m.tracks,
+                domains: m
+                    .domains
+                    .into_iter()
+                    .map(|d| dojo_core::ExamDomain {
+                        name: d.name,
+                        weight: d.weight,
+                    })
+                    .collect(),
+                questions: m
+                    .questions
+                    .into_iter()
+                    .map(|q| dojo_core::ExamQuestion {
+                        id: q.id,
+                        domain: q.domain,
+                        skill: q.skill,
+                        difficulty: q.difficulty,
+                        prompt: q.prompt,
+                        options: q.options,
+                        answer: q.answer,
+                        explanation: q.explanation,
+                    })
+                    .collect(),
+            })
+            .collect()
+    }
+
     // ---- sidequests ---------------------------------------------------------
 
     /// Every `tracks/<track>/sidequests/<slug>/sidequest.yaml`.
@@ -730,6 +826,8 @@ impl ContentReader<'_> {
             FileKind::Career => &self.schemas.career,
             FileKind::Interview => &self.schemas.interview,
             FileKind::Sidequest => &self.schemas.sidequest,
+            FileKind::Exam => &self.schemas.exam,
+            FileKind::Version => &self.schemas.version,
         }
     }
 

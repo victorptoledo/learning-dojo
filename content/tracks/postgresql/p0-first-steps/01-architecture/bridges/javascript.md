@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "What sits behind a database connection"
 from_way: "new pg.Pool() in Node, or a Prisma client, where a connection looks like a cheap object."
 native_way: "Each connection is a server process with its own memory; the catalogs describe every object."

@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "django-cors-headers and cookie settings"
 from_way: "CORS_ALLOW_ALL_ORIGINS = True in settings and SESSION_COOKIE_SECURE left False."
 native_way: "List the allowed origins, enable credentials only with them, and set the cookie flags for every environment except local development."

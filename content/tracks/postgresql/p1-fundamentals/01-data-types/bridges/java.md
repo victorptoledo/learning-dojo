@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Types that carry rules"
 from_way: "Java enums, value objects such as an Email record with validation in its constructor, List<String> fields and Bean Validation annotations."
 native_way: "Enums, domains, arrays and ranges in the database, with exclusion constraints that hold for every client."

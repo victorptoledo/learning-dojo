@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Thymeleaf pages next to an SPA"
 from_way: "Either everything in Thymeleaf with full reloads, or a React SPA for everything including static pages."
 native_way: "Choose per screen: Thymeleaf (or htmx on top) for content pages and simple forms, an SPA for tool-like screens, with PRG and errors under fields in both."

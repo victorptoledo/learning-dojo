@@ -1,0 +1,25 @@
+id: aws.p4.dns-and-email
+kind: lesson
+status: draft
+title: "DNS and Email: Route 53 and SES"
+summary: "Route 53 hosted zones (public, private, delegation, split horizon), record types and TTLs, alias records at the apex, health checks and failover, DNS validation for certificates, and SES: the sandbox, domain identities, DKIM, SPF with a custom MAIL FROM, DMARC, configuration sets, event destinations, the suppression list and limiting who sends as whom."
+objectives:
+  - { id: o1, text: "Create public and private hosted zones, delegate a domain and choose record types and TTLs", skills: [aws.dns-email] }
+  - { id: o2, text: "Use alias records and health-checked failover to reach AWS resources and survive a regional failure", skills: [aws.dns-email, aws.high-availability] }
+  - { id: o3, text: "Send trusted email with SES: a domain identity with DKIM, SPF, DMARC and a custom MAIL FROM", skills: [aws.dns-email] }
+  - { id: o4, text: "Keep bounce and complaint rates low with configuration sets, events and the suppression list, and restrict senders", skills: [aws.dns-email, aws.iam-least-privilege] }
+prerequisites: [aws.p4.operations]
+difficulty: 3
+estimated_minutes: 45
+xp: 250
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: "A SaaS launches next week on app.example.io, registered at another registrar. The web app is behind CloudFront, the API behind an ALB in one region, and the app sends password resets and a weekly newsletter. Plan the DNS and email: zones and delegation, the records for the apex, www, app and api, certificate validation, how the API survives a regional failure later, and everything SES needs (identity, authentication records, configuration sets, bounce handling, who may send) before leaving the sandbox."
+  criteria:
+    - "Creates a public hosted zone and delegates it with its name servers at the registrar"
+    - "Uses alias records for CloudFront and the ALB at the apex and names, with TTL choices explained"
+    - "Validates ACM certificates through DNS and plans health-checked failover or latency records for the API"
+    - "Verifies the domain in SES with DKIM, a custom MAIL FROM with SPF, and DMARC starting at p=none"
+    - "Separates transactional and newsletter mail, handles bounces and complaints with events and the suppression list, and restricts senders with ses:FromAddress"

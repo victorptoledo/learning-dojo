@@ -1,4 +1,5 @@
-# Placement test of the Backend Developer track (see docs/architecture.md, section 7).
+# Placement test of the Backend Developer track. Format in docs/content-guide.md ("Placement and interviews"),
+# rules in docs/adr/D004 and D017.
 # The questions are different from the lesson quizzes, so passing them shows the skill,
 # not a memorised answer.
 entry_question:
@@ -193,6 +194,14 @@ items:
     answer: 1
     explanation: "Idempotent consumers turn at-least-once delivery into effectively-once processing."
 
+  - id: p2-graphql-n-plus-one
+    phase: p2
+    skills: [backend.graphql]
+    difficulty: 3
+    prompt: "A GraphQL query lists 100 orders with their customer, and the database sees 101 queries. What is the standard fix?"
+    options: ["Add an index on orders", "Batch the customer lookups of the level into one query with a DataLoader or @BatchMapping", "Cache the HTTP response", "Make customer non-null"]
+    answer: 1
+    explanation: "Resolvers run per object; a loader collects the keys of the level and loads them in one call."
   # ---- P3 Advanced -------------------------------------------------------------
   - id: p3-sticky
     phase: p3
@@ -216,6 +225,14 @@ items:
       - "A longer cache TTL"
     answer: 1
     explanation: "Read-your-writes consistency for that user avoids stale replica reads."
+  - id: p3-mutation
+    phase: p3
+    skills: [backend.testing]
+    difficulty: 3
+    prompt: "A suite has 95 % line coverage, yet changing a >= into > in the pricing code breaks no test. What does this show?"
+    options: ["The code is dead", "Coverage shows which lines ran, not whether a test would notice a wrong result; a mutant survived", "The test runner is broken"]
+    answer: 1
+    explanation: "Mutation testing finds behaviour the tests do not pin down, usually at boundaries."
   - id: p3-bola
     phase: p3
     skills: [backend.api-security]
@@ -335,3 +352,11 @@ items:
       - "Do it quietly, without telling anyone"
     answer: 1
     explanation: "Debt framed as business cost gets prioritised."
+  - id: p4-forwarded-for
+    phase: p4
+    skills: [backend.web-servers]
+    difficulty: 4
+    prompt: "Behind your load balancer, a rate limiter keys on the leftmost X-Forwarded-For address. What is wrong?"
+    options: ["Nothing: the leftmost address is the client", "Any client can send its own X-Forwarded-For, so the leftmost value is attacker-controlled; take the first untrusted address from the right", "It should use the Host header", "Rate limiters cannot work behind proxies"]
+    answer: 1
+    explanation: "Each proxy appends what it saw; only the entries your own proxies added can be trusted."

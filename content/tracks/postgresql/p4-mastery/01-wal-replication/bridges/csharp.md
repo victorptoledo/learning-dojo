@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "A log that everything else is built on"
 from_way: "SQL Server's transaction log, Always On availability groups with synchronous and asynchronous replicas, and transactional replication."
 native_way: "The WAL with streaming replication (like availability groups), logical replication (like transactional replication) and an external cluster manager for failover."

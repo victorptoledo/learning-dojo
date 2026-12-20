@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "One logical table, many physical ones"
 from_way: "SQL Server partition functions and schemes with SWITCH to move partitions in and out."
 native_way: "Declarative partitioning with PARTITION BY and PARTITION OF, and ATTACH and DETACH instead of SWITCH."

@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Packages and internal/ as boundaries"
 from_way: "Every package importing every other one, or a separate service for each concept."
 native_way: "One module with packages per domain, internal/ to hide implementation, a BFF or gateway where clients diverge, and services only for concrete forces."

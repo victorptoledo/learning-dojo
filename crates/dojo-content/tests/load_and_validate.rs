@@ -626,15 +626,87 @@ fn a_sidequest_needs_every_stage_folder_and_a_first_starter() {
 }
 
 #[test]
-fn sidequest_tracks_have_one_sidequest_per_level_with_contract_stages() {
+fn several_sidequests_may_share_a_level() {
+    let fixture = Fixture::new();
+    track_with_p1(&fixture);
+    for slug in ["calculator", "converter"] {
+        write_sidequest(
+            &fixture,
+            slug,
+            &sidequest_yaml(
+                &format!("demo.sidequest.{slug}"),
+                1,
+                "demo:P1",
+                &["one", "two", "three"],
+            ),
+            ["one.rs", "two.rs", "three.rs"],
+        );
+    }
+
+    let content = fixture.load();
+    let errors = errors(&content);
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(content.catalog.sidequests_of("demo").len(), 2);
+}
+
+#[test]
+fn a_phase_without_a_sidequest_is_a_warning() {
+    let fixture = Fixture::new();
+    track_with_p1(&fixture);
+    fixture.node(
+        "p2-intermediate/01-traits",
+        &node_yaml("demo.p2.traits", &[], "demo.basics"),
+    );
+    write_sidequest(
+        &fixture,
+        "calculator",
+        &sidequest_yaml(
+            "demo.sidequest.calculator",
+            1,
+            "demo:P1",
+            &["one", "two", "three"],
+        ),
+        ["one.rs", "two.rs", "three.rs"],
+    );
+
+    let content = fixture.load();
+    let warnings: Vec<String> = content
+        .report
+        .issues()
+        .iter()
+        .filter(|issue| issue.severity == Severity::Warning)
+        .map(ToString::to_string)
+        .collect();
+    assert!(
+        warnings.iter().any(
+            |w| w.contains("tracks/demo/sidequests") && w.contains("phase P2 has no sidequest")
+        ),
+        "{warnings:?}"
+    );
+    assert!(
+        !warnings
+            .iter()
+            .any(|w| w.contains("phase P1 has no sidequest")),
+        "{warnings:?}"
+    );
+}
+
+#[test]
+fn sidequest_tracks_cover_every_level_with_contract_stages() {
     let content = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content");
     let catalog = load(&content).unwrap().catalog;
     for track in ["rust", "java", "python", "go"] {
         let quests = catalog.sidequests_of(track);
-        let levels: Vec<u8> = quests.iter().map(|quest| quest.level).collect();
-        assert_eq!(levels, [1, 2, 3, 4], "{track}");
-        let sizes: Vec<usize> = quests.iter().map(|quest| quest.stages.len()).collect();
-        assert_eq!(sizes, [3, 4, 4, 5], "{track}");
+        for level in 1..=4u8 {
+            assert!(
+                quests.iter().any(|quest| quest.level == level),
+                "{track} has no level {level} sidequest"
+            );
+        }
+        for quest in &quests {
+            let expected = [3, 4, 4, 5][usize::from(quest.level) - 1];
+            assert_eq!(quest.stages.len(), expected, "{}", quest.id);
+        }
         for quest in quests {
             assert_eq!(quest.requires[0].track, track);
             for stage in &quest.stages {
@@ -824,6 +896,90 @@ fn a_variant_language_must_be_a_bridge_language() {
             .any(|e| e.contains("schema") && e.contains("rust")),
         "{:?}",
         errors(&content)
+    );
+}
+
+// ---- version folders (D091) ---------------------------------------------------
+
+fn version_yaml(id: &str, released: &str, until: Option<&str>) -> String {
+    let until = until
+        .map(|until| format!("support_until: \"{until}\"\n"))
+        .unwrap_or_default();
+    format!(
+        "id: {id}\nname: Demo {id}\nsupport: lts\nreleased: \"{released}\"\n{until}summary: What {id} added.\nstatus: draft\n"
+    )
+}
+
+#[test]
+fn versions_load_oldest_first_with_their_nodes() {
+    let fixture = Fixture::new();
+    fixture.node(
+        "p0-first-steps/01-setup",
+        &node_yaml("demo.p0.setup", &[], "demo.basics"),
+    );
+    fixture.write(
+        "tracks/demo/versions/v25/version.yaml",
+        &version_yaml("v25", "2025-09", None),
+    );
+    fixture.write(
+        "tracks/demo/versions/v21/version.yaml",
+        &version_yaml("v21", "2023-09", Some("2031-09")),
+    );
+    fixture.node(
+        "versions/v21/01-whats-new",
+        &node_yaml("demo.v21.whats-new", &["demo.p0.setup"], "demo.basics"),
+    );
+
+    let content = fixture.load();
+
+    assert!(errors(&content).is_empty(), "{:?}", errors(&content));
+    let track = &content.catalog.tracks[0];
+    let ids: Vec<&str> = track.versions.iter().map(|v| v.id.as_str()).collect();
+    assert_eq!(ids, ["v21", "v25"], "oldest release first");
+    assert_eq!(track.versions[0].support_until.as_deref(), Some("2031-09"));
+    assert_eq!(track.versions[0].summary(), "What v21 added.");
+    assert!(
+        track.versions[1].phase.nodes.is_empty(),
+        "an empty version is fine"
+    );
+    assert!(track.node("demo.v21.whats-new").is_some());
+    assert_eq!(track.node_count(), 1, "version nodes are not phase nodes");
+}
+
+#[test]
+fn version_rules_catch_ids_dates_and_phases_that_wait_for_a_version() {
+    let fixture = Fixture::new();
+    fixture.node(
+        "p0-first-steps/01-setup",
+        &node_yaml("demo.p0.setup", &["demo.v21.whats-new"], "demo.basics"),
+    );
+    fixture.write(
+        "tracks/demo/versions/v21/version.yaml",
+        &version_yaml("v21", "2023-09", Some("2023-01")),
+    );
+    fixture.node(
+        "versions/v21/01-whats-new",
+        &node_yaml("demo.v21.whats-new", &["demo.p0.ghost"], "demo.basics"),
+    );
+    fixture.write(
+        "tracks/demo/versions/p9/version.yaml",
+        &version_yaml("p9", "2024-01", None),
+    );
+    fixture.write(
+        "tracks/demo/versions/other/version.yaml",
+        &version_yaml("wrong", "2024-01", None),
+    );
+
+    let found = errors(&fixture.load());
+
+    let has = |text: &str| found.iter().any(|e| e.contains(text));
+    assert!(has("support_until must come after released"), "{found:?}");
+    assert!(has("phases may not depend on versions"), "{found:?}");
+    assert!(has("`demo.p0.ghost` does not exist"), "{found:?}");
+    assert!(has("version id `p9` is taken"), "{found:?}");
+    assert!(
+        has("version id `wrong` must match its folder name"),
+        "{found:?}"
     );
 }
 

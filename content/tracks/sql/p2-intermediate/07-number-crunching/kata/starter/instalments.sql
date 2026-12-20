@@ -1,0 +1,1 @@
+-- todo: id, total, first, second, last: each total in three instalments that add up, by id.

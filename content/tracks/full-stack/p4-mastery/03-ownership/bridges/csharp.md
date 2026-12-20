@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "EF Core migrations without downtime"
 from_way: "A generated migration that renames a property and runs at application start."
 native_way: "Additive migrations reviewed for locking, data backfills outside the deploy, Microsoft.FeatureManagement for flags, and deployment slots or canaries for gradual release."

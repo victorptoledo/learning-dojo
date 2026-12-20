@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Choosing an index structure"
 from_way: "dict lookups, bisect on sorted lists, and db_index=True on Django fields."
 native_way: "Six index types for six shapes of data and query, plus partial and expression indexes."

@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Monorepos and BFFs in the JavaScript world"
 from_way: "A front-end repository and an API repository that copy types between them, and a microservice per feature."
 native_way: "A pnpm workspace with Nx or Turborepo, a shared contracts package, enforced module boundaries, and the meta-framework's server side as a BFF."

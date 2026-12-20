@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "Owning the whole request, not one tier"
 from_way: "A Spring Boot developer often stops at the controller: the browser, the CDN and the deploy belong to other people."
 native_way: "The full stack developer follows the request from the browser's network tab through the proxy and Spring down to the SQL Hibernate runs, and back."

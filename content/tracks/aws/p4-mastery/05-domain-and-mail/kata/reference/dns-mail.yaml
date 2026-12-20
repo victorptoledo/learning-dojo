@@ -1,0 +1,224 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: The shop's domain, its records, failover for the API, and email sent with SES
+
+Parameters:
+  DomainName:
+    Type: String
+    Default: shop.example.com
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: The VPC whose resources resolve the internal names
+  DistributionDomainName:
+    Type: String
+    Default: d111111abcdef8.cloudfront.net
+  PrimaryAlbDnsName:
+    Type: String
+    Default: shop-eu-1234567890.eu-west-1.elb.amazonaws.com
+  PrimaryAlbZoneId:
+    Type: String
+    Default: Z32O12XQLNTSW2
+  SecondaryAlbDnsName:
+    Type: String
+    Default: shop-us-1234567890.us-east-1.elb.amazonaws.com
+  SecondaryAlbZoneId:
+    Type: String
+    Default: Z35SXDOTRQ7X7K
+  DatabaseEndpoint:
+    Type: String
+    Default: shop.c9akciq32.eu-west-1.rds.amazonaws.com
+
+Resources:
+  # ---- DNS --------------------------------------------------------------------------
+  PublicZone:
+    Type: AWS::Route53::HostedZone
+    Properties:
+      Name: !Ref DomainName
+      HostedZoneConfig:
+        Comment: The shop's public names
+
+  PrivateZone:
+    Type: AWS::Route53::HostedZone
+    Properties:
+      Name: !Sub "internal.${DomainName}"
+      VPCs:
+        - VPCId: !Ref VpcId
+          VPCRegion: !Ref AWS::Region
+
+  ApexRecord:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref PublicZone
+      Name: !Ref DomainName
+      Type: A
+      AliasTarget:
+        DNSName: !Ref DistributionDomainName
+        HostedZoneId: Z2FDTNDATAQYW2
+
+  ApexRecordIpv6:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref PublicZone
+      Name: !Ref DomainName
+      Type: AAAA
+      AliasTarget:
+        DNSName: !Ref DistributionDomainName
+        HostedZoneId: Z2FDTNDATAQYW2
+
+  WwwRecord:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref PublicZone
+      Name: !Sub "www.${DomainName}"
+      Type: CNAME
+      TTL: "300"
+      ResourceRecords: [!Ref DomainName]
+
+  ApiHealthCheck:
+    Type: AWS::Route53::HealthCheck
+    Properties:
+      HealthCheckConfig:
+        Type: HTTPS
+        FullyQualifiedDomainName: !Ref PrimaryAlbDnsName
+        ResourcePath: /health
+        Port: 443
+        RequestInterval: 30
+        FailureThreshold: 3
+
+  ApiPrimaryRecord:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref PublicZone
+      Name: !Sub "api.${DomainName}"
+      Type: A
+      SetIdentifier: primary
+      Failover: PRIMARY
+      HealthCheckId: !Ref ApiHealthCheck
+      AliasTarget:
+        DNSName: !Ref PrimaryAlbDnsName
+        HostedZoneId: !Ref PrimaryAlbZoneId
+        EvaluateTargetHealth: true
+
+  ApiSecondaryRecord:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref PublicZone
+      Name: !Sub "api.${DomainName}"
+      Type: A
+      SetIdentifier: secondary
+      Failover: SECONDARY
+      AliasTarget:
+        DNSName: !Ref SecondaryAlbDnsName
+        HostedZoneId: !Ref SecondaryAlbZoneId
+        EvaluateTargetHealth: true
+
+  DatabaseRecord:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref PrivateZone
+      Name: !Sub "db.internal.${DomainName}"
+      Type: CNAME
+      TTL: "60"
+      ResourceRecords: [!Ref DatabaseEndpoint]
+
+  # ---- email ------------------------------------------------------------------------
+  ConfigurationSet:
+    Type: AWS::SES::ConfigurationSet
+    Properties:
+      Name: shop-transactional
+      DeliveryOptions:
+        TlsPolicy: REQUIRE
+      ReputationOptions:
+        ReputationMetricsEnabled: true
+      SuppressionOptions:
+        SuppressedReasons: [BOUNCE, COMPLAINT]
+
+  MailEventsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: shop-mail-events
+
+  MailEvents:
+    Type: AWS::SES::ConfigurationSetEventDestination
+    Properties:
+      ConfigurationSetName: !Ref ConfigurationSet
+      EventDestination:
+        Name: bounces-and-complaints
+        Enabled: true
+        MatchingEventTypes: [bounce, complaint, reject]
+        SnsDestination:
+          TopicARN: !Ref MailEventsTopic
+
+  EmailIdentity:
+    Type: AWS::SES::EmailIdentity
+    Properties:
+      EmailIdentity: !Ref DomainName
+      DkimSigningAttributes:
+        NextSigningKeyLength: RSA_2048_BIT
+      MailFromAttributes:
+        MailFromDomain: !Sub "mail.${DomainName}"
+        BehaviorOnMxFailure: REJECT_MESSAGE
+      ConfigurationSetAttributes:
+        ConfigurationSetName: !Ref ConfigurationSet
+
+  DkimRecords:
+    Type: AWS::Route53::RecordSetGroup
+    Properties:
+      HostedZoneId: !Ref PublicZone
+      RecordSets:
+        - Name: !GetAtt EmailIdentity.DkimDNSTokenName1
+          Type: CNAME
+          TTL: "1800"
+          ResourceRecords: [!GetAtt EmailIdentity.DkimDNSTokenValue1]
+        - Name: !GetAtt EmailIdentity.DkimDNSTokenName2
+          Type: CNAME
+          TTL: "1800"
+          ResourceRecords: [!GetAtt EmailIdentity.DkimDNSTokenValue2]
+        - Name: !GetAtt EmailIdentity.DkimDNSTokenName3
+          Type: CNAME
+          TTL: "1800"
+          ResourceRecords: [!GetAtt EmailIdentity.DkimDNSTokenValue3]
+
+  MailFromRecords:
+    Type: AWS::Route53::RecordSetGroup
+    Properties:
+      HostedZoneId: !Ref PublicZone
+      RecordSets:
+        - Name: !Sub "mail.${DomainName}"
+          Type: MX
+          TTL: "3600"
+          ResourceRecords: [!Sub "10 feedback-smtp.${AWS::Region}.amazonses.com"]
+        - Name: !Sub "mail.${DomainName}"
+          Type: TXT
+          TTL: "3600"
+          ResourceRecords: ['"v=spf1 include:amazonses.com ~all"']
+
+  DmarcRecord:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref PublicZone
+      Name: !Sub "_dmarc.${DomainName}"
+      Type: TXT
+      TTL: "3600"
+      ResourceRecords: [!Sub '"v=DMARC1; p=quarantine; rua=mailto:dmarc-reports@${DomainName}"']
+
+  SenderPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: shop-mail-sender
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: SendAsNoReplyOnly
+            Effect: Allow
+            Action: ses:SendEmail
+            Resource:
+              - !Sub "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${DomainName}"
+              - !Sub "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:configuration-set/shop-transactional"
+            Condition:
+              StringEquals:
+                ses:FromAddress: !Sub "no-reply@${DomainName}"
+
+Outputs:
+  NameServers:
+    Description: Set these at the registrar to delegate the domain to Route 53
+    Value: !Join [",", !GetAtt PublicZone.NameServers]

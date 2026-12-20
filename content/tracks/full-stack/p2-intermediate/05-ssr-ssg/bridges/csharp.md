@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "Blazor's render modes as a map of the strategies"
 from_way: "Blazor WebAssembly for everything, downloading the runtime before anything is visible."
 native_way: "Blazor's render modes mirror the spectrum: static SSR, streaming rendering, interactive server and interactive WebAssembly, chosen per page or component."

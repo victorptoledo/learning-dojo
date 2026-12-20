@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Garbage collection for row versions"
 from_way: "Go's concurrent GC, tuned with GOGC and GOMEMLIMIT."
 native_way: "VACUUM collects dead row versions concurrently, tuned per table with scale factors and cost limits."

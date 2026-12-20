@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "What sits behind a database connection"
 from_way: "database/sql or pgxpool, where *sql.DB is a pool and goroutines are cheap."
 native_way: "Goroutines are cheap, but each server connection is a process with its own memory."

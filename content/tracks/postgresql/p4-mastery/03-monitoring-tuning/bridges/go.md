@@ -1,6 +1,6 @@
 ---
 from: go
-status: reviewed
+status: draft
 concept: "Measuring before tuning"
 from_way: "pprof, expvar and Prometheus metrics exported from the service."
 native_way: "pg_stat_statements for query cost, the pg_stat_* views via postgres_exporter, and alerts on the numbers that predict trouble."

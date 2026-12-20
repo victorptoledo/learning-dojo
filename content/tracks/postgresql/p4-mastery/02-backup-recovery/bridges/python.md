@@ -1,6 +1,6 @@
 ---
 from: python
-status: reviewed
+status: draft
 concept: "Going back in time after a mistake"
 from_way: "manage.py dumpdata fixtures, Alembic downgrade scripts and copying the SQLite file."
 native_way: "pg_dump for portable logical copies, base backups plus archived WAL for recovery to any moment."

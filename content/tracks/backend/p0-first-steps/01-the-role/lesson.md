@@ -3,7 +3,7 @@
 A backend developer builds the part of a product users never see but always depend on: the
 services that store data, enforce rules, talk to other systems, and stay up while traffic grows.
 This track is about the **role**, the concepts that hold whatever language or framework you use.
-The katas are in Java and Spring Boot, so take the Modern Java and Spring Boot tracks first.
+The katas are in Java and Spring Boot, so take the Java and Spring Boot tracks first.
 
 ## What the role owns
 

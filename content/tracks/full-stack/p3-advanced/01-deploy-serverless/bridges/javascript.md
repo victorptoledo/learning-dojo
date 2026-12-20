@@ -1,6 +1,6 @@
 ---
 from: javascript
-status: reviewed
+status: draft
 concept: "Shipping a front end and an API together"
 from_way: "vercel deploy for the front end, a separate manual deploy for the API, and API keys in .env files bundled into the app."
 native_way: "One pipeline builds the static bundle and the API image per commit, only public values go into the bundle, secrets stay on the server, and migrations run before the API version that needs them."

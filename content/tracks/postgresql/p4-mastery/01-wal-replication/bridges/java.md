@@ -1,6 +1,6 @@
 ---
 from: java
-status: reviewed
+status: draft
 concept: "A log that everything else is built on"
 from_way: "Kafka topics as the source of truth, with consumers that track their offsets, and a load balancer in front of application replicas."
 native_way: "The WAL is the database's log: replicas stream it, replication slots are consumer offsets, and failover promotes a standby."

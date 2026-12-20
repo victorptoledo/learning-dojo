@@ -1,6 +1,6 @@
 ---
 from: csharp
-status: reviewed
+status: draft
 concept: "OpenTelemetry is built into .NET"
 from_way: "Text logs written by a file logger, read over remote desktop."
 native_way: "ILogger with structured templates exported through OpenTelemetry, Activity as the span with W3C propagation by default, System.Diagnostics.Metrics histograms."

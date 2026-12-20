@@ -15,6 +15,8 @@ pub struct Schemas {
     pub career: Validator,
     pub interview: Validator,
     pub sidequest: Validator,
+    pub exam: Validator,
+    pub version: Validator,
 }
 
 impl Schemas {
@@ -29,6 +31,8 @@ impl Schemas {
             career: compile(schema_dir, "career.schema.json")?,
             interview: compile(schema_dir, "interview.schema.json")?,
             sidequest: compile(schema_dir, "sidequest.schema.json")?,
+            exam: compile(schema_dir, "exam.schema.json")?,
+            version: compile(schema_dir, "version.schema.json")?,
         })
     }
 }

@@ -1,0 +1,48 @@
+id: ai-engineer.p4.media-and-mcp
+kind: kata
+status: draft
+title: "Media and MCP: Image Plumbing and a Server Core"
+summary: "Sniff image types from magic bytes, read dimensions from PNG, GIF, JPEG and WebP headers, fit images to an edge limit and estimate patch tokens, build base64 image blocks, then implement an MCP server's JSON-RPC handling: version negotiation, tools/list, tools/call with isError results, notifications and protocol error codes."
+objectives:
+  - { id: o1, text: "Validate and measure images from their bytes and estimate their cost before sending them", skills: [ai-engineer.multimodal, ai-engineer.cost-latency] }
+  - { id: o2, text: "Implement MCP request handling with correct results, notifications and error kinds", skills: [ai-engineer.mcp, ai-engineer.agents-tools] }
+prerequisites: [ai-engineer.p4.multimodal-mcp]
+difficulty: 4
+estimated_minutes: 70
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      The two files are independent: start with whichever you like. For images, `tests/images.py` builds every header the tests use, so you can see where each number lives. For MCP, write `handle` as a ladder: parse, check the envelope, return `None` for notifications, then dispatch on the method.
+    - |-
+      `struct.unpack(">II", data[16:24])` reads a PNG's size, `"<HH"` a GIF's. For JPEG, loop: at `offset` there is `FF`, the marker, and a 2-byte length; skip `2 + length` bytes until a frame marker. In `fit`, use integer arithmetic (`width * max_edge // long_edge`) to avoid floating-point surprises. In MCP, a missing `id` key means notification; `json.JSONDecodeError` means `-32700`; and a tool that raises becomes a result with `isError: true`, not an `error`.
+    - |-
+      ```python
+      def handle(self, message):
+          try:
+              request = json.loads(message)
+          except json.JSONDecodeError:
+              return self._error(None, -32700, "Parse error")
+          if not isinstance(request, dict):
+              return self._error(None, -32600, "Invalid request")
+          if "id" not in request:
+              return None
+          if request.get("jsonrpc") != "2.0" or not isinstance(request.get("method"), str):
+              return self._error(request.get("id"), -32600, "Invalid request")
+          ...
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

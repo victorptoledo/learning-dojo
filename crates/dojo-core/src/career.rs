@@ -351,6 +351,7 @@ mod tests {
         Catalog {
             careers: vec![],
             sidequests: vec![],
+            exams: vec![],
             tracks: vec![rust, go],
             skills: Default::default(),
         }
