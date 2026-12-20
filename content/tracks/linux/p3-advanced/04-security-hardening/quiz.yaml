@@ -6,10 +6,10 @@ questions:
   - id: lockout
     prompt: "What is the safest way to apply a change that disables SSH password logins?"
     options:
-      - "Reload ssh, log out and try again"
-      - "Keep the current session open and test the new login from a second terminal"
-      - "Reboot the server"
-      - "Disable the firewall first"
+      - "Reload ssh, log out, then try logging in"
+      - "Keep this session; test from a second one"
+      - "Reboot the server so the change applies"
+      - "Disable the firewall first, just in case"
     answer: 1
     explanation: "An existing session survives a reload; if the new login fails you can still fix the configuration."
   - id: default-deny
@@ -20,19 +20,27 @@ questions:
   - id: established
     prompt: "Why does a default-deny ruleset start with ct state established,related accept?"
     options:
-      - "To allow every connection"
-      - "So replies to connections the server itself opened (DNS, apt, APIs) get back in"
-      - "To speed up SSH"
-      - "It is required by the kernel"
+      - "To allow every incoming connection"
+      - "So replies to its own requests return"
+      - "To speed up SSH connections"
+      - "The kernel requires it first"
     answer: 1
     explanation: "Connection tracking recognises replies; without that rule the server's own outgoing requests would break."
   - id: auth-log
     prompt: "On Debian 13 there is no /var/log/auth.log. Where are SSH login attempts recorded?"
-    options: ["Nowhere", "In the systemd journal (journalctl -u ssh)", "In /etc/ssh", "In ~/.ssh/known_hosts"]
+    options:
+      - "Nowhere: SSH logging is off by default"
+      - "In the journal: journalctl -u ssh"
+      - "In /etc/ssh/sshd.log, rotated weekly"
+      - "In ~/.ssh/known_hosts of each user"
     answer: 1
     explanation: "Recent Debian releases do not install rsyslog by default; the journal has the authentication logs."
   - id: mac
     prompt: "Permissions look right but a service is still denied access to a file on Ubuntu. What should you check?"
-    options: ["The umask", "AppArmor denials in the kernel log", "The swap usage", "The DNS configuration"]
+    options:
+      - "The umask of the service"
+      - "AppArmor denials in dmesg"
+      - "The swap usage of the host"
+      - "The DNS resolver settings"
     answer: 1
     explanation: "Mandatory access control (AppArmor or SELinux) can deny what discretionary permissions allow."
