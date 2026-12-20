@@ -155,12 +155,56 @@ impl QuizSession {
             .collect()
     }
 
+    /// What to reread after this attempt, one line per topic: the titles of the skills
+    /// of the questions answered wrong, or the question itself when it names no skill.
+    /// Repeated topics appear once, in the order they were missed.
+    pub fn missed_topics(&self, skill_title: impl Fn(&str) -> Option<String>) -> Vec<String> {
+        let mut topics: Vec<String> = Vec::new();
+        for &index in &self.missed {
+            let question = &self.quiz.questions[index];
+            let found: Vec<String> = if question.skills.is_empty() {
+                vec![shorten(&question.prompt, 80)]
+            } else {
+                question
+                    .skills
+                    .iter()
+                    .map(|skill| skill_title(skill).unwrap_or_else(|| skill.clone()))
+                    .collect()
+            };
+            for topic in found {
+                if !topics.contains(&topic) {
+                    topics.push(topic);
+                }
+            }
+        }
+        topics
+    }
+
     pub fn score(&self) -> Option<QuizScore> {
         match self.stage {
             Stage::Finished(score) => Some(score),
             Stage::Asking | Stage::Feedback { .. } => None,
         }
     }
+}
+
+/// `text` on one line, cut at a word boundary to at most `max` characters.
+fn shorten(text: &str, max: usize) -> String {
+    let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if line.chars().count() <= max {
+        return line;
+    }
+    let mut cut = String::new();
+    for word in line.split(' ') {
+        if cut.chars().count() + word.chars().count() + 1 > max - 1 {
+            break;
+        }
+        if !cut.is_empty() {
+            cut.push(' ');
+        }
+        cut.push_str(word);
+    }
+    format!("{cut}…")
 }
 
 /// A different order on each run: the clock is the seed.
@@ -249,6 +293,30 @@ mod tests {
                 passed: true
             })
         );
+    }
+
+    #[test]
+    fn missed_topics_name_skills_or_fall_back_to_the_question() {
+        let mut quiz = quiz();
+        quiz.questions[0].skills = vec!["rust.ownership".into(), "rust.unknown".into()];
+        quiz.questions[1].prompt =
+            "Type the number that the program prints after it reads the whole configuration file"
+                .into();
+        let mut session = QuizSession::new("rust", "rust.p0.setup", "Setup", quiz);
+        session.choose(1);
+        session.confirm();
+        session.type_char('7');
+        session.confirm();
+        session.confirm();
+
+        let topics = session.missed_topics(|skill| {
+            (skill == "rust.ownership").then(|| "Ownership and moves".to_string())
+        });
+
+        assert_eq!(topics[0], "Ownership and moves");
+        assert_eq!(topics[1], "rust.unknown", "an unknown skill keeps its id");
+        assert!(topics[2].ends_with('…') && topics[2].chars().count() <= 80);
+        assert!(topics[2].starts_with("Type the number"));
     }
 
     #[test]

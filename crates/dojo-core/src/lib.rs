@@ -37,6 +37,7 @@ pub use progress::{
 };
 pub use quiz::{
     Answer, DEFAULT_PASS_PERCENT, Question, QuestionKind, Quiz, QuizAttempt, QuizScore,
+    RETRY_PAUSE_MINUTES,
 };
 pub use requirement::{
     Requirement, RequirementKind, merge as merge_requirements, version_at_least,

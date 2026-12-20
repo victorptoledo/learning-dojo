@@ -230,7 +230,13 @@ pub fn render_quiz(frame: &mut Frame, app: &App, area: Rect) {
     let popup = centered(area, 80, 80);
     frame.render_widget(Clear, popup);
     let lines = match &session.stage {
-        Stage::Finished(score) => finished_lines(session, score.correct, score.total, score.passed),
+        Stage::Finished(score) => finished_lines(
+            session,
+            score.correct,
+            score.total,
+            score.passed,
+            &session.missed_topics(|skill| app.skill_title(skill)),
+        ),
         Stage::Asking | Stage::Feedback { .. } => question_lines(session),
     };
     let title = if session.is_review() {
@@ -334,6 +340,7 @@ fn finished_lines(
     correct: u32,
     total: u32,
     passed: bool,
+    missed_topics: &[String],
 ) -> Vec<Line<'static>> {
     if session.is_review() {
         return vec![
@@ -360,18 +367,33 @@ fn finished_lines(
             .light_red(),
         )
     };
-    let next = if passed {
-        "Well done! The result is recorded when you go back to the track."
+    let mut lines = vec![verdict, Line::from("")];
+    if passed {
+        lines.push(Line::from(
+            "Well done! The result is recorded when you go back to the track.",
+        ));
+    } else if session.practice {
+        lines.push(Line::from(
+            "Read the lesson again (the explanations above help) and retake the quiz.",
+        ));
     } else {
-        "Read the lesson again (the explanations above help) and retake the quiz."
-    };
-    vec![
-        verdict,
-        Line::from(""),
-        Line::from(next),
-        Line::from(""),
-        Line::from("[Enter] back to the track".dark_gray()),
-    ]
+        if !missed_topics.is_empty() {
+            lines.push(Line::from("Reread these points of the lesson:".bold()));
+            lines.extend(
+                missed_topics
+                    .iter()
+                    .map(|topic| Line::from(format!("  • {topic}"))),
+            );
+            lines.push(Line::from(""));
+        }
+        lines.push(Line::from(format!(
+            "The quiz opens again in {} minutes: use them to reread, not to guess.",
+            dojo_core::RETRY_PAUSE_MINUTES
+        )));
+    }
+    lines.push(Line::from(""));
+    lines.push(Line::from("[Enter] back to the track".dark_gray()));
+    lines
 }
 
 #[cfg(test)]

@@ -96,6 +96,25 @@ pub struct QuizAttempt {
     pub taken_at: chrono::DateTime<chrono::Utc>,
 }
 
+/// Minutes to wait after a failed attempt before the same quiz can be taken again, so
+/// the retry follows a reread of the lesson instead of guessing by elimination.
+pub const RETRY_PAUSE_MINUTES: i64 = 10;
+
+impl QuizAttempt {
+    /// When the quiz opens again, if this attempt failed less than
+    /// [`RETRY_PAUSE_MINUTES`] before `now`. A passed attempt never blocks.
+    pub fn retry_blocked_until(
+        &self,
+        now: chrono::DateTime<chrono::Utc>,
+    ) -> Option<chrono::DateTime<chrono::Utc>> {
+        if self.score.passed {
+            return None;
+        }
+        let opens = self.taken_at + chrono::Duration::minutes(RETRY_PAUSE_MINUTES);
+        (now < opens).then_some(opens)
+    }
+}
+
 /// Outcome of one full attempt at a quiz.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct QuizScore {
@@ -225,6 +244,30 @@ mod tests {
         let mut question = text(&["Some(5)"]);
         question.shuffle_options(&mut SplitMix64::new(3));
         assert_eq!(question, text(&["Some(5)"]));
+    }
+
+    #[test]
+    fn a_failed_attempt_blocks_a_retry_for_a_short_pause() {
+        let taken_at = chrono::Utc::now();
+        let attempt = |passed| QuizAttempt {
+            track_id: "rust".into(),
+            node_id: "rust.p0.setup".into(),
+            score: QuizScore {
+                correct: 2,
+                total: 5,
+                passed,
+            },
+            taken_at,
+        };
+        let minutes = chrono::Duration::minutes;
+
+        let opens = taken_at + minutes(RETRY_PAUSE_MINUTES);
+        assert_eq!(
+            attempt(false).retry_blocked_until(taken_at + minutes(1)),
+            Some(opens)
+        );
+        assert_eq!(attempt(false).retry_blocked_until(opens), None);
+        assert_eq!(attempt(true).retry_blocked_until(taken_at), None);
     }
 
     #[test]
