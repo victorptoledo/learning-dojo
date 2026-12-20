@@ -5,12 +5,19 @@ questions:
       Stream.of("a", "b", "c")
             .peek(s -> System.out.print(s))
             .filter(s -> s.equals("b"));
-    options: ["abc", "b", "Nothing: there is no terminal operation", "ab"]
+    options:
+      - "abc"
+      - "b"
+      - "Nothing"
+      - "ab"
     answer: 2
     explanation: "Intermediate operations are lazy; without a terminal operation nothing runs."
   - id: reuse
     prompt: "What happens when you call a terminal operation twice on the same Stream object?"
-    options: ["It runs twice", "IllegalStateException: the stream has already been operated upon or closed", "The second call returns an empty result"]
+    options:
+      - "It runs the pipeline twice"
+      - "IllegalStateException: already used"
+      - "The second call returns an empty result"
     answer: 1
     explanation: "A stream can be consumed only once; create a new one from the source."
   - id: flatmap
@@ -20,14 +27,18 @@ questions:
   - id: grouping-count
     prompt: "Which collector builds Map<String, Long> from product name to number of sales?"
     options:
-      - "Collectors.toMap(Sale::product, 1L)"
+      - "Collectors.toMap(Sale::product, s -> 1L)"
       - "Collectors.groupingBy(Sale::product, Collectors.counting())"
-      - "Collectors.partitioningBy(Sale::product)"
+      - "Collectors.partitioningBy(s -> s.product() != null, Collectors.counting())"
     answer: 1
     explanation: "groupingBy with the counting() downstream collector counts the elements of each group."
   - id: tomap-duplicate
     prompt: "What does Collectors.toMap(Sale::region, Sale::cents) do when two sales share a region?"
-    options: ["Keeps the last one", "Keeps the first one", "Throws IllegalStateException (duplicate key)", "Sums them"]
+    options:
+      - "Keeps the last value for the region"
+      - "Keeps the first value for the region"
+      - "Throws IllegalStateException (duplicate key)"
+      - "Sums the two values for the region"
     answer: 2
     explanation: "Without a merge function toMap throws on duplicate keys; pass one such as Long::sum."
   - id: to-list

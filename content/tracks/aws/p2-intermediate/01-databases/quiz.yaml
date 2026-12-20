@@ -3,7 +3,7 @@ questions:
     prompt: "Reads overload an RDS PostgreSQL primary. What helps?"
     options:
       - "Enabling Multi-AZ with one standby"
-      - "Adding read replicas and sending read-only queries to them"
+      - "Read replicas for read-only queries"
       - "Turning on deletion protection"
       - "A bigger maintenance window"
     answer: 1
@@ -11,10 +11,10 @@ questions:
   - id: pitr
     prompt: "Someone ran DELETE without WHERE at 14:03. What restores the data as of 14:02?"
     options:
-      - "Multi-AZ failover"
-      - "Point-in-time recovery from automated backups, into a new instance"
-      - "A read replica"
-      - "RDS Proxy"
+      - "A Multi-AZ failover to the standby"
+      - "Point-in-time recovery to a new instance"
+      - "Promoting a read replica to primary"
+      - "Routing traffic through RDS Proxy"
     answer: 1
     explanation: "Failover and replicas copy the mistake too; PITR replays logs up to the chosen second."
   - id: lambda-rds
@@ -24,19 +24,19 @@ questions:
   - id: query
     prompt: "Which DynamoDB call fetches all orders of one customer, stored with pk CUSTOMER#17 and sk ORDER#...?"
     options:
-      - "Scan with a filter on pk"
-      - "Query with KeyConditionExpression pk = :pk AND begins_with(sk, :order)"
-      - "GetItem with pk only"
+      - "Scan with a filter expression on pk"
+      - "Query on pk = :pk AND begins_with(sk)"
+      - "GetItem with only the pk given"
       - "BatchGetItem with every possible sk"
     answer: 1
     explanation: "A Query reads one item collection, in sort-key order; a Scan reads the whole table."
   - id: gsi
     prompt: "What is a global secondary index for?"
     options:
-      - "Backing up the table"
-      - "Answering an access pattern that needs a different partition key, with eventually consistent reads"
+      - "Backing up the table to S3"
+      - "Queries by a different partition key"
       - "Making writes transactional"
-      - "Encrypting attributes"
+      - "Encrypting attributes at rest"
     answer: 1
     explanation: "A GSI keeps a re-keyed copy of the attributes you project, updated asynchronously."
   - id: create-only

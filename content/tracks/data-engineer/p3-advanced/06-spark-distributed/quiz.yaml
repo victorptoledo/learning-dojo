@@ -2,56 +2,72 @@ questions:
   - id: lazy
     prompt: "df.filter(...).groupBy(...).agg(...) runs in a few milliseconds even on a huge table. Why?"
     options:
-      - "Spark caches everything"
-      - "Transformations are lazy: they build a plan; nothing runs until an action such as write or count"
-      - "The filter removed all rows"
-      - "groupBy is free"
+      - "Spark caches every table in memory at startup, so it is instant"
+      - "Transformations are lazy: nothing runs until an action like write"
+      - "The filter removed all the rows, so there is nothing left to group"
+      - "groupBy is free in Spark, since the data is already sorted by key"
     answer: 1
     explanation: "Only actions execute the optimised plan."
   - id: wide
     prompt: "Which transformation causes a shuffle?"
-    options: ["filter", "withColumn", "groupBy(...).agg(...)", "select"]
+    options:
+      - "filter on a column"
+      - "withColumn with a UDF"
+      - "groupBy(...).agg(...)"
+      - "select of a few columns"
     answer: 2
     explanation: "Aggregating by key needs all rows of a key together: a wide transformation."
   - id: broadcast
     prompt: "A 3 billion row fact joins a 300 row country table. Best strategy?"
-    options: ["Sort-merge join", "Broadcast hash join of the country table", "Cross join", "Collect both to the driver"]
+    options:
+      - "Sort-merge join of both tables"
+      - "Broadcast join of the country table"
+      - "Cross join, then filter the matches"
+      - "Collect both tables to the driver"
     answer: 1
     explanation: "Copying the small table to every executor avoids shuffling the large side."
   - id: skew
     prompt: "In the Spark UI, 199 tasks of a join stage take 1 minute and one takes 2 hours with heavy spill. Most likely cause?"
-    options: ["Too few executors", "Data skew: one key holds a large share of the rows", "A slow network", "Parquet compression"]
+    options:
+      - "Too few executors for the size of the stage"
+      - "Data skew: one key holds much of the rows"
+      - "A slow network between two of the executors"
+      - "Parquet compression on the larger input table"
     answer: 1
     explanation: "One partition got most of the data; check key frequencies, AQE skew join or salting."
   - id: salting
     prompt: "What does salting a skewed key do?"
     options:
-      - "Encrypts it"
-      - "Adds a random suffix so the hot key's rows spread across several partitions, with the other side replicated per suffix"
-      - "Removes duplicates"
-      - "Sorts the key"
+      - "Encrypts the key so it cannot be read in the Spark UI or the logs"
+      - "Adds a random suffix to spread the hot key; the other side is replicated"
+      - "Removes duplicate rows of the hot key before the join takes place"
+      - "Sorts the key so the hot rows end up next to each other in one task"
     answer: 1
     explanation: "Spreading the hot key splits its work over many tasks."
   - id: collect
     prompt: "Why is df.collect() dangerous on a large DataFrame?"
     options:
-      - "It deletes the data"
+      - "It deletes the data from the source after reading"
       - "It brings every row to the driver, which runs out of memory"
-      - "It is not supported in PySpark"
-      - "It triggers a shuffle"
+      - "It is not supported in PySpark, only in Scala jobs"
+      - "It triggers a full shuffle of every partition"
     answer: 1
     explanation: "The driver is one machine; keep large data distributed and write it out instead."
   - id: files
     prompt: "A job writes partitionBy('event_date') for 30 dates after a 200-partition shuffle and produces about 6,000 files. Fix?"
     options:
-      - "Increase shuffle partitions to 2,000"
-      - "repartition('event_date') (or coalesce) before writing so each date gets few files"
-      - "Write CSV instead"
-      - "Disable compression"
+      - "Increase shuffle partitions to 2,000 before the write"
+      - "repartition('event_date') before writing, so few files per date"
+      - "Write CSV instead, which creates one file per partition"
+      - "Disable compression, so each file is written much faster"
     answer: 1
     explanation: "Each task writes one file per output partition it holds; repartition by the output key."
   - id: mapreduce
     prompt: "What made classic Hadoop MapReduce slow for multi-step pipelines, compared with Spark?"
-    options: ["It could not run on many machines", "Every job wrote its intermediate results to disk (HDFS) before the next step read them", "It had no shuffle", "It only supported SQL"]
+    options:
+      - "It could not run on more than one machine at a time"
+      - "Each job wrote intermediate results to disk (HDFS) for the next"
+      - "It had no shuffle, so every join needed a full table copy"
+      - "It only supported SQL queries, not custom code in Java"
     answer: 1
     explanation: "Spark plans the whole job as a graph and keeps data in memory between steps."

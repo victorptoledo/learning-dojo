@@ -2,10 +2,10 @@ questions:
   - id: ordering
     prompt: "Events of the same order must be processed in sequence. How do you guarantee it in Kafka?"
     options:
-      - "Use one consumer per topic"
-      - "Use the order id as the key, so all its events go to the same partition"
-      - "Sort by timestamp in the consumer"
-      - "Kafka orders the whole topic"
+      - "Use one consumer per topic, so a single reader sees it all"
+      - "Key by order id, so all its events go to one partition"
+      - "Sort by timestamp in the consumer before processing"
+      - "Nothing: Kafka keeps the whole topic in a global order"
     answer: 1
     explanation: "Kafka keeps order within a partition; the key chooses the partition."
   - id: group
@@ -20,37 +20,45 @@ questions:
   - id: commit
     prompt: "A consumer commits the offset after writing results, then crashes right before the commit. On restart?"
     options:
-      - "The records are lost"
-      - "The records are delivered again: at-least-once, so the write must be idempotent"
-      - "Kafka deduplicates them"
-      - "The consumer skips the whole partition"
+      - "The records are lost, since the consumer moved past them"
+      - "Delivered again: at-least-once, so writes must be idempotent"
+      - "Kafka deduplicates them using the producer's sequence ids"
+      - "The consumer skips the whole partition on its next start"
     answer: 1
     explanation: "Committing after processing never loses records but can repeat them."
   - id: compaction
     prompt: "What does a compacted topic keep?"
     options:
-      - "Only the first record"
-      - "At least the latest record for each key; older values of a key can be removed"
-      - "Records from the last 7 days"
-      - "Nothing after it is read"
+      - "Only the first record ever written for each key"
+      - "At least the latest record per key; older ones may go"
+      - "Only the records from the last 7 days, by default"
+      - "Nothing after every consumer group has read it"
     answer: 1
     explanation: "Compaction turns a topic into a changelog of current values per key."
   - id: event-time
     prompt: "A phone offline for an hour sends its clicks when it reconnects. Which time puts them in the right minute?"
-    options: ["Processing time", "Event time, with a watermark and allowed lateness", "Broker time", "Commit time"]
+    options:
+      - "Processing time, when the job reads them"
+      - "Event time, with a watermark and lateness"
+      - "Broker time, when Kafka appends them"
+      - "Commit time, when the offset is saved"
     answer: 1
     explanation: "Event time reflects when the click happened; late data handling decides what to do if the window closed."
   - id: watermark
     prompt: "With allowed lateness of 10 s, the largest event time seen is 12:01:05. When does the window [12:00:00, 12:01:00) close?"
     options:
-      - "Now, because an event at 12:01:05 was seen"
-      - "When the watermark reaches 12:01:00, that is after an event at 12:01:10 or later"
-      - "At 12:01:00 wall-clock time"
-      - "Never"
+      - "Now, because an event at 12:01:05 has already been seen"
+      - "When the watermark hits 12:01:00, after an event ≥ 12:01:10"
+      - "At 12:01:00 wall-clock time, whatever events have arrived"
+      - "Never, since late events can always keep arriving later"
     answer: 1
     explanation: "Watermark = max event time - lateness; the window closes when the watermark passes its end."
   - id: lag
     prompt: "Which metric best shows a streaming consumer falling behind?"
-    options: ["CPU of the broker", "Consumer lag: latest offset minus committed offset", "Number of topics", "Message size"]
+    options:
+      - "CPU usage of the Kafka brokers"
+      - "Lag: latest minus committed offset"
+      - "Number of topics in the cluster"
+      - "Average message size per partition"
     answer: 1
     explanation: "Growing lag means the consumer processes slower than producers write."

@@ -11,21 +11,37 @@ questions:
     explanation: "It narrows the same collection, so it is a query parameter."
   - id: money
     prompt: "How should an API represent 29.99 euros?"
-    options: ["29.99 as a JSON number", "{\"amount\": 2999, \"currency\": \"EUR\"} or a decimal string with a currency", "\"29,99€\"", "2999 without a currency"]
+    options:
+      - "29.99 as a plain JSON number with no currency"
+      - "{\"amount\": 2999, \"currency\": \"EUR\"} in minor units"
+      - "\"29,99€\" as a localised string for display"
+      - "2999 as an integer, with the currency left implicit"
     answer: 1
     explanation: "Binary floats round; integer minor units or decimal strings are exact, and the currency is part of the value."
   - id: ids
     prompt: "Why do many APIs prefer opaque ids like ord_8f2kq over 1, 2, 3?"
-    options: ["They are shorter", "Sequential ids leak volume and invite enumeration, and opaque ids leave the provider free to change how ids are made", "JSON cannot store numbers", "Databases require it"]
+    options:
+      - "They are shorter than numbers once they are encoded in URLs"
+      - "Sequential ids leak volume and invite enumeration; opaque can change"
+      - "JSON cannot store large numbers safely, so strings are needed"
+      - "Databases require string keys for every public resource"
     answer: 1
     explanation: "Opaque ids hide internals; a type prefix also helps in logs."
   - id: envelope
     prompt: "Why return {\"items\": [...]} instead of a top-level JSON array?"
-    options: ["Arrays are invalid JSON", "An object can gain metadata (next cursor, totals) later without breaking clients", "It is smaller", "Browsers cache objects better"]
+    options:
+      - "Top-level arrays are invalid JSON in most parsers"
+      - "An object can gain metadata later without breaking"
+      - "It is smaller once the response is compressed"
+      - "Browsers and CDNs cache objects better than arrays"
     answer: 1
     explanation: "A top-level array cannot grow new fields."
   - id: enums
     prompt: "What should the docs say about an enum field such as status?"
-    options: ["Nothing", "That it is open: clients must tolerate values they do not know yet", "That it will never change", "Its database ordinal"]
+    options:
+      - "Nothing beyond the list of current values"
+      - "That it is open: tolerate unknown values"
+      - "That it will never change after release"
+      - "Its database ordinal for each of the values"
     answer: 1
     explanation: "New enum values are common; clients that crash on them make every addition a breaking change."

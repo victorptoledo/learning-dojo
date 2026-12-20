@@ -1,7 +1,11 @@
 questions:
   - id: distinct-bandage
     prompt: "A join returns each order twice, so a developer adds SELECT DISTINCT. What is the problem?"
-    options: ["DISTINCT is not standard SQL", "It hides the join that multiplies rows; aggregates computed from the join stay wrong, and it adds a sort", "DISTINCT removes NULLs", "Nothing: it is the right fix"]
+    options:
+      - "DISTINCT is not part of standard SQL"
+      - "It hides the row-multiplying join"
+      - "DISTINCT drops rows with NULLs in them"
+      - "Nothing: it is the right fix here"
     answer: 1
     explanation: "Duplicates mean a missing condition or a fan-out. Fix the join, or use EXISTS for has-one checks."
   - id: between-ts
@@ -25,6 +29,10 @@ questions:
     explanation: "The list can grow, which is not the problem. The problems are integrity, indexing and updates; use a junction table."
   - id: implicit-cast
     prompt: "Why can WHERE phone = 912345678 be slow in MySQL when phone is a varchar column with an index?"
-    options: ["Numbers are slower than text", "MySQL casts every phone to a number to compare, so the index on the text cannot be used", "varchar columns cannot be indexed", "It is always fast"]
+    options:
+      - "Comparing numbers is slower than text"
+      - "Each phone is cast, so the index is skipped"
+      - "varchar columns cannot be indexed at all"
+      - "It is always fast: MySQL caches it"
     answer: 1
     explanation: "Comparing a string column with a number converts the column, which is like a function on it. Compare with a string literal of the column's type."

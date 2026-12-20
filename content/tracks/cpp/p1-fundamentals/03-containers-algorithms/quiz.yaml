@@ -2,9 +2,9 @@ questions:
   - id: map-index
     prompt: "What does `counts[\"zebra\"]` do on a `std::map<std::string, int>` without that key?"
     options:
-      - "It throws std::out_of_range"
-      - "It inserts \"zebra\" with 0 and returns a reference to it"
-      - "It returns 0 and leaves the map unchanged"
+      - "It throws std::out_of_range, like at() does"
+      - "It inserts \"zebra\" with 0 and returns a reference"
+      - "It returns 0 and leaves the map exactly unchanged"
     answer: 1
     explanation: "operator[] inserts a value-initialised element for a missing key. Use find, contains or at to only read."
   - id: invalidation
@@ -26,9 +26,9 @@ questions:
   - id: comparator
     prompt: "Why is `[](int a, int b) { return a <= b; }` a bad comparator for std::sort?"
     options:
-      - "It sorts descending"
-      - "It is not a strict weak ordering (a would come before a), which is undefined behaviour"
-      - "Lambdas cannot be comparators"
+      - "It sorts descending instead of ascending order"
+      - "Not a strict weak order (a < a holds): undefined"
+      - "Lambdas cannot be used as comparators for sort"
     answer: 1
     explanation: "Comparators must be strict, like <. With <=, sort may read out of bounds or loop."
   - id: which-container
@@ -38,6 +38,9 @@ questions:
     explanation: "std::map keeps keys sorted, and lower_bound finds that key in O(log n). unordered_map has no order."
   - id: end
     prompt: "What does `v.end()` point to?"
-    options: ["The last element", "One past the last element; it must not be dereferenced", "The first element of the next container"]
+    options:
+      - "The last element of the vector"
+      - "One past the last; never dereference it"
+      - "The first element of the next container"
     answer: 1
     explanation: "Ranges are half-open [begin, end). Comparing with end() means not found."

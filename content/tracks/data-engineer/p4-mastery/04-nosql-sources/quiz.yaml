@@ -1,7 +1,11 @@
 questions:
   - id: family
     prompt: "Which NoSQL family fits billions of time-ordered events per device, always queried by device and time range?"
-    options: ["Graph", "Wide-column (Cassandra, ScyllaDB) with the device as partition key and time as clustering column", "Search", "Key-value cache"]
+    options:
+      - "Graph, with an edge from each device to its events"
+      - "Wide-column, partitioned by device, clustered by time"
+      - "Search engine, with an index per device and per day"
+      - "Key-value cache, with one key per device and event"
     answer: 1
     explanation: "Wide-column stores are built for that write volume when queries follow the key."
   - id: access-pattern
@@ -10,12 +14,20 @@ questions:
     explanation: "You design keys and embedding around how the data will be read and written."
   - id: extract
     prompt: "What is the safest way to take a full copy of a large DynamoDB table for analytics?"
-    options: ["A Scan in a loop during business hours", "The point-in-time export to S3, which uses no read capacity", "Querying by every key", "Copying the console view"]
+    options:
+      - "A Scan in a loop during business hours"
+      - "Point-in-time export to S3, no read capacity"
+      - "Querying the table by every possible key"
+      - "Copying the items shown in the console view"
     answer: 1
     explanation: "Exports and change streams avoid loading the production table."
   - id: flatten-array
     prompt: "An order document has an array items of objects. How do flattening tools usually represent it in tables?"
-    options: ["One column per array position", "A child table orders__items with a key to the parent and the position", "They drop it", "A string column always"]
+    options:
+      - "One column per array position, up to the longest array"
+      - "A child table orders__items keyed to the parent and position"
+      - "They drop it, since arrays cannot become relational columns"
+      - "A single string column holding the JSON text, always"
     answer: 1
     explanation: "Child tables keep one row per element, linked back to the parent."
   - id: widening

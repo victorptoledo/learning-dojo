@@ -1,7 +1,10 @@
 questions:
   - id: foreign-key
     prompt: "What does a foreign key from orders.customer_id to customers.id guarantee?"
-    options: ["The column is indexed", "Every order points to a customer that exists", "Customers have at least one order"]
+    options:
+      - "The column is indexed"
+      - "Each order's customer exists"
+      - "Customers have one order"
     answer: 1
     explanation: "A foreign key enforces that the referenced row exists. It does not create an index in PostgreSQL."
   - id: many-to-many
@@ -15,19 +18,25 @@ questions:
     explanation: "WHERE filters rows before grouping; HAVING filters the groups."
   - id: left-join
     prompt: "You want every customer, including those without orders. Which join?"
-    options: ["inner join", "left join (customers on the left)", "cross join"]
+    options:
+      - "inner join, on customer id"
+      - "left join, customers first"
+      - "cross join, then a filter"
     answer: 1
     explanation: "A left join keeps every row of the left table, with nulls when nothing matches."
   - id: composite
     prompt: "An index on (status, placed_at). Which query can use it best?"
     options:
-      - "where placed_at > '2026-01-01'"
+      - "where placed_at > '2026-01-01' order by status"
       - "where status = 'PAID' order by placed_at"
-      - "where total_cents > 100"
+      - "where total_cents > 100 order by placed_at"
     answer: 1
     explanation: "A composite index serves its leading column, and the next one for ordering or ranges after it."
   - id: injection
     prompt: "How do you prevent SQL injection?"
-    options: ["Escape quotes by hand", "Bind parameters (?, :name) instead of concatenating input", "Only allow POST requests"]
+    options:
+      - "Escape every quote by hand"
+      - "Bind parameters, never concat"
+      - "Only accept POST requests"
     answer: 1
     explanation: "Bound parameters are sent separately and never parsed as SQL."

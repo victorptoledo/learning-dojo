@@ -15,7 +15,11 @@ questions:
     explanation: "EXCLUDED holds the proposed row; the table name (page_views) refers to the existing row."
   - id: race
     prompt: "Why is 'SELECT the row; if missing INSERT it, else UPDATE it' from the application unsafe?"
-    options: ["SELECT locks the whole table", "Two sessions can both see no row and both insert, causing a duplicate or an error", "UPDATE cannot follow SELECT", "It is safe"]
+    options:
+      - "SELECT locks the whole table meanwhile"
+      - "Two sessions may both miss it and insert"
+      - "UPDATE cannot follow a SELECT in one flow"
+      - "It is safe: each statement is atomic"
     answer: 1
     explanation: "Check-then-act races. A single INSERT ... ON CONFLICT, backed by a unique constraint, is atomic."
   - id: mysql-upsert
@@ -25,6 +29,10 @@ questions:
     explanation: "MySQL uses INSERT ... ON DUPLICATE KEY UPDATE. PostgreSQL and SQLite use ON CONFLICT; SQL Server and Oracle MERGE."
   - id: truncate
     prompt: "How is TRUNCATE orders different from DELETE FROM orders?"
-    options: ["TRUNCATE keeps the rows and deletes the table", "TRUNCATE empties the table without visiting rows: faster, stronger lock, no row triggers", "There is no difference", "DELETE cannot remove all rows"]
+    options:
+      - "TRUNCATE keeps the rows and drops the table"
+      - "It skips the rows: faster, stronger lock"
+      - "There is no difference between the two"
+      - "DELETE cannot remove every row at once"
     answer: 1
     explanation: "TRUNCATE drops the table's storage at once. In PostgreSQL it is transactional, but it locks the table exclusively."

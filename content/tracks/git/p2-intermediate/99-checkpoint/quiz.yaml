@@ -2,7 +2,11 @@ questions:
   - id: rebase-result
     skills: [git.rebase-vs-merge]
     prompt: "feature has 3 commits on top of an old main. After git rebase main, how many of feature's original commit hashes are still on the branch?"
-    options: ["All 3", "None: the 3 commits were replayed as new commits", "Only the oldest", "Only the newest"]
+    options:
+      - "All 3, since the content did not change"
+      - "None: they were replayed as new commits"
+      - "Only the oldest one, which is the base"
+      - "Only the newest one, which is the tip"
     answer: 1
     explanation: "Each replayed commit has a new parent, hence a new hash. The originals stay in the reflog for a while."
   - id: pull-merge-noise
@@ -13,17 +17,21 @@ questions:
   - id: tracking-offline
     skills: [git.remotes]
     prompt: "You are offline and run git log origin/main. What do you see?"
-    options: ["An error", "The server's main as it was at your last fetch", "Your local main", "Nothing until you reconnect"]
+    options:
+      - "An error: the remote cannot be reached"
+      - "The server's main as of your last fetch"
+      - "Your own local main branch instead"
+      - "Nothing until you are back online"
     answer: 1
     explanation: "origin/main is a local ref; only fetch updates it."
   - id: lease-after-fetch
     skills: [git.remotes]
     prompt: "You run git fetch, then git push --force-with-lease. A colleague's commit on the branch arrived with that fetch, and you never looked at it. What happens?"
     options:
-      - "The push is refused"
-      - "The push succeeds and overwrites the colleague's commit, because the lease compares with the origin/branch you just fetched"
-      - "Git merges the colleague's commit automatically"
-      - "The push becomes a normal push"
+      - "It is refused, since the server has a new commit"
+      - "It succeeds and drops the colleague's commit"
+      - "Git merges the colleague's commit in first"
+      - "It is turned into a normal, non-force push"
     answer: 1
     explanation: "The lease only protects against changes since your last fetch. Check that your branch contains origin/branch before forcing."
   - id: ours-merge
@@ -36,16 +44,20 @@ questions:
     skills: [git.conflicts]
     prompt: "A merge finished without any conflict, yet the build fails. How is that possible?"
     options:
-      - "It is not possible"
-      - "Each side was fine alone, but together they break: for example one renamed a function the other started calling"
-      - "Git corrupted a file"
-      - "The merge base was wrong"
+      - "It is not possible: Git checks that it builds"
+      - "Each side works alone but they clash together"
+      - "Git corrupted one of the files during the merge"
+      - "Git picked the wrong merge base for the branches"
     answer: 1
     explanation: "Git merges text, not meaning. Build and test after every merge or rebase."
   - id: autosquash-target
     skills: [git.history-rewriting]
     prompt: "How does git rebase -i --autosquash know which commit a fixup belongs to?"
-    options: ["From the commit date", "From its subject: 'fixup! ' followed by the target's subject (or hash)", "From the files it changes", "From a note in .git/config"]
+    options:
+      - "From the commit date, matched to the nearest"
+      - "From its subject: 'fixup! ' plus the target's"
+      - "From the files that both commits change"
+      - "From an entry Git writes to .git/config"
     answer: 1
     explanation: "git commit --fixup=X writes the subject 'fixup! <X subject>', which autosquash matches."
   - id: keep-base

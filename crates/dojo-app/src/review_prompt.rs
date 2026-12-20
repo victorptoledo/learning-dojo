@@ -2,19 +2,20 @@
 //! a prompt the learner pastes into a chat, with the written answer (lessons) or a list of
 //! files to attach (katas). The review is feedback only and never changes progress.
 
+use crate::interview_sim::Rating;
 use dojo_core::{Exercise, KataLanguage, Node, Phase, Track};
 use std::path::{Path, PathBuf};
 
 /// The marker in ANSWER.md; everything after it is the learner's answer.
 pub const ANSWER_MARKER: &str = "<!-- Write your answer below this line. -->";
 
-/// The ANSWER.md a lesson exercise starts with.
+/// The ANSWER.md a lesson exercise starts with. The criteria are left out on purpose: the
+/// dojo shows them after the answer is written, to check it rather than to dictate it.
 pub fn answer_template(node: &Node, exercise: &Exercise) -> String {
     format!(
-        "# {}\n\n{}\n\nA good answer covers:\n{}\n\n{ANSWER_MARKER}\n\n",
+        "# {}\n\n{}\n\nAnswer in your own words, without rereading the lesson first. Save the file, then press [A] in the dojo to compare your answer with what a good answer covers.\n\n{ANSWER_MARKER}\n\n",
         node.title,
         exercise.task.trim(),
-        bullet_list(&exercise.criteria)
     )
 }
 
@@ -34,6 +35,7 @@ pub fn lesson_prompt(
     node: &Node,
     exercise: &Exercise,
     answer: &str,
+    ratings: &[Rating],
 ) -> String {
     format!(
         r#"You are a senior {domain} mentor reviewing a learner's written answer in the Learning Dojo, a self-study course.
@@ -50,12 +52,12 @@ Grade the answer only against the criteria below. Be specific and kind. Do not w
 
 ## Criteria
 {criteria}
-
+{self_check}
 ## The learner's answer
 {answer}
 
 ## How to reply
-1. For each criterion: ✅ met, 🟡 partly or ❌ missing, with one sentence that quotes or points to the answer.
+1. For each criterion: ✅ met, 🟡 partly or ❌ missing, with one sentence that quotes or points to the answer. Where the learner rated themself, say if the rating was too generous or too harsh.
 2. Mistakes or misconceptions, if any, and why they are wrong.
 3. The single improvement that matters most.
 4. A score from 0 to 10, and whether the answer is ready (7 or more).
@@ -70,8 +72,26 @@ Reply in the language the answer is written in, in under 300 words.
         objectives = objectives(node),
         task = exercise.task.trim(),
         criteria = numbered_list(&exercise.criteria),
+        self_check = self_check(&exercise.criteria, ratings),
         answer = answer.trim(),
     )
+}
+
+/// How the learner rated their answer against each criterion, when they did.
+fn self_check(criteria: &[String], ratings: &[Rating]) -> String {
+    if ratings.is_empty() {
+        return String::new();
+    }
+    let mut text = String::from("\n## The learner's self-check\n");
+    for (number, (criterion, rating)) in criteria.iter().zip(ratings).enumerate() {
+        let verdict = match rating {
+            Rating::Covered => "covered",
+            Rating::Partly => "partly covered",
+            Rating::Missed => "missed",
+        };
+        text.push_str(&format!("{}. {criterion}: {verdict}\n", number + 1));
+    }
+    text
 }
 
 /// What the learner writes in a Docker kata, in the order a reviewer reads it.
@@ -304,14 +324,6 @@ fn numbered_list(items: &[String]) -> String {
         .iter()
         .enumerate()
         .map(|(index, item)| format!("{}. {item}", index + 1))
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-fn bullet_list(items: &[String]) -> String {
-    items
-        .iter()
-        .map(|item| format!("- {item}"))
         .collect::<Vec<_>>()
         .join("\n")
 }

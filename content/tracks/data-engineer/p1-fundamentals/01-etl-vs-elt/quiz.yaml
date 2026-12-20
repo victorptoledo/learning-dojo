@@ -2,28 +2,28 @@ questions:
   - id: where-t
     prompt: "What is the essential difference between ETL and ELT?"
     options:
-      - "ELT does not transform data"
-      - "Where the transformation runs: before loading in a separate tool, or after loading, inside the warehouse"
-      - "ETL is for streaming and ELT for batch"
-      - "ELT only works with CSV files"
+      - "ELT does not transform the data at all; it only copies it into the warehouse"
+      - "Where it transforms: in a separate tool before loading, or in the warehouse"
+      - "ETL is for streaming sources and ELT is only for nightly batch loads of files"
+      - "ELT only works with CSV files, while ETL also reads databases and APIs"
     answer: 1
     explanation: "Both transform; ELT loads raw data first and transforms it with the warehouse's compute."
   - id: why-elt
     prompt: "A bug in the revenue logic is found after six months. Why is this cheaper to fix with ELT?"
     options:
-      - "ELT tools never have bugs"
-      - "The raw data is still in the warehouse, so the models can be rebuilt with the fixed SQL"
-      - "ELT pipelines run faster"
-      - "The source system keeps everything forever"
+      - "ELT tools never have bugs, since the warehouse runs all the logic itself"
+      - "The raw data is still in the warehouse, so models rebuild with fixed SQL"
+      - "ELT pipelines run faster, so the whole history can be reloaded overnight"
+      - "The source system keeps every change forever, so it can resend the data"
     answer: 1
     explanation: "Keeping raw history and deriving everything else makes a fix a rebuild, not a re-extraction."
   - id: raw-rules
     prompt: "Which rule belongs to the raw layer?"
     options:
-      - "Rename columns to the company's conventions"
-      - "Append what the source sent, unchanged, with load metadata, and never edit it"
-      - "Join customers to orders"
-      - "Remove rows that look wrong"
+      - "Rename columns to the company's naming conventions"
+      - "Append what the source sent, unchanged, and never edit it"
+      - "Join customers to orders so analysts can query them"
+      - "Remove rows that look wrong before anyone can see them"
     answer: 1
     explanation: "Raw is the faithful copy; cleaning happens in staging, business logic in marts."
   - id: staging
@@ -34,10 +34,10 @@ questions:
   - id: pii
     prompt: "A source table has a column with full card numbers. What should an ELT pipeline do?"
     options:
-      - "Load it raw like everything else"
-      - "Drop or mask it during extraction, so it is never stored"
-      - "Load it and hide it in the dashboard"
-      - "Encrypt the whole warehouse and keep it"
+      - "Load it raw like everything else in the source"
+      - "Drop or mask it in extraction, so it is never stored"
+      - "Load it as it is and hide the column in the dashboard"
+      - "Encrypt the whole warehouse and keep the column there"
     answer: 1
     explanation: "ELT keeps raw data, so data that must never be stored has to be removed before loading."
   - id: reverse-etl

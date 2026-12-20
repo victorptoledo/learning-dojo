@@ -3,26 +3,30 @@ questions:
     skills: [java.io]
     prompt: "An import does Files.list(inbox).filter(...).toList() and processes the files in that order. What two things are wrong?"
     options:
-      - "Nothing; Files.list is sorted and closes itself"
-      - "The stream is never closed (it holds the folder open), and the order is not guaranteed, so results and errors can come out in a different order on another machine"
-      - "Files.list cannot filter"
-      - "It reads subfolders by default"
+      - "Nothing: it is sorted and closes itself"
+      - "It is never closed, and order is not guaranteed"
+      - "Files.list cannot be filtered with a predicate"
+      - "It walks every subfolder by default"
     answer: 1
     explanation: "Use Files.list in try-with-resources and sort the paths whenever the result must be repeatable."
   - id: cp4-temp-same-folder
     skills: [java.io]
     prompt: "Why create the report's temp file in the report's own folder rather than in /tmp before Files.move(..., ATOMIC_MOVE)?"
     options:
-      - "/tmp is slower"
-      - "An atomic move only works within one file system; across file systems it fails or becomes a copy"
-      - "Temp files in /tmp are deleted at once"
-      - "Files.move cannot read /tmp"
+      - "/tmp is slower than the report folder"
+      - "Atomic moves work only within one file system"
+      - "Files in /tmp are deleted at once"
+      - "Files.move cannot read from /tmp"
     answer: 1
     explanation: "A rename inside one file system is atomic; a move to another one is a copy and a delete, which a reader can catch half done."
   - id: cp4-bom
     skills: [java.io]
     prompt: "The header of a UTF-8 CSV reads as \"\\uFEFFperson\" and the person column is never found. What is it?"
-    options: ["A corrupt file", "A byte order mark some editors write at the start of UTF-8 files; strip it from the first line", "A Windows line ending", "The ISO-8859-1 charset"]
+    options:
+      - "A corrupt file that must be exported again"
+      - "A UTF-8 byte order mark; strip it from line one"
+      - "A Windows line ending at the start of the file"
+      - "A sign that the charset is ISO-8859-1"
     answer: 1
     explanation: "Java keeps the BOM as a character in the text; remove it before splitting the header."
   - id: cp4-dst-back
@@ -50,10 +54,10 @@ questions:
     skills: [java.reflection]
     prompt: "A CsvMapper finds that a component has no @Column only when the first row is mapped. Why is checking in CsvMapper.of(type) better?"
     options:
-      - "It is required by the JVM"
-      - "The mistake is in the code, not the data: checking once when the mapper is built fails at startup, even with an empty file, and keeps map() fast"
-      - "Annotations cannot be read later"
-      - "It uses less memory"
+      - "The JVM requires annotations to be read early"
+      - "It is a code bug: fail at startup, keep map() fast"
+      - "Annotations cannot be read after class loading"
+      - "It uses less memory than checking per row"
     answer: 1
     explanation: "Validate the class once, cache what you found, and let map() only deal with data errors."
   - id: cp4-canonical
@@ -61,8 +65,8 @@ questions:
     prompt: "How do you find a record's canonical constructor with reflection?"
     options:
       - "type.getConstructors()[0]"
-      - "type.getDeclaredConstructor(the component types, in getRecordComponents() order)"
-      - "type.newInstance()"
-      - "A record has no constructor"
+      - "getDeclaredConstructor(component types, in order)"
+      - "type.getDeclaredConstructor().newInstance()"
+      - "None: a record has no constructor to find"
     answer: 1
     explanation: "The canonical constructor takes exactly the component types in declaration order; a record may also declare other constructors."

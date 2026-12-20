@@ -15,9 +15,9 @@ questions:
     skills: [nodejs.event-loop-libuv]
     prompt: "A server hashes passwords with the async `crypto.pbkdf2`. With 20 logins at the same moment, why do most of them take much longer than one login alone?"
     options:
-      - "pbkdf2 blocks the main thread"
-      - "pbkdf2 runs on libuv's thread pool, which has 4 threads by default, so the others queue"
-      - "Node.js limits HTTP requests to 4 at a time"
+      - "pbkdf2 blocks the main thread while it hashes"
+      - "It runs on libuv's pool of 4 threads; the rest queue"
+      - "Node.js serves at most 4 HTTP requests at a time"
     answer: 1
     explanation: "The async version does not block the loop, but the pool is small. UV_THREADPOOL_SIZE or worker threads change that."
   - id: callback-error
@@ -33,9 +33,9 @@ questions:
     skills: [nodejs.async-patterns]
     prompt: "A route handler calls `audit.write(entry)` (an async function) without `await` or `.catch`, and the audit database is down. What happens?"
     options:
-      - "Nothing: the error is ignored"
-      - "The rejection is unhandled and, by default, the Node.js process exits"
-      - "The handler receives the error"
+      - "Nothing: the error is silently ignored"
+      - "An unhandled rejection: by default the process exits"
+      - "The handler receives the error in its catch block"
     answer: 1
     explanation: "Unhandled rejections end the process since Node.js 15. Await it, or handle it explicitly."
   - id: error-event

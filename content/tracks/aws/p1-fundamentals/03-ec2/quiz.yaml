@@ -2,28 +2,28 @@ questions:
   - id: instance-store
     prompt: "An app writes its cache to the instance store of an i4i instance. What happens to it when the instance is stopped and started?"
     options:
-      - "It is kept, like an EBS volume"
-      - "It is lost: instance store lives on the host and does not survive a stop"
-      - "It moves to S3"
-      - "It is snapshotted automatically"
+      - "It is kept, just like an EBS volume"
+      - "It is lost: it lives on the host only"
+      - "It moves to S3 when the instance stops"
+      - "It is snapshotted automatically first"
     answer: 1
     explanation: "Instance store is ephemeral; after a stop the instance usually starts on another host with empty disks."
   - id: imdsv2
     prompt: "Why require IMDSv2 on every instance?"
     options:
-      - "It is faster than IMDSv1"
-      - "It needs a session token from a PUT request, which blocks SSRF attacks that steal the role's credentials"
-      - "It encrypts EBS volumes"
-      - "It is needed for user data"
+      - "It is faster than IMDSv1 for every metadata call"
+      - "Its PUT session token blocks SSRF credential theft"
+      - "It encrypts the EBS volumes attached to instances"
+      - "It is needed for user data scripts to run at boot"
     answer: 1
     explanation: "A simple GET forwarded by a vulnerable app cannot get the token, so the credentials URL stays out of reach."
   - id: ebs-az
     prompt: "Where can an EBS volume be attached?"
     options:
       - "To any instance in the region"
-      - "Only to instances in the same Availability Zone"
+      - "Only within the same AZ"
       - "To instances in any region"
-      - "Only to the instance that created it"
+      - "Only to the creating instance"
     answer: 1
     explanation: "EBS volumes live in one AZ; to move one, take a snapshot and restore it elsewhere."
   - id: spot
@@ -42,18 +42,18 @@ questions:
   - id: asg-health
     prompt: "An instance in an Auto Scaling group behind an ALB fails its load-balancer health check. With ELB health checks turned on, what does the group do?"
     options:
-      - "Nothing until a person reacts"
-      - "Marks it unhealthy, terminates it and launches a replacement from the launch template"
-      - "Reboots it forever"
-      - "Moves it to another region"
+      - "Nothing until a person reacts to an alarm"
+      - "Terminates it and launches a replacement"
+      - "Reboots it over and over, without limit"
+      - "Moves it to another region automatically"
     answer: 1
     explanation: "Auto Scaling replaces unhealthy instances to keep the desired capacity."
   - id: session-manager
     prompt: "What is the recommended way to get a shell on an instance for debugging?"
     options:
-      - "Open port 22 to 0.0.0.0/0"
-      - "Systems Manager Session Manager: no inbound port, IAM-controlled and logged"
+      - "Open port 22 to 0.0.0.0/0 for a while"
+      - "Session Manager: no inbound port, logged"
       - "Share one SSH key in the team chat"
-      - "Use the root user"
+      - "Sign in as the root user and connect"
     answer: 1
     explanation: "Session Manager needs no open port or keys, and every session can be logged to CloudWatch or S3."

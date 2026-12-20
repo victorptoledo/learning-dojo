@@ -6,7 +6,11 @@ questions:
     explanation: "BRIN stores min and max per block range; it works because the values follow the physical order."
   - id: brin-random
     prompt: "Why is a BRIN index on customer_id of the same events table nearly useless?"
-    options: ["BRIN only supports timestamps", "customer_id values are scattered over all pages, so every block range's min and max cover almost everything", "customer_id is not unique", "BRIN cannot be used with equality"]
+    options:
+      - "BRIN only supports timestamp columns"
+      - "Scattered values: each range covers all"
+      - "customer_id is not unique in the table"
+      - "BRIN cannot be used with equality tests"
     answer: 1
     explanation: "BRIN needs correlation between values and physical position (check pg_stats.correlation)."
   - id: gin-for
@@ -15,7 +19,11 @@ questions:
     explanation: "GIN indexes each element of the array, like a book's index."
   - id: partial-unique
     prompt: "How do you allow many cancelled subscriptions per user but only one active one?"
-    options: ["UNIQUE (user_id, status)", "CREATE UNIQUE INDEX ON subscriptions (user_id) WHERE status = 'active'", "A CHECK constraint", "An exclusion constraint on status"]
+    options:
+      - "UNIQUE (user_id, status) on the table"
+      - "A unique index on user_id WHERE active"
+      - "A CHECK constraint on the status"
+      - "An exclusion constraint on status"
     answer: 1
     explanation: "A partial unique index enforces uniqueness only among the rows matching its WHERE."
   - id: expression-use
@@ -25,16 +33,28 @@ questions:
     explanation: "An expression index serves queries that use the same expression."
   - id: include
     prompt: "What does CREATE INDEX ON orders (customer_id) INCLUDE (total) allow?"
-    options: ["Sorting by total", "An index-only scan for SELECT total ... WHERE customer_id = 42, without making total part of the key", "Uniqueness on total", "A GIN search on total"]
+    options:
+      - "Sorting the results by total"
+      - "Index-only scans returning total"
+      - "Uniqueness enforced on total"
+      - "A GIN search inside total"
     answer: 1
     explanation: "INCLUDE columns live in the leaf pages only: they can be returned but not searched."
   - id: like-middle
     prompt: "Which index makes WHERE name ILIKE '%smit%' fast?"
-    options: ["A B-tree on name", "A B-tree on lower(name)", "A GIN (or GiST) index with gin_trgm_ops from pg_trgm", "BRIN"]
+    options:
+      - "A B-tree on name"
+      - "A B-tree on lower(name)"
+      - "A GIN index with gin_trgm_ops"
+      - "A BRIN index on name"
     answer: 2
     explanation: "Trigram indexes support LIKE and ILIKE with leading wildcards; B-trees only help with prefixes."
   - id: unused
     prompt: "Which view shows how many times each index was scanned?"
-    options: ["pg_indexes", "pg_stat_user_indexes", "pg_stats", "pg_locks"]
+    options:
+      - "pg_stat_user_tables"
+      - "pg_stat_user_indexes"
+      - "pg_statio_user_indexes"
+      - "pg_stat_activity"
     answer: 1
     explanation: "idx_scan = 0 over a long period (on every server) marks an index that only costs writes."

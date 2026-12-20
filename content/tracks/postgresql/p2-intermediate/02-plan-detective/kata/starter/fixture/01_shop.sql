@@ -1,5 +1,5 @@
 -- Addresses and orders of a shop, and a few plans captured by auto_explain in production.
--- The tests load this file into a fresh PostgreSQL 17; every table has at most 30,000 rows,
+-- The tests load this file into a fresh PostgreSQL 19; every table has at most 30,000 rows,
 -- so ANALYZE reads all of them and the statistics are exact.
 CREATE TABLE addresses (
     id          bigint PRIMARY KEY,

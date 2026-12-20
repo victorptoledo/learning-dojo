@@ -5,7 +5,11 @@ questions:
     explanation: "An inner join returns one row per matching pair: 2 for Ada, 1 for Grace, none for Linus."
   - id: left-where
     prompt: "customers LEFT JOIN orders ON o.customer_id = c.id WHERE o.status = 'paid'. What happens to customers without orders?"
-    options: ["They are kept with NULLs", "They are dropped, because NULL = 'paid' is not TRUE", "They get a status of 'paid'", "The query fails"]
+    options:
+      - "They are kept, with NULLs"
+      - "They are dropped by the WHERE"
+      - "They get a status of 'paid'"
+      - "The query fails with an error"
     answer: 1
     explanation: "WHERE filters the joined result. The NULL-extended rows fail the test, so the left join behaves like an inner join. Move the condition to ON."
   - id: count-zero
@@ -24,6 +28,10 @@ questions:
     explanation: "Each order pairs with each ticket: 2 × 3 = 6, so a sum of order totals is tripled."
   - id: lateral
     prompt: "What does LATERAL allow a subquery in FROM to do?"
-    options: ["Run in parallel", "Refer to columns of tables listed before it, once per row", "Skip the planner", "Update the joined rows"]
+    options:
+      - "Run in parallel with the outer query"
+      - "Use columns of earlier tables, per row"
+      - "Skip the planner and run as written"
+      - "Update the rows it is joined with"
     answer: 1
     explanation: "A lateral subquery is evaluated per row of the preceding tables, for example the top 3 orders of each customer. SQL Server calls it CROSS APPLY."

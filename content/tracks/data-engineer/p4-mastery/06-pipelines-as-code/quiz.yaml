@@ -1,17 +1,29 @@
 questions:
   - id: slim
     prompt: "In slim CI, which models does a pull request build?"
-    options: ["Every model", "Models modified by the PR and everything downstream of them, deferring unchanged parents to production", "Only the changed files", "Nothing"]
+    options:
+      - "Every model in the project, from scratch each time"
+      - "Modified models and their downstream, deferring the rest"
+      - "Only the files changed in the PR, without their children"
+      - "Nothing: it only compiles the SQL to check the syntax"
     answer: 1
     explanation: "state:modified+ with --defer builds what the change can affect and reads the rest from production."
   - id: breaking
     prompt: "Which change to a model with consumers is breaking?"
-    options: ["Adding a column", "Changing a column's type from int to string", "Adding a test", "Improving performance"]
+    options:
+      - "Adding a new nullable column"
+      - "Changing a column from int to string"
+      - "Adding a new test on the model"
+      - "Making the model build faster"
     answer: 1
     explanation: "Removing, renaming or retyping columns breaks consumers; adding columns usually does not."
   - id: wap
     prompt: "What does write-audit-publish guarantee to consumers?"
-    options: ["Faster queries", "They never see data that has not passed the audit, because publishing is atomic", "Lower cost", "No schema changes"]
+    options:
+      - "Faster queries on the published tables"
+      - "They never see unaudited data: publish is atomic"
+      - "Lower cost, since only audited data is stored"
+      - "No schema changes between two published versions"
     answer: 1
     explanation: "Data is written to a branch or staging table, audited, then published in one step."
   - id: clone
@@ -20,11 +32,19 @@ questions:
     explanation: "Clones and snapshots share storage with production until data changes."
   - id: console
     prompt: "Someone created a warehouse role by hand in the console. What is the problem?"
-    options: ["None", "It is not in code, so it is not reviewed, cannot be reproduced and will drift or be removed by the next apply", "Roles cannot be created by hand", "It costs more"]
+    options:
+      - "None: console changes are as good as code changes"
+      - "Not in code: unreviewed, not reproducible, will drift"
+      - "Roles cannot be created by hand in any warehouse"
+      - "It costs more than a role created through code"
     answer: 1
     explanation: "Infrastructure as code only works if all changes go through it."
   - id: blue-green
     prompt: "How is a blue/green data deployment rolled back?"
-    options: ["By restoring backups", "By pointing the views or schema alias back to the previous version", "By rerunning everything", "It cannot be"]
+    options:
+      - "By restoring last night's backups"
+      - "By pointing the alias back to the old version"
+      - "By rerunning every model from scratch"
+      - "It cannot be rolled back once switched"
     answer: 1
     explanation: "The old version still exists, so the swap is reversible."

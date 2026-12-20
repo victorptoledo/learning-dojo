@@ -1,4 +1,4 @@
--- A small shop in two schemas. The tests load this file into a fresh PostgreSQL 17.
+-- A small shop in two schemas. The tests load this file into a fresh PostgreSQL 19.
 CREATE SCHEMA shop;
 CREATE SCHEMA audit;
 

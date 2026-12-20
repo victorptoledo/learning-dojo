@@ -1,17 +1,29 @@
 questions:
   - id: safe
     prompt: "What does it mean that GET is a safe method?"
-    options: ["It is encrypted", "The client does not request any state change, so crawlers and prefetchers may call it", "It never fails", "It needs no authentication"]
+    options:
+      - "It is always encrypted, even over plain HTTP"
+      - "It asks for no state change, so crawlers may call it"
+      - "It never fails, so clients need no error handling"
+      - "It needs no authentication on any public API"
     answer: 1
     explanation: "Safe methods are read-only by contract, which is why a GET that deletes is dangerous."
   - id: idempotent-delete
     prompt: "A client sends DELETE /orders/42 twice. The first answers 204, the second 404. Is DELETE idempotent here?"
-    options: ["No, the responses differ", "Yes: the effect on the server is the same as one DELETE", "Only if both answer 204", "DELETE is never idempotent"]
+    options:
+      - "No, because the two responses differ"
+      - "Yes: the server ends up as after one DELETE"
+      - "Only if both of the requests answer 204"
+      - "DELETE is never idempotent in HTTP"
     answer: 1
     explanation: "Idempotency is about the intended effect on server state, not about identical responses."
   - id: retry-post
     prompt: "Why may an HTTP library retry a PUT after a timeout but not a POST?"
-    options: ["POST bodies are bigger", "PUT is idempotent by definition; a repeated POST may create a second resource or charge twice", "POST is not allowed through proxies", "PUT is faster"]
+    options:
+      - "POST bodies are bigger, so a retry costs too much bandwidth"
+      - "PUT is idempotent; a repeated POST may create or charge twice"
+      - "POST is not allowed through most proxies on a second attempt"
+      - "PUT is faster, so it usually finishes before the next timeout"
     answer: 1
     explanation: "Only idempotent requests can be repeated without changing the outcome; POST needs an idempotency key for that."
   - id: patch

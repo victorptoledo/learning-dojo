@@ -4,9 +4,9 @@ questions:
     skills: [typescript.structural-typing]
     prompt: "Given `interface HasId { id: string }` and `class Order { id = \"o1\"; total = 10 }`, does `const x: HasId = new Order()` compile?"
     options:
-      - "Yes: an Order has an id of type string, which is all HasId needs"
-      - "No: Order does not implement HasId"
-      - "No: Order has an extra property total"
+      - "Yes: Order has an id: string, all HasId needs"
+      - "No: Order does not declare implements HasId"
+      - "No: Order has the extra property total"
     answer: 0
     explanation: "Structural typing: the class never mentions HasId, but its shape fits. Excess property checks apply only to fresh object literals."
   - id: brand
@@ -15,17 +15,18 @@ questions:
     options:
       - "type EmailAddress = string"
       - "type EmailAddress = string & { readonly __brand: \"EmailAddress\" }"
-      - "interface EmailAddress extends String {}"
+      - "interface EmailAddress extends String { readonly kind: \"email\" }"
+      - "type EmailAddress = Readonly<string> | `${string}@${string}`"
     answer: 1
     explanation: "A type alias is the same type; the brand property exists only in the type system and makes the types distinct."
   - id: narrow-unknown
     skills: [typescript.unions-narrowing]
     prompt: "Which check lets you read `value.length` when `value: unknown`?"
     options:
-      - "if (value)"
+      - "if (value && value.length > 0)"
       - "if (typeof value === \"string\")"
-      - "if (value !== null)"
-      - "if (value as string)"
+      - "if (value !== null && value !== undefined)"
+      - "if (Array.isArray(value) === false)"
     answer: 1
     explanation: "Only a check that proves a type with length narrows unknown; truthiness or a null check do not."
   - id: exhaustive
@@ -43,9 +44,9 @@ questions:
     skills: [typescript.interfaces-classes]
     prompt: "Which is a reason to prefer `interface Admin extends User` over `type Admin = User & { ... }`?"
     options:
-      - "extends reports conflicting property types, while an intersection silently turns them into never"
-      - "Interfaces exist at runtime"
-      - "Intersections cannot have methods"
+      - "extends reports conflicts; & silently makes never"
+      - "Interfaces exist at runtime, so they can be checked"
+      - "Intersections cannot describe objects with methods"
     answer: 0
     explanation: "extends checks compatibility; an intersection with id: number and id: string makes id never without an error at the declaration."
   - id: really-private

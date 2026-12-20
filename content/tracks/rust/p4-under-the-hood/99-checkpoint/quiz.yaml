@@ -3,10 +3,10 @@ questions:
     skills: [rust.advanced-traits]
     prompt: "You want `for song in &playlist` to work without moving playlist. What do you implement?"
     options:
-      - "Iterator for Playlist"
+      - "Iterator for Playlist, with Item = String"
       - "IntoIterator for &Playlist, with Item = &String"
-      - "Deref for Playlist"
-      - "Clone for Playlist"
+      - "Deref for Playlist, with Target = Vec<String>"
+      - "Clone for Playlist, so the loop gets a copy"
     answer: 1
     explanation: "for calls IntoIterator::into_iter on what it is given, here a reference, so the impl is for &'a Playlist. (Advanced Traits)"
   - id: mul-rhs
@@ -17,7 +17,10 @@ questions:
   - id: newtype-cost
     skills: [rust.advanced-traits]
     prompt: "What does struct UserId(u64) cost at run time compared with a plain u64?"
-    options: ["Nothing: it has the same size and layout", "One heap allocation", "A vtable lookup per use"]
+    options:
+      - "Nothing: same size and same layout"
+      - "One heap allocation per value"
+      - "A vtable lookup on every use"
     answer: 0
     explanation: "The wrapper exists only for the type checker: it stops mixing a UserId with an OrderId. (Advanced Traits)"
   - id: macro-trailing-comma
@@ -38,9 +41,9 @@ questions:
     skills: [rust.unsafe-ffi]
     prompt: "A container calls assume_init_read on the same slot twice and keeps both values. What is the bug?"
     options:
-      - "None, reading is always safe"
-      - "Two owners of one value: it will be dropped twice (undefined behaviour)"
-      - "A compile error"
+      - "None: reading a slot is always safe"
+      - "Two owners of one value: a double drop (UB)"
+      - "A compile error about a moved value"
     answer: 1
     explanation: "assume_init_read moves the value out bit by bit; the slot must then count as empty, which is why len changes first. (Unsafe Rust and FFI)"
   - id: extern-c-panic
@@ -56,8 +59,8 @@ questions:
     skills: [rust.unsafe-ffi]
     prompt: "Why is fixed_sum(data: *const i64, len: usize) declared unsafe extern \"C\" fn and not just extern \"C\" fn?"
     options:
-      - "Every extern function must be unsafe"
-      - "It reads through a pointer it cannot check, so the caller must promise the pointer and length are valid"
-      - "Because it returns an i64"
+      - "Every extern \"C\" function must be marked unsafe"
+      - "Callers must promise the pointer and len are valid"
+      - "Because it returns an i64 across the C boundary"
     answer: 1
     explanation: "A safe function must be sound for every input. A raw pointer could be dangling, so the contract moves to the caller, documented in # Safety. (Unsafe Rust and FFI)"

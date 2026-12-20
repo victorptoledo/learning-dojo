@@ -55,8 +55,11 @@ of your choice.
 - **Mock technical interviews.** 20+ interview questions per track, from junior to senior. You
   answer, reveal what a strong answer covers and rate yourself, then get a list of what to study.
   The dojo can also turn your written answers into a prompt for an AI to evaluate.
-- **AI review prompts.** For any kata or lesson exercise, `A` copies a review prompt to the
-  clipboard. It is feedback only and never changes your progress.
+- **Written exercises with a self-check.** `A` on a lesson opens `ANSWER.md`. Once you have
+  written your answer, `A` again shows what a good answer covers, point by point, and you rate
+  your answer against each one; the points you missed become what to add.
+- **AI review prompts.** For any kata or lesson exercise, `A` (or `P` in the self-check) copies a
+  review prompt to the clipboard. It is feedback only and never changes your progress.
 
 ### Tracks
 
@@ -218,7 +221,7 @@ Practice exams, Interview prep and Placement test of the track. The tabs at the 
 | `H` | Reveal the next kata hint |
 | `F` | Open the next practice kata of a kata or checkpoint |
 | `S` | Sidequests of the track (`Enter` starts or opens one, `C` checks its open stage) |
-| `A` | Copy an AI review prompt for the kata or the lesson exercise |
+| `A` | Lesson exercise: write `ANSWER.md`, then check it against what a good answer covers. Kata: copy an AI review prompt |
 | `R` | Spaced review of the track's due questions (`2` lists every track) |
 | `X` or `3` | Certification practice exams |
 | `P` | Placement test (on a track you have not started) |

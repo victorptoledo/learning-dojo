@@ -3,7 +3,7 @@ questions:
     prompt: "`std::format(\"{:d}\", user.name)` where name is a std::string. When is the mistake found?"
     options:
       - "At run time, as a std::format_error"
-      - "At compile time: the format string is checked against the argument types"
+      - "At compile time, against the arg types"
       - "Never: it prints the string anyway"
     answer: 1
     explanation: "std::format_string has a consteval constructor that parses the literal; only std::vformat checks at run time."
@@ -21,23 +21,23 @@ questions:
     prompt: "`std::from_chars` reads \"12abc\" into an int. What happens?"
     options:
       - "It fails with std::errc::invalid_argument"
-      - "It succeeds with 12 and ptr points at 'a': checking that ptr reached the end is up to you"
-      - "It throws std::invalid_argument"
+      - "It gives 12, ptr at 'a': check the end yourself"
+      - "It throws std::invalid_argument for the text"
     answer: 1
     explanation: "from_chars parses the longest number it can and reports where it stopped."
   - id: locale
     prompt: "Why can `std::stod(\"1.5\")` return 1 on a server with a German C locale, while from_chars returns 1.5?"
     options:
-      - "stod uses the C locale's decimal separator (a comma there); from_chars never uses a locale"
-      - "from_chars rounds differently"
-      - "stod only reads integers"
+      - "stod uses the locale's comma; from_chars has none"
+      - "from_chars rounds differently from stod there"
+      - "stod only reads integers, so it stops at the dot"
     answer: 0
     explanation: "Locale-dependent parsing is a classic bug in files and protocols; from_chars and to_chars are locale-free."
   - id: formatter-parse
     prompt: "In a std::formatter specialisation, what must parse() return?"
     options:
-      - "The formatted text"
-      - "An iterator to the closing '}' of the replacement field, after reading its options"
+      - "The formatted text for the value"
+      - "An iterator to the field's closing '}'"
       - "true if the options are valid"
     answer: 1
     explanation: "parse consumes the options and returns where they end; format then writes through ctx.out()."

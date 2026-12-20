@@ -2,13 +2,21 @@ questions:
   - id: cp3-key-in-query
     skills: [api-design.auth]
     prompt: "A partner integration sends its API key as GET /exports?apiKey=dk_live_... Why should the API refuse this, even for a valid key?"
-    options: ["Query strings are limited to 255 characters", "Keys in the query are slower to look up", "URLs end up in access logs, proxies, browser history and Referer headers, so the key leaks; it belongs in the Authorization header", "HTTP forbids query parameters on GET"]
+    options:
+      - "Query strings are limited to 255 characters"
+      - "Keys in the query are slower to look up"
+      - "URLs are logged; use the Authorization header"
+      - "HTTP forbids query parameters on GET"
     answer: 2
     explanation: "A secret in a URL is copied everywhere the URL goes; headers are not logged by default."
   - id: cp3-401-403
     skills: [api-design.auth, api-design.status-codes]
     prompt: "The key is valid, but it only has exports:read and the client calls POST /exports. What is the answer?"
-    options: ["403 with WWW-Authenticate: Bearer error=\"insufficient_scope\", scope=\"exports:write\"", "401 with error=\"invalid_token\"", "404, to hide the endpoint", "400, because the request is wrong"]
+    options:
+      - "403 with error=\"insufficient_scope\""
+      - "401 with error=\"invalid_token\""
+      - "404, to hide that the endpoint exists"
+      - "400, because the request is invalid"
     answer: 0
     explanation: "401 means \"who are you?\"; 403 means \"I know you, and you may not\". The challenge names the missing scope so the client can ask for it."
   - id: cp3-bola
@@ -26,24 +34,40 @@ questions:
   - id: cp3-429-503
     skills: [api-design.rate-limiting, api-design.status-codes]
     prompt: "The database is overloaded and every client's requests are failing. Which answer helps clients behave?"
-    options: ["429 Too Many Requests for everyone", "500 with the database error", "503 Service Unavailable with Retry-After: the service is overloaded, not this client", "200 with an empty body"]
+    options:
+      - "429 Too Many Requests for every client"
+      - "500 with the database error message"
+      - "503 with Retry-After: it is overloaded"
+      - "200 with an empty body, to avoid retries"
     answer: 2
     explanation: "429 says \"you sent too much\"; 503 says \"we cannot serve anyone right now\". Both carry Retry-After."
   - id: cp3-design-first
     skills: [api-design.openapi, api-design.versioning]
     prompt: "In a design-first workflow, what should CI do with the OpenAPI document on every pull request?"
-    options: ["Lint it against the style guide and diff it with the published version to catch breaking changes", "Generate it from the code and publish it", "Nothing; it is only documentation", "Delete the old version"]
+    options:
+      - "Lint it and diff it with the published one"
+      - "Generate it from the code and publish it"
+      - "Nothing: it is only documentation"
+      - "Delete the previously published version"
     answer: 0
     explanation: "The contract is reviewed before code; automated linting and breaking-change diffs make that review cheap and repeatable."
   - id: cp3-proto-fields
     skills: [api-design.api-styles]
     prompt: "A Protocol Buffers message drops its field 4 (string coupon). How do you remove it safely?"
-    options: ["Reuse number 4 for the next new field", "Renumber the fields that follow", "Change its type to bytes", "Delete it and mark 4 and the name coupon as reserved"]
+    options:
+      - "Reuse number 4 for the next new field"
+      - "Renumber the fields that follow it"
+      - "Change its type to bytes and keep it"
+      - "Delete it; reserve 4 and the name"
     answer: 3
     explanation: "Old clients still send field 4; reusing the number would make them write the wrong data into a new field."
   - id: cp3-webhook-replay
     skills: [api-design.webhooks-async, api-design.idempotency]
     prompt: "Webhooks are signed with HMAC over id.timestamp.body and retried until they get a 2xx. What must a receiver do?"
-    options: ["Trust any request that reaches its secret URL", "Verify the signature in constant time, reject old timestamps, and deduplicate by the event id", "Process the event before answering, however long it takes", "Answer 500 to duplicates so they stop"]
+    options:
+      - "Trust any request to its secret URL"
+      - "Verify, reject old ones, dedupe by id"
+      - "Process fully before answering, however long"
+      - "Answer 500 to duplicates so they stop"
     answer: 1
     explanation: "The signature proves the sender, the timestamp stops replays, and the stable id turns at-least-once delivery into effectively-once processing."

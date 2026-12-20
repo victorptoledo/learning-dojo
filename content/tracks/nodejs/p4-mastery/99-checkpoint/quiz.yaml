@@ -4,9 +4,9 @@ questions:
     skills: [nodejs.performance-scaling, nodejs.async-patterns]
     prompt: "A popular product's cache entry expires, and in the next 100 ms 800 requests ask for it. The upstream falls over. What prevents this?"
     options:
-      - "A longer TTL"
-      - "Single flight: the first miss starts the call and keeps its promise in a map, and the other misses await the same promise"
-      - "Running the upstream calls on worker threads"
+      - "A longer TTL on the popular entry"
+      - "Single flight: misses share one promise"
+      - "Running upstream calls on worker threads"
       - "Retrying every failed call three times"
     answer: 1
     explanation: "Concurrent misses for one key share one call (request coalescing). A longer TTL only moves the stampede; retries make it worse."
@@ -14,10 +14,10 @@ questions:
     skills: [nodejs.performance-scaling]
     prompt: "A service caches responses in a plain `Map` keyed by URL. After a few days in production it is killed with exit code 137. What is the likely cause and fix?"
     options:
-      - "The event loop is blocked; move the Map to a worker"
-      - "The Map grows without limit (every new query string is a new key) until the container's memory limit; bound it, for example with an LRU of N entries, and expire entries"
+      - "A blocked event loop; move the Map to a worker"
+      - "The Map grows unbounded; use a capped LRU"
       - "Maps are slower than objects; use an object"
-      - "The GC is disabled in containers; pass --expose-gc"
+      - "GC is off in containers; pass --expose-gc"
     answer: 1
     explanation: "137 is SIGKILL from the out-of-memory killer. A cache is a memory leak unless it has a size bound and an eviction policy."
   - id: load-shedding
@@ -25,7 +25,7 @@ questions:
     prompt: "Under a traffic spike, a Node.js service queues every request, and p99 latency climbs to 40 s although each request needs 50 ms of work. Clients time out after 5 s anyway. What is the better behaviour?"
     options:
       - "Queue even more requests so none are lost"
-      - "Limit the work in progress and answer the excess at once with 503 and Retry-After, so the requests it accepts are still fast"
+      - "Cap work in progress; shed the rest with 503"
       - "Raise the server's requestTimeout to 60 s"
       - "Restart the process when latency is high"
     answer: 1
@@ -34,40 +34,40 @@ questions:
     skills: [nodejs.async-context]
     prompt: "A repository function, five calls and two awaits below the handler, must add the request id to a header of an outgoing call. What is the idiomatic way?"
     options:
-      - "A global variable set at the start of every request"
-      - "Read it from an AsyncLocalStorage whose run() wraps the request handling; the store follows the async flow"
-      - "Pass req to every function"
-      - "Read it from process.env"
+      - "A global variable set at the start of each request"
+      - "AsyncLocalStorage, with run() around the request"
+      - "Pass req down as an argument to every function"
+      - "Read it from process.env, set per request"
     answer: 1
     explanation: "A global is overwritten by concurrent requests. AsyncLocalStorage keeps one store per async flow without changing every signature."
   - id: fetch-timeout
     skills: [nodejs.http, nodejs.async-patterns]
     prompt: "`await fetch(upstreamUrl)` hangs for minutes when the upstream accepts the connection but never answers. Which fix is right?"
     options:
-      - "fetch has a 5 s default timeout; nothing to do"
-      - "Pass `signal: AbortSignal.timeout(ms)` and turn the TimeoutError into a 504 or a fallback"
-      - "Wrap it in try/catch"
-      - "Use setImmediate before the call"
+      - "Nothing: fetch has a 5 s default timeout"
+      - "AbortSignal.timeout(ms), then a 504 or fallback"
+      - "Wrap the call in a try/catch block"
+      - "Call setImmediate before the fetch"
     answer: 1
     explanation: "Every outgoing call needs a deadline. The signal aborts the request and rejects the promise with a TimeoutError."
   - id: readiness-vs-liveness
     skills: [nodejs.production]
     prompt: "During a graceful shutdown, which probe should change first, and why?"
     options:
-      - "Liveness should fail, so the orchestrator restarts the pod"
-      - "Readiness should fail, so the load balancer stops sending new requests while the ones in progress finish; liveness stays healthy"
-      - "Both should keep answering 200 until the process exits"
-      - "Neither: probes are only read at startup"
+      - "Liveness fails, so the pod is restarted"
+      - "Readiness fails, so new traffic stops"
+      - "Both keep answering 200 until exit"
+      - "Neither: probes are read only at startup"
     answer: 1
     explanation: "Readiness decides traffic; liveness decides restarts. Failing liveness during a drain gets the process killed early."
   - id: grace-period
     skills: [nodejs.production]
     prompt: "Kubernetes sends SIGTERM with a 30 s grace period. A request in progress is stuck on a dependency that never answers. What should the service do?"
     options:
-      - "Wait for it forever: a request must never be cut"
-      - "Stop accepting work, drain, and close what is still open after its own deadline (shorter than 30 s), then exit; otherwise SIGKILL cuts everything at 30 s"
-      - "Ignore SIGTERM"
-      - "Call process.exit() at once"
+      - "Wait for it forever: requests are never cut"
+      - "Drain, then cut it at its own deadline under 30 s"
+      - "Ignore SIGTERM and wait for the SIGKILL"
+      - "Call process.exit() as soon as SIGTERM arrives"
     answer: 1
     explanation: "A forced close after your own timeout lets you log, flush and exit cleanly. SIGKILL cannot be caught."
   - id: stale-if-error
@@ -75,7 +75,7 @@ questions:
     prompt: "The upstream answers 503 for a product that was cached 2 minutes ago with a TTL of 30 s. When is answering the old copy a good idea?"
     options:
       - "Never: expired data is always wrong"
-      - "When the data tolerates being a little old (a product page): serve it marked as stale and log the upstream failure, instead of turning a partial outage into errors for users"
+      - "When slightly old data is fine, marked stale"
       - "Only if the upstream sends Retry-After"
       - "Always, even for account balances"
     answer: 1

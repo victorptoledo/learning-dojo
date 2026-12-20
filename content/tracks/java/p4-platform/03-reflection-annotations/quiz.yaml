@@ -1,7 +1,10 @@
 questions:
   - id: retention
     prompt: "component.getAnnotation(Column.class) returns null although @Column is written on the component. What is the most likely cause?"
-    options: ["@Column has no elements", "@Column lacks @Retention(RetentionPolicy.RUNTIME)", "Records cannot have annotations"]
+    options:
+      - "@Column declares no elements"
+      - "@Column lacks RUNTIME retention"
+      - "Records cannot carry annotations"
     answer: 1
     explanation: "The default retention is CLASS: the annotation is in the class file but invisible to reflection."
   - id: component-order
@@ -23,11 +26,17 @@ questions:
     explanation: "Primitive types have their own Class objects; int.class is not Integer.class."
   - id: cache
     prompt: "A mapper calls getRecordComponents() and getDeclaredConstructor() for every CSV row. What is the fix?"
-    options: ["Nothing, reflection is free", "Look them up once per class and cache them", "Use setAccessible(true)"]
+    options:
+      - "Nothing: reflection lookups are free"
+      - "Look them up once per class and cache"
+      - "Call setAccessible(true) on each one"
     answer: 1
     explanation: "Lookups are slow and the answer never changes; build the mapper once and reuse it."
   - id: closed-set
     prompt: "The set of enrichers is fixed: tax and bulk. Which is the better way to create them by name?"
-    options: ["Class.forName(\"dojo.\" + name + \"Enricher\")", "A registry such as Map.of(\"tax\", TaxEnricher::new, \"bulk\", BulkEnricher::new)", "Scanning the classpath for Enricher implementations"]
+    options:
+      - "Class.forName(\"dojo.\" + name + \"Enricher\")"
+      - "Map.of(\"tax\", TaxEnricher::new, \"bulk\", BulkEnricher::new)"
+      - "ServiceLoader.load(Enricher.class) over the whole classpath"
     answer: 1
     explanation: "When the set is known, plain code is checked by the compiler and visible to native-image builds."

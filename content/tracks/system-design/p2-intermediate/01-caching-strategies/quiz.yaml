@@ -6,12 +6,20 @@ questions:
     explanation: "0.95 × 1 + 0.05 × 50 = 3.45 ms."
   - id: delete-not-set
     prompt: "In cache-aside, why delete the key on write instead of setting the new value?"
-    options: ["Deletes are faster", "Concurrent writers that SET can leave an older value cached; a delete only costs one extra miss", "Redis cannot overwrite keys", "It saves memory"]
+    options:
+      - "Deletes are faster than sets in Redis"
+      - "Racing SETs can cache an older value"
+      - "Redis cannot overwrite an existing key"
+      - "It saves memory in the cache"
     answer: 1
     explanation: "Two SETs can arrive in the wrong order; a delete makes the next reader load the current value."
   - id: write-behind
     prompt: "What is the main risk of write-behind caching?"
-    options: ["Slow writes", "Acknowledged writes are lost if the cache fails before flushing them", "Too many cache misses", "It cannot be used with Redis"]
+    options:
+      - "Slow writes to the cache"
+      - "Acked writes lost if it fails"
+      - "Too many cache misses"
+      - "It does not work with Redis"
     answer: 1
     explanation: "The write is acknowledged from memory and reaches the database later; a crash in between loses it."
   - id: stampede
@@ -20,11 +28,19 @@ questions:
     explanation: "A stampede; single flight, stale-while-revalidate or early refresh prevent it."
   - id: jitter
     prompt: "Why add random jitter to TTLs?"
-    options: ["To save memory", "So keys written together do not all expire at the same moment", "To encrypt keys", "To make LRU exact"]
+    options:
+      - "To save memory in the cache"
+      - "So keys don't expire all at once"
+      - "To make the keys harder to guess"
+      - "To make LRU eviction exact"
     answer: 1
     explanation: "Synchronised expiry causes a wave of misses; spreading the expiry spreads the load."
   - id: lfu-vs-lru
     prompt: "A nightly job scans every product once. Which policy best protects the cache of popular products?"
-    options: ["LRU", "FIFO", "A frequency-aware policy such as LFU or W-TinyLFU", "No eviction"]
+    options:
+      - "LRU, which keeps recent items"
+      - "FIFO, which keeps old items"
+      - "LFU or W-TinyLFU (frequency)"
+      - "No eviction, a bigger cache"
     answer: 2
     explanation: "A scan touches each item once; LRU would evict the popular items for them, frequency-based admission does not."

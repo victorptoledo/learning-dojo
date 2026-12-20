@@ -1,4 +1,4 @@
--- The vacuum clinic. The tests load this file into a fresh PostgreSQL 17.
+-- The vacuum clinic. The tests load this file into a fresh PostgreSQL 19.
 
 -- Two live tables whose autovacuum settings you will fix.
 CREATE TABLE orders (

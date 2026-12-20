@@ -1,27 +1,47 @@
 questions:
   - id: dependency-rule
     prompt: "What does the dependency rule of clean architecture say?"
-    options: ["Outer layers must not depend on inner ones", "Source code dependencies point inwards, towards the business rules; inner code knows nothing of outer code", "Every class needs an interface", "The database is the centre"]
+    options:
+      - "Outer layers must never depend on the inner ones"
+      - "Dependencies point inwards; inner knows no outer"
+      - "Every single class needs its own interface"
+      - "The database sits at the centre of the design"
     answer: 1
     explanation: "Technology at the edge depends on the domain, never the other way round."
   - id: who-owns-port
     prompt: "The domain must save orders to PostgreSQL. Where does the `Orders` interface live?"
-    options: ["In the PostgreSQL adapter package", "In the domain, written in the domain's terms; the adapter implements it", "In a shared utilities package", "Nowhere: the domain calls JDBC"]
+    options:
+      - "In the PostgreSQL adapter package"
+      - "In the domain, in its terms; adapter implements"
+      - "In a shared utilities package for all"
+      - "Nowhere: the domain calls JDBC itself"
     answer: 1
     explanation: "Owning the interface is what inverts the arrow from domain to database."
   - id: driving-driven
     prompt: "Which one is a driving (primary) adapter?"
-    options: ["A JDBC repository", "An email client", "An HTTP controller that calls a use case", "A clock"]
+    options:
+      - "A JDBC repository"
+      - "An email client"
+      - "A controller calling a use case"
+      - "A clock read by the core"
     answer: 2
     explanation: "Driving adapters call into the application; driven adapters are called by it through its ports."
   - id: composition-root
     prompt: "What is the composition root for?"
-    options: ["Storing the root entity", "Being the one place at the edge that creates the real adapters and wires them into the core", "Holding all constants", "Running database migrations"]
+    options:
+      - "Storing the root entity of the domain"
+      - "The one edge place that wires real adapters"
+      - "Holding all the constants of the app"
+      - "Running the database migrations on start"
     answer: 1
     explanation: "Only the composition root may depend on everything; the core receives its collaborators."
   - id: port-naming
     prompt: "Which name for a driven port best keeps the dependency rule?"
-    options: ["`KafkaEventPublisher`", "`PostgresOrderDao`", "`OrderEvents` with `orderPlaced(Order)`", "`HttpClientWrapper`"]
+    options:
+      - "KafkaEventPublisher"
+      - "PostgresOrderDao"
+      - "OrderEvents.orderPlaced"
+      - "HttpClientWrapper"
     answer: 2
     explanation: "A port speaks the domain's language; technology names leak the detail into the centre."
   - id: when-not

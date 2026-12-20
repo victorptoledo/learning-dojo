@@ -2,15 +2,19 @@ questions:
   - id: hsts
     prompt: "What does Strict-Transport-Security: max-age=31536000; includeSubDomains do?"
     options:
-      - "Encrypts cookies"
-      - "Makes the browser use only HTTPS for this host and its subdomains for a year"
-      - "Blocks iframes"
-      - "Enables HTTP/2"
+      - "Encrypts every cookie the site sets"
+      - "HTTPS-only for host and subdomains"
+      - "Blocks the site from being framed"
+      - "Enables HTTP/2 for the whole domain"
     answer: 1
     explanation: "After the first HTTPS visit, the browser refuses plain HTTP, which stops SSL stripping."
   - id: nonce
     prompt: "In a nonce-based CSP, how often should the nonce change?"
-    options: ["Never", "Once per deploy", "On every response, from a CSPRNG", "Once per user"]
+    options:
+      - "Never: set it once"
+      - "Once per deploy"
+      - "On every response"
+      - "Once per user"
     answer: 2
     explanation: "A predictable or reused nonce can be copied into an injected script tag."
   - id: frame
@@ -20,28 +24,28 @@ questions:
   - id: nosniff
     prompt: "What does X-Content-Type-Options: nosniff prevent?"
     options:
-      - "Caching"
-      - "The browser treating a response as a different type than declared, such as running an uploaded text file as a script"
-      - "Cookies being read"
-      - "Compression"
+      - "Caching of the response by proxies"
+      - "Treating a response as another type"
+      - "Cookies being read by the scripts"
+      - "Compression of the response body"
     answer: 1
     explanation: "Without it, MIME sniffing can turn user uploads into executable content."
   - id: cors-reflect
     prompt: "An API reflects any Origin into Access-Control-Allow-Origin and sends Allow-Credentials: true. What is the impact?"
     options:
-      - "None, CORS is a browser feature"
-      - "Any website a logged-in user visits can read that user's API responses"
-      - "The API becomes slower"
-      - "Only GET requests work"
+      - "None: CORS is only a browser feature"
+      - "Any site a user visits can read their data"
+      - "The API becomes slower for every client"
+      - "Only GET requests keep working at all"
     answer: 1
     explanation: "Credentials plus a reflected origin give every site cross-origin read access with the victim's cookies."
   - id: cors-not-authz
     prompt: "Is a strict CORS policy enough to protect an API from unauthorised callers?"
     options:
-      - "Yes"
-      - "No: CORS only controls what browsers expose to pages; other clients ignore it, so the API must still authenticate and authorise"
-      - "Yes, if the allow-list is short"
-      - "Only for POST"
+      - "Yes, CORS blocks every other caller"
+      - "No: only browsers obey it; still authorise"
+      - "Yes, if the allow-list is short enough"
+      - "Only for POST requests from forms"
     answer: 1
     explanation: "CORS relaxes the browser's same-origin policy; it is not an access control mechanism."
   - id: samesite-none

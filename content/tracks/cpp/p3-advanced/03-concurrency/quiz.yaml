@@ -15,25 +15,25 @@ questions:
   - id: cv-predicate
     prompt: "Why call `cv.wait(lock, [&] { return !queue.empty(); })` with a predicate?"
     options:
-      - "It makes the wait faster"
-      - "Wake-ups can be spurious and notifications can come before the wait; the predicate re-checks the real state"
-      - "Without it the mutex stays locked forever"
+      - "It makes the wait faster, since it skips a lock"
+      - "Wake-ups can be spurious or early; it re-checks state"
+      - "Without it the mutex stays locked forever after"
     answer: 1
     explanation: "The predicate form loops until the condition holds, which handles both problems."
   - id: deadlock
     prompt: "Thread A locks m1 then m2; thread B locks m2 then m1. What can happen, and what is a standard fix?"
     options:
-      - "Nothing; mutexes are reentrant"
-      - "A deadlock; lock both with std::scoped_lock lock(m1, m2) or always in the same order"
-      - "A data race; use atomics"
+      - "Nothing; standard mutexes are reentrant"
+      - "Deadlock; use std::scoped_lock(m1, m2)"
+      - "A data race; replace the mutexes with atomics"
     answer: 1
     explanation: "Opposite lock orders can block both threads forever. scoped_lock locks several mutexes with a deadlock-avoidance algorithm."
   - id: acquire-release
     prompt: "A writer fills `data` then does `ready.store(true, std::memory_order_release)`. A reader sees `ready.load(std::memory_order_acquire) == true`. Is reading `data` safe?"
     options:
-      - "Yes: the release store happens before the acquire load that reads it, so the writes to data are visible"
-      - "No: data must also be atomic"
-      - "Only with memory_order_relaxed"
+      - "Yes: the release store happens before the acquire load"
+      - "No: data itself must also be atomic for that to work"
+      - "Only if both sides use memory_order_relaxed instead"
     answer: 0
     explanation: "Release/acquire on the same atomic creates a happens-before edge that publishes everything written before the store."
   - id: tsan

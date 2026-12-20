@@ -1,4 +1,4 @@
--- A job queue in a table. The tests load this file into a fresh PostgreSQL 17.
+-- A job queue in a table. The tests load this file into a fresh PostgreSQL 19.
 CREATE TABLE jobs (
     id           bigint PRIMARY KEY,
     queue        text NOT NULL,

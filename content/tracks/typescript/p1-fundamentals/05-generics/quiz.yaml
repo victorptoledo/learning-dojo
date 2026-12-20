@@ -2,9 +2,9 @@ questions:
   - id: why-generic
     prompt: "What does `function first<T>(items: T[]): T | undefined` give callers that `function first(items: unknown[]): unknown` does not?"
     options:
-      - "Faster code at runtime"
-      - "The element type of the array they passed, so they do not need casts"
-      - "A runtime check of the element type"
+      - "Faster code at run time"
+      - "The array's element type, no casts"
+      - "A run-time check of the element type"
     answer: 1
     explanation: "The type parameter links the input to the output; generics are erased at runtime."
   - id: keyof
@@ -23,14 +23,18 @@ questions:
     explanation: "The constraint says what T must have, but the function returns T itself; here T is string."
   - id: const-param
     prompt: "Which feature makes `routes([\"/a\", \"/b\"])` infer `readonly [\"/a\", \"/b\"]` instead of `string[]`?"
-    options: ["A const type parameter: <const T extends readonly string[]>", "NoInfer<T>", "A default type argument", "keyof"]
+    options:
+      - "A const type parameter: <const T>"
+      - "NoInfer<T> on the parameter"
+      - "A default type argument for T"
+      - "keyof T in the return type"
     answer: 0
     explanation: "const type parameters infer as if the argument were written with as const."
   - id: useless-param
     prompt: "Why is `function log<T>(value: T): void` a questionable generic?"
     options:
-      - "Generics cannot be used with void"
-      - "T is used only once, so it relates nothing; (value: unknown) says the same"
-      - "It needs a constraint"
+      - "Generics cannot be used with a void return"
+      - "T appears once, so (value: unknown) is the same"
+      - "T needs a constraint such as extends object"
     answer: 1
     explanation: "A type parameter is useful when it connects two places: parameters to each other or to the result."

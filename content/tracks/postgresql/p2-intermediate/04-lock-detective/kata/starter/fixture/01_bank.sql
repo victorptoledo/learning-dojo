@@ -1,4 +1,4 @@
--- A small bank. The tests load this file into a fresh PostgreSQL 17, then open other sessions
+-- A small bank. The tests load this file into a fresh PostgreSQL 19, then open other sessions
 -- (with the dblink extension) that hold and wait for locks while your queries run.
 CREATE TABLE accounts (
     id      bigint PRIMARY KEY,

@@ -25,24 +25,24 @@ questions:
   - id: optional-read
     prompt: "What happens with `*opt` when `std::optional<int> opt` is empty?"
     options:
-      - "It returns 0"
-      - "Undefined behaviour; use if (opt), value_or or value() instead"
-      - "It throws std::bad_optional_access"
+      - "It returns 0, the value of a default-constructed int"
+      - "Undefined behaviour; check it or use value_or/value()"
+      - "It throws std::bad_optional_access, like value() does"
     answer: 1
     explanation: "operator* does no check. value() throws when empty, value_or gives a default."
   - id: enum-class
     prompt: "Why prefer `enum class Level { Info, Warn };` over `enum Level { Info, Warn };`?"
     options:
-      - "Its values do not leak into the surrounding scope and do not convert to int implicitly"
-      - "It is faster at run time"
-      - "It can hold strings"
+      - "Values stay scoped and never convert to int implicitly"
+      - "It is faster at run time, since values are smaller"
+      - "It can hold string values as well as integer values"
     answer: 0
     explanation: "Scoped enums keep their names inside Level:: and need an explicit static_cast to become integers."
   - id: return-big
     prompt: "Is it expensive to return a `std::vector<std::string>` by value from a function?"
     options:
-      - "Yes: every element is copied"
-      - "No: copy elision builds it in the caller, or it is moved"
-      - "It does not compile; return a pointer"
+      - "Yes: every element is copied into the caller"
+      - "No: copy elision builds it in place, or it moves"
+      - "It does not compile; a pointer must be returned"
     answer: 1
     explanation: "Returning by value is the idiomatic and cheap way to produce a result."

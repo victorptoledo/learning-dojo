@@ -1,7 +1,11 @@
 questions:
   - id: h2
     prompt: "Why do many teams run integration tests against PostgreSQL in Testcontainers instead of an in-memory H2 database?"
-    options: ["H2 is slower", "H2 behaves differently (dialect, constraints, locking), so the bugs integration tests should catch can hide", "Testcontainers needs no Docker", "Spring cannot use H2"]
+    options:
+      - "H2 is slower than PostgreSQL"
+      - "H2 behaves differently, hiding bugs"
+      - "Testcontainers needs no Docker"
+      - "Spring cannot connect to H2"
     answer: 1
     explanation: "Integration tests are for the behaviour of the real dependency; an imitation hides it."
   - id: fake
@@ -10,21 +14,37 @@ questions:
     explanation: "A fake is a working, simplified implementation; a stub only returns canned answers."
   - id: contract
     prompt: "In consumer-driven contract testing, who fails the build when the provider removes a field a consumer uses?"
-    options: ["The consumer's build", "The provider's build, which replays the consumers' contracts", "Production monitoring", "Nobody"]
+    options:
+      - "The consumer's own build"
+      - "The provider's build"
+      - "Production monitoring"
+      - "Nobody, until release"
     answer: 1
     explanation: "The provider verifies every consumer's contract before it ships."
   - id: coverage
     prompt: "A test suite has 100 % line coverage. What does that prove?"
-    options: ["The code is correct", "Every line ran during the tests, not that any test would notice a wrong result", "There are no flaky tests", "Mutation testing is unnecessary"]
+    options:
+      - "The code is correct"
+      - "Every line ran, not that tests check it"
+      - "There are no flaky tests in it"
+      - "Mutation testing is unnecessary"
     answer: 1
     explanation: "Coverage measures execution; mutation testing measures detection."
   - id: mutant
     prompt: "In mutation testing, what does a surviving mutant mean?"
-    options: ["The tool crashed", "The code was changed and no test failed: a behaviour is not pinned down by the tests", "The mutant was faster", "The test was flaky"]
+    options:
+      - "The mutation tool crashed"
+      - "A change went unnoticed by tests"
+      - "The mutant ran faster"
+      - "The test was flaky that run"
     answer: 1
     explanation: "Add or sharpen a test so that the change makes it fail."
   - id: sleep
     prompt: "An integration test publishes a message and then calls Thread.sleep(2000) before checking the result. What is better?"
-    options: ["Sleep 10 seconds", "Poll for the expected effect with a timeout (for example with Awaitility)", "Remove the check", "Run the test twice"]
+    options:
+      - "Sleep 10 seconds instead"
+      - "Poll for the effect, with a timeout"
+      - "Remove the check from the test"
+      - "Run the test twice, keep the pass"
     answer: 1
     explanation: "Polling is fast when the system is fast and tolerant when it is slow; fixed sleeps are slow and flaky."

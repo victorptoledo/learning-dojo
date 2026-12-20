@@ -2,46 +2,49 @@ questions:
   - id: json-mode
     prompt: "What does plain JSON mode guarantee?"
     options:
-      - "Output that matches your schema"
-      - "Syntactically valid JSON, but not any particular shape"
-      - "Correct values"
+      - "Output that always matches your schema"
+      - "Valid JSON syntax, but no particular shape"
+      - "Correct values for every extracted field"
     answer: 1
     explanation: "JSON mode only guarantees parseable JSON; schema-constrained output adds the shape."
   - id: constrained
     prompt: "How does schema-constrained decoding prevent invalid output?"
     options:
-      - "It retries until the output validates"
-      - "At each step it only allows tokens that keep the output valid against the schema"
-      - "It asks a second model to fix the JSON"
+      - "It retries the request until the output validates"
+      - "Each step allows only tokens that keep it schema-valid"
+      - "It asks a second model to fix any broken JSON"
     answer: 1
     explanation: "Tokens that would break the schema are masked out during generation."
   - id: nullable
     prompt: "An email may or may not contain an order number. How should the schema field look?"
     options:
-      - "Required, type string"
-      - "Required, type string or null, with a description saying null when absent"
-      - "Omit the field from the schema"
+      - "Required, of type string, empty when missing"
+      - "Required, string or null, described as null if absent"
+      - "Left out of the schema, so the model may skip it"
     answer: 1
     explanation: "If the field must be a string, the model will invent one; null gives it an honest way out."
   - id: fence
     prompt: "A reply contains prose and then a ```json fenced block. What should a robust parser do?"
     options:
-      - "Fail, because the whole text is not JSON"
-      - "Extract and parse the content of the fenced block, then validate it"
-      - "Remove every non-ASCII character"
+      - "Fail, because the whole text is not valid JSON"
+      - "Extract and parse the fenced block, then validate it"
+      - "Remove every non-ASCII character, then parse it all"
     answer: 1
     explanation: "Try the whole text, then a fenced block, then the first balanced object."
   - id: repair
     prompt: "What should the second attempt of a repair loop send?"
     options:
-      - "The identical original request"
-      - "The history plus the invalid reply and a message listing the validation errors"
-      - "A request with temperature 2"
+      - "The identical original request, sent again"
+      - "History plus the bad reply and the validation errors"
+      - "The same request with the temperature set to 2"
     answer: 1
     explanation: "Feeding back the specific errors lets the model correct them."
   - id: semantic
     prompt: "The extracted invoice JSON validates, but the total differs from the sum of the lines. Which check catches it?"
-    options: ["The JSON Schema", "A semantic check in code that recomputes the total", "JSON mode"]
+    options:
+      - "A stricter JSON Schema"
+      - "A code check that recomputes it"
+      - "JSON mode on the request"
     answer: 1
     explanation: "Schemas check shape; business rules are checked in code."
   - id: field-order

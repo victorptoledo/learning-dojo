@@ -2,25 +2,25 @@ questions:
   - id: race-def
     prompt: "Which of these is a data race?"
     options:
-      - "Two goroutines read the same variable at the same time"
-      - "One goroutine writes a variable while another reads it, with no synchronisation between them"
-      - "Two goroutines send on the same channel"
+      - "Two goroutines read one variable at the same time"
+      - "One writes while another reads, unsynchronised"
+      - "Two goroutines send on the same channel at once"
     answer: 1
     explanation: "A race needs concurrent access, at least one write, and no happens-before ordering. Channel operations are synchronised."
   - id: drf-sc
     prompt: "What does the Go memory model promise for a program without data races?"
     options:
-      - "Nothing more than for racy programs"
-      - "It behaves as if goroutines ran interleaved on one CPU (sequential consistency)"
-      - "Goroutines run in the order they were started"
+      - "Nothing more than it promises racy programs"
+      - "It behaves as if interleaved on one CPU"
+      - "Goroutines run in the order they started"
     answer: 1
     explanation: "DRF-SC: data-race-free programs are sequentially consistent, which is why removing every race matters."
   - id: copy-mutex
     prompt: "A struct with a sync.Mutex field has methods with value receivers. What goes wrong?"
     options:
-      - "Nothing"
-      - "Each call locks a copy of the mutex, so nothing is protected; go vet reports copylocks"
-      - "It does not compile"
+      - "Nothing: the mutex still protects the struct"
+      - "Each call locks a copy, so nothing is protected"
+      - "It does not compile with a mutex in a struct"
     answer: 1
     explanation: "Mutexes must not be copied after first use; use pointer receivers."
   - id: atomic-fit
@@ -39,7 +39,7 @@ questions:
     prompt: "go test -race passes. What does that prove?"
     options:
       - "The program has no data races at all"
-      - "No race happened on the code paths the tests executed"
-      - "The program is free of deadlocks"
+      - "No race happened on the paths tested"
+      - "The program is free of any deadlocks"
     answer: 1
     explanation: "The detector checks what runs; untested concurrent paths can still race, and deadlocks are a different problem."

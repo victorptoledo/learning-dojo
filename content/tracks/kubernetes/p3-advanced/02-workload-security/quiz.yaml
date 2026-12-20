@@ -3,18 +3,18 @@ questions:
     prompt: "What does runAsNonRoot: true do?"
     options:
       - "It changes the image's user to a random UID"
-      - "The kubelet refuses to start the container if it would run as UID 0"
+      - "The kubelet refuses to start it as UID 0"
       - "It removes the root account from the image"
-      - "It drops all capabilities"
+      - "It drops all Linux capabilities at once"
     answer: 1
     explanation: "Combine it with a numeric non-root USER in the image or runAsUser in the Pod."
   - id: restricted
     prompt: "Which setting is required by the restricted Pod Security Standard?"
     options:
-      - "readOnlyRootFilesystem: true"
-      - "capabilities drop ALL and allowPrivilegeEscalation: false"
-      - "runAsUser: 1000 exactly"
-      - "A NetworkPolicy"
+      - "readOnlyRootFilesystem: true on each container"
+      - "Drop ALL capabilities, no privilege escalation"
+      - "runAsUser: 1000 exactly, on every container"
+      - "A NetworkPolicy that denies all ingress"
     answer: 1
     explanation: "Restricted also requires runAsNonRoot and a RuntimeDefault or Localhost seccomp profile; a read-only root is good practice but not required."
   - id: psa-label
@@ -24,19 +24,19 @@ questions:
   - id: default-deny
     prompt: "A NetworkPolicy with podSelector: {} and policyTypes [Ingress, Egress] and no rules is applied. What changes?"
     options:
-      - "Nothing, it has no rules"
-      - "All traffic to and from every Pod in the namespace is denied unless another policy allows it"
-      - "Only traffic from other namespaces is denied"
-      - "The namespace is deleted"
+      - "Nothing, since it has no rules at all"
+      - "All traffic is denied unless allowed"
+      - "Only traffic from other namespaces"
+      - "The namespace is deleted for safety"
     answer: 1
     explanation: "It is the standard default-deny starting point; then add allow policies."
   - id: dns-egress
     prompt: "After a default-deny egress policy, every outgoing call fails, even to allowed Pods by Service name. What was forgotten?"
     options:
-      - "An Ingress"
-      - "Egress to the cluster DNS (kube-dns on port 53 UDP and TCP)"
-      - "A ServiceAccount"
-      - "The metrics server"
+      - "An Ingress for the namespace"
+      - "Egress to kube-dns on port 53"
+      - "A new ServiceAccount for Pods"
+      - "Access to the metrics server"
     answer: 1
     explanation: "Name resolution is traffic too; allow it explicitly."
   - id: and-or

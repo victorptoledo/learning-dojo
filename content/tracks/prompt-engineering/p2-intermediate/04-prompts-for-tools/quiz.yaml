@@ -7,28 +7,40 @@ questions:
   - id: description
     prompt: "What should a tool description contain?"
     options:
-      - "Only the function's name again"
-      - "What it does, when to use it, when not to, and what it returns"
-      - "The source code of the tool"
+      - "Only the function's name, repeated again"
+      - "What it does, when to use it, what it returns"
+      - "The source code of the tool, in full"
     answer: 1
     explanation: "The model chooses tools by their descriptions; make the boundaries explicit."
   - id: error
     prompt: "The model calls a tool with `units: \"kelvin\"`, but only celsius and fahrenheit exist. What should the tool result say?"
-    options: ["error 400", "That 'units' must be one of: celsius, fahrenheit, and to call again", "Nothing; execute with celsius"]
+    options:
+      - "error 400, with no other detail"
+      - "'units' must be celsius or fahrenheit; retry"
+      - "Nothing; just execute it with celsius"
     answer: 1
     explanation: "Specific errors let the model fix its call; silent defaults hide mistakes."
   - id: permission
     prompt: "Where must \"users may only see their own orders\" be enforced?"
-    options: ["In the tool description", "In the code of the tool, using the authenticated user", "In the user turn"]
+    options:
+      - "In the tool description given to the model"
+      - "In the tool's code, using the logged-in user"
+      - "In the user turn, on every single request"
     answer: 1
     explanation: "Prompts guide; code enforces. Arguments come from the model and can be wrong or manipulated."
   - id: forced
     prompt: "How can tool use give you reliable structured output?"
-    options: ["By forcing a call to one specific tool whose schema is your output format", "By disabling tools", "By raising the temperature"]
+    options:
+      - "Force a call to one tool whose schema is the output"
+      - "Disable all tools and ask for JSON in the prompt"
+      - "Raise the temperature so it calls tools more often"
     answer: 0
     explanation: "The arguments of a forced call follow the tool's schema."
   - id: overlap
     prompt: "Two tools, find_customer and lookup_user, do almost the same thing. What is the risk?"
-    options: ["None", "The model will sometimes pick the wrong one; merge them or make the boundary explicit", "The API rejects the request"]
+    options:
+      - "None: the model will cope with both"
+      - "It picks the wrong one; merge or clarify"
+      - "The API rejects the request outright"
     answer: 1
     explanation: "Overlapping tools make the model's choice ambiguous."

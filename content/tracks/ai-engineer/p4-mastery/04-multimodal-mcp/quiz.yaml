@@ -1,17 +1,29 @@
 questions:
   - id: sniff
     prompt: "A user uploads invoice.png, but its first bytes are %PDF. What should the API layer do?"
-    options: ["Trust the extension", "Treat it by its real type from the magic bytes (or reject it), never by the name", "Rename it", "Send it as an image anyway"]
+    options:
+      - "Trust the .png extension and move on"
+      - "Use its real type from magic bytes, or reject"
+      - "Rename it to .pdf and keep the upload"
+      - "Send it to the model as an image anyway"
     answer: 1
     explanation: "File names and declared types lie; the bytes do not."
   - id: cost
     prompt: "Why downscale and crop images before sending them to a vision model?"
-    options: ["Models cannot read large images", "Image tokens grow with area up to the provider's resize limit, so smaller relevant images cost less and are often read better", "Base64 needs it", "It is required by MCP"]
+    options:
+      - "Models cannot read images above 1 megapixel"
+      - "Image tokens grow with area; smaller costs less"
+      - "Base64 encoding needs images under 100 KB"
+      - "It is required by MCP for every image"
     answer: 1
     explanation: "Send the region that matters at the size that is enough."
   - id: ocr
     prompt: "A back office scans 2 million typed forms a month with a fixed layout. What is usually the better first step?"
-    options: ["A vision LLM on every page", "Classic OCR with templates, sending only hard cases to a vision model", "Speech-to-text", "Image generation"]
+    options:
+      - "A vision LLM on every single page"
+      - "OCR templates, hard cases to vision"
+      - "Speech-to-text on scanned forms"
+      - "Image generation to clean the scans"
     answer: 1
     explanation: "OCR is cheaper and predictable at volume; use the model where layout or meaning is hard."
   - id: primitives
@@ -20,11 +32,19 @@ questions:
     explanation: "Resources are data the application reads; prompts are templates the user picks."
   - id: tool-error
     prompt: "An MCP tool's upstream API times out. How should the server report it?"
-    options: ["A JSON-RPC error -32603", "A normal result with isError: true and a readable message", "No reply", "Close the connection"]
+    options:
+      - "A JSON-RPC error with code -32603"
+      - "A result with isError: true and a message"
+      - "No reply at all until the API recovers"
+      - "Close the connection to the client"
     answer: 1
     explanation: "Tool execution errors are results the model can read and act on; protocol errors are for protocol problems."
   - id: notification
     prompt: "What does an MCP server send back for notifications/initialized?"
-    options: ["An empty result", "Nothing: notifications have no id and get no reply", "An error", "The capabilities again"]
+    options:
+      - "An empty result object"
+      - "Nothing: notifications get no reply"
+      - "An error, since it has no id field"
+      - "The capabilities again, as a check"
     answer: 1
     explanation: "JSON-RPC notifications are one-way."

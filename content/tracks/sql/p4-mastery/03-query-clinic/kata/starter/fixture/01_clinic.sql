@@ -1,4 +1,4 @@
--- The shop of the query clinic. The tests load this file into a fresh PostgreSQL 17.
+-- The shop of the query clinic. The tests load this file into a fresh PostgreSQL 19.
 CREATE TABLE customers (
     id          integer PRIMARY KEY,
     name        text NOT NULL,

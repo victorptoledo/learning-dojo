@@ -12,10 +12,10 @@ questions:
   - id: surrogate-per-version
     prompt: "In a type 2 dimension, why does each version need its own surrogate key?"
     options:
-      - "So that facts can point at the exact version that was current when they happened"
-      - "Because natural keys are always strings"
-      - "To save storage"
-      - "Surrogate keys are optional in type 2"
+      - "So facts can point at the exact version current when they happened"
+      - "Because natural keys are always strings and cannot be joined on"
+      - "To save storage, since integers take less room than natural keys"
+      - "Surrogate keys are optional in type 2; the natural key is enough"
     answer: 0
     explanation: "The natural key identifies the customer; the surrogate key identifies one version."
   - id: null-compare
@@ -23,8 +23,8 @@ questions:
     options:
       - "d.segment <> s.segment"
       - "d.segment IS DISTINCT FROM s.segment"
-      - "d.segment = s.segment"
-      - "d.segment != NULL"
+      - "d.segment = s.segment IS FALSE"
+      - "d.segment != NULL OR s.segment != NULL"
     answer: 1
     explanation: "<> with a NULL is NULL (not true); IS DISTINCT FROM treats NULL as a comparable value."
   - id: half-open
@@ -38,11 +38,19 @@ questions:
     explanation: "BETWEEN is inclusive on both ends and matches two versions on the change date."
   - id: type6
     prompt: "Reports need both 'segment at the time' and 'segment today' without a second join. Which design?"
-    options: ["Type 1", "Type 3", "Type 6: type 2 rows with a type 1 current_segment column", "Type 0"]
+    options:
+      - "Type 1, overwriting the row in place"
+      - "Type 3, with a previous_segment column"
+      - "Type 6: type 2 plus a current_segment"
+      - "Type 0, keeping the original value only"
     answer: 2
     explanation: "Type 6 combines 1, 2 and 3: full history plus the current value on every row."
   - id: rerun
     prompt: "The nightly SCD job runs twice on the same snapshot. What should happen the second time?"
-    options: ["Every customer gets a new version", "Nothing: no attribute differs from the current versions", "The dimension is truncated", "It fails"]
+    options:
+      - "Every customer gets a new version row"
+      - "Nothing: no attribute differs from current"
+      - "The dimension is truncated and rebuilt"
+      - "It fails with a duplicate key error"
     answer: 1
     explanation: "Only real differences create versions, so the job is idempotent."

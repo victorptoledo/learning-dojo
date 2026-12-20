@@ -1,5 +1,5 @@
 -- The tenants of a SaaS product. Your schema.sql creates their events table.
--- The tests load this file into a fresh PostgreSQL 17.
+-- The tests load this file into a fresh PostgreSQL 19.
 CREATE TABLE tenants (
     id   integer PRIMARY KEY,
     name text NOT NULL

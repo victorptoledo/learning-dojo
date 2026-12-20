@@ -2,46 +2,54 @@ questions:
   - id: dag
     prompt: "What does the 'acyclic' in DAG guarantee?"
     options:
-      - "Tasks never fail"
-      - "There is an order in which every task runs after all its upstream tasks"
-      - "Tasks run in parallel"
-      - "Each task has one upstream"
+      - "Tasks never fail, since cycles cause the failures"
+      - "An order exists where each task runs after its upstreams"
+      - "Tasks always run in parallel with each other"
+      - "Each task has exactly one upstream task at most"
     answer: 1
     explanation: "Without cycles a topological order exists; with a cycle no task in it could start."
   - id: logical-date
     prompt: "A daily task filters WHERE day = current_date - 1. What breaks?"
     options:
-      - "Nothing"
-      - "Reruns and backfills: running it for 15 November next month processes the wrong day"
-      - "It cannot use indexes"
-      - "It needs a timeout"
+      - "Nothing: it always processes yesterday correctly"
+      - "Reruns and backfills process the wrong day"
+      - "It cannot use indexes on the day column"
+      - "It needs a timeout to stop at midnight"
     answer: 1
     explanation: "Tasks must use the logical date they are given, not the clock."
   - id: upstream-failed
     prompt: "extract_a fails after its retries; load_a depends on it; extract_b is independent. What should happen?"
     options:
-      - "Everything stops"
-      - "load_a is marked upstream_failed and skipped; extract_b and its branch still run"
-      - "load_a runs with no data"
-      - "extract_b is retried"
+      - "Everything stops, including the independent extract_b"
+      - "load_a is skipped as upstream_failed; extract_b's branch runs"
+      - "load_a runs with no data and writes an empty partition"
+      - "extract_b is retried too, since it shares the same DAG"
     answer: 1
     explanation: "Only the tasks that depend on the failure are skipped."
   - id: no-retry
     prompt: "Which failure should not be retried automatically?"
-    options: ["A network timeout", "HTTP 429 rate limit", "A quality gate finding duplicated keys", "A database failover"]
+    options:
+      - "A network timeout on the source"
+      - "HTTP 429 rate limit from the API"
+      - "A quality gate finding duplicated keys"
+      - "A database failover in the warehouse"
     answer: 2
     explanation: "Retrying cannot fix bad data; fail fast and alert."
   - id: backfill-order
     prompt: "A task builds a running balance where each day starts from the previous day's result. How do you backfill it?"
-    options: ["All dates in parallel", "In date order, one day after another", "Newest first", "Only the last day"]
+    options:
+      - "All dates in parallel at once"
+      - "In date order, one day after another"
+      - "Newest first, back to the oldest"
+      - "Only the last day of the range"
     answer: 1
     explanation: "Days that depend on earlier days must run in order; independent days can run in parallel."
   - id: sensor
     prompt: "The partner's file arrives at any time between 00:30 and 04:00. Which scheduling fits better than a fixed 01:00 run?"
     options:
-      - "Run every minute"
-      - "A sensor waiting for the file (with a timeout), or a data-aware trigger when it lands"
-      - "Run at 05:00 and hope"
-      - "Ask the partner to stop sending it"
+      - "Run every minute and exit early when there is no file yet"
+      - "A sensor that waits for the file, with a timeout"
+      - "Run at 05:00 and hope the file has arrived by then"
+      - "Ask the partner to send it at a fixed time every night"
     answer: 1
     explanation: "Waiting on the data itself removes the race with upstream timing."

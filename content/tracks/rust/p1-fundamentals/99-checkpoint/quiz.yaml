@@ -29,7 +29,10 @@ questions:
   - id: two-mut
     skills: [rust.borrowing-references]
     prompt: How many mutable references to the same value can be alive at the same time?
-    options: ["Any number", "Exactly one, and no shared references alongside it", "Two"]
+    options:
+      - "Any number, as long as they are in one function"
+      - "Exactly one, with no shared references alongside"
+      - "Two: one to read and one to write"
     answer: 1
     explanation: "Either one &mut or any number of &, never both: that is what rules out data races. (Borrowing)"
   - id: method-mutates
@@ -42,8 +45,8 @@ questions:
     prompt: Which declaration lets each variant carry different data?
     options:
       - "enum Shape { Circle(f64), Rect { w: f64, h: f64 } }"
-      - "struct Shape { kind: String }"
-      - "enum Shape: f64 { Circle, Rect }"
+      - "struct Shape { kind: String, w: f64, h: f64 }"
+      - "enum Shape: f64 { Circle = 1.0, Rect = 2.0 }"
     answer: 0
     explanation: "Rust enum variants can hold tuples or named fields; match then unpacks them. (Structs and Enums)"
   - id: hashmap-get

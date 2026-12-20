@@ -2,7 +2,11 @@ questions:
   - id: cp2-cursor-filter
     skills: [api-design.pagination]
     prompt: "A client takes the nextCursor of GET /events?type=paid and sends it with ?type=shipped. What should the API do?"
-    options: ["Return shipped events after that position", "Reject it with a 400 problem: the cursor belongs to another query", "Ignore the cursor", "Return an empty page"]
+    options:
+      - "Return shipped events after that point"
+      - "Reject it: it belongs to another query"
+      - "Ignore the cursor and start over"
+      - "Return an empty page with 200"
     answer: 1
     explanation: "A cursor describes a position in one specific ordered result; in another query it means nothing."
   - id: cp2-compatible
@@ -14,31 +18,51 @@ questions:
   - id: cp2-mapping
     skills: [api-design.versioning]
     prompt: "Version 2 adds a status SUSPENDED. Version 1 clients have a closed enum with ACTIVE and INACTIVE. What keeps them working?"
-    options: ["Send SUSPENDED anyway", "Map SUSPENDED to the closest value they know (INACTIVE) in the v1 representation", "Remove those customers from v1", "Answer 500 for them"]
+    options:
+      - "Send SUSPENDED to them anyway"
+      - "Map it to INACTIVE in v1"
+      - "Drop those customers from v1"
+      - "Answer 500 for those customers"
     answer: 1
     explanation: "The v1 representation is computed from the new model; mapping is part of keeping its contract."
   - id: cp2-deprecation
     skills: [api-design.versioning]
     prompt: "Which pair of headers says \"deprecated since this date\" and \"may stop working after that date\"?"
-    options: ["Expires and Age", "Deprecation (RFC 9745) and Sunset (RFC 8594)", "Retry-After and Date", "Warning and Via"]
+    options:
+      - "Expires and Age"
+      - "Deprecation and Sunset"
+      - "Retry-After and Date"
+      - "Warning and Via"
     answer: 1
     explanation: "Add a successor-version link so clients know where to go."
   - id: cp2-key-scope
     skills: [api-design.idempotency]
     prompt: "Why scope idempotency keys to the API client?"
-    options: ["To save memory", "Two clients may send the same key, and one must never receive the other's stored response", "HTTP requires it", "To make keys shorter"]
+    options:
+      - "To save memory in the store"
+      - "Else clients see others' replies"
+      - "HTTP requires it for POST"
+      - "To make the keys shorter"
     answer: 1
     explanation: "A replay across clients would leak data and skip a real operation."
   - id: cp2-decline
     skills: [api-design.idempotency]
     prompt: "A payment with an idempotency key was declined (402). The client retries with the same key. What should happen?"
-    options: ["Charge the card again", "Replay the stored 402 without contacting the processor again", "Answer 409", "Answer 200"]
+    options:
+      - "Charge the card again"
+      - "Replay the stored 402"
+      - "Answer 409 Conflict"
+      - "Answer 200 OK"
     answer: 1
     explanation: "A decline is a real outcome; only failures where nothing happened release the key."
   - id: cp2-etag-representation
     skills: [api-design.caching, api-design.versioning]
     prompt: "Customer 7 is served as v1 JSON and v2 JSON. Should both representations have the same ETag?"
-    options: ["Yes, it is the same customer", "No: they are different representations, so a v1 tag must not validate a v2 copy", "ETags are only for files", "Only weak ETags may differ"]
+    options:
+      - "Yes: it is the same customer"
+      - "No: they are distinct representations"
+      - "ETags are only for static files"
+      - "Only weak ETags may differ"
     answer: 1
     explanation: "An ETag identifies a representation, not the abstract resource."
   - id: cp2-lost-update

@@ -39,9 +39,9 @@ items:
     difficulty: 2
     prompt: "A login handler calls `crypto.scryptSync(password, salt, 64)`, which takes 80 ms. What happens with 50 logins per second?"
     options:
-      - "Nothing special: scryptSync runs on the thread pool"
-      - "The event loop is blocked about 4 seconds per second of traffic, so every request queues up"
-      - "Node.js starts more threads automatically"
+      - "Nothing special: scryptSync uses the thread pool"
+      - "The loop is blocked ~4 s per second; all queue"
+      - "Node.js starts more threads to absorb the load"
     answer: 1
     explanation: "Sync crypto runs on the main thread. The async crypto.scrypt uses the thread pool."
   - id: p1-promise-all-fail
@@ -50,10 +50,10 @@ items:
     difficulty: 2
     prompt: "`await Promise.all([a(), b(), c()])` and b() rejects after 10 ms while a() and c() take 1 s. What happens?"
     options:
-      - "It waits 1 s and rejects"
-      - "It rejects after about 10 ms; a() and c() keep running in the background"
-      - "It cancels a() and c()"
-      - "It resolves with undefined for b"
+      - "It waits 1 s for all, then rejects"
+      - "It rejects at ~10 ms; a and c keep running"
+      - "It rejects at ~10 ms and cancels a and c"
+      - "It resolves, with undefined for b"
     answer: 1
     explanation: "Promise.all rejects at the first rejection and cancels nothing; use allSettled to wait for all."
   - id: p1-promisify
@@ -152,7 +152,11 @@ items:
     skills: [nodejs.http]
     difficulty: 2
     prompt: "A POST creates an order with id 42. Which answer is the most precise?"
-    options: ["200 with the order", "201 with the order and Location: /orders/42", "204 with no body", "202 with no body"]
+    options:
+      - "200 OK with the order in the body"
+      - "201 with the order and a Location header"
+      - "204 No Content, with no body at all"
+      - "202 Accepted, with no body at all"
     answer: 1
     explanation: "201 Created plus a Location header pointing at the new resource."
   - id: p2-keepalive
@@ -161,9 +165,9 @@ items:
     difficulty: 3
     prompt: "A load balancer keeps idle connections for 60 s, the Node.js server's keepAliveTimeout is 5 s. Users see occasional 502s. Why?"
     options:
-      - "The server closes idle connections the balancer still reuses; set the server's keep-alive timeout above the balancer's"
-      - "HTTP/1.1 does not support keep-alive"
-      - "The balancer needs HTTP/2"
+      - "The server drops idle sockets the balancer reuses"
+      - "HTTP/1.1 does not support keep-alive connections"
+      - "The balancer needs HTTP/2 to keep connections"
     answer: 0
     explanation: "The side that closes first must be the one in front: the balancer's idle timeout should be shorter."
   - id: p2-operational
@@ -171,7 +175,10 @@ items:
     skills: [nodejs.errors-testing]
     difficulty: 2
     prompt: "Which reaction fits an ECONNREFUSED from the cache server during a request?"
-    options: ["Crash the process", "Treat it as an operational error: fall back to the database or answer 503, and log it", "Ignore it silently"]
+    options:
+      - "Crash the process so it restarts clean"
+      - "Operational: fall back or 503, and log it"
+      - "Ignore it silently and return an empty body"
     answer: 1
     explanation: "An expected failure of a dependency is operational: handle it."
   - id: p2-mock-method
@@ -179,7 +186,11 @@ items:
     skills: [nodejs.errors-testing]
     difficulty: 2
     prompt: "In node:test, which call replaces `mailer.send` for one test and restores it afterwards?"
-    options: ["mailer.send = () => {}", "t.mock.method(mailer, \"send\", async () => \"ok\")", "jest.spyOn(mailer, \"send\")", "assert.mock(mailer.send)"]
+    options:
+      - "mailer.send = async () => \"ok\""
+      - "t.mock.method(mailer, \"send\", async () => \"ok\")"
+      - "jest.spyOn(mailer, \"send\").mockResolvedValue(\"ok\")"
+      - "assert.mock(mailer.send, async () => \"ok\")"
     answer: 1
     explanation: "Mocks created with t.mock are restored when the test ends."
   # ---- P3 Advanced ---------------------------------------------------------------
@@ -189,8 +200,8 @@ items:
     difficulty: 3
     prompt: "A teammate moves database queries into worker threads \"to make them parallel\". What is the effect?"
     options:
-      - "Queries run much faster"
-      - "Little or none: the queries were already asynchronous I/O; workers add cost and copying"
+      - "Queries run much faster in parallel"
+      - "Little: async I/O was already concurrent"
       - "The database accepts more connections"
     answer: 1
     explanation: "Workers help CPU-bound JavaScript, not I/O."
@@ -207,7 +218,11 @@ items:
     skills: [nodejs.child-processes]
     difficulty: 3
     prompt: "`execFile(\"mysqldump\", args)` fails on a big database with \"stdout maxBuffer length exceeded\". What is the fix?"
-    options: ["Retry", "Use spawn and stream stdout to a file with pipeline", "Use exec instead", "Set shell: true"]
+    options:
+      - "Retry the dump until it fits in memory"
+      - "Use spawn and stream stdout to a file"
+      - "Use exec instead of execFile for it"
+      - "Set shell: true so the shell buffers"
     answer: 1
     explanation: "execFile buffers output in memory; spawn streams it."
   - id: p3-shell-true
@@ -215,7 +230,10 @@ items:
     skills: [nodejs.child-processes, nodejs.security]
     difficulty: 2
     prompt: "`spawn(\"tar\", [\"-czf\", out, dir], { shell: true })` with a user-chosen `dir`. Is it safe?"
-    options: ["Yes, arguments are in an array", "No: with shell: true the arguments are joined into a shell command again", "Only on Linux"]
+    options:
+      - "Yes: arguments in an array are always safe"
+      - "No: shell: true joins them into a command"
+      - "Only on Linux, where tar is a real binary"
     answer: 1
     explanation: "shell: true brings back injection; drop it."
   - id: p3-json-proto
@@ -231,7 +249,10 @@ items:
     skills: [nodejs.security]
     difficulty: 2
     prompt: "Why is `npm ci --ignore-scripts` recommended in CI where possible?"
-    options: ["It is faster", "Dependencies cannot run install scripts, a common way for malicious packages to steal secrets", "It skips devDependencies"]
+    options:
+      - "It installs packages faster"
+      - "No install scripts can steal secrets"
+      - "It skips the devDependencies"
     answer: 1
     explanation: "Install scripts run arbitrary code with the CI job's permissions."
   - id: p3-session-hash
@@ -239,7 +260,10 @@ items:
     skills: [nodejs.auth-data]
     difficulty: 3
     prompt: "A login issues random session tokens. What should the sessions table store?"
-    options: ["The token itself, so lookups are fast", "A SHA-256 hash of the token with an expiry, looking it up by hashing what the client sends", "The user's password hash"]
+    options:
+      - "The token itself, so lookups stay fast"
+      - "A SHA-256 hash of the token, with an expiry"
+      - "The user's password hash, to tie them together"
     answer: 1
     explanation: "A leaked table then does not hand out live sessions."
   # ---- P4 Mastery ----------------------------------------------------------------
@@ -249,9 +273,9 @@ items:
     difficulty: 3
     prompt: "During shutdown, `server.close(cb)` is called but cb only runs minutes later. What is the usual cause?"
     options:
-      - "close() is slow"
-      - "Idle keep-alive connections stay open; call server.closeIdleConnections() (and force closeAllConnections after a timeout)"
-      - "The event loop is blocked"
+      - "close() is slow by design"
+      - "Idle keep-alive sockets stay open"
+      - "The event loop is blocked by close()"
     answer: 1
     explanation: "close() waits for every connection to end; idle keep-alive connections need to be closed."
   - id: p4-exec-form
@@ -269,8 +293,8 @@ items:
     prompt: "How do all log lines of a request get its id without passing it to every function?"
     options:
       - "A global variable set at the start of each request"
-      - "AsyncLocalStorage.run({ requestId }, handler) and a logger that reads getStore() on each line"
-      - "process.env.REQUEST_ID"
+      - "AsyncLocalStorage.run() and a logger using getStore()"
+      - "process.env.REQUEST_ID, set by the HTTP server"
     answer: 1
     explanation: "The store follows the async flow of that request only."
   - id: p4-p99
@@ -279,9 +303,9 @@ items:
     difficulty: 3
     prompt: "p50 latency is unchanged but p99 doubled after adding a synchronous 30 ms computation to 2% of requests. Why does p99 move so much?"
     options:
-      - "Only the slow requests are affected"
-      - "While those requests compute, every other request waits on the blocked event loop, so the tail of all requests grows"
-      - "p99 is measured wrongly"
+      - "Only the slow 2% of requests are affected"
+      - "The blocked loop makes every request wait"
+      - "p99 is measured wrongly by the tool"
     answer: 1
     explanation: "Blocking work hurts everyone queued behind it, and the tail shows it first."
   - id: p4-heap-snapshot

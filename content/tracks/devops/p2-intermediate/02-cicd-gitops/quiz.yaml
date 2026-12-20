@@ -3,27 +3,27 @@ questions:
     prompt: "How should a version move from staging to production?"
     options:
       - "Rebuild the image from the same commit"
-      - "Change the production configuration to the same image tag or digest staging runs"
-      - "Copy the staging cluster"
-      - "Retag latest"
+      - "Point prod config at staging's digest"
+      - "Copy the whole staging cluster over"
+      - "Retag the latest image as production"
     answer: 1
     explanation: "Promotion is a configuration change; the artefact stays the same."
   - id: pull-advantage
     prompt: "Which is an advantage of pull-based GitOps over CI pushing with kubectl?"
     options:
-      - "It needs no Git"
-      - "CI needs no cluster credentials, and the controller detects and reverts drift"
-      - "It is always faster"
-      - "It works without containers"
+      - "It needs no Git repository at all"
+      - "CI holds no cluster keys; drift is reverted"
+      - "It is always faster than a push from CI"
+      - "It works without containers or images"
     answer: 1
     explanation: "The agent in the cluster pulls desired state, so the cluster's keys never leave it."
   - id: self-heal
     prompt: "In Argo CD, what does selfHeal: true do?"
     options:
-      - "Restarts crashed Pods"
-      - "Reverts changes made directly in the cluster so it matches Git again"
-      - "Rolls back failed syncs"
-      - "Heals broken nodes"
+      - "Restarts any Pods that crashed"
+      - "Reverts manual changes to match Git"
+      - "Rolls back syncs that failed"
+      - "Heals broken nodes in the cluster"
     answer: 1
     explanation: "Manual kubectl edits are undone; change Git instead."
   - id: prune
@@ -33,18 +33,18 @@ questions:
   - id: gitops-rollback
     prompt: "With GitOps and self-heal, what is the right way to roll back a bad release?"
     options:
-      - "kubectl rollout undo"
-      - "git revert the commit that changed the version, and let the controller sync"
-      - "Delete the namespace"
+      - "kubectl rollout undo on the cluster"
+      - "git revert the version change and sync"
+      - "Delete the namespace and recreate it"
       - "Edit the Deployment in the cluster"
     answer: 1
     explanation: "The controller would put the bad version back after a rollout undo."
   - id: secrets-git
     prompt: "Which is a sound way to deliver secrets with GitOps?"
     options:
-      - "Plain Secret manifests in the config repository"
-      - "Sealed Secrets, SOPS-encrypted files, or the External Secrets Operator syncing from a vault"
-      - "Secrets in the image"
-      - "Base64-encoding them in Git"
+      - "Plain Secret manifests in the config repo"
+      - "Sealed Secrets, SOPS or External Secrets"
+      - "Secrets baked into the container image"
+      - "Base64-encoding them before committing"
     answer: 1
     explanation: "Base64 is not encryption; Git history keeps every value forever."

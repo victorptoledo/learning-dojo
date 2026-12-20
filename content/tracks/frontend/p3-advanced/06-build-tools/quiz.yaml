@@ -3,7 +3,7 @@ questions:
     prompt: "In a browser without a bundler, why does `import { z } from \"zod\"` fail?"
     options:
       - "Browsers do not support import"
-      - "Bare specifiers need an import map or a bundler to resolve them"
+      - "Bare names need an import map"
       - "zod is not an ES module"
       - "Imports only work in Node.js"
     answer: 1
@@ -11,10 +11,10 @@ questions:
   - id: tree-shaking
     prompt: "What does tree shaking need to work well?"
     options:
-      - "CommonJS modules"
-      - "ES modules with static imports and no side effects at import time"
-      - "Minified input"
-      - "One big file"
+      - "CommonJS require calls"
+      - "Static ESM, side-effect free"
+      - "Minified input files only"
+      - "One big concatenated file"
     answer: 1
     explanation: "Static import/export lets the bundler prove an export is unused."
   - id: split
@@ -29,36 +29,36 @@ questions:
   - id: hash
     prompt: "Why do bundlers put content hashes in file names (app.3f9a1c.js)?"
     options:
-      - "For security"
-      - "So the files can be cached forever: a change produces a new name"
-      - "To make them smaller"
-      - "To hide the source"
+      - "For security of the files"
+      - "So files cache forever safely"
+      - "To make the files smaller"
+      - "To hide the source code"
     answer: 1
     explanation: "Cache-Control: immutable on hashed files, and no-cache on the HTML that references them."
   - id: env
     prompt: "Is `import.meta.env.VITE_API_KEY` a safe place for a secret key?"
     options:
-      - "Yes, it is encrypted"
-      - "No: build-time variables are written into the public bundle"
-      - "Only in production"
-      - "Only if minified"
+      - "Yes: Vite encrypts it"
+      - "No: it ends up in the bundle"
+      - "Only in production builds"
+      - "Only if the bundle is minified"
     answer: 1
     explanation: "Anything in frontend code can be read by anyone who loads the page."
   - id: vite-dev
     prompt: "What makes Vite's development server start fast on big projects?"
     options:
-      - "It bundles everything with webpack first"
-      - "It serves native ES modules on demand and only transforms what the browser requests"
-      - "It skips JavaScript"
-      - "It caches in localStorage"
+      - "It bundles everything with webpack"
+      - "Native ESM, transformed on demand"
+      - "It skips JavaScript entirely"
+      - "It caches modules in localStorage"
     answer: 1
     explanation: "No up-front bundle in development; production builds are bundled."
   - id: compressed
     prompt: "Which size matters most for download time?"
     options:
       - "The source size in the repository"
-      - "The compressed (gzip or Brotli) size of what is shipped"
-      - "The number of files"
+      - "The shipped, compressed size"
+      - "The number of files shipped"
       - "The size of node_modules"
     answer: 1
     explanation: "And for JavaScript, also the parse and compile cost on slow devices."

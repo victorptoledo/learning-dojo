@@ -1,6 +1,6 @@
-//! A: the AI review prompt of the selected node. Lessons get their written exercise reviewed
-//! (the learner answers in ANSWER.md); katas get their code reviewed (the learner attaches the
-//! files). The dojo saves the prompt and copies it to the clipboard; it never calls an AI.
+//! A: the AI review prompt of the selected node. Lessons get their written exercise checked
+//! (the learner answers in ANSWER.md, then compares it with what a good answer covers, see
+//! `exercise_review`); katas get their code reviewed (the learner attaches the files). The dojo saves the prompt and copies it to the clipboard; it never calls an AI.
 
 use crate::app::App;
 use crate::review_prompt::{self, KataContext};
@@ -48,17 +48,12 @@ impl App {
                 Ok((prompt, format!(" Attach: {attach}.")))
             }
         } else if let Some(exercise) = &node.exercise {
-            let answer_file = dir.join(ANSWER_FILE);
-            match fs::read_to_string(&answer_file)
-                .ok()
-                .as_deref()
-                .and_then(review_prompt::answer_from)
-            {
-                Some(answer) => Ok((
-                    review_prompt::lesson_prompt(track, phase, node, exercise, &answer),
-                    String::new(),
-                )),
-                None => {
+            match Self::exercise_review_for(&track.id, node, &dir) {
+                Ok(review) => {
+                    self.open_exercise_review(review);
+                    return;
+                }
+                Err(answer_file) => {
                     Err(self
                         .start_answer(&answer_file, review_prompt::answer_template(node, exercise)))
                 }
@@ -90,7 +85,7 @@ impl App {
             Err(error) => format!("({error})"),
         };
         format!(
-            "✍ Write your answer below the line in {} and save. {opened} Then press [A] again for the review prompt.",
+            "✍ Write your answer below the line in {} and save. {opened} Then press [A] again to compare it with what a good answer covers.",
             answer_file.display()
         )
     }
