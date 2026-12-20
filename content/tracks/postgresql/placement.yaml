@@ -134,9 +134,9 @@ items:
     prompt: "A column with 50,000 distinct, very skewed values gets poor estimates for its frequent values. What helps?"
     options:
       - "SET STATISTICS 1000 on c, then ANALYZE"
-      - "A hash index on the column"
-      - "VACUUM FULL on the table"
-      - "SET enable_seqscan = off"
+      - "A hash index on the skewed column"
+      - "VACUUM FULL, then a plain ANALYZE"
+      - "SET enable_seqscan = off for it"
     answer: 0
     explanation: "A larger statistics target keeps a longer most-common-values list and a finer histogram."
   - id: p2-truncate-lock
@@ -173,10 +173,10 @@ items:
     difficulty: 3
     prompt: "How do you make a match in the title rank higher than a match in the body?"
     options:
-      - "Search the title twice"
+      - "Search the title text twice"
       - "Weight title A, body B; ts_rank"
-      - "Use ILIKE on the title"
-      - "Use a trigram index"
+      - "Use ILIKE on the title column"
+      - "Use a trigram index on the title"
     answer: 1
     explanation: "ts_rank uses the weights stored in the tsvector."
   - id: p2-trigger-return
@@ -269,7 +269,7 @@ items:
       - "GRANT SELECT ON ALL TABLES IN SCHEMA app TO reporting"
       - "ALTER DEFAULT PRIVILEGES FOR ROLE migrator IN SCHEMA app GRANT SELECT ON TABLES TO reporting"
       - "GRANT USAGE, CREATE ON SCHEMA app TO reporting WITH GRANT OPTION"
-      - "ALTER ROLE reporting IN DATABASE app SET search_path = app, public"
+      - "ALTER ROLE reporting IN DATABASE app SET search_path = app, public, pg_catalog"
     answer: 1
     explanation: "GRANT ... ON ALL TABLES covers only existing tables."
   - id: p3-preload
@@ -278,10 +278,10 @@ items:
     difficulty: 2
     prompt: "Which of these extensions needs shared_preload_libraries and a restart?"
     options:
-      - "pg_trgm"
-      - "citext"
+      - "pg_trgm, for trigram search"
+      - "citext, for case-blind text"
       - "pg_stat_statements"
-      - "btree_gist"
+      - "btree_gist, for exclusion"
     answer: 2
     explanation: "pg_stat_statements hooks into query execution at startup; the others only add SQL objects."
   - id: p3-pool-mode

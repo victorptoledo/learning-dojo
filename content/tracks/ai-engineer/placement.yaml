@@ -24,9 +24,9 @@ items:
     difficulty: 2
     prompt: "A request's input is 7,800 tokens on a model with an 8,192-token window, and max_tokens is 1,000. What happens?"
     options:
-      - "The API silently drops the oldest messages"
-      - "The request is rejected (or the output is capped below what you asked): input plus output must fit the window"
-      - "The model summarises the input to make room"
+      - "The API silently drops old messages"
+      - "Rejected: input plus output must fit"
+      - "The model summarises the input to fit"
     answer: 1
     explanation: "The window holds input and output; your code must trim the context, never rely on the API to do it."
   - id: p1-output-cost
@@ -41,7 +41,10 @@ items:
     skills: [ai-engineer.model-apis]
     difficulty: 2
     prompt: "An OpenAI-style response has finish_reason \"length\". What does it mean?"
-    options: ["The answer is complete", "The answer was cut off by the token limit", "The model wants to call a tool"]
+    options:
+      - "The answer is complete"
+      - "It was cut off by the limit"
+      - "The model wants to call a tool"
     answer: 1
     explanation: "length (max_tokens on Anthropic) means truncation."
   - id: p1-retry-401
@@ -49,7 +52,10 @@ items:
     skills: [ai-engineer.model-apis]
     difficulty: 2
     prompt: "A model call fails with 401. What should the client do?"
-    options: ["Retry with exponential backoff", "Fail fast and report a configuration problem: the key is invalid or missing", "Fall back to a bigger model"]
+    options:
+      - "Retry with exponential backoff"
+      - "Fail fast: the key is bad or missing"
+      - "Fall back to a bigger model"
     answer: 1
     explanation: "Authentication errors do not fix themselves; retrying only hides the problem."
   - id: p1-sse-partial
@@ -57,7 +63,10 @@ items:
     skills: [ai-engineer.model-apis]
     difficulty: 3
     prompt: "While streaming, you receive the tool-argument fragment '{\"city\": \"Lis'. What do you do with it?"
-    options: ["Parse it as JSON now", "Append it to the block's buffer and parse once the block is complete", "Discard it"]
+    options:
+      - "Parse it as JSON right now"
+      - "Buffer it; parse when complete"
+      - "Discard it as a broken event"
     answer: 1
     explanation: "Fragments are pieces of one JSON string; only the joined whole is valid."
   - id: p1-nullable
@@ -87,7 +96,10 @@ items:
     skills: [ai-engineer.embeddings-vector]
     difficulty: 3
     prompt: "Documents were embedded with model A; queries are now embedded with model B. What happens to search?"
-    options: ["It keeps working", "Results become meaningless: the vectors live in different spaces", "It gets faster"]
+    options:
+      - "It keeps working as before"
+      - "Results become meaningless"
+      - "It gets faster and cheaper"
     answer: 1
     explanation: "Queries and documents must use the same embedding model and version."
   # ---- P2 Intermediate ---------------------------------------------------------
@@ -96,7 +108,10 @@ items:
     skills: [ai-engineer.rag-architecture]
     difficulty: 3
     prompt: "Chunks of 4,000 tokens make answers vague and costly. Chunks of 30 tokens lose context. What is a sound starting point?"
-    options: ["A few hundred tokens with some overlap, split on structure, with the heading path prefixed", "One chunk per document", "One chunk per sentence"]
+    options:
+      - "A few hundred tokens, overlap, headings"
+      - "One chunk for each whole document"
+      - "One chunk for every single sentence"
     answer: 0
     explanation: "Moderate chunks that follow the document's structure, with context prefixed, are a robust default to tune from."
   - id: p2-rerank
@@ -104,7 +119,10 @@ items:
     skills: [ai-engineer.rag-architecture]
     difficulty: 3
     prompt: "Retrieval finds the right passage at rank 14 but you only send the top 5. What helps most?"
-    options: ["A cross-encoder reranker over the top 30-50", "A higher temperature", "A longer system prompt"]
+    options:
+      - "Rerank the top 30-50 with a cross-encoder"
+      - "Raise the temperature of the answer"
+      - "Write a much longer system prompt"
     answer: 0
     explanation: "Retrieve broadly, then rerank precisely, then send the best few."
   - id: p2-not-found
@@ -112,7 +130,10 @@ items:
     skills: [ai-engineer.rag-architecture]
     difficulty: 2
     prompt: "The assistant invents answers when the documents say nothing. Which prompt change helps first?"
-    options: ["Tell it explicitly to say it could not find the answer when the sources do not contain it", "Ask it to be more confident", "Remove the sources"]
+    options:
+      - "Tell it to say when sources lack it"
+      - "Ask it to sound more confident"
+      - "Remove the sources from the prompt"
     answer: 0
     explanation: "Models need an explicit, allowed way out; then measure how often it is used correctly."
   - id: p2-tool-ids
@@ -120,7 +141,10 @@ items:
     skills: [ai-engineer.agents-tools]
     difficulty: 3
     prompt: "Why does every tool result carry the id of the tool call it answers?"
-    options: ["For billing", "So the model can match results to calls, especially when it made several in parallel", "Ids are optional decoration"]
+    options:
+      - "So the provider can bill each call"
+      - "To match each result to its call"
+      - "Ids are optional decoration only"
     answer: 1
     explanation: "Parallel calls are answered together; the id links each result to its call."
   - id: p2-loop
@@ -128,7 +152,10 @@ items:
     skills: [ai-engineer.agents-tools]
     difficulty: 3
     prompt: "An agent keeps calling search(\"refund policy\") with the same arguments. What should the loop do?"
-    options: ["Keep going until max_steps", "Detect the repeated call and stop or intervene, instead of spending more steps", "Increase max_steps"]
+    options:
+      - "Keep going until max_steps"
+      - "Detect the repeat and stop"
+      - "Increase max_steps a little"
     answer: 1
     explanation: "Loop detection saves money and turns a stuck agent into a clear failure."
   - id: p2-workflow
@@ -151,7 +178,10 @@ items:
     skills: [ai-engineer.evaluation]
     difficulty: 4
     prompt: "A prompt change moves a 40-case eval from 82.5% to 85%. What is the right conclusion?"
-    options: ["It is clearly better", "One case changed; with 40 cases and variable outputs, look at the cases and rerun before concluding", "It is worse"]
+    options:
+      - "It is clearly better now"
+      - "One case moved; rerun first"
+      - "It is clearly worse now"
     answer: 1
     explanation: "Small sets are noisy; inspect regressions and fixes, and do not chase differences inside the noise."
   # ---- P3 Advanced -------------------------------------------------------------
@@ -167,7 +197,10 @@ items:
     skills: [ai-engineer.guardrails, ai-engineer.agents-tools]
     difficulty: 3
     prompt: "Which control limits the damage of a successful injection most reliably?"
-    options: ["A stronger warning in the system prompt", "Requiring the user's confirmation for side-effecting tools and scoping tools to the user's own data", "A bigger model"]
+    options:
+      - "A stronger warning in the system prompt"
+      - "User approval plus tools scoped to them"
+      - "A bigger model that resists injection"
     answer: 1
     explanation: "Design-level limits work even when the model is fooled."
   - id: p3-pii-logs
@@ -175,7 +208,10 @@ items:
     skills: [ai-engineer.guardrails, ai-engineer.observability]
     difficulty: 3
     prompt: "Full prompts with customer data are stored in traces forever. What is the main fix?"
-    options: ["Nothing, traces are internal", "Redact personal data, sample payloads, set a short retention and restrict access", "Encrypt the prompts and keep everything"]
+    options:
+      - "Nothing: traces are internal"
+      - "Redact, sample, retain briefly"
+      - "Encrypt them and keep everything"
     answer: 1
     explanation: "Prompt logs are sensitive production data and fall under data protection rules."
   - id: p3-cache-prefix
@@ -183,7 +219,10 @@ items:
     skills: [ai-engineer.cost-latency]
     difficulty: 4
     prompt: "Prompt caching shows zero cached tokens although the system prompt never changes. Which mistake is likely?"
-    options: ["A timestamp or request id is placed before the system prompt content", "The model is too small", "The answer is too long"]
+    options:
+      - "A timestamp placed before the system prompt"
+      - "The model is too small to cache prompts"
+      - "The answers are too long to be cached"
     answer: 0
     explanation: "Any change early in the prefix invalidates the cache for everything after it."
   - id: p3-backoff
@@ -199,7 +238,10 @@ items:
     skills: [ai-engineer.cost-latency]
     difficulty: 3
     prompt: "Your batch job keeps hitting 429 for tokens per minute. What smooths it best?"
-    options: ["A client-side token bucket sized to the TPM limit, waiting before each request", "More parallel workers", "Retrying immediately"]
+    options:
+      - "A client-side token bucket at the TPM"
+      - "More parallel workers to share the load"
+      - "Retrying immediately after each 429"
     answer: 0
     explanation: "Pace yourself below the limit instead of bouncing off it."
   - id: p3-trace
@@ -207,7 +249,10 @@ items:
     skills: [ai-engineer.observability]
     difficulty: 3
     prompt: "Which attribute on a model-call span is most useful to explain a quality drop after a release?"
-    options: ["The prompt template version and exact model id", "The pod name", "The HTTP method"]
+    options:
+      - "The template version and model id"
+      - "The name of the pod that served it"
+      - "The HTTP method of the request"
     answer: 0
     explanation: "Versions let you compare behaviour before and after a change."
   # ---- P4 Mastery ----------------------------------------------------------------
@@ -216,7 +261,10 @@ items:
     skills: [ai-engineer.fine-tuning]
     difficulty: 4
     prompt: "Which requirement is the best fit for fine-tuning?"
-    options: ["Answering questions from documents updated weekly", "A narrow, high-volume classification that must be cheap and fast on a small model", "Knowing today's exchange rates"]
+    options:
+      - "Answering from documents updated weekly"
+      - "Cheap, narrow, high-volume classifying"
+      - "Knowing today's exchange rates"
     answer: 1
     explanation: "Tune for behaviour on a stable task; retrieve or call tools for knowledge and live data."
   - id: p4-lora-serving
@@ -224,7 +272,10 @@ items:
     skills: [ai-engineer.fine-tuning, ai-engineer.serving]
     difficulty: 4
     prompt: "You fine-tuned one LoRA adapter per customer. How can they be served efficiently?"
-    options: ["One full model copy per customer", "One base model with the small adapters loaded on top, selected per request", "Merge all adapters into one"]
+    options:
+      - "One full model copy per customer"
+      - "One base model, adapters per request"
+      - "Merge all adapters into one model"
     answer: 1
     explanation: "Adapters are small; engines can serve many of them over a shared base model."
   - id: p4-memory
@@ -240,7 +291,10 @@ items:
     skills: [ai-engineer.serving]
     difficulty: 5
     prompt: "Why does serving 32 requests at once raise total throughput on a GPU, although each request gets a little slower?"
-    options: ["Decoding is memory-bandwidth bound, so each read of the weights serves the whole batch", "The GPU's clock speeds up", "Batching skips tokens"]
+    options:
+      - "One weight read serves the whole batch"
+      - "The GPU's clock speeds up under load"
+      - "Batching lets the model skip tokens"
     answer: 0
     explanation: "Batching amortises the weight reads; continuous batching keeps the batch full."
   - id: p4-migration
@@ -248,7 +302,10 @@ items:
     skills: [ai-engineer.production]
     difficulty: 4
     prompt: "What is the safest rollout of a replacement model after offline evals pass?"
-    options: ["Switch all traffic at once on the retirement day", "Shadow traffic, then a small share of users, watching metrics, with a tested rollback", "Let users opt in by email"]
+    options:
+      - "Switch everyone on the retirement day"
+      - "Shadow, then a small share, with rollback"
+      - "Let users opt in by email when ready"
     answer: 1
     explanation: "Staged rollouts catch what offline sets miss, while rollback limits the damage."
   - id: p4-governance
@@ -256,6 +313,9 @@ items:
     skills: [ai-engineer.production, ai-engineer.guardrails]
     difficulty: 4
     prompt: "A team wants to use an LLM to pre-screen job applications in the EU. What should happen first?"
-    options: ["Ship it quietly as a pilot", "Recognise a likely high-risk use under the EU AI Act and involve legal and compliance before building", "Use a bigger model to reduce bias"]
+    options:
+      - "Ship it quietly as a pilot"
+      - "Treat it as likely high-risk; involve legal"
+      - "Use a bigger model to reduce bias"
     answer: 1
     explanation: "Hiring is a high-risk area with duties on risk management, documentation, oversight and accuracy."
