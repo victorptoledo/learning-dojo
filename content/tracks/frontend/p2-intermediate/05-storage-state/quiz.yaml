@@ -20,19 +20,19 @@ questions:
   - id: token
     prompt: "Where should a session token live?"
     options:
-      - "localStorage"
-      - "sessionStorage"
-      - "An HttpOnly, Secure cookie"
-      - "A global variable"
+      - "In localStorage"
+      - "In sessionStorage"
+      - "HttpOnly Secure cookie"
+      - "In a global variable"
     answer: 2
     explanation: "Scripts cannot read HttpOnly cookies, so an XSS bug cannot steal the token from storage."
   - id: url-state
     prompt: "Which state belongs in the URL?"
     options:
       - "Whether a tooltip is open"
-      - "The search query and filters of a results page"
+      - "The search query and filters"
       - "The user's password"
-      - "A 2 MB cache"
+      - "A 2 MB response cache"
     answer: 1
     explanation: "State someone would bookmark or share, and that Back should restore."
   - id: replace-push
@@ -47,18 +47,18 @@ questions:
   - id: defensive
     prompt: "Why wrap `JSON.parse(localStorage.getItem(\"draft\"))` in try/catch?"
     options:
-      - "JSON.parse is slow"
-      - "The stored value can be broken, old or edited, and parse throws on invalid JSON"
+      - "JSON.parse is slow on large drafts"
+      - "The value may be broken; parse throws"
       - "localStorage is asynchronous"
-      - "It is required by the spec"
+      - "The spec requires it for storage"
     answer: 1
     explanation: "Stored data comes from an older version of your app, or from someone poking at DevTools."
   - id: server-state
     prompt: "What is special about server state (data fetched from an API) compared with UI state?"
     options:
-      - "Nothing"
-      - "It is a cache of data you do not own: it can be stale and needs loading, errors and refetching"
-      - "It never changes"
-      - "It must live in localStorage"
+      - "Nothing: it is just more state"
+      - "A cache you don't own: it goes stale"
+      - "It never changes once it is fetched"
+      - "It must be kept in localStorage"
     answer: 1
     explanation: "That is why libraries such as TanStack Query handle it separately from UI state."
