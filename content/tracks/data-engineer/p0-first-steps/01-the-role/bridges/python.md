@@ -4,7 +4,7 @@ status: draft
 concept: "From scripts to pipelines"
 from_way: "pandas scripts in a notebook that someone runs by hand when a report is needed."
 native_way: "Scheduled, tested, rerunnable pipelines whose results land in a warehouse."
-sensei_tip: "A notebook is a fine place to explore; a pipeline needs a module, tests, a schedule, retries and logs. The Modern Python track covers the code side."
+sensei_tip: "A notebook is a fine place to explore; a pipeline needs a module, tests, a schedule, retries and logs. The Python track covers the code side."
 ---
 
 | Python | Data engineering |

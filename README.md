@@ -65,12 +65,12 @@ All 30 tracks are complete, with 885 lessons and checkpoints and 374 katas betwe
 | Track | Teaches | Nodes | Katas | Katas run in |
 | :--- | :--- | ---: | ---: | :--- |
 | Rust | Rust 2024 edition | 33 | 13 | `dojo-rust` (cargo test) |
-| Modern Java | Java 25 | 32 | 13 | `dojo-java` (JUnit 6) |
-| Modern Python | Python 3.15 | 32 | 12 | `dojo-python` (pytest, ruff; FastAPI for a sidequest and the final exam) |
+| Java | Java 25 | 32 | 13 | `dojo-java` (JUnit 6) |
+| Python | Python 3.15 | 32 | 12 | `dojo-python` (pytest, ruff; FastAPI for a sidequest and the final exam) |
 | Go | Go 1.27 | 32 | 13 | `dojo-go` (go test -race, go vet, gofmt) |
 | TypeScript | TypeScript 7 on Node.js 26 | 30 | 14 | `dojo-node` (tsc, node:test) |
 | Node.js | Node.js 26 backends in TypeScript | 29 | 12 | `dojo-node` (tsc, node:test; real servers, workers and child processes) |
-| Modern C++ | C++23 on GCC 16 | 33 | 14 | `dojo-cpp` (GoogleTest under the sanitizers, clang-tidy, clang-format) |
+| C++ | C++23 on GCC 16 | 33 | 14 | `dojo-cpp` (GoogleTest under the sanitizers, clang-tidy, clang-format) |
 | Spring Boot | Boot 4.1 on Java 25 | 29 | 12 | `dojo-java` (MockMvc, JPA on H2, Spring Security, Actuator and cache) |
 | React Developer | React 19 with TypeScript | 29 | 11 | `dojo-react` (tsc, Testing Library in jsdom) |
 | Linux | Debian 13, bash 5.2 | 26 | 11 | `dojo-linux` (bats, ShellCheck) |
@@ -164,8 +164,10 @@ To update later, run `git pull` and start the dojo again; it rebuilds itself.
 4. **Pass the checkpoint.** At the end of a phase, the quiz and the integration kata together
    unlock the next phase.
 5. **Keep it fresh.** Questions from finished lessons come back after 1, 3, 7, 21 and 60 days:
-   press `R` when the footer shows reviews are due.
-6. **Take a sidequest.** `S` lists the sidequests of the track. A locked one says what is
+   the **2 Review** tab at the top counts what is due today in every track; `Enter` there reviews
+   one track (`R` reviews the current one).
+6. **Take a sidequest.** The **Sidequests** section below the phases (or `S`) lists the sidequests
+   of the track, including the ones of other tracks that ask for it (marked ↗). A locked one says what is
    missing ("Checkpoint 1 of Linux"); `Enter` on an unlocked one creates its project folder in
    `<workspace>/<track>/sidequests/` and opens it. Saving a file checks the open stage, and the
    tests of the stages you already passed keep running. A pass gives 30 sidequest XP, commits
@@ -197,13 +199,19 @@ Algorithms katas time some tests on large inputs. Every image and how to try a k
 
 ## Keys
 
-The footer of each screen lists its keys. On the track screen:
+The track screen is one tree ([D090](docs/adr/D090-one-tree-navigation-and-themes.md)): the
+phases fold, only the one with your next node starts open, and below them come the Sidequests,
+Practice exams, Interview prep and Placement test of the track. The tabs at the top are `1` Track,
+`2` Review (what is due today in every track), `3` Exams, `4` Career, `5` Search and `,` Settings
+(colour theme, simple icons, bridge language). The footer lists the keys for the selected row;
+`?` lists them all. Every key:
 
 | Key | Action |
 | :--- | :--- |
-| `M` or `T` | Choose a track |
+| `M` or `T` | Choose a track (grouped by your career, then by category; `Tab` keeps only started tracks) |
 | `↑`/`↓` or `k`/`j` | Move through the tree |
-| `Enter` | Open the lesson document, or create and open the kata folder |
+| `→` / `←` | Open or close a phase or section |
+| `Enter` | Open the lesson document, create and open the kata folder, fold a phase, or start a section |
 | `O` | Open the kata folder again |
 | `Q` | Take the quiz of the lesson or checkpoint (practice only in phases you have not reached) |
 | `C` | Check the kata now |
@@ -211,13 +219,16 @@ The footer of each screen lists its keys. On the track screen:
 | `F` | Open the next practice kata of a kata or checkpoint |
 | `S` | Sidequests of the track (`Enter` starts or opens one, `C` checks its open stage) |
 | `A` | Copy an AI review prompt for the kata or the lesson exercise |
-| `R` | Spaced review of due questions |
+| `R` | Spaced review of the track's due questions (`2` lists every track) |
+| `X` or `3` | Certification practice exams |
 | `P` | Placement test (on a track you have not started) |
-| `/` | Study a topic across every track |
+| `/` or `5` | Study a topic across every track |
 | `I` | Mock technical interview |
 | `B` | Pick the language bridges are explained from |
 | `L` | Switch the kata to another language (katas offered in several languages) |
-| `G` | Career paths and next steps |
+| `G` or `4` | Career paths and next steps |
+| `,` | Settings: colour theme, simple icons, bridge language |
+| `?` | Every key |
 | `PgUp` / `PgDn` | Scroll the detail panel |
 | `Esc` | Quit (progress is saved) |
 
@@ -256,9 +267,10 @@ The default editor is VS Code if it is installed, then IntelliJ, then the file e
 like VS Code, Cursor or Antigravity open the kata folder and its files in one window. IntelliJ
 (`idea64.exe`) opens the folder as a project.
 
-**VS Code workspace (recommended).** `.\dojo vscode` opens one window with two roots:
+**VS Code workspace (recommended).** `.\dojo vscode` opens one window with these roots:
 **📖 Lessons**, the course (read-only, with answers and grading tests hidden), and
-**🥋 Solutions**, your katas. Markdown opens as a preview, rust-analyzer knows every Rust kata, the
+**🥋 Solutions**, your katas, plus one root for each phase you have started (**🥋 Rust · P1**), in
+track order. Markdown opens as a preview, rust-analyzer knows every Rust kata, the
 recommended extensions are suggested, and a **Dojo** task starts the dojo in VS Code's terminal.
 
 ## Troubleshooting

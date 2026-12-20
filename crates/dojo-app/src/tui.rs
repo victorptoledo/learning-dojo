@@ -2,6 +2,7 @@ use crate::app::{App, Screen, Services};
 use crate::code_workspace;
 use crate::editor::Editor;
 use crate::environment::Environment;
+use crate::settings_actions::Tab;
 use crate::setup::SetupJob;
 use crate::ui;
 use crate::watcher::WorkspaceWatcher;
@@ -44,7 +45,13 @@ pub fn run(options: &Options) -> Result<()> {
         Mode::Learner
     };
     fs::create_dir_all(&options.workspace)?;
-    let code_workspace = code_workspace::for_dojo(&options.content_dir, &options.workspace)?;
+    let mut code_workspace = code_workspace::for_dojo(&options.content_dir, &options.workspace)?;
+    code_workspace.tracks = loaded
+        .catalog
+        .tracks
+        .iter()
+        .map(|track| (track.id.clone(), track.name.clone()))
+        .collect();
     let mut editor = Editor::new(&options.editor);
     let mut code_workspace_for_app = None;
     if editor.is_vscode_like() {
@@ -138,6 +145,13 @@ fn handle_key(app: &mut App, key: KeyEvent) -> Flow {
         Screen::Interview => handle_interview_key(app, key.code),
         Screen::Exam => handle_exam_key(app, key.code),
         Screen::Sidequests => handle_sidequest_key(app, key.code),
+        Screen::Help => {
+            if matches!(key.code, KeyCode::Esc | KeyCode::Char('?' | 'q')) {
+                app.close_help();
+            }
+        }
+        Screen::Settings => handle_settings_key(app, key.code),
+        Screen::Reviews => handle_reviews_key(app, key.code),
         Screen::TrackView => return handle_track_key(app, key.code),
     }
     Flow::Continue
@@ -278,12 +292,33 @@ fn handle_quiz_key(app: &mut App, code: KeyCode) {
     }
 }
 
+fn handle_settings_key(app: &mut App, code: KeyCode) {
+    match code {
+        KeyCode::Esc | KeyCode::Char(',' | 'q') => app.close_settings(),
+        KeyCode::Down | KeyCode::Char('j') => app.settings_down(),
+        KeyCode::Up | KeyCode::Char('k') => app.settings_up(),
+        KeyCode::Enter | KeyCode::Char(' ') => app.settings_enter(),
+        _ => {}
+    }
+}
+
+fn handle_reviews_key(app: &mut App, code: KeyCode) {
+    match code {
+        KeyCode::Esc | KeyCode::Char('q') => app.close_reviews(),
+        KeyCode::Down | KeyCode::Char('j') => app.reviews_down(),
+        KeyCode::Up | KeyCode::Char('k') => app.reviews_up(),
+        KeyCode::Enter => app.reviews_enter(),
+        _ => {}
+    }
+}
+
 fn handle_selector_key(app: &mut App, code: KeyCode) {
     match code {
         KeyCode::Esc | KeyCode::Char('q' | 'm' | 'M' | 't' | 'T') => app.close_selector(),
         KeyCode::Down | KeyCode::Char('j') => app.selector_down(),
         KeyCode::Up | KeyCode::Char('k') => app.selector_up(),
         KeyCode::Enter | KeyCode::Char(' ') => app.confirm_selection(),
+        KeyCode::Tab => app.toggle_selector_filter(),
         _ => {}
     }
 }
@@ -294,9 +329,11 @@ fn handle_track_key(app: &mut App, code: KeyCode) -> Flow {
         KeyCode::Char('m' | 'M' | 't' | 'T') => app.open_selector(),
         KeyCode::Down | KeyCode::Char('j') => app.move_down(),
         KeyCode::Up | KeyCode::Char('k') => app.move_up(),
-        KeyCode::Enter => app.activate_selected(),
+        KeyCode::Right => app.expand_selected(),
+        KeyCode::Left => app.collapse_selected(),
+        KeyCode::Enter => app.enter_selected(),
         KeyCode::Char(' ') => app.toggle_selected(),
-        KeyCode::Char('c' | 'C') => app.check_selected(),
+        KeyCode::Char('c' | 'C') => app.check_current(),
         KeyCode::Char('q' | 'Q') => app.start_lesson_quiz(),
         KeyCode::Char('o' | 'O') => app.open_selected(),
         KeyCode::Char('b' | 'B') => app.open_bridge_picker(),
@@ -311,6 +348,13 @@ fn handle_track_key(app: &mut App, code: KeyCode) -> Flow {
         KeyCode::Char('r' | 'R') => app.start_review(),
         KeyCode::Char('g' | 'G') => app.open_careers(),
         KeyCode::Char('a' | 'A') => app.ai_review_prompt(),
+        KeyCode::Char('?') => app.open_help(),
+        KeyCode::Char(',') => app.open_tab(Tab::Settings),
+        KeyCode::Char('1') => app.open_tab(Tab::Track),
+        KeyCode::Char('2') => app.open_tab(Tab::Review),
+        KeyCode::Char('3') => app.open_tab(Tab::Exams),
+        KeyCode::Char('4') => app.open_tab(Tab::Career),
+        KeyCode::Char('5') => app.open_tab(Tab::Search),
         KeyCode::PageDown => app.scroll_detail_down(),
         KeyCode::PageUp => app.scroll_detail_up(),
         _ => {}

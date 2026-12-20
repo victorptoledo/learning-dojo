@@ -1,4 +1,4 @@
-# Modern Python
+# Python
 
 Python 3.15 as it is written today: uv, the data model, type hints and protocols, dataclasses, generators, decorators, pytest, asyncio and the GIL, performance, the standard library for files, text and time, and Python in production.
 

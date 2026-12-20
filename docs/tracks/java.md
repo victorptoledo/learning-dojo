@@ -1,4 +1,4 @@
-# Modern Java
+# Java
 
 Java 25 as it is written today: records, sealed types, pattern matching, streams, virtual threads and the JVM in production.
 

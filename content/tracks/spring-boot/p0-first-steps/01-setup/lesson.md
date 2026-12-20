@@ -6,7 +6,7 @@ connecting them by hand is a lot of code that has nothing to do with your busine
 **Spring** does that wiring; **Spring Boot** decides sensible defaults so you rarely have to.
 
 This track teaches **Spring Boot 4** (Spring Framework 7) on **Java 25**. It assumes the
-Modern Java track: records, lambdas, `Optional`, streams and JUnit.
+Java track: records, lambdas, `Optional`, streams and JUnit.
 
 ## Three ideas behind everything
 

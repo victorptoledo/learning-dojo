@@ -32,8 +32,8 @@ pub use placement::{
 };
 pub use ports::{KataRunner, ProgressStore, RunnerError, StoreError};
 pub use progress::{
-    Evidence, HINT_COST_PERCENT, HintRefusal, Mode, Profile, ProgressEvent, Refusal, Settings,
-    StreakBaseline,
+    DEFAULT_THEME, Evidence, HINT_COST_PERCENT, HintRefusal, Mode, Profile, ProgressEvent, Refusal,
+    Settings, StreakBaseline,
 };
 pub use quiz::{
     Answer, DEFAULT_PASS_PERCENT, Question, QuestionKind, Quiz, QuizAttempt, QuizScore,

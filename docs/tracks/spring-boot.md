@@ -1,6 +1,6 @@
 # Spring Boot
 
-Spring Boot 4 on Java 25: dependency injection, REST APIs, validation, JPA, testing, security and production. Take the Modern Java track first.
+Spring Boot 4 on Java 25: dependency injection, REST APIs, validation, JPA, testing, security and production. Take the Java track first.
 
 - **Id:** `spring-boot` · **Archetype:** `platform` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
 - **Size:** 5 phases, 29 nodes (17 lessons, 8 katas, 4 checkpoints), 8,300 XP; 0 nodes marked `reviewed`

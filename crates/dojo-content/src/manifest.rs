@@ -139,6 +139,9 @@ pub struct ExamManifest {
     pub duration_minutes: u32,
     pub questions_per_exam: usize,
     pub pass_score: u32,
+    /// Tracks whose tree lists this exam (D090).
+    #[serde(default)]
+    pub tracks: Vec<String>,
     pub domains: Vec<ExamDomainManifest>,
     pub questions: Vec<ExamQuestionManifest>,
 }

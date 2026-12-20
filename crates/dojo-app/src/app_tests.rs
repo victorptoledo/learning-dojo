@@ -129,13 +129,8 @@ fn select(app: &mut App, node_id: &str) {
     let track_id = node_id.split('.').next().unwrap();
     app.selector_cursor = app.catalog.track_index(track_id).unwrap();
     app.confirm_selection();
-    for _ in 0..200 {
-        if selected_ids(app).1 == node_id {
-            return;
-        }
-        app.move_down();
-    }
-    panic!("{node_id} not found");
+    let track = &app.catalog.tracks[app.active_track_index()];
+    assert!(app.tree.select_node(track, node_id), "{node_id} not found");
 }
 
 fn run_check(app: &mut App) {
@@ -229,7 +224,10 @@ fn renders_real_content_after_importing_a_v1_profile() {
     let screen = screen_text(&h.app);
     assert!(screen.contains("Rust"), "{screen}");
     assert!(screen.contains("First Steps"), "{screen}");
-    assert!(screen.contains("Quiz:"), "{screen}");
+    assert!(
+        screen.contains("Cargo, rustc and the Toolchain"),
+        "{screen}"
+    );
 
     h.app.open_selector();
     assert!(screen_text(&h.app).contains("30 available"));
@@ -539,7 +537,7 @@ fn status(app: &App) -> &str {
 fn a_locked_sidequest_says_what_is_missing_and_ignores_saves() {
     let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
     select(&mut h.app, "rust.p0.setup");
-    assert!(screen_text(&h.app).contains("[S] sidequests"));
+    assert!(screen_text(&h.app).contains("⚔ Sidequests"));
 
     h.app.open_sidequests();
     assert_eq!(h.app.screen, Screen::Sidequests);
@@ -693,10 +691,13 @@ fn passed_stages_survive_a_restart() {
 fn s_explains_a_track_without_sidequests() {
     let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
     // Every track has sidequests now: take Design Patterns' away to see the message.
-    h.app
-        .catalog
-        .sidequests
-        .retain(|quest| quest.track_id != "design-patterns");
+    h.app.catalog.sidequests.retain(|quest| {
+        quest.track_id != "design-patterns"
+            && !quest
+                .requires
+                .iter()
+                .any(|need| need.track == "design-patterns")
+    });
     select(&mut h.app, "design-patterns.p0.why-patterns");
     h.app.open_sidequests();
     assert_eq!(h.app.screen, Screen::TrackView);
@@ -1131,9 +1132,13 @@ fn due_questions_are_reviewed_with_r_and_their_answers_recorded() {
     let due = h.app.profile.due_reviews(track, App::today()).len();
     assert!(due > 0);
     h.app.status_message = None;
-    assert!(screen_text(&h.app).contains(&format!("[R] Review ({due})")));
+    assert!(screen_text(&h.app).contains(&format!("2 Review ·{due}")));
 
-    h.app.start_review();
+    // The Review tab lists every track with questions due today.
+    h.app.open_tab(crate::settings_actions::Tab::Review);
+    assert_eq!(h.app.screen, Screen::Reviews);
+    assert!(screen_text(&h.app).contains(&format!("{due} due")));
+    h.app.reviews_enter();
     assert_eq!(h.app.screen, Screen::Quiz);
     assert!(screen_text(&h.app).contains("Review: Rust"));
     take_quiz(&mut h.app, 1);
@@ -1187,7 +1192,7 @@ fn the_track_selector_marks_the_tracks_of_the_target_career() {
         screen.contains("Rust Systems Engineer (8 tracks)"),
         "{screen}"
     );
-    let mut terminal = Terminal::new(TestBackend::new(160, 40)).unwrap();
+    let mut terminal = Terminal::new(TestBackend::new(160, 80)).unwrap();
     terminal.draw(|frame| render(frame, &h.app)).unwrap();
     let buffer = terminal.backend().buffer().clone();
     let rows: Vec<String> = (0..buffer.area.height)
@@ -1205,7 +1210,7 @@ fn the_track_selector_marks_the_tracks_of_the_target_career() {
     };
     assert!(row("Git & GitHub").contains("career stage 2"), "{screen}");
     assert!(row("Rust ").contains("career stage 1"), "{screen}");
-    assert!(!row("Modern Java").contains("career stage"), "{screen}");
+    assert!(!row("Java ").contains("career stage"), "{screen}");
 }
 
 #[test]
@@ -1213,7 +1218,7 @@ fn the_career_screen_sets_a_target_that_steers_the_next_steps() {
     let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
     select(&mut h.app, "rust.p0.setup");
     h.app.status_message = None;
-    assert!(screen_text(&h.app).contains("[G] Career"));
+    assert!(screen_text(&h.app).contains("4 Career"));
 
     h.app.open_careers();
     assert_eq!(h.app.screen, Screen::Career);
@@ -1726,6 +1731,7 @@ fn sample_exam() -> dojo_core::Exam {
         duration_minutes: 30,
         questions_per_exam: 5,
         pass_score: 700,
+        tracks: vec![],
         domains: vec![dojo_core::ExamDomain {
             name: "Basics".into(),
             weight: 100.0,
@@ -1769,4 +1775,184 @@ fn the_mock_exam_scores_against_the_pass_mark_and_asks_before_leaving() {
 
     h.app.exam_escape();
     assert_eq!(h.app.screen, Screen::TrackView);
+}
+
+// ---- navigation of D090 -------------------------------------------------------
+
+/// Moves the cursor down until it rests on `wanted`.
+fn move_to(app: &mut App, wanted: crate::tree::TreeRow) {
+    for _ in 0..200 {
+        if app.tree.current() == Some(wanted) {
+            return;
+        }
+        app.move_down();
+    }
+    panic!("{wanted:?} not reached");
+}
+
+#[test]
+fn the_tree_opens_only_the_current_phase_and_phases_open_and_close() {
+    use crate::tree::TreeRow;
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    select(&mut h.app, "rust.p0.setup");
+    h.app.selector_cursor = h.app.catalog.track_index("rust").unwrap();
+    h.app.confirm_selection();
+
+    assert_eq!(
+        selected_ids(&h.app).1,
+        "rust.p0.setup",
+        "first node not done"
+    );
+    assert!(h.app.tree.is_phase_open(0));
+    assert!(!h.app.tree.is_phase_open(1));
+
+    move_to(&mut h.app, TreeRow::Phase { phase: 1 });
+    let screen = screen_text(&h.app);
+    assert!(screen.contains("[Enter/→] Open phase"), "{screen}");
+    h.app.enter_selected();
+    assert!(h.app.tree.is_phase_open(1));
+    h.app.move_down();
+    assert!(h.app.tree.selected(h.app.active_track()).is_some());
+    h.app.collapse_selected();
+    assert_eq!(h.app.tree.current(), Some(TreeRow::Phase { phase: 1 }));
+    assert!(!h.app.tree.is_phase_open(1));
+}
+
+#[test]
+fn a_sidequest_of_another_track_shows_in_every_track_it_asks_for() {
+    use crate::tree::{Section, TreeRow};
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    h.app.selector_cursor = h.app.catalog.track_index("python").unwrap();
+    h.app.confirm_selection();
+
+    move_to(&mut h.app, TreeRow::Section(Section::Sidequests));
+    h.app.enter_selected();
+    let foreign = h
+        .app
+        .track_sidequests()
+        .iter()
+        .position(|quest| quest.track_id != "python")
+        .expect("a sidequest of another track asks for Python");
+    move_to(
+        &mut h.app,
+        TreeRow::Item {
+            section: Section::Sidequests,
+            index: foreign,
+        },
+    );
+    let quest = h.app.tree_sidequest().unwrap().clone();
+    let screen = screen_text(&h.app);
+    assert!(screen.contains("↗"), "{screen}");
+    assert!(screen.contains(&quest.title), "{screen}");
+
+    h.app.enter_selected();
+    assert!(
+        status(&h.app).contains("Missing") || status(&h.app).contains("🔒"),
+        "{}",
+        status(&h.app)
+    );
+}
+
+#[test]
+fn a_track_lists_its_related_exams_and_enter_opens_one() {
+    use crate::tree::{Section, TreeRow};
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    h.app.selector_cursor = h.app.catalog.track_index("kubernetes").unwrap();
+    h.app.confirm_selection();
+    assert_eq!(h.app.exams_for("kubernetes").len(), 1);
+
+    move_to(&mut h.app, TreeRow::Section(Section::Exams));
+    h.app.enter_selected();
+    h.app.move_down();
+    assert_eq!(h.app.tree_exam().unwrap().id, "kcna");
+    h.app.enter_selected();
+
+    assert_eq!(h.app.screen, Screen::Exam);
+    let kcna = h
+        .app
+        .catalog
+        .exams
+        .iter()
+        .position(|exam| exam.id == "kcna");
+    match h.app.exam.as_ref().unwrap().stage {
+        crate::exam_sim::ExamStage::Picking { cursor } => assert_eq!(Some(cursor), kcna),
+        _ => panic!("the exam list should be open"),
+    }
+}
+
+#[test]
+fn a_theme_chosen_in_settings_is_saved_and_repaints_the_screen() {
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    h.app.open_tab(crate::settings_actions::Tab::Settings);
+    assert_eq!(h.app.screen, Screen::Settings);
+    let sakura = crate::theme::THEMES
+        .iter()
+        .position(|theme| theme.id == "sakura")
+        .unwrap();
+    while h.app.settings_cursor != sakura {
+        h.app.settings_down();
+    }
+    h.app.settings_enter();
+
+    assert_eq!(h.app.profile.settings.theme, "sakura");
+    assert_eq!(
+        h.app.store.load_settings().unwrap().unwrap().theme,
+        "sakura"
+    );
+    let mut terminal = Terminal::new(TestBackend::new(160, 40)).unwrap();
+    terminal.draw(|frame| render(frame, &h.app)).unwrap();
+    let unpainted: Vec<_> = terminal
+        .backend()
+        .buffer()
+        .content()
+        .iter()
+        .filter(|cell| !matches!(cell.bg, ratatui::style::Color::Rgb(..)))
+        .map(|cell| cell.bg)
+        .collect();
+    // The test backend leaves the second half of each emoji blank; the terminal does not.
+    assert!(
+        unpainted.len() < 40,
+        "every drawn cell gets the theme's background: {unpainted:?}"
+    );
+}
+
+#[test]
+fn question_mark_lists_every_key_and_the_footer_follows_the_row() {
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    select(&mut h.app, "rust.p0.hello-dojo");
+    h.app.status_message = None;
+    let screen = screen_text(&h.app);
+    assert!(screen.contains("[C] Check"), "{screen}");
+    assert!(!screen.contains("[G] Career"), "{screen}");
+
+    h.app.open_help();
+    let screen = screen_text(&h.app);
+    assert!(screen.contains("All keys"), "{screen}");
+    assert!(screen.contains("placement test"), "{screen}");
+}
+
+#[test]
+fn tab_in_the_track_selector_keeps_only_started_tracks() {
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    h.app.open_selector();
+    let all: usize = h
+        .app
+        .selector_groups()
+        .iter()
+        .map(|(_, tracks)| tracks.len())
+        .sum();
+    assert_eq!(all, h.app.catalog.tracks.len());
+
+    h.app.toggle_selector_filter();
+    let started: Vec<usize> = h
+        .app
+        .selector_groups()
+        .into_iter()
+        .flat_map(|(_, tracks)| tracks)
+        .collect();
+    assert_eq!(
+        started,
+        vec![h.app.active_track_index()],
+        "only the active track"
+    );
 }

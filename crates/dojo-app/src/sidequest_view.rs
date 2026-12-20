@@ -82,7 +82,7 @@ fn render_list(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_stateful_widget(list, area, &mut state);
 }
 
-fn detail_lines(app: &App, quest: &Sidequest) -> Vec<Line<'static>> {
+pub(crate) fn detail_lines(app: &App, quest: &Sidequest) -> Vec<Line<'static>> {
     let mut lines = vec![
         Line::from(quest.summary.clone()),
         Line::from(

@@ -12,8 +12,7 @@ use dojo_core::{CheckReport, SIDEQUEST_STAGE_XP, Sidequest};
 impl App {
     /// S: the sidequest screen of the active track.
     pub fn open_sidequests(&mut self) {
-        let track_id = self.active_track().id.clone();
-        let quests = self.catalog.sidequests_of(&track_id);
+        let quests = self.track_sidequests();
         if quests.is_empty() {
             self.status_message = Some(format!(
                 "No sidequests for {} yet.",
@@ -46,9 +45,10 @@ impl App {
         self.sidequest_cursor = (self.sidequest_cursor + count - 1) % count;
     }
 
-    /// The active track's sidequests, by level.
+    /// The sidequests of the active track's tree: its own by level, then those of other
+    /// tracks that ask for one of its milestones.
     pub fn track_sidequests(&self) -> Vec<&Sidequest> {
-        self.catalog.sidequests_of(&self.active_track().id)
+        self.sidequests_for(&self.active_track().id)
     }
 
     pub fn selected_sidequest(&self) -> Option<&Sidequest> {

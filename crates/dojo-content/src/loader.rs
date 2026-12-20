@@ -559,6 +559,7 @@ impl ContentReader<'_> {
                 duration_minutes: m.duration_minutes,
                 questions_per_exam: m.questions_per_exam,
                 pass_score: m.pass_score,
+                tracks: m.tracks,
                 domains: m
                     .domains
                     .into_iter()

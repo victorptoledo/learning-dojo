@@ -15,6 +15,7 @@ Statuses: **accepted**, **superseded** (by a later record), **discarded** (dropp
 | [D012](D012-solutions-in-a-separate-git-workspace.md) | Kata solutions in a separate git workspace | accepted | 2026-11-14 |
 | [D014](D014-vs-code-workspace-with-two-roots.md) | VS Code workspace with two roots | accepted | 2026-11-14 |
 | [D087](D087-documentation-lives-in-the-repository.md) | English documentation in the repository, Portuguese notes for the maintainer | accepted | 2026-12-18 |
+| [D090](D090-one-tree-navigation-and-themes.md) | One-tree navigation, tabs and colour themes | accepted | 2026-12-19 |
 
 ## AI
 

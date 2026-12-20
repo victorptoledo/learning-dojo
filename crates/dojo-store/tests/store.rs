@@ -91,6 +91,8 @@ fn settings_round_trip_including_streak_baseline() {
     settings.name = "Victor".into();
     settings.bridge_from = "python".into();
     settings.target_career = Some("rust-systems-engineer".into());
+    settings.theme = "sakura".into();
+    settings.simple_icons = true;
     settings.streak_baseline = StreakBaseline {
         current: 3,
         best: 7,

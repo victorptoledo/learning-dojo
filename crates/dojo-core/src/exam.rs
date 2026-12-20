@@ -34,6 +34,8 @@ pub struct Exam {
     pub questions_per_exam: usize,
     /// Pass mark on the 0 to 1000 scale.
     pub pass_score: u32,
+    /// Tracks whose tree also lists this exam; it is always in the global list (D090).
+    pub tracks: Vec<String>,
     pub domains: Vec<ExamDomain>,
     pub questions: Vec<ExamQuestion>,
 }
@@ -170,6 +172,7 @@ mod tests {
             duration_minutes: 45,
             questions_per_exam: 10,
             pass_score: 700,
+            tracks: vec![],
             domains: vec![
                 ExamDomain {
                     name: "A".into(),

@@ -6,7 +6,7 @@ that it behaves, and keep it working, fast and affordable in production. It is s
 where one component is probabilistic.
 
 This track assumes you can program in Python (the katas use it). If you cannot yet, take the
-**Modern Python** track through Intermediate first. How to *write* prompts well (instructions,
+**Python** track through Intermediate first. How to *write* prompts well (instructions,
 examples, chain-of-thought) is taught in the **Prompt Engineering** track; here we build the
 system around the prompt.
 
