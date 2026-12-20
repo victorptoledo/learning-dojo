@@ -3,9 +3,9 @@ questions:
     skills: [backend.databases-sql-nosql]
     prompt: "Which statement decrements stock without a lost update under read committed?"
     options:
-      - "Read the stock in Java, subtract, save the entity"
-      - "update products set stock = stock - 1 where id = ? and stock > 0"
-      - "select stock; sleep; update"
+      - "Read stock in Java, subtract, save the entity"
+      - "update ... set stock = stock - 1 where stock > 0"
+      - "select stock, then update it in a second call"
     answer: 1
     explanation: "One atomic statement reads and writes in the database; 0 rows means out of stock."
   - id: unique-race
@@ -22,13 +22,19 @@ questions:
   - id: accepted-later
     skills: [backend.caching-queues]
     prompt: "An API enqueues a video for transcoding. Which status and header tell the client to check later?"
-    options: ["200 with the video", "202 Accepted with a Location to a status resource", "500"]
+    options:
+      - "200 OK with the finished video"
+      - "202 Accepted, Location to a status"
+      - "500, so the client retries later"
     answer: 1
     explanation: "202 means accepted for processing; Location points at where to poll for the result."
   - id: idempotency-key
     skills: [backend.reliability]
     prompt: "A payment POST with an Idempotency-Key times out and the client retries with the same key and body. What should happen?"
-    options: ["A second charge", "The first outcome is returned and nothing is charged again", "A 409 forever"]
+    options:
+      - "A second charge for the same order"
+      - "The first outcome is replayed, no charge"
+      - "A 409 Conflict on every retry, forever"
     answer: 1
     explanation: "The server stores the outcome per key and replays it."
   - id: retry-after
@@ -40,14 +46,17 @@ questions:
     skills: [backend.messaging]
     prompt: "What problem does the transactional outbox solve?"
     options:
-      - "Slow brokers"
-      - "Saving a change and publishing its event are two systems that cannot commit together"
-      - "Message ordering across topics"
+      - "A broker that is too slow to publish to"
+      - "Commit and publish can't be one transaction"
+      - "Message ordering across several topics"
     answer: 1
     explanation: "The event is written with the change in one transaction and published afterwards."
   - id: consumer-duplicate
     skills: [backend.messaging, backend.reliability]
     prompt: "A relay may publish an outbox event twice. What keeps the effect single?"
-    options: ["Exactly-once delivery from the broker", "An idempotent consumer that records processed event ids", "Publishing slower"]
+    options:
+      - "Exactly-once delivery from the broker"
+      - "A consumer that records processed ids"
+      - "Publishing the events more slowly"
     answer: 1
     explanation: "Delivery is at least once; consumers deduplicate by event id."

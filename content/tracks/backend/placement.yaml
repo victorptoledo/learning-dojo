@@ -24,9 +24,9 @@ items:
     difficulty: 2
     prompt: "A link in an email is GET /subscriptions/42/unsubscribe and it unsubscribes the user. Why is that a problem?"
     options:
-      - "GET cannot have path segments"
-      - "GET must be safe: mail scanners and prefetchers follow links and would unsubscribe users"
-      - "It should be a PUT"
+      - "GET cannot carry path segments"
+      - "GET must be safe; scanners follow links"
+      - "It should be a PUT, not a GET"
     answer: 1
     explanation: "State changes need a non-safe method (or a confirmation page that POSTs)."
   - id: p1-304
@@ -41,7 +41,10 @@ items:
     skills: [backend.protocols]
     difficulty: 2
     prompt: "A service is overloaded for a moment. Which status and header invite clients to come back later?"
-    options: ["500 Internal Server Error", "503 Service Unavailable with Retry-After", "404 Not Found"]
+    options:
+      - "500 Internal Server Error"
+      - "503 with a Retry-After header"
+      - "429 with no headers at all"
     answer: 1
     explanation: "503 with Retry-After signals a temporary condition worth retrying later."
   - id: p1-resource
@@ -49,7 +52,10 @@ items:
     skills: [backend.api-design]
     difficulty: 2
     prompt: "How do you design 'approve expense report 9' in a REST API?"
-    options: ["GET /approveReport?id=9", "POST /expense-reports/9/approval", "PUT /approve/9/now"]
+    options:
+      - "GET /approveReport?id=9"
+      - "POST /expense-reports/9/approval"
+      - "PUT /approve/9/now?confirm=yes"
     answer: 1
     explanation: "Model the action as a sub-resource you create with POST."
   - id: p1-cursor
@@ -81,9 +87,9 @@ items:
     difficulty: 2
     prompt: "Which query lists customers who have never ordered?"
     options:
-      - "select * from customers join orders on ..."
+      - "select c.* from customers c join orders o on o.customer_id = c.id"
       - "select c.* from customers c where not exists (select 1 from orders o where o.customer_id = c.id)"
-      - "select * from orders where customer_id is null"
+      - "select c.* from orders o left join customers c on c.id = o.customer_id where o.id is null"
     answer: 1
     explanation: "NOT EXISTS (or a LEFT JOIN with IS NULL) finds rows without a match."
   - id: p1-jwt-read
@@ -91,7 +97,10 @@ items:
     skills: [backend.auth-security]
     difficulty: 2
     prompt: "Can a user read the claims inside their own JWT access token?"
-    options: ["No, they are encrypted", "Yes: the payload is only Base64url-encoded", "Only with the server's key"]
+    options:
+      - "No: the claims are encrypted"
+      - "Yes: it is only Base64url"
+      - "Only with the server's key"
     answer: 1
     explanation: "Signed JWTs are readable by anyone; never put secrets in them."
   - id: p1-pkce
@@ -101,7 +110,7 @@ items:
     prompt: "What does PKCE protect in the OAuth2 authorization code flow?"
     options:
       - "The access token from being read"
-      - "The authorization code from being redeemed by someone who intercepted it"
+      - "The code from use by an interceptor"
       - "The user's password at the API"
     answer: 1
     explanation: "Only the client holding the code_verifier can exchange the code for tokens."
@@ -126,7 +135,10 @@ items:
     skills: [backend.caching-queues]
     difficulty: 3
     prompt: "Many hot keys were cached at the same time with the same TTL and now expire together. What helps?"
-    options: ["Longer TTLs", "Adding random jitter to each TTL", "Disabling the cache"]
+    options:
+      - "Longer TTLs for those keys"
+      - "Random jitter on each TTL"
+      - "Turning the cache off"
     answer: 1
     explanation: "Jitter spreads expirations so the database is not hit all at once."
   - id: p2-queue-202
@@ -135,8 +147,8 @@ items:
     difficulty: 2
     prompt: "Generating an export takes 3 minutes. What should POST /exports do?"
     options:
-      - "Keep the connection open for 3 minutes"
-      - "Enqueue the job and answer 202 Accepted with a status URL"
+      - "Keep the connection open 3 minutes"
+      - "Enqueue it; 202 with a status URL"
       - "Return 500 if it takes too long"
     answer: 1
     explanation: "Slow work goes to a queue; the client polls or is notified."
@@ -152,7 +164,10 @@ items:
     skills: [backend.reliability]
     difficulty: 3
     prompt: "A token bucket has capacity 10 and refills 1 token per second. What does the capacity control?"
-    options: ["The sustained rate", "How large a burst is allowed", "The response time"]
+    options:
+      - "The sustained request rate"
+      - "The largest allowed burst"
+      - "The server's response time"
     answer: 1
     explanation: "Capacity sets the burst; the refill rate sets the sustained limit."
   - id: p2-outbox
@@ -161,9 +176,9 @@ items:
     difficulty: 4
     prompt: "Why write an event to an outbox table instead of publishing it right after the database commit?"
     options:
-      - "It is faster"
-      - "A crash between the commit and the publish would lose the event; the outbox commits both together"
-      - "Brokers cannot receive events directly"
+      - "It is faster than publishing"
+      - "A crash could lose the event"
+      - "Brokers can't take events directly"
     answer: 1
     explanation: "The outbox makes the change and its event atomic; a relay publishes afterwards."
   - id: p2-dedup
@@ -171,7 +186,10 @@ items:
     skills: [backend.messaging]
     difficulty: 3
     prompt: "A consumer may receive the same event twice. What makes processing it safe?"
-    options: ["Exactly-once delivery", "Recording processed event ids in the same transaction as the effect", "Processing slowly"]
+    options:
+      - "Exactly-once delivery from the broker"
+      - "Storing event ids with the effect"
+      - "Processing events more slowly"
     answer: 1
     explanation: "Idempotent consumers turn at-least-once delivery into effectively-once processing."
 
@@ -181,7 +199,10 @@ items:
     skills: [backend.scalability]
     difficulty: 3
     prompt: "Why avoid sticky sessions on a load balancer?"
-    options: ["They are slower", "They keep state on instances, causing uneven load and lost sessions when an instance dies", "They need HTTP/3"]
+    options:
+      - "They are slower per request"
+      - "They pin state to instances"
+      - "They need HTTP/3 to work"
     answer: 1
     explanation: "Stateless instances scale and fail more gracefully."
   - id: p3-replica
@@ -189,7 +210,10 @@ items:
     skills: [backend.scalability]
     difficulty: 4
     prompt: "Reads go to asynchronous replicas. A user updates their address and then sees the old one. What fixes it for that user?"
-    options: ["More replicas", "Reading the user's own recent writes from the primary", "A longer TTL"]
+    options:
+      - "More replicas"
+      - "Own writes from primary"
+      - "A longer TTL"
     answer: 1
     explanation: "Read-your-writes consistency for that user avoids stale replica reads."
   - id: p3-bola
@@ -197,7 +221,10 @@ items:
     skills: [backend.api-security]
     difficulty: 3
     prompt: "GET /accounts/{id}/statements loads by id only. What is missing?"
-    options: ["Caching", "A check that the account belongs to the caller", "Pagination"]
+    options:
+      - "Caching"
+      - "An ownership check"
+      - "Pagination"
     answer: 1
     explanation: "Broken object-level authorization: always check ownership of the object."
   - id: p3-ssrf
@@ -212,7 +239,10 @@ items:
     skills: [backend.resilience]
     difficulty: 2
     prompt: "Should a client automatically retry a request that returned 400 Bad Request?"
-    options: ["Yes, three times", "No: the request is wrong and will fail again", "Only with backoff"]
+    options:
+      - "Yes, three times"
+      - "No: it will fail again"
+      - "Only with backoff"
     answer: 1
     explanation: "Retry transient failures (timeouts, 503), never client errors."
   - id: p3-breaker
@@ -220,7 +250,10 @@ items:
     skills: [backend.resilience]
     difficulty: 3
     prompt: "What does an open circuit breaker do with new calls?"
-    options: ["Queues them", "Fails them fast without calling the dependency", "Sends them twice"]
+    options:
+      - "Queues them until it closes"
+      - "Fails them fast, no call made"
+      - "Sends each of them twice"
     answer: 1
     explanation: "It protects both the caller and the struggling dependency until a trial call succeeds."
   - id: p3-slo
@@ -230,8 +263,8 @@ items:
     prompt: "What does an error budget of 0.1% decide?"
     options:
       - "How many developers to hire"
-      - "Whether to keep shipping features or to stop and invest in reliability"
-      - "The size of the database"
+      - "Ship features or fix reliability"
+      - "How big the database can grow"
     answer: 1
     explanation: "While budget remains, ship; when it is spent, stabilise."
   - id: p3-symptom
@@ -239,7 +272,10 @@ items:
     skills: [backend.sre]
     difficulty: 3
     prompt: "Which signal should page someone?"
-    options: ["Disk 70% full on a log volume", "p99 latency of checkout above its SLO for 10 minutes", "A slow nightly batch job"]
+    options:
+      - "Disk 70% full on a log volume"
+      - "Checkout p99 over its SLO for 10 min"
+      - "A nightly batch job running slowly"
     answer: 1
     explanation: "Page on user-facing symptoms tied to an SLO."
 
@@ -264,7 +300,10 @@ items:
     skills: [backend.delivery]
     difficulty: 4
     prompt: "During a rolling deploy, the new version drops a column the old version still reads. What should have been done?"
-    options: ["Deploy at night", "Expand and contract: stop using the column first, drop it in a later release", "Skip the migration"]
+    options:
+      - "Deploy at night, when traffic is low"
+      - "Stop using it first, drop it later"
+      - "Skip the migration in that release"
     answer: 1
     explanation: "Old and new versions overlap, so schema changes must be backward compatible."
   - id: p4-flag
@@ -279,7 +318,10 @@ items:
     skills: [backend.leadership]
     difficulty: 3
     prompt: "A 3,000-line pull request arrives. What is the best response?"
-    options: ["Approve it to keep things moving", "Ask to split it into smaller, reviewable changes", "Review only the tests"]
+    options:
+      - "Approve it to keep things moving"
+      - "Ask to split it into smaller PRs"
+      - "Review only the tests in it"
     answer: 1
     explanation: "Huge changes cannot be reviewed well; small ones get real feedback and roll back easily."
   - id: p4-debt
@@ -289,7 +331,7 @@ items:
     prompt: "How do you get time to pay down technical debt?"
     options:
       - "Ask for a refactoring quarter"
-      - "Tie the work to outcomes: faster delivery or fewer incidents in code that changes often"
-      - "Do it secretly"
+      - "Tie it to delivery or incident outcomes"
+      - "Do it quietly, without telling anyone"
     answer: 1
     explanation: "Debt framed as business cost gets prioritised."
