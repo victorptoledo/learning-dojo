@@ -27,7 +27,7 @@ can be recycled.
 | `checkpoint_timeout` | at most this long between checkpoints | 15 min |
 | `max_wal_size` | a checkpoint starts early when this much WAL accumulates | a few GB, sized so most checkpoints are by time |
 | `checkpoint_completion_target` | spread the writes over this fraction of the interval | 0.9 (default) |
-| `wal_level` | how much is logged: `minimal`, `replica` (default), `logical` | `logical` if you use logical replication |
+| `wal_level` | how much is logged: `minimal`, `replica` (default), `logical` | `replica`; since 19 the first logical slot raises it to `logical` on its own (`effective_wal_level` shows the value in use) |
 | `synchronous_commit` | whether `COMMIT` waits for the WAL flush (and replicas) | `on` |
 | `full_page_writes` | after a checkpoint, the first change to a page logs the whole page | `on`: protects against torn pages |
 
@@ -52,7 +52,7 @@ Setting one up, in outline:
 
 ```bash
 # on the standby host, with an empty data directory
-pg_basebackup -h primary -U replicator -D /var/lib/postgresql/17/main -X stream -R -S standby1 -C
+pg_basebackup -h primary -U replicator -D /var/lib/postgresql/19/main -X stream -R -S standby1 -C
 #   -X stream  copy the WAL needed during the backup
 #   -R         write primary_conninfo and create standby.signal
 #   -S/-C      create and use the replication slot standby1
@@ -124,7 +124,7 @@ Logical replication sends **row changes** (inserts, updates, deletes) of chosen 
 from the WAL, instead of physical pages:
 
 ```sql
--- on the source (wal_level = logical)
+-- on the source (wal_level = logical before 19; since 19, replica is enough and no restart is needed)
 CREATE PUBLICATION shop_pub FOR TABLE orders, customers;
 -- on the target, which already has the tables
 CREATE SUBSCRIPTION shop_sub CONNECTION 'host=source dbname=shop user=replicator'
@@ -136,7 +136,7 @@ CREATE SUBSCRIPTION shop_sub CONNECTION 'host=source dbname=shop user=replicator
 | copies | the whole cluster, byte for byte | chosen tables, row by row |
 | versions | same major version | can differ: the basis of near-zero-downtime upgrades |
 | target | read-only standby | a normal writable database |
-| replicates DDL, sequences | yes | **no**: apply schema changes on both sides yourself, and set sequences on the target before switching over |
+| replicates DDL, sequences | yes | DDL **no**: apply schema changes on both sides yourself. Sequences only since 19 (`CREATE PUBLICATION ... FOR ALL SEQUENCES`); before, set them on the target before switching over |
 | needs | a primary key or replica identity | a primary key (or `REPLICA IDENTITY FULL`) to update and delete |
 
 It also powers change data capture: Debezium and similar tools read a logical slot and publish the
@@ -176,10 +176,10 @@ without a full copy, if `wal_log_hints` or data checksums were on).
 
 ## Further reading
 
-- PostgreSQL 17, "Reliability and the Write-Ahead Log": <https://www.postgresql.org/docs/17/wal.html>
-- PostgreSQL 17, "WAL Configuration" (checkpoints): <https://www.postgresql.org/docs/17/wal-configuration.html>
-- PostgreSQL 17, "High Availability, Load Balancing, and Replication": <https://www.postgresql.org/docs/17/high-availability.html>
-- PostgreSQL 17, "Log-Shipping Standby Servers" (streaming, slots, synchronous replication): <https://www.postgresql.org/docs/17/warm-standby.html>
-- PostgreSQL 17, "Logical Replication": <https://www.postgresql.org/docs/17/logical-replication.html>
-- PostgreSQL 17, "pg_basebackup": <https://www.postgresql.org/docs/17/app-pgbasebackup.html>
+- PostgreSQL 19, "Reliability and the Write-Ahead Log": <https://www.postgresql.org/docs/19/wal.html>
+- PostgreSQL 19, "WAL Configuration" (checkpoints): <https://www.postgresql.org/docs/19/wal-configuration.html>
+- PostgreSQL 19, "High Availability, Load Balancing, and Replication": <https://www.postgresql.org/docs/19/high-availability.html>
+- PostgreSQL 19, "Log-Shipping Standby Servers" (streaming, slots, synchronous replication): <https://www.postgresql.org/docs/19/warm-standby.html>
+- PostgreSQL 19, "Logical Replication": <https://www.postgresql.org/docs/19/logical-replication.html>
+- PostgreSQL 19, "pg_basebackup": <https://www.postgresql.org/docs/19/app-pgbasebackup.html>
 - Patroni documentation: <https://patroni.readthedocs.io/>

@@ -159,10 +159,10 @@ table gets faster index-only scans (`Heap Fetches: 0` in `EXPLAIN ANALYZE`).
 
 ## Further reading
 
-- PostgreSQL 17, "Concurrency Control" and "Introduction to MVCC": <https://www.postgresql.org/docs/17/mvcc-intro.html>
-- PostgreSQL 17, "System Columns": <https://www.postgresql.org/docs/17/ddl-system-columns.html>
-- PostgreSQL 17, "Database Page Layout": <https://www.postgresql.org/docs/17/storage-page-layout.html>
-- PostgreSQL 17, "Heap-Only Tuples (HOT)": <https://www.postgresql.org/docs/17/storage-hot.html>
-- PostgreSQL 17, "Visibility Map": <https://www.postgresql.org/docs/17/storage-vm.html>
-- PostgreSQL 17, transaction id and snapshot functions: <https://www.postgresql.org/docs/17/functions-info.html#FUNCTIONS-PG-SNAPSHOT>
+- PostgreSQL 19, "Concurrency Control" and "Introduction to MVCC": <https://www.postgresql.org/docs/19/mvcc-intro.html>
+- PostgreSQL 19, "System Columns": <https://www.postgresql.org/docs/19/ddl-system-columns.html>
+- PostgreSQL 19, "Database Page Layout": <https://www.postgresql.org/docs/19/storage-page-layout.html>
+- PostgreSQL 19, "Heap-Only Tuples (HOT)": <https://www.postgresql.org/docs/19/storage-hot.html>
+- PostgreSQL 19, "Visibility Map": <https://www.postgresql.org/docs/19/storage-vm.html>
+- PostgreSQL 19, transaction id and snapshot functions: <https://www.postgresql.org/docs/19/functions-info.html#FUNCTIONS-PG-SNAPSHOT>
 - Egor Rogov, "PostgreSQL 14 Internals", part I (Isolation and MVCC): <https://postgrespro.com/community/books/internals>

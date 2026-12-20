@@ -69,6 +69,12 @@ request); be careful with CPU limits, since throttling causes latency spikes eve
 node is idle. Runtimes must know their limits: the JVM sizes its heap from the cgroup limit,
 and Go reads `GOMAXPROCS` and `GOMEMLIMIT` from settings you should align with them.
 
+Two newer options change how you size a Pod. **In-place resize** changes the CPU and memory of a
+running Pod without recreating it (`kubectl patch pod web --subresource resize ...`), so a
+workload can get more room without a restart. **Pod-level resources** (stable in 1.38) put
+`resources` on the Pod spec itself, as a budget that its containers share, instead of only one
+per container.
+
 ## QoS classes
 
 Kubernetes derives a **QoS class** for each Pod, which decides who is evicted first when a

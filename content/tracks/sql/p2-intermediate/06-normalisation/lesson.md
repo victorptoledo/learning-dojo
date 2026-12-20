@@ -111,7 +111,7 @@ missing indexes.
 ## Further reading
 
 - Database normalization (with the normal forms and examples): <https://en.wikipedia.org/wiki/Database_normalization>
-- PostgreSQL 17, "Data Definition" (tables, constraints, schemas): <https://www.postgresql.org/docs/17/ddl.html>
+- PostgreSQL 19, "Data Definition" (tables, constraints, schemas): <https://www.postgresql.org/docs/19/ddl.html>
 - PostgreSQL wiki, "Don't Do This": <https://wiki.postgresql.org/wiki/Don%27t_Do_This>
 - *SQL Antipatterns* by Bill Karwin (jaywalking, EAV): <https://pragprog.com/titles/bksap1/sql-antipatterns-volume-1/>
 - roadmap.sh SQL topics (RDBMS benefits, data integrity): <https://github.com/nilbuild/developer-roadmap/tree/master/roadmaps/sql/content>

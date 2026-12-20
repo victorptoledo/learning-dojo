@@ -1,5 +1,5 @@
 -- A payments database, the day after an accident. The tests load this file into a fresh
--- PostgreSQL 17.
+-- PostgreSQL 19.
 
 -- ---- 1. Replication slots, as the primary reported them at 14:00 -------------------------
 CREATE TABLE primary_status (

@@ -106,5 +106,5 @@ for example when detecting changed values.
 - Modern SQL, "The Three-Valued Logic of SQL": <https://modern-sql.com/concept/three-valued-logic>
 - Modern SQL, "NULL in SQL": <https://modern-sql.com/concept/null>
 - Modern SQL, "IS DISTINCT FROM": <https://modern-sql.com/feature/is-distinct-from>
-- PostgreSQL 17, "Comparison Functions and Operators": <https://www.postgresql.org/docs/17/functions-comparison.html>
+- PostgreSQL 19, "Comparison Functions and Operators": <https://www.postgresql.org/docs/19/functions-comparison.html>
 - PostgreSQL wiki, "Don't Do This" (NOT IN and more): <https://wiki.postgresql.org/wiki/Don%27t_Do_This>

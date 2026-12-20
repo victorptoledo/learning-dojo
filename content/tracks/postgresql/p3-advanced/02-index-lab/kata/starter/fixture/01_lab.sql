@@ -1,5 +1,5 @@
 -- Six tables, each waiting for the right kind of index. Only primary keys exist so far.
--- The tests load this file into a fresh PostgreSQL 17.
+-- The tests load this file into a fresh PostgreSQL 19.
 
 -- 200,000 events, one every 10 seconds, always appended in time order.
 CREATE TABLE events (

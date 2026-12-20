@@ -1,5 +1,5 @@
 -- Meeting rooms and their bookings, as the old system left them: no constraints on the
--- bookings yet. The tests load this file into a fresh PostgreSQL 17.
+-- bookings yet. The tests load this file into a fresh PostgreSQL 19.
 CREATE TABLE rooms (
     id        integer PRIMARY KEY,
     name      text NOT NULL UNIQUE,

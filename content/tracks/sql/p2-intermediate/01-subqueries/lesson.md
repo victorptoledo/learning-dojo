@@ -124,7 +124,7 @@ Rules:
 
 ## Further reading
 
-- PostgreSQL 17, "Subquery Expressions": <https://www.postgresql.org/docs/17/functions-subquery.html>
-- PostgreSQL 17, "Combining Queries (UNION, INTERSECT, EXCEPT)": <https://www.postgresql.org/docs/17/queries-union.html>
-- PostgreSQL 17, "Value Expressions" (scalar subqueries, row constructors): <https://www.postgresql.org/docs/17/sql-expressions.html>
+- PostgreSQL 19, "Subquery Expressions": <https://www.postgresql.org/docs/19/functions-subquery.html>
+- PostgreSQL 19, "Combining Queries (UNION, INTERSECT, EXCEPT)": <https://www.postgresql.org/docs/19/queries-union.html>
+- PostgreSQL 19, "Value Expressions" (scalar subqueries, row constructors): <https://www.postgresql.org/docs/19/sql-expressions.html>
 - roadmap.sh SQL topics (subqueries, correlated subqueries): <https://github.com/nilbuild/developer-roadmap/tree/master/roadmaps/sql/content>

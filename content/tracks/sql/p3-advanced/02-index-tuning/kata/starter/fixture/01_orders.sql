@@ -1,5 +1,5 @@
 -- A shop with enough rows for indexes to matter: 50 000 customers and 200 000 orders.
--- The data is generated, always the same. The tests load this file into a fresh PostgreSQL 17.
+-- The data is generated, always the same. The tests load this file into a fresh PostgreSQL 19.
 CREATE TABLE customers (
     id         bigint PRIMARY KEY,
     email      text NOT NULL,

@@ -76,6 +76,8 @@ UPDATE accounts SET balance = balance - 50 WHERE id = 7 RETURNING balance;
 DELETE FROM jobs WHERE status = 'done' RETURNING id;
 ```
 
+Since PostgreSQL 18, `RETURNING` can name the row before and after the change:
+`UPDATE accounts SET balance = balance - 50 WHERE id = 7 RETURNING old.balance, new.balance`.
 SQL Server uses `OUTPUT inserted.id`; MySQL has `LAST_INSERT_ID()`.
 
 ## Upsert: insert or update
@@ -93,7 +95,9 @@ ON CONFLICT (name) DO NOTHING;
 ```
 
 `EXCLUDED` is the row you tried to insert. `ON CONFLICT` needs a unique constraint or index
-on the conflict columns. Other engines:
+on the conflict columns. `DO NOTHING ... RETURNING` returns nothing for the rows that already
+existed; PostgreSQL 19 adds `ON CONFLICT (name) DO SELECT RETURNING id`, which returns the
+existing row instead, so "get or create" is one statement. Other engines:
 
 | Engine | Upsert |
 | --- | --- |
@@ -129,9 +133,9 @@ key can still collide, so for single-row upserts prefer `ON CONFLICT`. PostgreSQ
 
 ## Further reading
 
-- PostgreSQL 17, "Data Manipulation": <https://www.postgresql.org/docs/17/dml.html>
-- PostgreSQL 17, "INSERT" (ON CONFLICT): <https://www.postgresql.org/docs/17/sql-insert.html>
-- PostgreSQL 17, "MERGE": <https://www.postgresql.org/docs/17/sql-merge.html>
+- PostgreSQL 19, "Data Manipulation": <https://www.postgresql.org/docs/19/dml.html>
+- PostgreSQL 19, "INSERT" (ON CONFLICT): <https://www.postgresql.org/docs/19/sql-insert.html>
+- PostgreSQL 19, "MERGE": <https://www.postgresql.org/docs/19/sql-merge.html>
 - SQLite, "UPSERT": <https://www.sqlite.org/lang_upsert.html>
 - SQL Server, "MERGE": <https://learn.microsoft.com/en-us/sql/t-sql/statements/merge-transact-sql>
 - Modern SQL, faster multi-row inserts: <https://modern-sql.com/use-case/reduce-network-latency-for-insert>

@@ -1,4 +1,4 @@
--- The company of this kata. The tests load this file into a fresh PostgreSQL 17.
+-- The company of this kata. The tests load this file into a fresh PostgreSQL 19.
 CREATE TABLE departments (
     id   integer PRIMARY KEY,
     name text NOT NULL UNIQUE

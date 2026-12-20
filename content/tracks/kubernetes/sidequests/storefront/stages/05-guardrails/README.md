@@ -3,7 +3,7 @@ namespace itself enforce the rules, cap what it can consume, and give the CI pip
 the access it needs.
 
 **Pod Security admission.** The Namespace `shop` carries
-`pod-security.kubernetes.io/enforce: restricted`, `enforce-version: v1.36`, and `audit` and
+`pod-security.kubernetes.io/enforce: restricted`, `enforce-version: v1.38`, and `audit` and
 `warn` set to `restricted` as well. The API server then rejects any Pod that breaks the
 standard of stage 4, whoever creates it.
 

@@ -1,4 +1,4 @@
--- A help desk. The tests load this file into a fresh PostgreSQL 17.
+-- A help desk. The tests load this file into a fresh PostgreSQL 19.
 CREATE TABLE tickets (
     id         bigint PRIMARY KEY,
     title      text NOT NULL,

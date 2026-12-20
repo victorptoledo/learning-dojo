@@ -81,7 +81,10 @@ SELECT day, revenue,
 FROM daily_sales;
 ```
 
-`first_value(x)`, `last_value(x)` and `nth_value(x, n)` read a row of the frame. Gaps and
+`first_value(x)`, `last_value(x)` and `nth_value(x, n)` read a row of the frame. Since
+PostgreSQL 19 these five functions accept the standard `IGNORE NULLS`:
+`lag(price) IGNORE NULLS OVER (ORDER BY day)` is the last known price, skipping days without
+one (the default is `RESPECT NULLS`). Gaps and
 islands problems (streaks of consecutive days, sessions of activity) start from `lag`: a new
 island begins where the difference to the previous row is larger than one step.
 
@@ -135,8 +138,8 @@ and SQLite 3.25+. `GROUPS` frames and `RANGE` with intervals are the parts that 
 
 ## Further reading
 
-- PostgreSQL 17 tutorial, "Window Functions": <https://www.postgresql.org/docs/17/tutorial-window.html>
-- PostgreSQL 17, "Window Functions" (reference): <https://www.postgresql.org/docs/17/functions-window.html>
-- PostgreSQL 17, window function calls and frames: <https://www.postgresql.org/docs/17/sql-expressions.html>
+- PostgreSQL 19 tutorial, "Window Functions": <https://www.postgresql.org/docs/19/tutorial-window.html>
+- PostgreSQL 19, "Window Functions" (reference): <https://www.postgresql.org/docs/19/functions-window.html>
+- PostgreSQL 19, window function calls and frames: <https://www.postgresql.org/docs/19/sql-expressions.html>
 - Modern SQL, "Do identical OVER clauses always produce identical row orders?": <https://modern-sql.com/blog/2026-03/order-equivalence-over-clause>
 - Use The Index, Luke, "Sorting and Grouping" (pipelined top-N): <https://use-the-index-luke.com/sql/sorting-grouping>

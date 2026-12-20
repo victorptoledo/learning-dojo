@@ -177,9 +177,9 @@ filled by a job).
 
 ## Further reading
 
-- PostgreSQL 17, "WITH Queries (Common Table Expressions)": <https://www.postgresql.org/docs/17/queries-with.html>
-- PostgreSQL 17, "CREATE VIEW": <https://www.postgresql.org/docs/17/sql-createview.html>
-- PostgreSQL 17, "Materialized Views": <https://www.postgresql.org/docs/17/rules-materializedviews.html>
+- PostgreSQL 19, "WITH Queries (Common Table Expressions)": <https://www.postgresql.org/docs/19/queries-with.html>
+- PostgreSQL 19, "CREATE VIEW": <https://www.postgresql.org/docs/19/sql-createview.html>
+- PostgreSQL 19, "Materialized Views": <https://www.postgresql.org/docs/19/rules-materializedviews.html>
 - Modern SQL, "WITH: organize complex queries": <https://modern-sql.com/feature/with>
 - Modern SQL, literate SQL with WITH: <https://modern-sql.com/use-case/literate-sql>
 - Modern SQL, which engines support WITH RECURSIVE: <https://modern-sql.com/caniuse/with_recursive_(top_level)>

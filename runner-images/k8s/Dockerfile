@@ -1,6 +1,6 @@
 # Image that checks Kubernetes katas offline, with no cluster: the learner's manifests are
 # rendered (plain YAML, `kustomize build` or `helm template`), validated with kubeconform
-# against the Kubernetes 1.36 schemas baked in below, and checked by bats tests and jq
+# against the Kubernetes 1.38 schemas baked in below, and checked by bats tests and jq
 # policies over the rendered objects. Prints results in the `cargo test` format the dojo
 # already reads (see tap2cargo.awk).
 
@@ -38,8 +38,8 @@ RUN set -eu; \
 
 # The schemas of the built-in kinds the track uses, for one pinned Kubernetes release, in
 # their strict form (unknown fields are errors), plus the Gateway API CRD schemas.
-ARG KUBERNETES_VERSION=1.36.6
-ARG K8S_SCHEMAS_COMMIT=2bfaff3898a7a4fa4e4760da3d2656211c9b4c71
+ARG KUBERNETES_VERSION=1.38.0
+ARG K8S_SCHEMAS_COMMIT=d1c4696e4196b30341bd6831f1eaead0585ce936
 ARG CRD_SCHEMAS_COMMIT=89c736bdde38b5fecd0f8436ec5f3aa3679a3b86
 COPY kinds.txt crds.txt ./
 RUN set -eu; \

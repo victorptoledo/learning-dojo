@@ -19,7 +19,7 @@ How it is checked:
 - Your work is the folders `base/`, `overlays/<env>/` and `components/` (stage by stage, the
   statement says which). `kustomize` 5.8 is the tool; `kubectl kustomize` works the same.
 - There is no cluster. The dojo runs `kustomize build` on the base and on every overlay the
-  stage names, validates the output with kubeconform against the Kubernetes 1.36 schemas,
+  stage names, validates the output with kubeconform against the Kubernetes 1.38 schemas,
   and runs tests over the rendered objects. Each stage keeps every earlier check.
 - Try it yourself with `kustomize build overlays/prod` (or `kubectl kustomize
   overlays/prod`), and `diff` two overlays to see exactly what differs.

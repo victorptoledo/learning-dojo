@@ -1,4 +1,4 @@
--- A shop's database during a bad week. The tests load this file into a fresh PostgreSQL 17.
+-- A shop's database during a bad week. The tests load this file into a fresh PostgreSQL 19.
 
 -- orders.id is an old serial (integer) column, close to its limit.
 CREATE TABLE orders (

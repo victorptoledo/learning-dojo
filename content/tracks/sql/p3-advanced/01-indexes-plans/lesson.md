@@ -147,5 +147,5 @@ ideas are the same.
 - Use The Index, Luke, "Anatomy of an Index": <https://use-the-index-luke.com/sql/anatomy>
 - Use The Index, Luke, "Concatenated Indexes": <https://use-the-index-luke.com/sql/where-clause/the-equals-operator/concatenated-keys>
 - Use The Index, Luke, functions in WHERE: <https://use-the-index-luke.com/sql/where-clause/functions>
-- PostgreSQL 17, "Indexes": <https://www.postgresql.org/docs/17/indexes.html>
-- PostgreSQL 17, "Using EXPLAIN": <https://www.postgresql.org/docs/17/using-explain.html>
+- PostgreSQL 19, "Indexes": <https://www.postgresql.org/docs/19/indexes.html>
+- PostgreSQL 19, "Using EXPLAIN": <https://www.postgresql.org/docs/19/using-explain.html>

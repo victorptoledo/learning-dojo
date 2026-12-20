@@ -312,7 +312,7 @@ fn kata_steps(dir: &str, exists: bool, language: KataLanguage) -> Vec<Line<'stat
                 "   the dojo builds your image on Docker Desktop, runs it with no network, then checks it with bats and hadolint."
             }
             KataLanguage::Sql => {
-                "   the tests run them on PostgreSQL 17 over fixture/; try them first with the play command in README.md."
+                "   the tests run them on PostgreSQL 19 over fixture/; try them first with the play command in README.md."
             }
             KataLanguage::Python => {
                 "   that raise is a placeholder; pytest runs the tests and ruff must find no mistakes."

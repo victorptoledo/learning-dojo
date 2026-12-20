@@ -182,7 +182,7 @@ Phase 3 shows how to see which one it picked.
 
 ## Further reading
 
-- PostgreSQL 17 tutorial, "Joins Between Tables": <https://www.postgresql.org/docs/17/tutorial-join.html>
-- PostgreSQL 17, "Table Expressions" (joined tables, LATERAL): <https://www.postgresql.org/docs/17/queries-table-expressions.html>
+- PostgreSQL 19 tutorial, "Joins Between Tables": <https://www.postgresql.org/docs/19/tutorial-join.html>
+- PostgreSQL 19, "Table Expressions" (joined tables, LATERAL): <https://www.postgresql.org/docs/19/queries-table-expressions.html>
 - Use The Index, Luke, "The Join Operation": <https://use-the-index-luke.com/sql/join>
 - roadmap.sh SQL topics (joins): <https://github.com/nilbuild/developer-roadmap/tree/master/roadmaps/sql/content>

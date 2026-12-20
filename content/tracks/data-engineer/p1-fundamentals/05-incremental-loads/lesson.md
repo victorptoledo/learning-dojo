@@ -92,7 +92,7 @@ refuses a batch that touches the same key twice (`cannot affect row a second tim
 
 ## Further reading
 
-- PostgreSQL documentation, `INSERT ... ON CONFLICT`: <https://www.postgresql.org/docs/17/sql-insert.html#SQL-ON-CONFLICT>
-- PostgreSQL documentation, `MERGE`: <https://www.postgresql.org/docs/17/sql-merge.html>
+- PostgreSQL documentation, `INSERT ... ON CONFLICT`: <https://www.postgresql.org/docs/19/sql-insert.html#SQL-ON-CONFLICT>
+- PostgreSQL documentation, `MERGE`: <https://www.postgresql.org/docs/19/sql-merge.html>
 - dbt documentation, incremental models and strategies: <https://docs.getdbt.com/docs/build/incremental-models>
 - Maxime Beauchemin, "Functional Data Engineering: a modern paradigm for batch data processing": <https://maximebeauchemin.medium.com/functional-data-engineering-a-modern-paradigm-for-batch-data-processing-2327ec32c42a>

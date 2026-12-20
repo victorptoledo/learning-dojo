@@ -20,7 +20,9 @@ host     all       all       0.0.0.0/0        reject
 ```
 
 - Use `scram-sha-256` for passwords (`password_encryption = 'scram-sha-256'`, the default since
-  14); never `trust` or `md5` on a network.
+  14); never `trust` on a network. `md5` is deprecated since 18 and will be removed; since 19 the
+  server warns after every successful `md5` login (`md5_password_warnings`), so move those roles
+  to SCRAM by resetting their passwords. RADIUS authentication was removed in 19.
 - `hostssl` requires TLS; set `ssl = on` and give clients `sslmode=verify-full`.
 - Changes need a reload (`SELECT pg_reload_conf()`); `SELECT * FROM pg_hba_file_rules` shows
   how the file was parsed, with errors.
@@ -143,10 +145,10 @@ seen by their own role, so test the whole request path, not only the `SELECT`.
 
 ## Further reading
 
-- PostgreSQL 17, "Client Authentication" and "The pg_hba.conf File": <https://www.postgresql.org/docs/17/auth-pg-hba-conf.html>
-- PostgreSQL 17, "Database Roles": <https://www.postgresql.org/docs/17/user-manag.html>
-- PostgreSQL 17, "Predefined Roles": <https://www.postgresql.org/docs/17/predefined-roles.html>
-- PostgreSQL 17, "Privileges": <https://www.postgresql.org/docs/17/ddl-priv.html>
-- PostgreSQL 17, "ALTER DEFAULT PRIVILEGES": <https://www.postgresql.org/docs/17/sql-alterdefaultprivileges.html>
-- PostgreSQL 17, "Row Security Policies": <https://www.postgresql.org/docs/17/ddl-rowsecurity.html>
-- PostgreSQL 17, "CREATE POLICY": <https://www.postgresql.org/docs/17/sql-createpolicy.html>
+- PostgreSQL 19, "Client Authentication" and "The pg_hba.conf File": <https://www.postgresql.org/docs/19/auth-pg-hba-conf.html>
+- PostgreSQL 19, "Database Roles": <https://www.postgresql.org/docs/19/user-manag.html>
+- PostgreSQL 19, "Predefined Roles": <https://www.postgresql.org/docs/19/predefined-roles.html>
+- PostgreSQL 19, "Privileges": <https://www.postgresql.org/docs/19/ddl-priv.html>
+- PostgreSQL 19, "ALTER DEFAULT PRIVILEGES": <https://www.postgresql.org/docs/19/sql-alterdefaultprivileges.html>
+- PostgreSQL 19, "Row Security Policies": <https://www.postgresql.org/docs/19/ddl-rowsecurity.html>
+- PostgreSQL 19, "CREATE POLICY": <https://www.postgresql.org/docs/19/sql-createpolicy.html>

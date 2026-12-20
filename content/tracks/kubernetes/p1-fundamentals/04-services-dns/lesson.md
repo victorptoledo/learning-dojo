@@ -45,6 +45,8 @@ On every node, **kube-proxy** watches Services and EndpointSlices and programs t
 (iptables, IPVS or nftables rules) so that a connection to the virtual IP is rewritten to
 one of the Pod IPs. No proxy process sits in the data path, and the virtual IP answers no
 ping: it exists only as rules. Some CNI plugins (Cilium) replace kube-proxy with eBPF.
+`nftables` is the backend to choose for new clusters (stable since 1.33); the IPVS backend is
+deprecated since 1.35 and its removal is scheduled, so clusters that use it should plan the move.
 
 ```powershell
 kubectl get svc orders

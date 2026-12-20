@@ -16,7 +16,7 @@ How it is checked:
 - Your work is the `.yaml` files at the top of this folder (one object per file or several
   per file, separated by `---`; the file names are up to you).
 - There is no cluster. The dojo reads every `.yaml` file at the top of the folder, validates
-  each object with kubeconform against the Kubernetes 1.36 schemas (an unknown or misspelled
+  each object with kubeconform against the Kubernetes 1.38 schemas (an unknown or misspelled
   field fails), and runs tests over the objects: names, labels, selectors, ports, probes and
   resources. The rules in each stage's statement are the contract.
 - Each stage keeps every earlier check.

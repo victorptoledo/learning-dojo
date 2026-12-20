@@ -1,6 +1,6 @@
 -- A telehealth network with clinics in three regions. Your schema.sql creates the visits table;
 -- the Brazilian visits were imported last week into a stand-alone table, visits_br.
--- The tests load this file into a fresh PostgreSQL 17.
+-- The tests load this file into a fresh PostgreSQL 19.
 CREATE TABLE clinics (
     id     integer PRIMARY KEY,
     name   text NOT NULL CONSTRAINT clinics_name_key UNIQUE,

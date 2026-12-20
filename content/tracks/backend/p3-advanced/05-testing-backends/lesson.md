@@ -60,7 +60,7 @@ columns. **Testcontainers** starts the real thing in Docker for the test run:
 class OrderRepositoryIT {
     @Container
     @ServiceConnection                     // Spring Boot wires the datasource to the container
-    static PostgreSQLContainer<?> db = new PostgreSQLContainer<>("postgres:17");
+    static PostgreSQLContainer<?> db = new PostgreSQLContainer<>("postgres:19");
     ...
 }
 ```

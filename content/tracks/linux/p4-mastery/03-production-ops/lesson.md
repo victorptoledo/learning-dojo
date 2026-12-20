@@ -10,7 +10,7 @@ apt list --upgradable
 sudo apt full-upgrade                      # also installs or removes packages when dependencies change
 apt policy nginx                           # installed and candidate versions, and from which repository
 apt-cache rdepends --installed libssl3t64  # what depends on a library
-sudo apt-mark hold postgresql-17           # never upgrade this one automatically
+sudo apt-mark hold postgresql-19           # never upgrade this one automatically
 apt-mark showhold
 sudo apt autoremove --purge                # remove dependencies nobody needs any more
 ```

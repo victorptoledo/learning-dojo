@@ -84,4 +84,4 @@ type 6 `current_segment` column on every version.
 - Ralph Kimball and Margy Ross, *The Data Warehouse Toolkit*, 3rd edition, chapter 5 (slowly changing dimension techniques)
 - Kimball Group, "Slowly Changing Dimensions, Types 0 to 7": <https://www.kimballgroup.com/2013/02/design-tip-152-slowly-changing-dimension-types-0-4-5-6-7/>
 - dbt documentation, snapshots (type 2 history from mutable tables): <https://docs.getdbt.com/docs/build/snapshots>
-- PostgreSQL documentation, comparison predicates and `IS DISTINCT FROM`: <https://www.postgresql.org/docs/17/functions-comparison.html>
+- PostgreSQL documentation, comparison predicates and `IS DISTINCT FROM`: <https://www.postgresql.org/docs/19/functions-comparison.html>

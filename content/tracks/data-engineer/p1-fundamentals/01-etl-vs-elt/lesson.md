@@ -97,4 +97,4 @@ called reverse ETL. The same rules apply: idempotent writes, rate limits, and a 
 - dbt documentation, "How we structure our dbt projects": <https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview>
 - Joe Reis and Matt Housley, *Fundamentals of Data Engineering*, chapter 8 (queries, modelling and transformation)
 - Databricks, "What is a medallion architecture?": <https://www.databricks.com/glossary/medallion-architecture>
-- PostgreSQL documentation, `CREATE TABLE AS` and `CREATE VIEW`: <https://www.postgresql.org/docs/17/sql-createtableas.html>
+- PostgreSQL documentation, `CREATE TABLE AS` and `CREATE VIEW`: <https://www.postgresql.org/docs/19/sql-createtableas.html>

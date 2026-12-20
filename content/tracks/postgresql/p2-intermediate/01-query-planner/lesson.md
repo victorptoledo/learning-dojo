@@ -168,10 +168,10 @@ better indexes or a better query. `pg_hint_plan` exists as an extension for emer
 
 ## Further reading
 
-- PostgreSQL 17, "Using EXPLAIN": <https://www.postgresql.org/docs/17/using-explain.html>
-- PostgreSQL 17, "EXPLAIN": <https://www.postgresql.org/docs/17/sql-explain.html>
-- PostgreSQL 17, "Statistics Used by the Planner" (with extended statistics): <https://www.postgresql.org/docs/17/planner-stats.html>
-- PostgreSQL 17, "How the Planner Uses Statistics": <https://www.postgresql.org/docs/17/planner-stats-details.html>
-- PostgreSQL 17, "Query Planning" settings: <https://www.postgresql.org/docs/17/runtime-config-query.html>
-- PostgreSQL 17, "pg_stats": <https://www.postgresql.org/docs/17/view-pg-stats.html>
+- PostgreSQL 19, "Using EXPLAIN": <https://www.postgresql.org/docs/19/using-explain.html>
+- PostgreSQL 19, "EXPLAIN": <https://www.postgresql.org/docs/19/sql-explain.html>
+- PostgreSQL 19, "Statistics Used by the Planner" (with extended statistics): <https://www.postgresql.org/docs/19/planner-stats.html>
+- PostgreSQL 19, "How the Planner Uses Statistics": <https://www.postgresql.org/docs/19/planner-stats-details.html>
+- PostgreSQL 19, "Query Planning" settings: <https://www.postgresql.org/docs/19/runtime-config-query.html>
+- PostgreSQL 19, "pg_stats": <https://www.postgresql.org/docs/19/view-pg-stats.html>
 - explain.dalibo.com, a visualiser for plans: <https://explain.dalibo.com/>
