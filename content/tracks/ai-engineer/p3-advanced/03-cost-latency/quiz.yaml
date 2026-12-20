@@ -1,12 +1,18 @@
 questions:
   - id: biggest-driver
     prompt: "A RAG request has a 2,000-token system prompt, 6,000 tokens of passages and a 300-token answer. What is usually the first thing to look at?"
-    options: ["The answer length", "The 6,000 tokens of passages: retrieve fewer, better ones", "The model's temperature"]
+    options:
+      - "The 300-token answer length"
+      - "The 6,000 passage tokens: fewer, better"
+      - "The temperature of the model call"
     answer: 1
     explanation: "Start with the biggest numbers; reranking to fewer passages often keeps quality and cuts cost and latency."
   - id: cache-order
     prompt: "How should a prompt be ordered to benefit from prompt caching?"
-    options: ["Question first, then instructions", "Stable content first (instructions, tools, documents), variable content last", "Order does not matter"]
+    options:
+      - "Question first, then the instructions and tools"
+      - "Stable content first, variable content last"
+      - "Order does not matter for prompt caching"
     answer: 1
     explanation: "The cache matches the prefix; anything that changes early invalidates everything after it."
   - id: cache-check
@@ -15,7 +21,10 @@ questions:
     explanation: "The response usage reports cached input tokens; zero across repeated requests means something invalidates the prefix."
   - id: routing
     prompt: "Most questions to your assistant are simple FAQ lookups. What lever fits?"
-    options: ["Route simple requests to a smaller, cheaper model and keep the large one for hard cases", "Use the largest model for everything", "Raise max_tokens"]
+    options:
+      - "Route simple ones to a small model, hard ones to the large"
+      - "Use the largest model for everything, to be safe"
+      - "Raise max_tokens so the answers are more complete"
     answer: 0
     explanation: "Model routing matches cost to difficulty; evaluate both routes."
   - id: batch
@@ -25,12 +34,18 @@ questions:
     explanation: "Batch APIs trade latency for roughly half the price."
   - id: jitter
     prompt: "Why add random jitter to exponential backoff?"
-    options: ["To make retries slower", "So that many clients that failed together do not retry at the same moment", "Providers require it"]
+    options:
+      - "To make every retry a bit slower than the last"
+      - "So clients that failed together don't retry together"
+      - "Providers require random delays in their terms"
     answer: 1
     explanation: "Jitter spreads retries out and avoids synchronised waves of load."
   - id: retry-after
     prompt: "A 429 response says retry-after: 12. Your backoff would wait 2 seconds. How long should you wait?"
-    options: ["2 seconds", "At least 12 seconds", "0 seconds"]
+    options:
+      - "2 seconds, as planned"
+      - "At least 12 seconds"
+      - "0 seconds, retry now"
     answer: 1
     explanation: "The server's hint wins over your own estimate."
   - id: perceived
