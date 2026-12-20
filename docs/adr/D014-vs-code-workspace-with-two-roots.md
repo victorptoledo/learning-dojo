@@ -21,3 +21,7 @@ VS Code is the default editor. The dojo generates `dojo.code-workspace` in the w
 
 - Stay on IntelliJ with lessons copied next to katas.
 - A second IntelliJ root through generated `.idea` files: fragile.
+
+## Revisions
+
+- 2026-12-19: [D090](D090-one-tree-navigation-and-themes.md) adds one root per started phase between Solutions and Lessons. Solutions stays first, so tasks still run there.

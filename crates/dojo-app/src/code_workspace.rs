@@ -1,5 +1,6 @@
 //! Generates `dojo.code-workspace`: one VS Code window with the course
-//! (read-only lessons) and the learner's solutions as two separate roots.
+//! (read-only lessons) and the learner's solutions as separate roots, plus one root
+//! per phase the learner has started, in track order (D090, W2).
 
 use crate::editor::Editor;
 use anyhow::{Context, Result};
@@ -58,6 +59,8 @@ pub struct CodeWorkspace {
     pub solutions_dir: PathBuf,
     /// Command that starts the dojo, run by the "Dojo" task.
     pub launcher: PathBuf,
+    /// Track ids and names in catalogue order: they order and name the phase roots.
+    pub tracks: Vec<(String, String)>,
 }
 
 impl CodeWorkspace {
@@ -84,11 +87,12 @@ impl CodeWorkspace {
             .iter()
             .map(|manifest| display(manifest))
             .collect();
+        let mut folders =
+            vec![json!({ "name": "🥋 Solutions", "path": display(&self.solutions_dir) })];
+        folders.extend(self.phase_folders());
+        folders.push(json!({ "name": "📖 Lessons", "path": display(&self.lessons_dir) }));
         json!({
-            "folders": [
-                { "name": "🥋 Solutions", "path": display(&self.solutions_dir) },
-                { "name": "📖 Lessons", "path": display(&self.lessons_dir) },
-            ],
+            "folders": folders,
             "settings": {
                 "files.exclude": hidden,
                 "workbench.editorAssociations": { "*.md": "vscode.markdown.preview.editor" },
@@ -113,9 +117,52 @@ impl CodeWorkspace {
     }
 }
 
+impl CodeWorkspace {
+    /// `🥋 Rust · P1` for every `<solutions>/<track>/<phase>` folder: the catalogue's
+    /// tracks first in its order, then any other folder by name.
+    fn phase_folders(&self) -> Vec<Value> {
+        let rank = |track: &str| {
+            self.tracks
+                .iter()
+                .position(|(id, _)| id == track)
+                .unwrap_or(usize::MAX)
+        };
+        let mut tracks: Vec<PathBuf> = subdirs(&self.solutions_dir).collect();
+        tracks.sort_by_key(|dir| {
+            let id = file_name(dir);
+            (rank(&id), id)
+        });
+        let mut folders = Vec::new();
+        for track_dir in tracks {
+            let id = file_name(&track_dir);
+            let name = self
+                .tracks
+                .iter()
+                .find(|(track, _)| *track == id)
+                .map_or(id.clone(), |(_, name)| name.clone());
+            let mut phases: Vec<PathBuf> = subdirs(&track_dir).collect();
+            phases.sort();
+            for phase in phases {
+                folders.push(json!({
+                    "name": format!("🥋 {name} · {}", file_name(&phase).to_uppercase()),
+                    "path": display(&phase),
+                }));
+            }
+        }
+        folders
+    }
+}
+
+fn file_name(path: &Path) -> String {
+    path.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
 /// The workspace file for these folders; `launcher` is `dojo.cmd` next to the content.
 pub fn for_dojo(content_dir: &Path, solutions_dir: &Path) -> Result<CodeWorkspace> {
     Ok(CodeWorkspace {
+        tracks: Vec::new(),
         lessons_dir: std::path::absolute(content_dir.join("tracks"))?,
         solutions_dir: std::path::absolute(solutions_dir)?,
         launcher: std::env::current_dir()?.join("dojo.cmd"),
@@ -135,7 +182,16 @@ pub fn open_in_vscode(
         );
     }
     fs::create_dir_all(solutions_dir)?;
-    let path = for_dojo(content_dir, solutions_dir)?.write()?;
+    let mut code_workspace = for_dojo(content_dir, solutions_dir)?;
+    if let Ok(loaded) = dojo_content::load(content_dir) {
+        code_workspace.tracks = loaded
+            .catalog
+            .tracks
+            .iter()
+            .map(|track| (track.id.clone(), track.name.clone()))
+            .collect();
+    }
+    let path = code_workspace.write()?;
     editor
         .open_file(&path)
         .map_err(|error| anyhow::anyhow!(error))?;
@@ -194,7 +250,12 @@ mod tests {
             lessons_dir: lessons.clone(),
             solutions_dir: solutions.clone(),
             launcher: launcher.clone(),
+            tracks: vec![
+                ("git".into(), "Git & GitHub".into()),
+                ("rust".into(), "Rust".into()),
+            ],
         };
+        fs::create_dir_all(solutions.join("git/p1/first-commit")).unwrap();
 
         let written = workspace.write().unwrap();
         let json: Value = serde_json::from_str(&fs::read_to_string(&written).unwrap()).unwrap();
@@ -205,7 +266,27 @@ mod tests {
             display(&solutions),
             "solutions first: VS Code runs tasks in the first root"
         );
-        assert_eq!(json["folders"][1]["path"], display(&lessons));
+        let names: Vec<&str> = json["folders"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|folder| folder["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "🥋 Solutions",
+                "🥋 Git & GitHub · P1",
+                "🥋 Rust · P0",
+                "📖 Lessons"
+            ],
+            "one root per started phase, in catalogue order"
+        );
+        assert_eq!(
+            json["folders"][2]["path"],
+            display(&solutions.join("rust/p0"))
+        );
+        assert_eq!(json["folders"][3]["path"], display(&lessons));
         assert_eq!(json["settings"]["files.exclude"]["**/kata/reference"], true);
         assert_eq!(
             json["settings"]["files.exclude"]["**/kata/*/reference"],

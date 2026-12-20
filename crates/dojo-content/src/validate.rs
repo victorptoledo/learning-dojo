@@ -688,6 +688,12 @@ fn check_exams(catalog: &Catalog, report: &mut Report) {
     let mut seen = std::collections::BTreeSet::new();
     for exam in &catalog.exams {
         let location = format!("exams/{}.yaml", exam.id);
+        for track in exam.tracks.iter().filter(|id| catalog.track(id).is_none()) {
+            report.error(
+                &location,
+                format!("`tracks` names an unknown track `{track}`"),
+            );
+        }
         if !seen.insert(exam.id.clone()) {
             report.error(&location, format!("duplicate exam id `{}`", exam.id));
         }

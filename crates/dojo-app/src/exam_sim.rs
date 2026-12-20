@@ -85,6 +85,19 @@ impl App {
         self.status_message = None;
     }
 
+    /// Enter on an exam of the track tree: the exam list opens on it.
+    pub fn open_exam_on(&mut self, exam_id: &str) {
+        self.open_exam();
+        let index = self
+            .catalog
+            .exams
+            .iter()
+            .position(|exam| exam.id == exam_id);
+        if let (Some(session), Some(index)) = (&mut self.exam, index) {
+            session.stage = ExamStage::Picking { cursor: index };
+        }
+    }
+
     pub fn close_exam(&mut self) {
         self.exam = None;
         self.screen = Screen::TrackView;

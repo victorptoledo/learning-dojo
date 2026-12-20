@@ -25,6 +25,9 @@ pub struct StreakBaseline {
     pub last_trained: Option<NaiveDate>,
 }
 
+/// The theme that keeps the terminal's own colours.
+pub const DEFAULT_THEME: &str = "night";
+
 /// Learner preferences that are not progress.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
@@ -38,6 +41,11 @@ pub struct Settings {
     /// The kata language the learner picked for a track (`L`), by track id. Without one,
     /// a kata that comes in several languages follows `bridge_from` (D079).
     pub kata_languages: std::collections::BTreeMap<String, String>,
+    /// Colour theme of the terminal app by id; `night` keeps the terminal's own colours (D090).
+    pub theme: String,
+    /// One-column symbols instead of emoji in the track tree, for terminals that draw
+    /// emoji badly (D090).
+    pub simple_icons: bool,
 }
 
 impl Settings {
@@ -49,6 +57,8 @@ impl Settings {
             streak_baseline: StreakBaseline::default(),
             target_career: None,
             kata_languages: std::collections::BTreeMap::new(),
+            theme: DEFAULT_THEME.to_string(),
+            simple_icons: false,
         }
     }
 }

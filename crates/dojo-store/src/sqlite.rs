@@ -18,6 +18,8 @@ const KEY_STREAK_CURRENT: &str = "streak_baseline_current";
 const KEY_STREAK_BEST: &str = "streak_baseline_best";
 const KEY_STREAK_LAST: &str = "streak_baseline_last_trained";
 const KEY_TARGET_CAREER: &str = "target_career";
+const KEY_THEME: &str = "theme";
+const KEY_SIMPLE_ICONS: &str = "simple_icons";
 /// Prefix of the per-track kata language keys: `kata_language.<track id>`.
 const KEY_KATA_LANGUAGE_PREFIX: &str = "kata_language.";
 
@@ -83,6 +85,12 @@ impl ProgressStore for SqliteStore {
             settings.bridge_from = bridge_from.clone();
         }
         settings.target_career = values.get(KEY_TARGET_CAREER).cloned();
+        if let Some(theme) = values.get(KEY_THEME) {
+            settings.theme = theme.clone();
+        }
+        settings.simple_icons = values
+            .get(KEY_SIMPLE_ICONS)
+            .is_some_and(|value| value == "true");
         settings.kata_languages = values
             .iter()
             .filter_map(|(key, value)| {
@@ -430,6 +438,8 @@ fn write_settings(connection: &Connection, settings: &Settings) -> Result<(), St
         (KEY_NAME, settings.name.clone()),
         (KEY_ACTIVE_TRACK, settings.active_track_id.clone()),
         (KEY_BRIDGE_FROM, settings.bridge_from.clone()),
+        (KEY_THEME, settings.theme.clone()),
+        (KEY_SIMPLE_ICONS, settings.simple_icons.to_string()),
         (KEY_STREAK_CURRENT, baseline.current.to_string()),
         (KEY_STREAK_BEST, baseline.best.to_string()),
     ];
