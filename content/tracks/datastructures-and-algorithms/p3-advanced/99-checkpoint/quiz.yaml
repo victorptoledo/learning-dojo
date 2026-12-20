@@ -2,31 +2,51 @@ questions:
   - id: dijkstra-negative
     skills: [datastructures-and-algorithms.shortest-paths]
     prompt: "Why can Dijkstra's algorithm give a wrong answer when some edges have negative weights?"
-    options: ["It runs out of memory", "It treats the smallest tentative distance as final, but a later negative edge could still make it smaller", "The priority queue cannot hold negative numbers", "It only works on undirected graphs"]
+    options:
+      - "Negative weights make it loop forever, so it runs out of memory before finishing"
+      - "It fixes the smallest tentative distance as final, but a later negative edge could lower it"
+      - "Java's priority queue cannot order negative numbers, so it polls nodes in the wrong order"
+      - "Negative edges only make sense in undirected graphs, which Dijkstra does not support"
     answer: 1
     explanation: "With non-negative weights no later path can be shorter than the node just settled; a negative edge breaks that. Bellman-Ford handles negative edges and detects negative cycles."
   - id: lazy-deletion
     skills: [datastructures-and-algorithms.shortest-paths]
     prompt: "Java's PriorityQueue has no 'decrease key'. What does Dijkstra do instead?"
-    options: ["Rebuilds the heap after every change", "Adds a new entry with the smaller distance and skips any polled entry whose distance is larger than the best known", "Removes the old entry with remove(Object), which is O(1)", "Uses a sorted list instead"]
+    options:
+      - "Rebuild the whole heap from scratch after every distance that changes"
+      - "Add a new entry with the smaller distance and skip stale ones when polled"
+      - "Remove the old entry with remove(Object), which takes O(1) in a heap"
+      - "Keep the frontier in a sorted list instead and re-sort it on each change"
     answer: 1
     explanation: "Lazy deletion: outdated entries stay in the heap and are ignored when polled; the heap holds at most O(E) entries."
   - id: union-find-optimisations
     skills: [datastructures-and-algorithms.shortest-paths]
     prompt: "A union-find without union by size or path compression joins a chain of n nodes in the worst order. What can one find cost?"
-    options: ["O(1)", "O(log n)", "O(n): the tree degenerates into a chain", "O(n log n)"]
+    options:
+      - "O(1), because each node points straight at its root"
+      - "O(log n), because the trees always stay balanced"
+      - "O(n), because the tree degenerates into a chain"
+      - "O(n log n), because find re-sorts the parent array"
     answer: 2
     explanation: "Union by size keeps trees O(log n) deep and path compression flattens them; together they make each operation nearly constant amortised."
   - id: kruskal-cut
     skills: [datastructures-and-algorithms.shortest-paths, datastructures-and-algorithms.greedy]
     prompt: "Kruskal's algorithm takes the cheapest remaining edge unless it closes a cycle. Which property makes that safe?"
-    options: ["The cut property: the cheapest edge crossing any cut belongs to some minimum spanning tree", "The triangle inequality", "The edges are stored sorted", "The graph is directed"]
+    options:
+      - "The cut property: the cheapest edge across any cut is in some MST"
+      - "The triangle inequality, which holds for the weights of any graph"
+      - "Sorting the edges first, which makes any greedy choice optimal"
+      - "The graph being directed, so each edge can only be used one way"
     answer: 0
     explanation: "An accepted edge is the cheapest across the cut between its component and the rest, so some minimum spanning tree contains it."
   - id: k-flights-state
     skills: [datastructures-and-algorithms.dynamic-programming, datastructures-and-algorithms.shortest-paths]
     prompt: "For 'cheapest fare with at most k flights', why is one best price per airport not enough state?"
-    options: ["Prices can be zero", "The cheapest way to an airport may use too many flights, while a pricier way with fewer flights still leads on within the limit", "Airports can repeat", "The graph is too large"]
+    options:
+      - "Prices can be zero, so a best price per airport cannot tell routes apart"
+      - "The cheapest route to an airport may use too many flights, while a dearer one still fits"
+      - "Airports can be visited twice, and one price per airport cannot record repeats"
+      - "The graph is too large to store one price per airport in memory at once"
     answer: 1
     explanation: "The state is (airport, flights used). Bellman-Ford stopped after k rounds, each reading only the previous round, fills it in O(k · E)."
   - id: trie-vs-hash
@@ -37,12 +57,20 @@ questions:
   - id: memo-cost
     skills: [datastructures-and-algorithms.dynamic-programming]
     prompt: "A memoised recursion has states (i, j) with 0 ≤ i < 3,000 and 0 ≤ j < 3,000, and each state does O(1) work. What does it cost?"
-    options: ["O(3,000)", "O(3,000²), about 9 million states, each computed once", "O(2^3,000)", "O(3,000 log 3,000)"]
+    options:
+      - "O(3,000): only one of the two indexes really varies"
+      - "O(3,000²): about 9 million states, each computed once"
+      - "O(2^3,000): memoisation does not reduce the branching"
+      - "O(3,000 log 3,000): states are kept in a sorted map"
     answer: 1
     explanation: "Cost = number of states × work per state. Memoisation turns the exponential recursion into one computation per state."
   - id: knapsack-direction
     skills: [datastructures-and-algorithms.dynamic-programming]
     prompt: "In the one-row 0/1 knapsack, why must the capacity loop go from high to low?"
-    options: ["It is faster", "So each item is counted at most once: going up would read cells this item already updated", "So the answer ends at index 0", "Java arrays must be filled backwards"]
+    options:
+      - "Going down is faster because it walks memory in cache-friendly order"
+      - "So each item is used at most once: going up reads cells it already updated"
+      - "So the final answer ends up at index 0 instead of at the capacity"
+      - "Java requires arrays that are reused in place to be filled backwards"
     answer: 1
     explanation: "Going down, row[c - w] still holds the previous item's value. Going up gives the unbounded knapsack, where an item can repeat."
