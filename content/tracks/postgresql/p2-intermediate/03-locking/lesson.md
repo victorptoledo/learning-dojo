@@ -21,7 +21,7 @@ transaction**. The modes, from weakest to strongest, with what takes them:
 | `SHARE` | `CREATE INDEX` (without `CONCURRENTLY`) | `ROW EXCLUSIVE` and stronger: **blocks writes** |
 | `SHARE ROW EXCLUSIVE` | `CREATE TRIGGER`, `ADD FOREIGN KEY` (on both tables) | `ROW EXCLUSIVE` and stronger |
 | `EXCLUSIVE` | `REFRESH MATERIALIZED VIEW CONCURRENTLY` | everything but `ACCESS SHARE` |
-| `ACCESS EXCLUSIVE` | most `ALTER TABLE`, `DROP`, `TRUNCATE`, `VACUUM FULL`, `REINDEX` (without `CONCURRENTLY`), `LOCK TABLE` | **everything, even `SELECT`** |
+| `ACCESS EXCLUSIVE` | most `ALTER TABLE`, `DROP`, `TRUNCATE`, `VACUUM FULL` and `REPACK` (without `CONCURRENTLY`), `REINDEX` (without `CONCURRENTLY`), `LOCK TABLE` | **everything, even `SELECT`** |
 
 Two consequences worth remembering:
 
@@ -150,7 +150,7 @@ pattern and abort one transaction with `40001`. Their cost is memory and retries
 ## Summary
 
 - Each statement takes a table lock until the end of its transaction; only `ACCESS EXCLUSIVE`
-  (most `ALTER TABLE`, `DROP`, `TRUNCATE`, `VACUUM FULL`) blocks reads.
+  (most `ALTER TABLE`, `DROP`, `TRUNCATE`, `VACUUM FULL`, `REPACK`) blocks reads.
 - A queued `ACCESS EXCLUSIVE` request blocks every later query on the table: give DDL a short
   `lock_timeout` and retry.
 - Add constraints `NOT VALID` and validate them separately; build indexes `CONCURRENTLY`.
@@ -161,10 +161,10 @@ pattern and abort one transaction with `40001`. Their cost is memory and retries
 
 ## Further reading
 
-- PostgreSQL 17, "Explicit Locking": <https://www.postgresql.org/docs/17/explicit-locking.html>
-- PostgreSQL 17, "pg_locks": <https://www.postgresql.org/docs/17/view-pg-locks.html>
-- PostgreSQL 17, "System Information Functions" (pg_blocking_pids): <https://www.postgresql.org/docs/17/functions-info.html>
-- PostgreSQL 17, "Advisory Lock Functions": <https://www.postgresql.org/docs/17/functions-admin.html#FUNCTIONS-ADVISORY-LOCKS>
-- PostgreSQL 17, "ALTER TABLE" (lock levels and NOT VALID): <https://www.postgresql.org/docs/17/sql-altertable.html>
-- PostgreSQL 17, "Serializable Isolation Level": <https://www.postgresql.org/docs/17/transaction-iso.html#XACT-SERIALIZABLE>
+- PostgreSQL 19, "Explicit Locking": <https://www.postgresql.org/docs/19/explicit-locking.html>
+- PostgreSQL 19, "pg_locks": <https://www.postgresql.org/docs/19/view-pg-locks.html>
+- PostgreSQL 19, "System Information Functions" (pg_blocking_pids): <https://www.postgresql.org/docs/19/functions-info.html>
+- PostgreSQL 19, "Advisory Lock Functions": <https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-ADVISORY-LOCKS>
+- PostgreSQL 19, "ALTER TABLE" (lock levels and NOT VALID): <https://www.postgresql.org/docs/19/sql-altertable.html>
+- PostgreSQL 19, "Serializable Isolation Level": <https://www.postgresql.org/docs/19/transaction-iso.html#XACT-SERIALIZABLE>
 - PostgreSQL wiki, "Lock Monitoring": <https://wiki.postgresql.org/wiki/Lock_Monitoring>

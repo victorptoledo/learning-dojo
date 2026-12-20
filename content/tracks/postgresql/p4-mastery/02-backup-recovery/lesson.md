@@ -100,19 +100,19 @@ latest backup to a scratch server automatically, start it, run checks (row count
 row, `amcheck` on indexes), and alert when it fails. Keep backups in another account or region
 than the database, encrypted, with retention long enough to notice a slow corruption.
 
-Data checksums (`initdb --data-checksums`, or `pg_checksums --enable` on a stopped cluster)
-detect corrupted pages on read, so you learn about disk problems before your backups inherit
-them.
+Data checksums detect corrupted pages on read, so you learn about disk problems before your
+backups inherit them. `initdb` enables them by default since PostgreSQL 18; an older cluster can
+turn them on with `pg_checksums --enable` while it is stopped.
 
 ## Major-version upgrades
 
-Minor upgrades (17.2 → 17.4) are a binary swap and a restart. Major upgrades change the on-disk
+Minor upgrades (19.1 → 19.3) are a binary swap and a restart. Major upgrades change the on-disk
 format:
 
 | Method | Downtime | Notes |
 | --- | --- | --- |
 | `pg_dump` + `pg_restore` | the whole dump and restore | simplest; only for small databases |
-| `pg_upgrade` | minutes (`--link` or `--clone` mode reuses the data files) | rebuilds the catalog only; run `ANALYZE` afterwards (statistics are not copied before 18); test with `--check` first |
+| `pg_upgrade` | minutes (`--link` or `--clone` mode reuses the data files) | rebuilds the catalog only; since 18 it keeps the planner statistics (before, run `ANALYZE` afterwards); test with `--check` first |
 | logical replication | seconds (the switchover) | set up the new version as a subscriber, let it catch up, switch the application; handle DDL and sequences |
 
 Before any major upgrade: read the release notes' incompatibilities, check that every extension
@@ -128,15 +128,15 @@ it, and have the rollback plan (the old cluster untouched, or a fresh backup).
   moment; restore to a separate server and pause at the target.
 - Use pgBackRest, Barman, WAL-G or the managed service; monitor `pg_stat_archiver`.
 - Define RPO and RTO, and test restores automatically.
-- Upgrade majors with `pg_upgrade --link` (then `ANALYZE`) or logical replication, after
+- Upgrade majors with `pg_upgrade --link` (then `ANALYZE` before 18) or logical replication, after
   rehearsing on a copy.
 
 ## Further reading
 
-- PostgreSQL 17, "Backup and Restore": <https://www.postgresql.org/docs/17/backup.html>
-- PostgreSQL 17, "Continuous Archiving and Point-in-Time Recovery": <https://www.postgresql.org/docs/17/continuous-archiving.html>
-- PostgreSQL 17, "pg_dump" and "pg_restore": <https://www.postgresql.org/docs/17/app-pgdump.html>
-- PostgreSQL 17, "Recovery Target" settings: <https://www.postgresql.org/docs/17/runtime-config-wal.html#RUNTIME-CONFIG-WAL-RECOVERY-TARGET>
-- PostgreSQL 17, "pg_upgrade": <https://www.postgresql.org/docs/17/pgupgrade.html>
-- PostgreSQL 17, "Upgrading a PostgreSQL Cluster": <https://www.postgresql.org/docs/17/upgrading.html>
+- PostgreSQL 19, "Backup and Restore": <https://www.postgresql.org/docs/19/backup.html>
+- PostgreSQL 19, "Continuous Archiving and Point-in-Time Recovery": <https://www.postgresql.org/docs/19/continuous-archiving.html>
+- PostgreSQL 19, "pg_dump" and "pg_restore": <https://www.postgresql.org/docs/19/app-pgdump.html>
+- PostgreSQL 19, "Recovery Target" settings: <https://www.postgresql.org/docs/19/runtime-config-wal.html#RUNTIME-CONFIG-WAL-RECOVERY-TARGET>
+- PostgreSQL 19, "pg_upgrade": <https://www.postgresql.org/docs/19/pgupgrade.html>
+- PostgreSQL 19, "Upgrading a PostgreSQL Cluster": <https://www.postgresql.org/docs/19/upgrading.html>
 - pgBackRest user guide: <https://pgbackrest.org/user-guide.html>

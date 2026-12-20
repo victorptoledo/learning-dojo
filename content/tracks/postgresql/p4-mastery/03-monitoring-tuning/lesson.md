@@ -53,6 +53,7 @@ which catches the slow plan that only happens at 3 a.m. with certain parameters.
 | checkpoints | `pg_stat_checkpointer` (17+), `log_checkpoints` | many requested (WAL-triggered) checkpoints |
 | temp files | `pg_stat_database.temp_bytes`, `log_temp_files` | large spills: `work_mem` too small for some queries |
 | deadlocks, conflicts | `pg_stat_database.deadlocks`, `conflicts` | any increase |
+| lock statistics, autovacuum priority | `pg_stat_lock`, `pg_stat_autovacuum_scores` (19+) | lock types with growing waits; tables that stay at the top of the autovacuum queue |
 | disk | the OS | `pg_wal` or data volume filling up |
 | sequences | `pg_sequences.last_value` against the type's maximum | an `integer` id above 75% of 2,147,483,647 |
 
@@ -156,10 +157,10 @@ shows wait events and OS metrics per query.
 
 ## Further reading
 
-- PostgreSQL 17, "pg_stat_statements": <https://www.postgresql.org/docs/17/pgstatstatements.html>
-- PostgreSQL 17, "auto_explain": <https://www.postgresql.org/docs/17/auto-explain.html>
-- PostgreSQL 17, "The Cumulative Statistics System" (every pg_stat view): <https://www.postgresql.org/docs/17/monitoring-stats.html>
-- PostgreSQL 17, "Monitoring Disk Usage": <https://www.postgresql.org/docs/17/diskusage.html>
-- PostgreSQL 17, "pg_sequences": <https://www.postgresql.org/docs/17/view-pg-sequences.html>
+- PostgreSQL 19, "pg_stat_statements": <https://www.postgresql.org/docs/19/pgstatstatements.html>
+- PostgreSQL 19, "auto_explain": <https://www.postgresql.org/docs/19/auto-explain.html>
+- PostgreSQL 19, "The Cumulative Statistics System" (every pg_stat view): <https://www.postgresql.org/docs/19/monitoring-stats.html>
+- PostgreSQL 19, "Monitoring Disk Usage": <https://www.postgresql.org/docs/19/diskusage.html>
+- PostgreSQL 19, "pg_sequences": <https://www.postgresql.org/docs/19/view-pg-sequences.html>
 - PostgreSQL wiki, "Tuning Your PostgreSQL Server": <https://wiki.postgresql.org/wiki/Tuning_Your_PostgreSQL_Server>
 - postgres_exporter for Prometheus: <https://github.com/prometheus-community/postgres_exporter>

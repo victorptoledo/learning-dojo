@@ -82,6 +82,6 @@ small set of clear policies with owners.
 
 - OpenLineage documentation: <https://openlineage.io/docs/>
 - DataHub documentation, lineage: <https://docs.datahub.com/docs/features/feature-guides/lineage>
-- PostgreSQL documentation, row security policies: <https://www.postgresql.org/docs/17/ddl-rowsecurity.html>
+- PostgreSQL documentation, row security policies: <https://www.postgresql.org/docs/19/ddl-rowsecurity.html>
 - Regulation (EU) 2016/679 (GDPR), articles 5 (principles) and 17 (right to erasure): <https://eur-lex.europa.eu/eli/reg/2016/679/oj>
 - DAMA International, *DAMA-DMBOK: Data Management Body of Knowledge*, 2nd edition

@@ -1,6 +1,6 @@
 # SQL & Relational Databases
 
-The language of data, in standard SQL with PostgreSQL 17 as the reference engine: the relational model, queries and joins, NULL, aggregation, subqueries, CTEs, window functions, DML, constraints, normalisation, indexes and plans, transactions, JSON and the anti-patterns to avoid, with notes on MySQL, SQL Server and SQLite.
+The language of data, in standard SQL with PostgreSQL 19 as the reference engine: the relational model, queries and joins, NULL, aggregation, subqueries, CTEs, window functions, DML, constraints, normalisation, indexes and plans, transactions, JSON and the anti-patterns to avoid, with notes on MySQL, SQL Server and SQLite.
 
 - **Id:** `sql` · **Archetype:** `language` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
 - **Size:** 5 phases, 30 nodes (18 lessons, 8 katas, 4 checkpoints), 6,900 XP; 0 nodes marked `reviewed`

@@ -51,6 +51,12 @@ numbers only set the order; ids stay the same when nodes move.
 - `requirements`: tools, VS Code extensions and images the Prepare screen checks
   ([D015](adr/D015-environment-preparation-per-step.md)). Nodes can add or replace them.
 - `bridges_available`: the five source languages ([D024](adr/D024-bridges-in-five-languages.md)).
+- A `platform` track teaches one supported release and names it in its description (for
+  example PostgreSQL 19, Kubernetes 1.38), with the runner image pinned to the same release.
+  Check the currency of every platform track twice a year: when a new major release is out,
+  update the description, the documentation links, the image and the facts that changed
+  (defaults, removed settings, new commands), and say "since N" for features newer than the
+  release before.
 
 ## Lesson node
 

@@ -71,7 +71,7 @@ WHERE e.type = 'order.paid'
 GROUP BY 1;
 ```
 
-`JSON_TABLE` (standard; PostgreSQL 17, MySQL 8, Oracle) does it declaratively, with types:
+`JSON_TABLE` (standard; PostgreSQL 17+, MySQL 8, Oracle) does it declaratively, with types:
 
 ```sql
 SELECT e.id, jt.sku, jt.qty
@@ -139,8 +139,8 @@ a column: `ADD COLUMN order_id bigint GENERATED ALWAYS AS ((payload -> 'order' -
 
 ## Further reading
 
-- PostgreSQL 17, "JSON Types": <https://www.postgresql.org/docs/17/datatype-json.html>
-- PostgreSQL 17, "JSON Functions and Operators" (SQL/JSON, JSON_TABLE, JSON path): <https://www.postgresql.org/docs/17/functions-json.html>
+- PostgreSQL 19, "JSON Types": <https://www.postgresql.org/docs/19/datatype-json.html>
+- PostgreSQL 19, "JSON Functions and Operators" (SQL/JSON, JSON_TABLE, JSON path): <https://www.postgresql.org/docs/19/functions-json.html>
 - Modern SQL, which engines support IS JSON: <https://modern-sql.com/caniuse/is-json>
 - SQL Server, "JSON data in SQL Server": <https://learn.microsoft.com/en-us/sql/relational-databases/json/json-data-sql-server>
 - SQLite, "JSON Functions and Operators": <https://www.sqlite.org/json1.html>

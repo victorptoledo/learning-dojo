@@ -228,7 +228,7 @@ pub fn kata_prompt(kata: &KataContext) -> String {
         KataLanguage::Java => "Java",
         KataLanguage::Bash => "Bash and Linux",
         KataLanguage::Docker => "Dockerfile and Docker Compose",
-        KataLanguage::Sql => "SQL (PostgreSQL 17)",
+        KataLanguage::Sql => "SQL (PostgreSQL 19)",
         KataLanguage::Python => "Python",
         KataLanguage::Kubernetes => "Kubernetes manifests, Kustomize and Helm",
         KataLanguage::DevOps => "GitHub Actions, Terraform and Prometheus rules",

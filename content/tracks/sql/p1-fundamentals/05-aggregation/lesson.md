@@ -128,8 +128,8 @@ up, which tells a subtotal's NULL from a real NULL. MySQL writes `GROUP BY a, b 
 
 ## Further reading
 
-- PostgreSQL 17, "Aggregate Functions": <https://www.postgresql.org/docs/17/functions-aggregate.html>
-- PostgreSQL 17, "GROUP BY and HAVING" (in Table Expressions): <https://www.postgresql.org/docs/17/queries-table-expressions.html>
+- PostgreSQL 19, "Aggregate Functions": <https://www.postgresql.org/docs/19/functions-aggregate.html>
+- PostgreSQL 19, "GROUP BY and HAVING" (in Table Expressions): <https://www.postgresql.org/docs/19/queries-table-expressions.html>
 - Modern SQL, "FILTER": <https://modern-sql.com/feature/filter>
 - Modern SQL, pivoting with conditional aggregates: <https://modern-sql.com/use-case/pivot>
 - Modern SQL, "LISTAGG": <https://modern-sql.com/feature/listagg>

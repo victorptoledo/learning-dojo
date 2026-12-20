@@ -114,8 +114,8 @@ what subqueries, CTEs and views are (Phase 2).
 
 ## Further reading
 
-- PostgreSQL 17, "Data Definition": <https://www.postgresql.org/docs/17/ddl.html>
-- PostgreSQL 17, "Data Types": <https://www.postgresql.org/docs/17/datatype.html>
-- PostgreSQL 17, "Date/Time Types": <https://www.postgresql.org/docs/17/datatype-datetime.html>
+- PostgreSQL 19, "Data Definition": <https://www.postgresql.org/docs/19/ddl.html>
+- PostgreSQL 19, "Data Types": <https://www.postgresql.org/docs/19/datatype.html>
+- PostgreSQL 19, "Date/Time Types": <https://www.postgresql.org/docs/19/datatype-datetime.html>
 - The relational model: <https://en.wikipedia.org/wiki/Relational_model>
 - roadmap.sh SQL topics (data types, DDL, keys): <https://github.com/nilbuild/developer-roadmap/tree/master/roadmaps/sql/content>

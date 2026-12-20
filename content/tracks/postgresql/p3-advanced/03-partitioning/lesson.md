@@ -110,8 +110,8 @@ partitions in the tens or low hundreds, and test planning time with `EXPLAIN (SU
 
 ## Further reading
 
-- PostgreSQL 17, "Table Partitioning": <https://www.postgresql.org/docs/17/ddl-partitioning.html>
-- PostgreSQL 17, "Partition Pruning": <https://www.postgresql.org/docs/17/ddl-partitioning.html#DDL-PARTITION-PRUNING>
-- PostgreSQL 17, "CREATE TABLE" (PARTITION BY, PARTITION OF): <https://www.postgresql.org/docs/17/sql-createtable.html>
-- PostgreSQL 17, "ALTER TABLE" (ATTACH and DETACH PARTITION): <https://www.postgresql.org/docs/17/sql-altertable.html>
+- PostgreSQL 19, "Table Partitioning": <https://www.postgresql.org/docs/19/ddl-partitioning.html>
+- PostgreSQL 19, "Partition Pruning": <https://www.postgresql.org/docs/19/ddl-partitioning.html#DDL-PARTITION-PRUNING>
+- PostgreSQL 19, "CREATE TABLE" (PARTITION BY, PARTITION OF): <https://www.postgresql.org/docs/19/sql-createtable.html>
+- PostgreSQL 19, "ALTER TABLE" (ATTACH and DETACH PARTITION): <https://www.postgresql.org/docs/19/sql-altertable.html>
 - pg_partman, partition management extension: <https://github.com/pgpartman/pg_partman>

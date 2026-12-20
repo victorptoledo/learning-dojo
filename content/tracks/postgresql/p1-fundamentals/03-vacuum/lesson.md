@@ -27,11 +27,15 @@ file keeps its size, and the freed space is reused by later inserts and updates.
 | `VACUUM t` | removes dead tuples, keeps the file size | lets reads and writes run |
 | `VACUUM (VERBOSE, ANALYZE) t` | the same, reports what it did, and refreshes statistics | same |
 | `ANALYZE t` | samples rows to refresh the planner's statistics (`pg_stats`) | same |
-| `VACUUM FULL t` | rewrites the whole table and its indexes compactly, giving space back | `ACCESS EXCLUSIVE`: blocks everything, even `SELECT` |
-| `pg_repack` (extension) | rewrites online with a short lock at the end | brief exclusive lock |
+| `REPACK t` (19; `VACUUM FULL t` before) | rewrites the whole table and its indexes compactly, giving space back | `ACCESS EXCLUSIVE`: blocks everything, even `SELECT` |
+| `REPACK (CONCURRENTLY) t` (19; the `pg_repack` extension before) | the same rewrite while the application keeps working | `SHARE UPDATE EXCLUSIVE`, then a brief `ACCESS EXCLUSIVE` to swap the files |
 
-`VACUUM FULL` is a maintenance-window tool. If a table is bloated because vacuum was blocked,
-fix the cause first; otherwise it will bloat again.
+PostgreSQL 19 adds `REPACK`, which replaces `VACUUM FULL` and `CLUSTER` (both still work, for
+compatibility; `REPACK t USING INDEX i` is the new `CLUSTER`). `REPACK (CONCURRENTLY)` needs a
+primary key or another index-based replica identity, does not work on partitioned or unlogged
+tables, cannot run in a transaction block, and is not MVCC-safe: a transaction with an older
+snapshot may see the table empty afterwards. A full rewrite is still a maintenance tool. If a
+table is bloated because vacuum was blocked, fix the cause first; otherwise it will bloat again.
 
 `VACUUM` cannot run inside a transaction block (`BEGIN ... VACUUM` fails with "VACUUM cannot run
 inside a transaction block").
@@ -147,7 +151,8 @@ read-only until someone runs a manual VACUUM. Monitor `age(datfrozenxid)` and al
 ## Summary
 
 - VACUUM removes dead tuples, fills the free space and visibility maps, and freezes old tuples; it
-  does not shrink the file. VACUUM FULL does, with an exclusive lock.
+  does not shrink the file. `REPACK` (`VACUUM FULL` before 19) does, with an exclusive lock;
+  `REPACK (CONCURRENTLY)` does it while the application keeps working.
 - Autovacuum triggers at `threshold + scale_factor × reltuples` dead tuples; lower the scale
   factor per table for big tables and raise the cost limit rather than disabling it.
 - Long or idle-in-transaction sessions, replica feedback, abandoned slots and prepared
@@ -157,10 +162,11 @@ read-only until someone runs a manual VACUUM. Monitor `age(datfrozenxid)` and al
 
 ## Further reading
 
-- PostgreSQL 17, "Routine Vacuuming" (with wraparound): <https://www.postgresql.org/docs/17/routine-vacuuming.html>
-- PostgreSQL 17, "The Autovacuum Daemon": <https://www.postgresql.org/docs/17/routine-vacuuming.html#AUTOVACUUM>
-- PostgreSQL 17, "Automatic Vacuuming" settings: <https://www.postgresql.org/docs/17/runtime-config-autovacuum.html>
-- PostgreSQL 17, "VACUUM": <https://www.postgresql.org/docs/17/sql-vacuum.html>
-- PostgreSQL 17, storage parameters for tables (per-table autovacuum): <https://www.postgresql.org/docs/17/sql-createtable.html#SQL-CREATETABLE-STORAGE-PARAMETERS>
-- PostgreSQL 17, "pgstattuple": <https://www.postgresql.org/docs/17/pgstattuple.html>
-- PostgreSQL 17, "VACUUM Progress Reporting": <https://www.postgresql.org/docs/17/progress-reporting.html#VACUUM-PROGRESS-REPORTING>
+- PostgreSQL 19, "Routine Vacuuming" (with wraparound): <https://www.postgresql.org/docs/19/routine-vacuuming.html>
+- PostgreSQL 19, "The Autovacuum Daemon": <https://www.postgresql.org/docs/19/routine-vacuuming.html#AUTOVACUUM>
+- PostgreSQL 19, "Automatic Vacuuming" settings: <https://www.postgresql.org/docs/19/runtime-config-autovacuum.html>
+- PostgreSQL 19, "VACUUM": <https://www.postgresql.org/docs/19/sql-vacuum.html>
+- PostgreSQL 19, "REPACK": <https://www.postgresql.org/docs/19/sql-repack.html>
+- PostgreSQL 19, storage parameters for tables (per-table autovacuum): <https://www.postgresql.org/docs/19/sql-createtable.html#SQL-CREATETABLE-STORAGE-PARAMETERS>
+- PostgreSQL 19, "pgstattuple": <https://www.postgresql.org/docs/19/pgstattuple.html>
+- PostgreSQL 19, "VACUUM Progress Reporting": <https://www.postgresql.org/docs/19/progress-reporting.html#VACUUM-PROGRESS-REPORTING>

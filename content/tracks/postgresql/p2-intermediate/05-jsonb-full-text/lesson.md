@@ -183,9 +183,9 @@ enough.
 
 ## Further reading
 
-- PostgreSQL 17, "JSON Types" (with indexing): <https://www.postgresql.org/docs/17/datatype-json.html>
-- PostgreSQL 17, "JSON Functions and Operators" (with jsonpath): <https://www.postgresql.org/docs/17/functions-json.html>
-- PostgreSQL 17, "Full Text Search": <https://www.postgresql.org/docs/17/textsearch.html>
-- PostgreSQL 17, "Controlling Text Search" (parsing, ranking, headlines): <https://www.postgresql.org/docs/17/textsearch-controls.html>
-- PostgreSQL 17, "Preferred Index Types for Text Search": <https://www.postgresql.org/docs/17/textsearch-indexes.html>
-- PostgreSQL 17, "pg_trgm": <https://www.postgresql.org/docs/17/pgtrgm.html>
+- PostgreSQL 19, "JSON Types" (with indexing): <https://www.postgresql.org/docs/19/datatype-json.html>
+- PostgreSQL 19, "JSON Functions and Operators" (with jsonpath): <https://www.postgresql.org/docs/19/functions-json.html>
+- PostgreSQL 19, "Full Text Search": <https://www.postgresql.org/docs/19/textsearch.html>
+- PostgreSQL 19, "Controlling Text Search" (parsing, ranking, headlines): <https://www.postgresql.org/docs/19/textsearch-controls.html>
+- PostgreSQL 19, "Preferred Index Types for Text Search": <https://www.postgresql.org/docs/19/textsearch-indexes.html>
+- PostgreSQL 19, "pg_trgm": <https://www.postgresql.org/docs/19/pgtrgm.html>

@@ -26,8 +26,8 @@ SELECT TIMESTAMPTZ '2026-11-15 12:00+00' AT TIME ZONE 'Europe/Lisbon';   -- 2026
 ```
 
 Random v4 UUIDs scatter inserts across the whole primary key index, which hurts caching on big
-tables. Time-ordered **UUIDv7** keys avoid that; PostgreSQL 18 adds `uuidv7()`, and on 17 you
-generate them in the application.
+tables. Time-ordered **UUIDv7** keys avoid that: since PostgreSQL 18, `uuidv7()` generates them
+in the database (`DEFAULT uuidv7()`); on older versions you generate them in the application.
 
 ## Arrays
 
@@ -161,10 +161,10 @@ expression must be **immutable**: it cannot call `now()` or depend on another ta
 
 ## Further reading
 
-- PostgreSQL 17, "Data Types": <https://www.postgresql.org/docs/17/datatype.html>
-- PostgreSQL 17, "Arrays": <https://www.postgresql.org/docs/17/arrays.html>
-- PostgreSQL 17, "Range Types" (with exclusion constraints): <https://www.postgresql.org/docs/17/rangetypes.html>
-- PostgreSQL 17, "CREATE DOMAIN": <https://www.postgresql.org/docs/17/sql-createdomain.html>
-- PostgreSQL 17, "Enumerated Types": <https://www.postgresql.org/docs/17/datatype-enum.html>
-- PostgreSQL 17, "Generated Columns": <https://www.postgresql.org/docs/17/ddl-generated-columns.html>
+- PostgreSQL 19, "Data Types": <https://www.postgresql.org/docs/19/datatype.html>
+- PostgreSQL 19, "Arrays": <https://www.postgresql.org/docs/19/arrays.html>
+- PostgreSQL 19, "Range Types" (with exclusion constraints): <https://www.postgresql.org/docs/19/rangetypes.html>
+- PostgreSQL 19, "CREATE DOMAIN": <https://www.postgresql.org/docs/19/sql-createdomain.html>
+- PostgreSQL 19, "Enumerated Types": <https://www.postgresql.org/docs/19/datatype-enum.html>
+- PostgreSQL 19, "Generated Columns": <https://www.postgresql.org/docs/19/ddl-generated-columns.html>
 - PostgreSQL wiki, "Don't Do This" (types to avoid): <https://wiki.postgresql.org/wiki/Don%27t_Do_This>

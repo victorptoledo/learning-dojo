@@ -154,11 +154,11 @@ rebuilds a bloated index without blocking writes.
 
 ## Further reading
 
-- PostgreSQL 17, "Index Types": <https://www.postgresql.org/docs/17/indexes-types.html>
-- PostgreSQL 17, "Partial Indexes": <https://www.postgresql.org/docs/17/indexes-partial.html>
-- PostgreSQL 17, "Indexes on Expressions": <https://www.postgresql.org/docs/17/indexes-expressional.html>
-- PostgreSQL 17, "Index-Only Scans and Covering Indexes": <https://www.postgresql.org/docs/17/indexes-index-only-scans.html>
-- PostgreSQL 17, "GIN Indexes": <https://www.postgresql.org/docs/17/gin.html>
-- PostgreSQL 17, "BRIN Indexes": <https://www.postgresql.org/docs/17/brin.html>
-- PostgreSQL 17, "GiST Indexes": <https://www.postgresql.org/docs/17/gist.html>
+- PostgreSQL 19, "Index Types": <https://www.postgresql.org/docs/19/indexes-types.html>
+- PostgreSQL 19, "Partial Indexes": <https://www.postgresql.org/docs/19/indexes-partial.html>
+- PostgreSQL 19, "Indexes on Expressions": <https://www.postgresql.org/docs/19/indexes-expressional.html>
+- PostgreSQL 19, "Index-Only Scans and Covering Indexes": <https://www.postgresql.org/docs/19/indexes-index-only-scans.html>
+- PostgreSQL 19, "GIN Indexes": <https://www.postgresql.org/docs/19/gin.html>
+- PostgreSQL 19, "BRIN Indexes": <https://www.postgresql.org/docs/19/brin.html>
+- PostgreSQL 19, "GiST Indexes": <https://www.postgresql.org/docs/19/gist.html>
 - Markus Winand, "Use The Index, Luke": <https://use-the-index-luke.com/>

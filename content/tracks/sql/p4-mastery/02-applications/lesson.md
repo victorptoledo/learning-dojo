@@ -126,7 +126,7 @@ longer used ("expand and contract").
 ## Further reading
 
 - OWASP, "SQL Injection Prevention Cheat Sheet": <https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html>
-- PostgreSQL 17, "PREPARE": <https://www.postgresql.org/docs/17/sql-prepare.html>
+- PostgreSQL 19, "PREPARE": <https://www.postgresql.org/docs/19/sql-prepare.html>
 - Use The Index, Luke, "OFFSET is bad for skipping previous rows": <https://use-the-index-luke.com/sql/partial-results/fetch-next-page>
 - Use The Index, Luke, "We need tool support for keyset pagination": <https://use-the-index-luke.com/no-offset>
 - Modern SQL, unit tests on transient data: <https://modern-sql.com/use-case/unit-tests-on-transient-data>

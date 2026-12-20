@@ -1,5 +1,5 @@
 Move the queue's state into PostgreSQL. Write two files at the top of the project; they are
-checked in the `dojo-sql` image (PostgreSQL 17), while the Java tests keep running.
+checked in the `dojo-sql` image (PostgreSQL 19), while the Java tests keep running.
 
 **`schema.sql`** creates the table `tasks`:
 

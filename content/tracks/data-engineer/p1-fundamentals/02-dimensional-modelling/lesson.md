@@ -91,4 +91,4 @@ results from different processes comparable.
 - Ralph Kimball and Margy Ross, *The Data Warehouse Toolkit*, 3rd edition (Wiley), chapters 1 to 3
 - Kimball Group, "Dimensional Modeling Techniques": <https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/>
 - Microsoft Learn, "Understand star schema and the importance for Power BI": <https://learn.microsoft.com/en-us/power-bi/guidance/star-schema>
-- PostgreSQL documentation, `generate_series` for calendars: <https://www.postgresql.org/docs/17/functions-srf.html>
+- PostgreSQL documentation, `generate_series` for calendars: <https://www.postgresql.org/docs/19/functions-srf.html>

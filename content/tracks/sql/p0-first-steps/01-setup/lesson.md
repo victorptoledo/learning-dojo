@@ -63,7 +63,7 @@ with small differences:
 | **SQLite** | phones, desktop apps, tests | a library in a file, dynamic typing, no server |
 | **Oracle** | large enterprises, banks | PL/SQL, `FETCH FIRST`, `''` is NULL |
 
-This track teaches **standard SQL**, runs it on **PostgreSQL 17**, and points out the
+This track teaches **standard SQL**, runs it on **PostgreSQL 19**, and points out the
 differences that bite in practice. Administering PostgreSQL itself (configuration, backups,
 replication, vacuum) is the subject of the separate PostgreSQL track.
 
@@ -72,7 +72,7 @@ replication, vacuum) is the subject of the separate PostgreSQL track.
 You need a server and a client. Pick one way:
 
 **1. The dojo image (no install).** The katas run in the `dojo-sql` image (Debian 13 with
-PostgreSQL 17). From any kata folder, open a throwaway database with that kata's tables:
+PostgreSQL 19). From any kata folder, open a throwaway database with that kata's tables:
 
 ```bash
 docker run -it --rm --network none -v "${PWD}:/work" dojo-sql play
@@ -84,7 +84,7 @@ the database is thrown away; your `.sql` files stay in the folder.
 **2. The official Docker image**, for a database that keeps its data:
 
 ```bash
-docker run -d --name pg -e POSTGRES_PASSWORD=dojo -p 5432:5432 -v pgdata:/var/lib/postgresql/data postgres:17
+docker run -d --name pg -e POSTGRES_PASSWORD=dojo -p 5432:5432 -v pgdata:/var/lib/postgresql/data postgres:19
 docker exec -it pg psql -U postgres
 ```
 
@@ -120,7 +120,7 @@ Strings use **single quotes** `'PT'`; double quotes are for names.
 A SQL kata is a folder of `.sql` files, one per question, plus `fixture/` with the tables
 and data. When you save a file, the dojo runs the `dojo-sql` container (no network) and:
 
-1. starts a fresh PostgreSQL 17 and loads `fixture/*.sql`;
+1. starts a fresh PostgreSQL 19 and loads `fixture/*.sql`;
 2. runs the tests in `tests/`: each one runs one of your files and compares the rows with
    the expected ones (by value: `10.5` equals `10.50`), or runs your statements and then
    checks the tables;
@@ -134,14 +134,14 @@ any order passes.
 
 - A DBMS gives you concurrency, transactions, constraints, indexes and a query language.
 - SQL is declarative: you describe the result; the planner chooses the algorithm.
-- The standard is shared, the dialects differ; this track uses PostgreSQL 17 as reference.
+- The standard is shared, the dialects differ; this track uses PostgreSQL 19 as reference.
 - `dojo-sql play` gives you psql on a kata's tables with nothing to install.
 - In psql: `\dt`, `\d table`, `\i file.sql`, `\x`, `\timing`, `\q`; SQL ends with `;`.
 
 ## Further reading
 
-- PostgreSQL 17 tutorial: <https://www.postgresql.org/docs/17/tutorial.html>
-- psql reference: <https://www.postgresql.org/docs/17/app-psql.html>
+- PostgreSQL 19 tutorial: <https://www.postgresql.org/docs/19/tutorial.html>
+- psql reference: <https://www.postgresql.org/docs/19/app-psql.html>
 - roadmap.sh SQL roadmap: <https://roadmap.sh/sql> (topics: <https://github.com/nilbuild/developer-roadmap/tree/master/roadmaps/sql/content>)
 - Modern SQL, the standard and its parts: <https://modern-sql.com/standard>
 - SQL:2023 overview: <https://en.wikipedia.org/wiki/SQL:2023>

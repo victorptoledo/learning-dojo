@@ -73,7 +73,7 @@ really needs**, not by fashion.
 | Orchestrator | scheduling and retrying DAGs of tasks (Airflow, Dagster, Prefect) | this track, phase 2 |
 | Git and CI | versioning pipelines and SQL models like any other code | the Git & GitHub track |
 
-This track does not repeat those tracks: it uses them. The katas run SQL on PostgreSQL 17
+This track does not repeat those tracks: it uses them. The katas run SQL on PostgreSQL 19
 and Python 3.15 in Docker, with SQLite, pyarrow and DuckDB where they fit.
 
 ## Summary
@@ -89,4 +89,4 @@ and Python 3.15 in Docker, with SQLite, pyarrow and DuckDB where they fit.
 - Joe Reis and Matt Housley, *Fundamentals of Data Engineering* (O'Reilly, 2022), chapters 1 to 3 on the role and the lifecycle
 - Martin Kleppmann, *Designing Data-Intensive Applications* (O'Reilly), chapter 3 on OLTP, OLAP and column storage
 - roadmap.sh Data Engineer roadmap (topic map): <https://roadmap.sh/data-engineer>
-- PostgreSQL documentation, "The SQL Language": <https://www.postgresql.org/docs/17/sql.html>
+- PostgreSQL documentation, "The SQL Language": <https://www.postgresql.org/docs/19/sql.html>

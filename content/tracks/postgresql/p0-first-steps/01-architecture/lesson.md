@@ -1,6 +1,6 @@
 # Inside a PostgreSQL Server: Clusters, Processes, psql and the Catalogs
 
-The SQL track taught you the language, using PostgreSQL 17 as the engine. This track is about
+The SQL track taught you the language, using PostgreSQL 19 as the engine. This track is about
 the engine itself: how it stores rows, why it needs VACUUM, how it plans, locks, replicates and
 recovers, and how you run it in production. If you have not done the SQL track, its lesson
 [Relational Databases, SQL and Your First PostgreSQL](../../../sql/p0-first-steps/01-setup/lesson.md)
@@ -57,8 +57,8 @@ name is looked up in (`SHOW search_path` gives `"$user", public` by default).
 
 ## Versions
 
-A major version ships every year (17 in 2024, 18 in 2025) and is supported for **five years**
-with minor releases (17.1, 17.2, ...) that only fix bugs and security issues. Minor upgrades are
+A major version ships every year (18 in 2025, 19 in 2026) and is supported for **five years**
+with minor releases (19.1, 19.2, ...) that only fix bugs and security issues. Minor upgrades are
 a restart with new binaries; major upgrades change the on-disk format and need `pg_upgrade`, a
 dump and restore, or logical replication (lesson
 [Backups, Point-in-Time Recovery and Upgrades](../../p4-mastery/02-backup-recovery/lesson.md)).
@@ -176,10 +176,10 @@ You will use this query in almost every incident (phase Mastery).
 
 ## Further reading
 
-- PostgreSQL 17, "Overview of PostgreSQL Internals": <https://www.postgresql.org/docs/17/overview.html>
-- PostgreSQL 17, "Database Physical Storage": <https://www.postgresql.org/docs/17/storage.html>
-- PostgreSQL 17, "psql": <https://www.postgresql.org/docs/17/app-psql.html>
-- PostgreSQL 17, "System Catalogs": <https://www.postgresql.org/docs/17/catalogs.html>
-- PostgreSQL 17, "Database Object Management Functions" (sizes): <https://www.postgresql.org/docs/17/functions-admin.html#FUNCTIONS-ADMIN-DBOBJECT>
+- PostgreSQL 19, "Overview of PostgreSQL Internals": <https://www.postgresql.org/docs/19/overview.html>
+- PostgreSQL 19, "Database Physical Storage": <https://www.postgresql.org/docs/19/storage.html>
+- PostgreSQL 19, "psql": <https://www.postgresql.org/docs/19/app-psql.html>
+- PostgreSQL 19, "System Catalogs": <https://www.postgresql.org/docs/19/catalogs.html>
+- PostgreSQL 19, "Database Object Management Functions" (sizes): <https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-ADMIN-DBOBJECT>
 - PostgreSQL versioning policy: <https://www.postgresql.org/support/versioning/>
 - Egor Rogov, "PostgreSQL 14 Internals" (free book): <https://postgrespro.com/community/books/internals>

@@ -132,9 +132,9 @@ retry when one happens anyway.
 
 ## Further reading
 
-- PostgreSQL 17, "Transaction Isolation": <https://www.postgresql.org/docs/17/transaction-iso.html>
-- PostgreSQL 17, "Explicit Locking": <https://www.postgresql.org/docs/17/explicit-locking.html>
-- PostgreSQL 17, "Introduction to MVCC": <https://www.postgresql.org/docs/17/mvcc-intro.html>
-- PostgreSQL 17, the locking clause (FOR UPDATE, SKIP LOCKED): <https://www.postgresql.org/docs/17/sql-select.html#SQL-FOR-UPDATE-SHARE>
+- PostgreSQL 19, "Transaction Isolation": <https://www.postgresql.org/docs/19/transaction-iso.html>
+- PostgreSQL 19, "Explicit Locking": <https://www.postgresql.org/docs/19/explicit-locking.html>
+- PostgreSQL 19, "Introduction to MVCC": <https://www.postgresql.org/docs/19/mvcc-intro.html>
+- PostgreSQL 19, the locking clause (FOR UPDATE, SKIP LOCKED): <https://www.postgresql.org/docs/19/sql-select.html#SQL-FOR-UPDATE-SHARE>
 - SQL Server, "SET TRANSACTION ISOLATION LEVEL": <https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql>
 - Berenson et al., "A Critique of ANSI SQL Isolation Levels": <https://www.microsoft.com/en-us/research/publication/a-critique-of-ansi-sql-isolation-levels/>

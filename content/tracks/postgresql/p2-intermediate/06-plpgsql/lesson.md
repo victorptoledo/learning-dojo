@@ -210,10 +210,10 @@ example to forbid `DROP TABLE` in production or to log schema changes.
 
 ## Further reading
 
-- PostgreSQL 17, "PL/pgSQL — SQL Procedural Language": <https://www.postgresql.org/docs/17/plpgsql.html>
-- PostgreSQL 17, "CREATE FUNCTION": <https://www.postgresql.org/docs/17/sql-createfunction.html>
-- PostgreSQL 17, "Function Volatility Categories": <https://www.postgresql.org/docs/17/xfunc-volatility.html>
-- PostgreSQL 17, "Trigger Functions" in PL/pgSQL: <https://www.postgresql.org/docs/17/plpgsql-trigger.html>
-- PostgreSQL 17, "CREATE TRIGGER": <https://www.postgresql.org/docs/17/sql-createtrigger.html>
-- PostgreSQL 17, "Writing SECURITY DEFINER Functions Safely": <https://www.postgresql.org/docs/17/sql-createfunction.html#SQL-CREATEFUNCTION-SECURITY>
-- PostgreSQL 17, "CREATE PROCEDURE" and transaction control: <https://www.postgresql.org/docs/17/plpgsql-transactions.html>
+- PostgreSQL 19, "PL/pgSQL — SQL Procedural Language": <https://www.postgresql.org/docs/19/plpgsql.html>
+- PostgreSQL 19, "CREATE FUNCTION": <https://www.postgresql.org/docs/19/sql-createfunction.html>
+- PostgreSQL 19, "Function Volatility Categories": <https://www.postgresql.org/docs/19/xfunc-volatility.html>
+- PostgreSQL 19, "Trigger Functions" in PL/pgSQL: <https://www.postgresql.org/docs/19/plpgsql-trigger.html>
+- PostgreSQL 19, "CREATE TRIGGER": <https://www.postgresql.org/docs/19/sql-createtrigger.html>
+- PostgreSQL 19, "Writing SECURITY DEFINER Functions Safely": <https://www.postgresql.org/docs/19/sql-createfunction.html#SQL-CREATEFUNCTION-SECURITY>
+- PostgreSQL 19, "CREATE PROCEDURE" and transaction control: <https://www.postgresql.org/docs/19/plpgsql-transactions.html>

@@ -98,7 +98,7 @@ broker publish, where one can fail), and the event is a deliberate, versioned co
 ## Further reading
 
 - Debezium documentation, PostgreSQL connector and event format: <https://debezium.io/documentation/reference/stable/connectors/postgresql.html>
-- PostgreSQL documentation, logical replication: <https://www.postgresql.org/docs/17/logical-replication.html>
-- PostgreSQL documentation, replication slots: <https://www.postgresql.org/docs/17/warm-standby.html#STREAMING-REPLICATION-SLOTS>
+- PostgreSQL documentation, logical replication: <https://www.postgresql.org/docs/19/logical-replication.html>
+- PostgreSQL documentation, replication slots: <https://www.postgresql.org/docs/19/warm-standby.html#STREAMING-REPLICATION-SLOTS>
 - Chris Richardson, "Pattern: Transactional outbox": <https://microservices.io/patterns/data/transactional-outbox.html>
 - Martin Kleppmann, *Designing Data-Intensive Applications*, chapter 11 (change data capture and event sourcing)

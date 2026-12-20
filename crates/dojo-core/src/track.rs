@@ -110,7 +110,7 @@ pub enum KataLanguage {
     /// A Dockerfile (and maybe a compose file) built on the host engine and checked
     /// by `dojo-docker` with hadolint and bats.
     Docker,
-    /// SQL files checked against PostgreSQL 17 in `dojo-sql`.
+    /// SQL files checked against PostgreSQL 19 in `dojo-sql`.
     Sql,
     /// Python modules checked with pytest and ruff in `dojo-python`, or in `dojo-data`
     /// (the same checks with pyarrow and DuckDB installed).

@@ -15,7 +15,7 @@ of the folder:
 | Read the replicas | `replica_status.sql`, `lag_history.sql` (one query each) |
 | Connections and pools | `idle_in_transaction.sql`, `pool_sizing.sql`, `connection_budget.sql` |
 
-- The checks run on PostgreSQL 17. Every test runs in a transaction that is rolled back, so
+- The checks run on PostgreSQL 19. Every test runs in a transaction that is rolled back, so
   your statements run on a fresh copy of the data each time; a statement file must not contain
   `BEGIN` or `COMMIT`.
 - `play` opens `psql` on the kata's data to try things out.

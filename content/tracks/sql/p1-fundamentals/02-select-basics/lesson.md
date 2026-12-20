@@ -164,8 +164,8 @@ a better way to page.
 
 ## Further reading
 
-- PostgreSQL 17, "Queries" (table expressions, select lists, sorting, limit): <https://www.postgresql.org/docs/17/queries.html>
-- PostgreSQL 17, "LIMIT and OFFSET": <https://www.postgresql.org/docs/17/queries-limit.html>
-- PostgreSQL 17, "Conditional Expressions": <https://www.postgresql.org/docs/17/functions-conditional.html>
+- PostgreSQL 19, "Queries" (table expressions, select lists, sorting, limit): <https://www.postgresql.org/docs/19/queries.html>
+- PostgreSQL 19, "LIMIT and OFFSET": <https://www.postgresql.org/docs/19/queries-limit.html>
+- PostgreSQL 19, "Conditional Expressions": <https://www.postgresql.org/docs/19/functions-conditional.html>
 - Modern SQL, "CASE": <https://modern-sql.com/feature/case>
 - Modern SQL, SELECT without FROM: <https://modern-sql.com/use-case/select-without-from>

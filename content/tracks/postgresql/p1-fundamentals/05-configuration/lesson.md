@@ -72,6 +72,17 @@ BEGIN; SET LOCAL work_mem = '512MB'; SELECT ... ; COMMIT;
 `EXPLAIN ANALYZE` shows when a sort spilled: `Sort Method: external merge  Disk: 51200kB`.
 `log_temp_files = 0` logs every temporary file.
 
+## Defaults that changed recently
+
+| Setting | Since | Now |
+| --- | --- | --- |
+| `io_method` | 18 | `worker`: reads are asynchronous, done by I/O worker processes (`io_uring` can be chosen on Linux builds that support it, `sync` is the old behaviour). In 19 their number scales between `io_min_workers` and `io_max_workers`, which replace `io_workers` |
+| `jit` | 19 | `off` by default; before, it started whenever a plan's cost passed `jit_above_cost`. Turn it on per role or query for long analytical queries if `EXPLAIN ANALYZE` shows it pays |
+| `max_locks_per_transaction` | 19 | 128 instead of 64, and the lock table is sized differently: an old value copied from a 17 config gives half the capacity, so double it |
+
+After a major upgrade, compare your `postgresql.conf` with the new defaults before copying it
+over: a value that was a tuning choice on the old version may now be a step back.
+
 ## Timeouts every application should have
 
 | Setting | Stops | Typical value |
@@ -130,10 +141,10 @@ instance size. `pg_settings` still tells you the truth.
 
 ## Further reading
 
-- PostgreSQL 17, "Setting Parameters": <https://www.postgresql.org/docs/17/config-setting.html>
-- PostgreSQL 17, "Resource Consumption" (memory): <https://www.postgresql.org/docs/17/runtime-config-resource.html>
-- PostgreSQL 17, "Client Connection Defaults" (timeouts): <https://www.postgresql.org/docs/17/runtime-config-client.html>
-- PostgreSQL 17, "Error Reporting and Logging": <https://www.postgresql.org/docs/17/runtime-config-logging.html>
-- PostgreSQL 17, "pg_settings": <https://www.postgresql.org/docs/17/view-pg-settings.html>
-- PostgreSQL 17, "ALTER SYSTEM": <https://www.postgresql.org/docs/17/sql-altersystem.html>
+- PostgreSQL 19, "Setting Parameters": <https://www.postgresql.org/docs/19/config-setting.html>
+- PostgreSQL 19, "Resource Consumption" (memory): <https://www.postgresql.org/docs/19/runtime-config-resource.html>
+- PostgreSQL 19, "Client Connection Defaults" (timeouts): <https://www.postgresql.org/docs/19/runtime-config-client.html>
+- PostgreSQL 19, "Error Reporting and Logging": <https://www.postgresql.org/docs/19/runtime-config-logging.html>
+- PostgreSQL 19, "pg_settings": <https://www.postgresql.org/docs/19/view-pg-settings.html>
+- PostgreSQL 19, "ALTER SYSTEM": <https://www.postgresql.org/docs/19/sql-altersystem.html>
 - PostgreSQL wiki, "Tuning Your PostgreSQL Server": <https://wiki.postgresql.org/wiki/Tuning_Your_PostgreSQL_Server>

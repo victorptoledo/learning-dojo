@@ -20,7 +20,7 @@ ALTER EXTENSION pg_trgm UPDATE;                      -- after upgrading the pack
 \dx                                                  -- installed extensions in psql
 ```
 
-The files must be present on the server (packages such as `postgresql-17-postgis-3`); on managed
+The files must be present on the server (packages such as `postgresql-19-postgis-3`); on managed
 services you can only install the ones the provider allows. Some extensions must also be loaded
 at server start with `shared_preload_libraries` (a restart): `pg_stat_statements`,
 `auto_explain`, `pg_cron`, `timescaledb`, `pgaudit`.
@@ -136,10 +136,10 @@ A pooler is also where you put a short queue in front of the database: `default_
 
 ## Further reading
 
-- PostgreSQL 17, "CREATE EXTENSION": <https://www.postgresql.org/docs/17/sql-createextension.html>
-- PostgreSQL 17, "Additional Supplied Modules and Extensions" (contrib): <https://www.postgresql.org/docs/17/contrib.html>
-- PostgreSQL 17, "postgres_fdw": <https://www.postgresql.org/docs/17/postgres-fdw.html>
-- PostgreSQL 17, "Connections and Authentication" settings: <https://www.postgresql.org/docs/17/runtime-config-connection.html>
+- PostgreSQL 19, "CREATE EXTENSION": <https://www.postgresql.org/docs/19/sql-createextension.html>
+- PostgreSQL 19, "Additional Supplied Modules and Extensions" (contrib): <https://www.postgresql.org/docs/19/contrib.html>
+- PostgreSQL 19, "postgres_fdw": <https://www.postgresql.org/docs/19/postgres-fdw.html>
+- PostgreSQL 19, "Connections and Authentication" settings: <https://www.postgresql.org/docs/19/runtime-config-connection.html>
 - PgBouncer, "Features" (what works in each pooling mode): <https://www.pgbouncer.org/features.html>
 - PostgreSQL wiki, "Number Of Database Connections": <https://wiki.postgresql.org/wiki/Number_Of_Database_Connections>
 - pgvector: <https://github.com/pgvector/pgvector>

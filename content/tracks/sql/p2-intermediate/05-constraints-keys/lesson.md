@@ -142,8 +142,8 @@ indexes with `CREATE UNIQUE INDEX CONCURRENTLY` and attach them with
 
 ## Further reading
 
-- PostgreSQL 17, "Constraints": <https://www.postgresql.org/docs/17/ddl-constraints.html>
-- PostgreSQL 17, "CREATE TABLE": <https://www.postgresql.org/docs/17/sql-createtable.html>
-- PostgreSQL 17, "Generated Columns": <https://www.postgresql.org/docs/17/ddl-generated-columns.html>
+- PostgreSQL 19, "Constraints": <https://www.postgresql.org/docs/19/ddl-constraints.html>
+- PostgreSQL 19, "CREATE TABLE": <https://www.postgresql.org/docs/19/sql-createtable.html>
+- PostgreSQL 19, "Generated Columns": <https://www.postgresql.org/docs/19/ddl-generated-columns.html>
 - Modern SQL, "Structured Primary Keys": <https://modern-sql.com/blog/2026-06/structured-primary-keys>
 - roadmap.sh SQL topics (constraints, keys): <https://github.com/nilbuild/developer-roadmap/tree/master/roadmaps/sql/content>

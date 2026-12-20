@@ -35,9 +35,9 @@ the Prepare screen builds a missing one on demand. Why Docker: [D009](adr/D009-k
 | `dojo-dotnet` | `mcr.microsoft.com/dotnet/sdk:10.0` | .NET 10 build and xUnit v3, NuGet restored at build time, all feeds cleared | Design Patterns ([D079](adr/D079-katas-in-several-languages.md)) |
 | `dojo-cpp` | `gcc:16` | C++23 with warnings on, GoogleTest under AddressSanitizer and UBSan (ThreadSanitizer for concurrency), clang-tidy, clang-format | C++ |
 | `dojo-linux` | `debian:trixie-slim` | `bash -n`, bats (assert, support, file), ShellCheck, git ([D023](adr/D023-bash-katas-tested-with-bats.md)) | Linux, Git, Cyber Security, DevOps |
-| `dojo-sql` | `debian:trixie-slim` | a throwaway PostgreSQL 17 per check, fixtures loaded, every test rolled back; `play` opens psql | SQL, PostgreSQL, Data Engineer, Full-Stack, Java sidequest |
+| `dojo-sql` | `debian:trixie-slim` | a throwaway PostgreSQL 19 per check, fixtures loaded, every test rolled back; `play` opens psql | SQL, PostgreSQL, Data Engineer, Full-Stack, Java sidequest |
 | `dojo-docker` | `debian:trixie-slim` (+ hadolint) | hadolint and bats over an image built on the host engine ([D026](adr/D026-images-for-docker-sql-python.md)) | Docker, Full-Stack, Backend |
-| `dojo-k8s` | `debian:trixie-slim` | `kustomize build`, `helm template`, kubeconform against Kubernetes 1.36, bats policies; no cluster | Kubernetes, DevOps, Backend |
+| `dojo-k8s` | `debian:trixie-slim` | `kustomize build`, `helm template`, kubeconform against Kubernetes 1.38, bats policies; no cluster | Kubernetes, DevOps, Backend |
 | `dojo-aws` | `python:3.15-slim-trixie` | cfn-lint, cfn-guard, the dojo's IAM policy evaluator, boto3 with moto; no account | AWS |
 | `dojo-devops` | `debian:trixie-slim` | actionlint (+ ShellCheck), Terraform 1.17 with local providers, promtool, bats | DevOps, Rust sidequest |
 

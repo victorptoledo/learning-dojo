@@ -78,8 +78,8 @@ All 30 tracks are complete, with 885 lessons and checkpoints and 374 katas betwe
 | Docker & Containers | images, Compose, production | 27 | 11 | your Docker engine + `dojo-docker` (hadolint, bats) |
 | Kubernetes | Kubernetes 1.36, Kustomize, Helm | 28 | 10 | `dojo-k8s` (kubeconform, bats; no cluster) |
 | AWS Cloud Architecture | IAM, VPC, EC2, S3, CloudFormation, serverless, containers, security, cost | 29 | 12 | `dojo-aws` (cfn-lint, cfn-guard, IAM policy evaluator, moto; no AWS account) |
-| SQL & Relational Databases | standard SQL on PostgreSQL 17 | 30 | 12 | `dojo-sql` (a throwaway PostgreSQL 17) |
-| PostgreSQL | PostgreSQL 17 internals and operations | 27 | 11 | `dojo-sql` (other sessions opened with dblink for lock katas) |
+| SQL & Relational Databases | standard SQL on PostgreSQL 19 | 30 | 12 | `dojo-sql` (a throwaway PostgreSQL 19) |
+| PostgreSQL | PostgreSQL 19 internals and operations | 27 | 11 | `dojo-sql` (other sessions opened with dblink for lock katas) |
 | System Design | building blocks of large systems | 27 | 13 | `dojo-java` |
 | Data Structures & Algorithms | structures, techniques, interview problems | 33 | 16 | `dojo-java` (with time limits on large inputs) |
 | Design Patterns | principles and patterns, with katas in Java, Python, TypeScript, C# and Go | 28 | 13 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet` (.NET 10, xUnit), `dojo-go` (refactoring katas in five languages) |
