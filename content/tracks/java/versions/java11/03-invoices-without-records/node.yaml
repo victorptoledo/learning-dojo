@@ -1,0 +1,50 @@
+id: java.java11.invoices-without-records
+kind: kata
+status: draft
+title: "Invoices Without Records"
+summary: "Write a Money value class, map invoice statuses to labels, add up items and render an invoice on Java 11, without records, switch expressions, text blocks or String.formatted."
+objectives:
+  - { id: o1, text: "Write a value class with equals, hashCode and toString by hand", skills: [java.records] }
+  - { id: o2, text: "Map an enum with a switch statement and build multi-line text without text blocks", skills: [java.modern-syntax] }
+prerequisites: [java.java11.missing]
+difficulty: 3
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 120 }
+  hints:
+    - |-
+      The dojo compiles `src/main` with `--release 11`: `record`, `case A ->`, `"""` and `.formatted(...)` do not compile here. What does a record give you for free that `Money` must now write by hand? Which two methods must agree with each other?
+    - |-
+      `Money`: two `private final` fields; the constructor checks `Objects.requireNonNull(currency)` and `currency.matches("[A-Z]{3}")`; `equals` checks `instanceof Money`, casts and compares both fields; `hashCode` is `Objects.hash(cents, currency)`; `toString` is `"Money[cents=" + cents + ", currency=" + currency + "]"`. `label`: a `switch` statement that returns in each `case` and throws after it. `render`: a `StringBuilder` with `append(...).append('\n')`, and `String.format("%s%d.%02d", sign, abs / 100, abs % 100)` for amounts.
+    - |-
+      ```java
+      public static String label(Status status) {
+          switch (Objects.requireNonNull(status)) {
+              case DRAFT:
+                  return "Draft";
+              case SENT:
+                  return "Sent, awaiting payment";
+              case PAID:
+                  return "Paid";
+              case VOID:
+                  return "Void";
+              default:
+                  throw new IllegalArgumentException("unknown status " + status);
+          }
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the grading tests, compiling your code with --release 11.

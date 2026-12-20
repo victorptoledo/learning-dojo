@@ -1,0 +1,23 @@
+id: java.java11.upgrade-to-17
+kind: lesson
+status: draft
+title: "Moving Java 11 Code to Java 17"
+summary: "A step-by-step upgrade from 11 to 17: strongly encapsulated JDK internals, Nashorn, CMS and RMI activation removed, the build and the libraries that read bytecode, and what to adopt after: records, switch expressions and text blocks."
+objectives:
+  - { id: o1, text: "Plan an upgrade from Java 11 to 17 in small, testable steps", skills: [java.build-testing, java.production] }
+  - { id: o2, text: "Fix what Java 12 to 17 removed or locked down, starting with illegal reflective access", skills: [java.production, java.reflection] }
+  - { id: o3, text: "Adopt records, switch expressions, text blocks and instanceof patterns after the move", skills: [java.records, java.modern-syntax, java.pattern-matching] }
+prerequisites: [java.java11.missing, java.p2.build-testing]
+difficulty: 3
+estimated_minutes: 35
+xp: 150
+lesson: lesson.md
+quiz: quiz.yaml
+exercise:
+  task: 'A Java 11 service starts with --illegal-access=permit and -XX:+UseConcMarkSweepGC, evaluates rules with the Nashorn script engine, uses Lombok 1.18.12 and Spring Boot 2.3, and logs "WARNING: An illegal reflective access operation has occurred" at startup. Write the plan to move it to Java 17, with each fix.'
+  criteria:
+    - 'Builds on JDK 17 with --release 11 first, and updates Lombok, Spring Boot (2.5 or later) and other bytecode libraries'
+    - 'Treats the illegal access warning as a future error: updates the library, or adds a narrow --add-opens, since --illegal-access no longer works on 17'
+    - 'Replaces Nashorn, removed in 15, with GraalJS or another engine'
+    - 'Drops CMS, removed in 14, and chooses G1 or ZGC'
+    - 'Raises the release to 17 last, then adopts records, switch expressions and text blocks'

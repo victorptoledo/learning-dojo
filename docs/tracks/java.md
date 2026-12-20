@@ -37,7 +37,7 @@ Java 25 as it is written today: records, sealed types, pattern matching, streams
 | Version | Id | Support | Released | Supported until | Nodes |
 |---|---|---|---|---|---|
 | Java 8 | `java8` | lts | 2014-03 | - | 4 |
-| Java 11 | `java11` | lts | 2018-09 | - | 0 |
+| Java 11 | `java11` | lts | 2018-09 | - | 4 |
 | Java 17 | `java17` | lts | 2021-09 | - | 4 |
 | Java 21 | `java21` | lts | 2023-09 | - | 4 |
 | Java 25 | `java25` | lts | 2025-09 | - | 2 |
