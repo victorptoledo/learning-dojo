@@ -2,19 +2,19 @@ questions:
   - id: csv-types
     prompt: "A CSV column of product codes like 007 and 012 ends up as 7 and 12. Why?"
     options:
-      - "CSV files are compressed"
+      - "CSV files are compressed, and leading zeros are dropped to save space"
       - "CSV has no types, and a tool guessed that the column was numeric"
-      - "The file was too big"
-      - "UTF-8 cannot store zeros"
+      - "The file was too big, so the reader switched to a numeric fast path"
+      - "UTF-8 cannot store a leading zero in front of other digit characters"
     answer: 1
     explanation: "Type inference on untyped text is a classic source of silent corruption; read such columns as text."
   - id: json-float
     prompt: "Why read JSON amounts with parse_float=Decimal in a financial pipeline?"
     options:
-      - "It is faster"
-      - "A binary float cannot represent most decimal amounts exactly, so cents drift"
-      - "JSON does not allow decimals"
-      - "Decimal uses less memory"
+      - "It is faster to parse, since Decimal skips the float rounding step"
+      - "Binary floats cannot hold most decimal amounts exactly; cents drift"
+      - "JSON does not allow decimals, only integers and strings for money"
+      - "Decimal uses less memory than float when there are millions of rows"
     answer: 1
     explanation: "0.1 has no exact binary representation; decimals keep the amounts exact."
   - id: row-vs-column
@@ -25,10 +25,10 @@ questions:
   - id: parquet-why
     prompt: "SELECT avg(amount) FROM sales reads one column of a billion rows. Why is Parquet much faster than CSV here?"
     options:
-      - "Parquet files are always smaller than 1 MB"
-      - "It reads only the amount column, already typed and compressed, instead of parsing every row"
-      - "Parquet keeps an average in the header"
-      - "CSV cannot hold a billion rows"
+      - "Parquet files are always smaller than 1 MB, so they load at once"
+      - "It reads just the typed, compressed amount column, not every row"
+      - "Parquet keeps a precomputed average of each column in the header"
+      - "CSV cannot hold a billion rows, so the data is split and sampled"
     answer: 1
     explanation: "Columnar layout lets readers skip unneeded columns and decode typed, compressed data."
   - id: evolution
@@ -44,8 +44,8 @@ questions:
     prompt: "Why is one 20 GB gzip-compressed CSV slow to process in parallel?"
     options:
       - "gzip is not splittable: one reader must decompress it from the start"
-      - "CSV files cannot be compressed"
-      - "Parallel readers need JSON"
-      - "20 GB exceeds every file system"
+      - "CSV files cannot be compressed safely, so they must be read as text"
+      - "Parallel readers need JSON lines, since CSV has no record boundaries"
+      - "20 GB exceeds the file size limit of most distributed file systems"
     answer: 0
     explanation: "Splittable formats (Parquet, Avro, or many smaller files) let many workers read at once."
