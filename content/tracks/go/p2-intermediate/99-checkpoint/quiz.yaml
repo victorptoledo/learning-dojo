@@ -4,23 +4,26 @@ questions:
     prompt: "`type MatcherFunc func(Entry) bool` has a method `Match(e Entry) bool { return f(e) }`. What does that give you?"
     options:
       - "Nothing: function types cannot have methods"
-      - "Any plain function with the right signature can be converted to MatcherFunc and used as a Matcher"
-      - "It makes Matcher a generic interface"
+      - "Plain functions can be used as a Matcher"
+      - "It turns Matcher into a generic interface"
     answer: 1
     explanation: "Methods on function types are how http.HandlerFunc turns functions into http.Handler values."
   - id: reader
     skills: [go.interfaces-duck-typing]
     prompt: "Why should Parse take an io.Reader instead of a file name?"
     options:
-      - "Readers are faster than files"
-      - "Any source works: files, HTTP bodies, gzip streams, and strings.NewReader in tests"
-      - "File names cannot contain spaces"
+      - "Readers are faster than opening files"
+      - "Any source works, strings.NewReader in tests"
+      - "File names cannot contain spaces in Go"
     answer: 1
     explanation: "Accepting the smallest interface you need makes code reusable and easy to test."
   - id: interface-nil
     skills: [go.interfaces-duck-typing]
     prompt: "When is an interface value equal to nil?"
-    options: ["When its dynamic value is nil", "When both its dynamic type and value are nil", "Never"]
+    options:
+      - "When its dynamic value is nil"
+      - "When its type and value are both nil"
+      - "Never: interfaces are never nil"
     answer: 1
     explanation: "An interface holding a nil pointer of some type is not nil: the typed nil trap."
   - id: comparable-key
@@ -34,8 +37,8 @@ questions:
     prompt: "Select returns an iter.Seq. When does the matcher run?"
     options:
       - "When Select is called, for every entry"
-      - "Only while someone ranges over the sequence, and not after the loop breaks"
-      - "In a background goroutine"
+      - "Only while ranged over, until a break"
+      - "In a background goroutine started by Select"
     answer: 1
     explanation: "Iterators are lazy: the work happens inside the yield loop, as the consumer asks for values."
   - id: generic-method-limit
@@ -48,17 +51,17 @@ questions:
     skills: [go.testing]
     prompt: "What is the main benefit of running each row of a table test with t.Run?"
     options:
-      - "Rows run faster"
-      - "Each row is a named subtest that fails on its own and can be run alone with -run"
-      - "It hides failures of other rows"
+      - "The rows run faster, in parallel by default"
+      - "Each row is a named subtest that can run alone"
+      - "It hides the failures of the other rows"
     answer: 1
     explanation: "Subtests give names, isolation and selective runs, and can use t.Parallel."
   - id: iotest
     skills: [go.testing]
     prompt: "How can a test check that Parse handles a failing reader, without a real broken disk?"
     options:
-      - "It cannot"
-      - "Pass iotest.ErrReader(err), or any small type whose Read returns an error"
-      - "Delete the file while Parse runs"
+      - "It cannot, without a real broken disk"
+      - "Pass iotest.ErrReader(err) as the reader"
+      - "Delete the file while Parse is running"
     answer: 1
     explanation: "Because Parse accepts io.Reader, a fake reader is a one-liner; testing/iotest has ready-made ones."
