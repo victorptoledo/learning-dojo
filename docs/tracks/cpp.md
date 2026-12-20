@@ -36,7 +36,7 @@ C++23 on GCC 16 as it is written today: the build model and CMake, values and re
 
 | Version | Id | Support | Released | Supported until | Nodes |
 |---|---|---|---|---|---|
-| C++20 | `cpp20` | standard | 2020-12 | - | 0 |
+| C++20 | `cpp20` | standard | 2020-12 | - | 4 |
 | C++23 | `cpp23` | standard | 2024-10 | - | 0 |
 | C++26 | `cpp26` | standard | 2026-03 | - | 0 |
 

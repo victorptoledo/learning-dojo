@@ -1,5 +1,6 @@
 #!/bin/bash
-# Checks a C++ kata in /work: the code must compile with GCC 16 in C++23 mode, the visible and
+# Checks a C++ kata in /work: the code must compile with GCC 16 in C++23 mode (or the standard
+# that the kata's CMakeLists.txt pins with set(CMAKE_CXX_STANDARD NN)), the visible and
 # grading tests (staged in /work/tests) run under the sanitizers, and the compiler warnings,
 # clang-format and clang-tidy check the learner's files (the .cpp/.hpp/.h files at the top of
 # the kata folder). Prints the result in `cargo test` format (see report/dojo_report.cpp).
@@ -31,6 +32,14 @@ if [ ${#tests[@]} -eq 0 ]; then
     exit 1
 fi
 
+# The language standard: C++23, unless the kata's CMakeLists.txt pins another one, as a version
+# kata does (C++20 code must not compile if it uses C++23).
+standard=23
+pinned=$(sed -nE 's/^[[:space:]]*set[[:space:]]*\([[:space:]]*CMAKE_CXX_STANDARD[[:space:]]+([0-9]+)[[:space:]]*\).*/\1/p' CMakeLists.txt 2>/dev/null | head -1)
+case "$pinned" in
+    17 | 20 | 23 | 26) standard=$pinned ;;
+esac
+
 flavor=asan
 sanitize=(-fsanitize=address,undefined -fno-sanitize-recover=all)
 if grep -qs thread tests/sanitize; then
@@ -38,7 +47,7 @@ if grep -qs thread tests/sanitize; then
     sanitize=(-fsanitize=thread)
 fi
 gtest=/opt/dojo/gtest-$flavor
-flags=(-std=c++23 -g -O1 -fno-omit-frame-pointer -D_GLIBCXX_ASSERTIONS -pthread
+flags=(-std=c++$standard -g -O1 -fno-omit-frame-pointer -D_GLIBCXX_ASSERTIONS -pthread
     -fdiagnostics-color=never "${sanitize[@]}" -I.)
 warnings=(-Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor -Woverloaded-virtual)
 
@@ -121,7 +130,7 @@ tidy_one() {
     local file="$1" name=${1//./_}
     local found
     found=$(clang-tidy --quiet --config-file=/opt/dojo/clang-tidy "$file" -- \
-        -std=c++23 -I. -D_GLIBCXX_ASSERTIONS --gcc-install-dir="$gcc_dir" 2>/dev/null |
+        -std=c++$standard -I. -D_GLIBCXX_ASSERTIONS --gcc-install-dir="$gcc_dir" 2>/dev/null |
         tidy_log | grep -E '^[A-Za-z0-9_.-]+:[0-9]+:[0-9]+: (warning|error)' | head -6)
     result "30-tidy-$name" "clang_tidy::$name" "$found"
 }

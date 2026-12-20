@@ -123,7 +123,11 @@ optional `support_until` (`YYYY-MM`), `summary` and `status`
   has `whats-new` and a kata. Lessons have a quiz and an exercise but no bridges. `java/versions/java21`
   is the complete example.
 - A version kata pins its release where the image can enforce it: in Java, `maven.compiler.release`
-  in the kata's `pom.xml` makes `dojo-java` compile with `--release`.
+  in the kata's `pom.xml` makes `dojo-java` compile with `--release`; in Rust, `edition` in
+  `Cargo.toml`; in Python, `requires-python = ">=3.N"` in `pyproject.toml` sets ruff's
+  `--target-version` (syntax only); in C++, `set(CMAKE_CXX_STANDARD NN)` in `CMakeLists.txt` sets
+  `dojo-cpp`'s `-std=c++NN`. Node.js has no pin: tests whose names contain `structure` forbid the
+  newer APIs instead.
 
 ## Sidequest
 

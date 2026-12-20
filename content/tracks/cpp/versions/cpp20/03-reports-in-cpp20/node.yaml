@@ -1,0 +1,39 @@
+id: cpp.cpp20.reports-in-cpp20
+kind: kata
+status: draft
+title: "Reports in C++20"
+summary: "Number lines, zip keys with values, split into chunks, filter error lines and write a summary in a project pinned to C++20, without views::enumerate, zip, chunk, ranges::to, string::contains or std::print."
+objectives:
+  - { id: o1, text: "Write index loops and std::format output where C++23 has views and std::print", skills: [cpp.ranges, cpp.text-format] }
+  - { id: o2, text: "Validate arguments and build vectors of vectors without ranges::to", skills: [cpp.containers-algorithms, cpp.error-handling] }
+prerequisites: [cpp.cpp20.missing]
+difficulty: 3
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-cpp, timeout_secs: 120 }
+  hints:
+    - |-
+      The kata compiles with `-std=c++20` (see `CMakeLists.txt`), so `std::views::enumerate`, `std::ranges::to` and `std::println` do not exist here. Which C++20 tools are left for each function: an index loop, `std::format`, `std::string_view::find`?
+    - |-
+      `numbered`: a loop with an index from 1 and `std::format("{}. {}\n", i + 1, lines[i])`. `pairs`: loop to `std::min(keys.size(), values.size())`. `chunks`: throw `std::invalid_argument` when `n == 0`, then step `start` by `n` and copy `values.begin() + start` to `values.begin() + std::min(start + n, values.size())`. `errors`: `line.find("ERROR") != std::string::npos`. `write_summary`: add the counts, then `std::fputs(std::format(...).c_str(), out)` for each line.
+    - |-
+      ```cpp
+      std::vector<std::vector<int>> chunks(const std::vector<int>& values, std::size_t n) {
+          if (n == 0) {
+              throw std::invalid_argument("chunk size must be positive");
+          }
+          std::vector<std::vector<int>> out;
+          for (std::size_t start = 0; start < values.size(); start += n) {
+              const auto end = std::min(start + n, values.size());
+              out.emplace_back(values.begin() + static_cast<std::ptrdiff_t>(start),
+                               values.begin() + static_cast<std::ptrdiff_t>(end));
+          }
+          return out;
+      }
+      ```
