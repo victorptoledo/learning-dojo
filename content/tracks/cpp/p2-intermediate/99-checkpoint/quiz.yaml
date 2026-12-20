@@ -3,24 +3,27 @@ questions:
     skills: [cpp.raii-memory]
     prompt: "`auto conn = std::make_unique<Connection>(url); if (!conn->ok()) return;` Does the early return leak the connection?"
     options:
-      - "Yes: return skips the cleanup"
-      - "No: the unique_ptr's destructor runs on every way out of the scope"
-      - "Only in debug builds"
+      - "Yes: the early return skips the cleanup code"
+      - "No: unique_ptr's destructor runs on every exit"
+      - "Only in debug builds, where destructors are kept"
     answer: 1
     explanation: "RAII objects release their resource at scope exit, whatever the path: return, break or an exception."
   - id: shared-or-unique
     skills: [cpp.raii-memory]
     prompt: "A factory creates a Parser that the caller alone will use. What should it return?"
-    options: ["Parser* (raw)", "std::unique_ptr<Parser> or a Parser by value", "std::shared_ptr<Parser>"]
+    options:
+      - "A raw Parser*, which the caller deletes"
+      - "std::unique_ptr<Parser>, or Parser by value"
+      - "std::shared_ptr<Parser>, in case it is shared"
     answer: 1
     explanation: "Single ownership is unique_ptr (or a value); shared_ptr adds cost and blurs lifetimes for no reason."
   - id: vector-growth
     skills: [cpp.move-semantics]
     prompt: "A class has a move constructor without noexcept. What does std::vector do with its elements when it reallocates?"
     options:
-      - "It moves them anyway"
-      - "It copies them, to keep the strong exception guarantee (if the class is copyable)"
-      - "It refuses to compile"
+      - "It moves them anyway, since moving is always cheaper"
+      - "It copies them to keep the strong exception guarantee"
+      - "It refuses to compile until the move is made noexcept"
     answer: 1
     explanation: "vector uses std::move_if_noexcept: a throwing move could leave the old and new storage half-moved."
   - id: after-move
@@ -44,23 +47,26 @@ questions:
     skills: [cpp.error-handling]
     prompt: "A login function can fail with a wrong password several times a minute. How should it report it?"
     options:
-      - "Throw an exception every time"
-      - "Return std::expected<Session, LoginError> (or similar), because the failure is a normal outcome"
-      - "Call std::terminate"
+      - "Throw an exception each time the password is wrong"
+      - "Return std::expected<Session, LoginError>: failure is normal"
+      - "Call std::terminate, since a bad login is unrecoverable"
     answer: 1
     explanation: "Frequent, expected failures belong in the return type; exceptions are for exceptional paths."
   - id: concept-overload
     skills: [cpp.templates-concepts]
     prompt: "Two overloads: `void f(std::integral auto x)` and `void f(auto x)`. Which one does `f(5)` call?"
-    options: ["The unconstrained one", "The std::integral one, because it is more constrained", "It is ambiguous"]
+    options:
+      - "The unconstrained one, because it was declared first"
+      - "The std::integral one, because it is more constrained"
+      - "Neither: the call is ambiguous and fails to compile"
     answer: 1
     explanation: "When several candidates match, the most constrained one wins."
   - id: template-link
     skills: [cpp.templates-concepts]
     prompt: "A class template's member functions are defined in `ring.cpp` and used from `main.cpp`. What happens?"
     options:
-      - "It works like any class"
-      - "Undefined references at link time: main.cpp could not instantiate the bodies it never saw"
-      - "The compiler copies ring.cpp into main.cpp"
+      - "It works like any other class split into .h and .cpp"
+      - "Undefined references at link: main.cpp never saw the bodies"
+      - "The compiler copies ring.cpp into main.cpp to instantiate it"
     answer: 1
     explanation: "Template bodies must be visible where they are instantiated, so they go in the header."

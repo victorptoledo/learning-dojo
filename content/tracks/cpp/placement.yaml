@@ -46,7 +46,10 @@ items:
     skills: [cpp.types-values]
     difficulty: 3
     prompt: "`std::string_view v = make_name();` where make_name returns a std::string. Is reading v afterwards safe?"
-    options: ["Yes", "No: the temporary string is destroyed at the end of the statement", "Only in release builds"]
+    options:
+      - "Yes: v keeps the returned string alive"
+      - "No: the temporary dies at the end of the line"
+      - "Only in release builds, which keep the buffer"
     answer: 1
     explanation: "A view does not keep the string alive; it dangles as soon as the temporary dies."
   - id: p1-lambda-copy
@@ -102,9 +105,9 @@ items:
     difficulty: 3
     prompt: "A class has members std::string name_ and std::vector<int> scores_. You add a destructor `~Player() {}`. What did you lose?"
     options:
-      - "Nothing"
-      - "The implicit move constructor and move assignment: moves now fall back to copies"
-      - "The copy constructor"
+      - "Nothing: an empty destructor changes nothing"
+      - "The implicit moves: moving now falls back to copying"
+      - "The copy constructor, which is no longer generated"
     answer: 1
     explanation: "A user-declared destructor suppresses the implicit moves; the rule of zero says write none."
   # ---- P2 Intermediate ---------------------------------------------------------
@@ -121,7 +124,10 @@ items:
     skills: [cpp.raii-memory]
     difficulty: 3
     prompt: "An Observer holds a shared_ptr to its Subject, and the Subject holds shared_ptrs to its Observers. What happens when the rest of the program drops them?"
-    options: ["They are freed", "They leak: the cycle keeps both counts above zero", "A double free"]
+    options:
+      - "They are freed, since nothing outside points at them"
+      - "They leak: the cycle keeps both counts above zero"
+      - "A double free, as each side deletes the other"
     answer: 1
     explanation: "Make one direction a std::weak_ptr."
   - id: p2-raii-exception
@@ -129,7 +135,10 @@ items:
     skills: [cpp.raii-memory, cpp.error-handling]
     difficulty: 2
     prompt: "`std::ofstream out(path); write_all(out);` and write_all throws. Is the file closed?"
-    options: ["No, it leaks until the program exits", "Yes: out's destructor runs during stack unwinding", "Only if you catch the exception"]
+    options:
+      - "No: it stays open until the program exits"
+      - "Yes: out's destructor runs while unwinding"
+      - "Only if the exception is caught somewhere"
     answer: 1
     explanation: "Destructors of locals run while an exception propagates."
   - id: p2-noexcept-move
@@ -138,9 +147,9 @@ items:
     difficulty: 3
     prompt: "Why does a std::vector<Big> copy its elements on growth instead of moving them?"
     options:
-      - "Big's move constructor is not noexcept (or is missing)"
-      - "Vectors never move elements"
-      - "Big is too large to move"
+      - "Big's move constructor is missing or not noexcept"
+      - "Vectors never move elements when they reallocate"
+      - "Big is too large for the vector to move cheaply"
     answer: 0
     explanation: "vector moves on reallocation only when the move cannot throw."
   - id: p2-sink
@@ -155,7 +164,10 @@ items:
     skills: [cpp.error-handling]
     difficulty: 2
     prompt: "Which return type lets callers see why `parse_date` failed, without exceptions?"
-    options: ["Date*", "std::optional<Date>", "std::expected<Date, DateError>"]
+    options:
+      - "Date*, null when parsing failed"
+      - "std::optional<Date>, empty on failure"
+      - "std::expected<Date, DateError>"
     answer: 2
     explanation: "expected carries either the value or a typed error; optional only says that it failed."
   - id: p2-strong
@@ -177,7 +189,7 @@ items:
     options:
       - "template <typename T> T twice(T x);"
       - "template <typename T> requires std::integral<T> || std::floating_point<T> T twice(T x);"
-      - "template <class T> T twice(const T& x) noexcept;"
+      - "template <class T> requires std::copyable<T> && std::default_initializable<T> T twice(T x);"
     answer: 1
     explanation: "A requires-clause with standard concepts constrains T."
   - id: p2-template-header
@@ -203,8 +215,8 @@ items:
     prompt: "Which expression collects the names of active users into a std::vector<std::string>?"
     options:
       - "users | std::views::filter(active) | std::views::transform(&User::name) | std::ranges::to<std::vector>()"
-      - "std::vector(users | std::views::filter(active))"
-      - "users.filter(active).map(&User::name)"
+      - "std::vector<std::string>(users | std::views::filter(active) | std::views::transform(&User::id))"
+      - "users | std::views::transform(&User::name) | std::views::filter(active) | std::views::common"
     answer: 0
     explanation: "Filter, project, then collect with ranges::to."
   - id: p3-dangling-view
@@ -212,7 +224,10 @@ items:
     skills: [cpp.ranges]
     difficulty: 3
     prompt: "`auto active() { auto users = load(); return users | std::views::filter(is_active); }` What is wrong?"
-    options: ["Nothing", "The returned view refers to users, a local destroyed on return", "filter cannot be returned"]
+    options:
+      - "Nothing: the view owns a copy of users"
+      - "It refers to users, a local destroyed on return"
+      - "filter views cannot be returned from a function"
     answer: 1
     explanation: "Return a container, or let the caller own the data."
   - id: p3-race
@@ -229,9 +244,9 @@ items:
     difficulty: 3
     prompt: "A consumer calls `cv.wait(lock);` without a predicate, and sometimes runs with an empty queue. Why?"
     options:
-      - "Spurious wake-ups (or a notification for a value another consumer took); wait with a predicate"
-      - "The mutex was not locked"
-      - "notify_one wakes every thread"
+      - "Spurious or stolen wake-ups; wait with a predicate"
+      - "The mutex was not locked when wait was called"
+      - "notify_one wakes every waiting thread at once"
     answer: 0
     explanation: "Always re-check the condition: cv.wait(lock, [&] { return !queue.empty(); })."
   - id: p3-jthread
@@ -247,7 +262,10 @@ items:
     skills: [cpp.polymorphism]
     difficulty: 2
     prompt: "A std::vector<std::unique_ptr<Base>> holds Derived objects and Base has no virtual destructor. What happens when the vector is destroyed?"
-    options: ["Everything is fine", "Undefined behaviour: ~Derived never runs", "A compile error"]
+    options:
+      - "Everything is fine: unique_ptr knows the real type"
+      - "Undefined behaviour: ~Derived never runs"
+      - "A compile error: Base must declare a destructor"
     answer: 1
     explanation: "Polymorphic bases need a virtual destructor."
   - id: p3-variant
@@ -255,7 +273,10 @@ items:
     skills: [cpp.polymorphism, cpp.templates-concepts]
     difficulty: 3
     prompt: "Which design makes the compiler reject a handler that forgets a message type, for a fixed set of three messages?"
-    options: ["A base class with a virtual handle()", "std::variant of the three types with std::visit", "A std::string type field"]
+    options:
+      - "A base class with a virtual handle()"
+      - "std::variant of the three, with std::visit"
+      - "A std::string type field and a switch"
     answer: 1
     explanation: "std::visit needs a case for every alternative."
   # ---- P4 Files, Time and Text -------------------------------------------------
@@ -272,7 +293,10 @@ items:
     skills: [cpp.text-format, cpp.error-handling]
     difficulty: 3
     prompt: "Which check makes `std::from_chars` reject \"42px\" as an int?"
-    options: ["ec == std::errc::invalid_argument", "ptr != text.data() + text.size() after the call", "It rejects it on its own"]
+    options:
+      - "ec == std::errc::invalid_argument after the call"
+      - "ptr != text.data() + text.size() after the call"
+      - "None: from_chars already rejects trailing text"
     answer: 1
     explanation: "from_chars reads 42 and stops at 'p'; whole-text parsing compares ptr with the end."
   - id: p4-getline
@@ -288,7 +312,10 @@ items:
     skills: [cpp.files]
     difficulty: 3
     prompt: "How do you update state.json so a crash mid-write never leaves a half-written file?"
-    options: ["Write it with std::ios::trunc and flush often", "Write state.json.tmp in the same folder, close and check it, then std::filesystem::rename it over state.json", "Copy the old file to a backup first"]
+    options:
+      - "Open it with std::ios::trunc and flush after every line"
+      - "Write a .tmp in the same folder, check it, rename it over"
+      - "Copy the old file to a backup, then write in place"
     answer: 1
     explanation: "rename within one file system replaces the file in one step on POSIX."
   - id: p4-steady
@@ -304,7 +331,10 @@ items:
     skills: [cpp.chrono]
     difficulty: 4
     prompt: "A daily job runs at 01:30 local time in a zone where, one night a year, 01:00 to 02:00 happens twice. What must the code decide?"
-    options: ["Nothing, the time zone library picks one silently", "Which of the two moments to use (choose::earliest or latest), or it gets ambiguous_local_time", "To add 24h to yesterday's run instead"]
+    options:
+      - "Nothing: the library silently picks the first one"
+      - "Which moment to use, or it gets ambiguous_local_time"
+      - "To add 24 hours to yesterday's run time instead"
     answer: 1
     explanation: "time_zone::to_sys throws for ambiguous and nonexistent local times unless told how to choose."
   # ---- P5 Mastery --------------------------------------------------------------
@@ -313,7 +343,10 @@ items:
     skills: [cpp.performance]
     difficulty: 3
     prompt: "A loop sums one float field of a std::vector of 200-byte structs, and is memory bound. What layout change usually helps most?"
-    options: ["Make the field double", "A structure of arrays: keep that field in its own contiguous vector", "Store the structs in a std::list"]
+    options:
+      - "Make the float field a double instead"
+      - "Structure of arrays: that field in its own vector"
+      - "Store the structs in a std::list instead"
     answer: 1
     explanation: "Each cache line then carries 16 useful floats instead of a fraction of one."
   - id: p5-profile
@@ -321,7 +354,10 @@ items:
     skills: [cpp.performance]
     difficulty: 2
     prompt: "Which build should you profile to find the hot spots of a slow service?"
-    options: ["A debug build with -O0", "An optimised build with symbols (RelWithDebInfo)", "A build with ThreadSanitizer"]
+    options:
+      - "A debug build with -O0 and full symbols"
+      - "An optimised build with symbols (RelWithDebInfo)"
+      - "A build with ThreadSanitizer turned on"
     answer: 1
     explanation: "Profile optimised code with debug info; -O0 and sanitizers change the picture."
   - id: p5-consteval
@@ -345,7 +381,10 @@ items:
     skills: [cpp.performance, cpp.containers-algorithms]
     difficulty: 4
     prompt: "Which pair of containers gives an LRU cache O(1) get and put?"
-    options: ["std::vector + std::sort", "std::list (recency order) + std::unordered_map (key to list iterator)", "std::map alone"]
+    options:
+      - "std::vector, re-sorted with std::sort on each use"
+      - "std::list for recency + unordered_map to iterators"
+      - "std::map alone, keyed by last-used timestamp"
     answer: 1
     explanation: "The map finds the node; list::splice moves it to the front without invalidating iterators."
   - id: p5-hardening
@@ -353,7 +392,10 @@ items:
     skills: [cpp.production]
     difficulty: 3
     prompt: "A C++ service parses untrusted uploads. Which practice finds most memory bugs before attackers do?"
-    options: ["Code formatting", "Fuzzing the parser with AddressSanitizer", "Compiling with -O3"]
+    options:
+      - "Strict code formatting"
+      - "Fuzzing with AddressSanitizer"
+      - "Compiling with -O3 and LTO"
     answer: 1
     explanation: "Fuzzers explore inputs; ASan turns silent corruption into a report."
   - id: p5-extern-c
@@ -362,8 +404,8 @@ items:
     difficulty: 3
     prompt: "What is the safest way to let Go (cgo) or Python (ctypes) call a C++ library?"
     options:
-      - "Export C++ classes directly"
-      - "An extern \"C\" API with opaque handles that catches every exception and returns error codes"
-      - "Share the header with the other language"
+      - "Export the C++ classes directly to both languages"
+      - "An extern \"C\" API with opaque handles and error codes"
+      - "Share the C++ header and let each language parse it"
     answer: 1
     explanation: "C is the common ABI, and exceptions must not cross the boundary."
