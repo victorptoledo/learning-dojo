@@ -23,7 +23,11 @@ items:
     skills: [git.dag-objects]
     difficulty: 2
     prompt: "You create an empty folder logs/ in your project and run git add . and git commit. What does the commit contain for logs/?"
-    options: ["An empty tree named logs", "Nothing: Git tracks file contents, and a tree with no entries is never recorded", "A placeholder blob", "An error stops the commit"]
+    options:
+      - "An empty tree entry named logs"
+      - "Nothing: Git never records an empty tree"
+      - "A placeholder blob named logs/.keep"
+      - "An error that stops the commit"
     answer: 1
     explanation: "Trees list files; a folder without files has nothing to list. Teams add a .gitkeep file to keep one."
   - id: p1-branch-cost
@@ -31,7 +35,11 @@ items:
     skills: [git.dag-objects, git.branches]
     difficulty: 1
     prompt: "Why is creating a branch in Git instantaneous even in a huge repository?"
-    options: ["Git copies files lazily", "A branch is only a ref holding one commit hash", "Branches are stored on the server", "Git compresses the copy"]
+    options:
+      - "Git copies the files lazily, on first write"
+      - "A branch is only a ref holding a commit hash"
+      - "Branches live on the server, not locally"
+      - "Git compresses the copy of the working tree"
     answer: 1
     explanation: "Creating a branch writes one small reference; no files or commits are copied."
   - id: p1-cat-file
@@ -55,10 +63,10 @@ items:
     difficulty: 3
     prompt: ".gitignore contains logs/ and then !logs/keep.txt. Is logs/keep.txt tracked when you run git add .?"
     options:
-      - "Yes, the exception wins"
-      - "No: once the directory logs/ is excluded, Git does not look inside it, so the exception cannot apply"
-      - "Only on Windows"
-      - "Yes, but only after a commit"
+      - "Yes, the later exception always wins"
+      - "No: Git never looks inside an excluded dir"
+      - "Only on Windows, where paths are case-blind"
+      - "Yes, but only after the first commit"
     answer: 1
     explanation: "To re-include a file, ignore the contents (logs/*) instead of the directory itself, then add !logs/keep.txt."
   - id: p1-merge-commit
@@ -81,7 +89,11 @@ items:
     skills: [git.undo]
     difficulty: 2
     prompt: "Why is git commit --amend a problem after the commit was pushed to a shared branch?"
-    options: ["It deletes the remote branch", "It replaces the commit with a new one, so the shared history and yours diverge", "It cannot change the message", "It only works on main"]
+    options:
+      - "It deletes the branch on the remote"
+      - "It makes a new commit; histories diverge"
+      - "It cannot change a pushed commit message"
+      - "It only works on the main branch"
     answer: 1
     explanation: "Amend creates a new commit. The pushed one is still what others have."
   - id: p1-reset-file
@@ -89,7 +101,11 @@ items:
     skills: [git.undo]
     difficulty: 3
     prompt: "You want config.yaml back exactly as it was three commits ago, without moving the branch. Which command does it?"
-    options: ["git reset --hard HEAD~3", "git restore --source=HEAD~3 config.yaml", "git revert HEAD~3", "git checkout HEAD~3"]
+    options:
+      - "git reset --hard HEAD~3"
+      - "git restore --source=HEAD~3 config.yaml"
+      - "git revert HEAD~3 -- config.yaml"
+      - "git checkout HEAD~3"
     answer: 1
     explanation: "restore --source copies one file from a commit; reset and checkout of a commit move HEAD."
 
@@ -100,10 +116,10 @@ items:
     difficulty: 2
     prompt: "A teammate rebased the shared branch release you had pulled, and force-pushed it. What do you see on your next git pull (merge mode)?"
     options:
-      - "Nothing special"
-      - "Duplicated commits or confusing conflicts, because your old commits and their rewritten copies are merged together"
-      - "Git refuses to pull"
-      - "Your commits are deleted"
+      - "Nothing special: the pull fast-forwards"
+      - "Duplicate commits or confusing conflicts"
+      - "Git refuses to pull a rewritten branch"
+      - "Your local commits are silently deleted"
     answer: 1
     explanation: "That is why shared branches are never rebased."
   - id: p2-orig-head
@@ -118,7 +134,11 @@ items:
     skills: [git.remotes]
     difficulty: 2
     prompt: "git status says 'Your branch is ahead of origin/main by 2 commits'. Since when is that true?"
-    options: ["Since the server changed", "Since your last fetch: origin/main is your local snapshot of the server", "Always, in real time", "Since your last push only"]
+    options:
+      - "Since the server's branch last changed"
+      - "Since your last fetch of origin/main"
+      - "Always, updated in real time"
+      - "Since your last push, and only then"
     answer: 1
     explanation: "Status compares with the remote-tracking branch, which only fetch updates."
   - id: p2-push-new
@@ -134,10 +154,10 @@ items:
     difficulty: 3
     prompt: "What is the difference between git push --force and git push --force-with-lease?"
     options:
-      - "None"
-      - "--force-with-lease refuses if the server's branch is not what your origin/branch says, so it never overwrites commits you have not seen"
-      - "--force-with-lease is slower"
-      - "--force also deletes tags"
+      - "None: they are aliases of each other"
+      - "The lease refuses to drop commits you have not seen"
+      - "The lease waits for other pushes to finish first"
+      - "--force also deletes the remote's tags"
     answer: 1
     explanation: "The lease is a compare-and-swap against your last fetched value."
   - id: p2-conflict-base
@@ -146,10 +166,10 @@ items:
     difficulty: 2
     prompt: "A zdiff3 conflict shows ours 'rate = rate_for(customer)', base 'rate = 0.10' and theirs 'rate = 0.15'. What is the right resolution?"
     options:
-      - "Keep ours: it is newer code"
-      - "Keep both intents: our side moved the rate into rate_for(), their side raised it to 0.15, so apply the 0.15 inside rate_for()"
-      - "Keep theirs: the number is what matters"
-      - "Keep the base"
+      - "Keep ours: it is the newer code"
+      - "Keep both: apply 0.15 inside rate_for()"
+      - "Keep theirs: the new number is what matters"
+      - "Keep the base and ask both authors"
     answer: 1
     explanation: "The base shows what each side changed. Picking one side would silently drop the other change."
   - id: p2-modify-delete
@@ -164,7 +184,11 @@ items:
     skills: [git.history-rewriting]
     difficulty: 2
     prompt: "During review you fix a typo that belongs to commit a1b2c3d, three commits back. What is the tidiest way to record the fix?"
-    options: ["A new commit 'fix typo'", "git commit --fixup=a1b2c3d, folded later with an autosquash rebase", "git commit --amend", "Edit a1b2c3d in .git/objects"]
+    options:
+      - "A new commit called 'fix typo' on top"
+      - "git commit --fixup=a1b2c3d, then autosquash"
+      - "git commit --amend on the current commit"
+      - "Edit a1b2c3d by hand in .git/objects"
     answer: 1
     explanation: "amend only changes the last commit; a fixup commit targets any commit and folds automatically."
   - id: p2-exec
@@ -181,7 +205,11 @@ items:
     skills: [git.bisect]
     difficulty: 3
     prompt: "You want bisect to find when a page got slow, not when it broke. What lets you use words that fit?"
-    options: ["You cannot", "git bisect start --term-old=fast --term-new=slow", "git bisect perf", "git log --slow"]
+    options:
+      - "You cannot: bisect only knows good and bad"
+      - "git bisect start --term-old=fast --term-new=slow"
+      - "git bisect start --perf with a timing script"
+      - "git log --bisect --slow to mark each commit"
     answer: 1
     explanation: "Custom terms replace good and bad; the search is the same."
   - id: p3-bisect-skip
@@ -243,9 +271,9 @@ items:
     prompt: "After git pull, git status shows 'modified: vendor/lib (new commits)' though you never touched it. What does it mean?"
     options:
       - "Someone pushed to the submodule's repository"
-      - "The superproject now records a different submodule commit than the one checked out; run git submodule update"
-      - "The submodule is corrupt"
-      - "You must delete .gitmodules"
+      - "A different submodule commit is now recorded"
+      - "The submodule checkout is corrupt"
+      - "You must delete and re-create .gitmodules"
     answer: 1
     explanation: "Pulling moved the gitlink; the submodule's checkout stays where it was until you update it."
 
@@ -271,10 +299,10 @@ items:
     difficulty: 3
     prompt: "What does a 'Verified' badge on a commit tell you?"
     options:
-      - "The code was reviewed"
-      - "The commit was signed by a key registered to that account, and the signature is valid"
-      - "CI passed"
-      - "The commit contains no secrets"
+      - "The code in the commit was reviewed"
+      - "A key of that account validly signed it"
+      - "CI passed on that exact commit"
+      - "The commit was scanned for secrets"
     answer: 1
     explanation: "Signatures are about identity, nothing else."
   - id: p4-secret-order
@@ -283,10 +311,10 @@ items:
     difficulty: 3
     prompt: "A token was pushed to a public repository an hour ago. Which order of steps is right?"
     options:
-      - "Rewrite history, force-push, then maybe rotate"
-      - "Rotate the token, then rewrite history with git filter-repo, force-push and have everyone re-clone"
-      - "Make the repository private; nothing else"
-      - "Revert the commit"
+      - "Rewrite history, force-push, then rotate"
+      - "Rotate it, then filter-repo and force-push"
+      - "Make the repository private, nothing else"
+      - "Revert the commit that added the token"
     answer: 1
     explanation: "The token is already leaked; rotation is what stops its use. A revert leaves it in history."
   - id: p4-workflow-choice
@@ -294,7 +322,11 @@ items:
     skills: [git.workflows]
     difficulty: 2
     prompt: "A team deploys a web service many times a day. Which branching model fits best?"
-    options: ["Gitflow with develop and release branches", "Trunk-based development or GitHub flow with short-lived branches", "One long-lived branch per developer", "A branch per environment"]
+    options:
+      - "Gitflow with develop and release branches"
+      - "Trunk-based or GitHub flow, short branches"
+      - "One long-lived branch per developer"
+      - "One long-lived branch per environment"
     answer: 1
     explanation: "Continuous delivery needs small changes integrated quickly; flags hide unfinished work."
   - id: p4-recover-branch
@@ -303,9 +335,9 @@ items:
     difficulty: 4
     prompt: "You deleted the branch feature with git branch -D a minute ago and lost the hash. Where do you find its last tip?"
     options:
-      - "Nowhere, it is gone"
-      - "In HEAD's reflog, the entry before 'checkout: moving from feature to ...' (or the hash git branch -D printed)"
-      - "In feature's own reflog"
+      - "Nowhere: a deleted branch is gone for good"
+      - "In HEAD's reflog, or the hash -D printed"
+      - "In the branch's own reflog under logs/"
       - "In .git/refs/heads/feature.bak"
     answer: 1
     explanation: "A deleted branch loses its own reflog, but HEAD's reflog remembers where you were when you left it."

@@ -14,9 +14,9 @@ questions:
     skills: [python.packaging]
     prompt: "a.py does `from b import helper` and b.py does `from a import Config`, both at the top. What usually happens?"
     options:
-      - "It works: Python resolves cycles"
-      - "ImportError: one module sees the other half-initialised"
-      - "A SyntaxError"
+      - "It works: Python resolves import cycles"
+      - "ImportError: a module is half-initialised"
+      - "A SyntaxError raised by the parser"
     answer: 1
     explanation: "Modules run top to bottom on first import, so one of them is not finished when the other asks for a name; move the shared code to a third module."
   - id: generator-twice
@@ -35,9 +35,9 @@ questions:
     skills: [python.decorators-context]
     prompt: "In `@cache_for(seconds=60)`, what must cache_for(seconds=60) return?"
     options:
-      - "The cached result"
-      - "A decorator: a function that takes the function and returns the wrapper"
-      - "None"
+      - "The cached result of the first call"
+      - "A decorator that takes and wraps the function"
+      - "None, since it only stores the setting"
     answer: 1
     explanation: "The expression after @ is evaluated first, then its result is applied to the function."
   - id: contextmanager
@@ -59,8 +59,8 @@ questions:
     skills: [python.testing, python.decorators-context]
     prompt: "A retry decorator sleeps between attempts. What makes its tests fast and deterministic?"
     options:
-      - "Patching time.time to return 0"
-      - "Passing the sleep function in as an argument, and giving tests a fake that records the pauses"
-      - "Marking the tests as slow"
+      - "Patching time.time to always return 0"
+      - "Passing sleep in, with a fake in tests"
+      - "Marking the tests as slow and skipping them"
     answer: 1
     explanation: "Injecting the dependency lets tests replace it without patching, and lets them assert on the pauses."

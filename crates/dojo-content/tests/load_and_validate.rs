@@ -826,3 +826,61 @@ fn a_variant_language_must_be_a_bridge_language() {
         errors(&content)
     );
 }
+
+#[test]
+fn a_right_option_much_longer_than_the_wrong_ones_is_reported() {
+    let fixture = Fixture::new();
+    lesson_with_quiz(
+        &fixture,
+        r#"questions:
+  - id: giveaway
+    prompt: P
+    options: ["No", "A long and careful answer that explains everything", "Yes"]
+    answer: 1
+    explanation: E
+  - id: balanced
+    prompt: P
+    options: ["One plausible answer", "Another plausible one", "A third plausible one"]
+    answer: 1
+    explanation: E
+  - id: two-options
+    prompt: P
+    options: ["No", "A much longer right answer"]
+    answer: 1
+    explanation: E
+"#,
+    );
+
+    let content = fixture.load();
+
+    let warnings: Vec<&str> = content
+        .report
+        .issues()
+        .iter()
+        .filter(|issue| issue.message.contains("longer than every wrong one"))
+        .map(|issue| issue.message.as_str())
+        .collect();
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].contains("giveaway"));
+    assert!(!warnings[0].contains("balanced"));
+    assert!(!warnings[0].contains("two-options"));
+}
+
+#[test]
+fn short_code_answers_are_not_reported_for_length() {
+    let fixture = Fixture::new();
+    lesson_with_quiz(
+        &fixture,
+        "questions:\n  - { id: fixture, prompt: P, options: [tmp_path, capsys, monkeypatch, caplog], answer: 2, explanation: E }\n",
+    );
+
+    let content = fixture.load();
+
+    assert!(
+        !content
+            .report
+            .issues()
+            .iter()
+            .any(|issue| issue.message.contains("longer than every wrong one"))
+    );
+}

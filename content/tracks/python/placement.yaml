@@ -147,7 +147,10 @@ items:
               return "try"
           finally:
               print("cleanup")
-    options: ["\"try\", after printing cleanup", "None", "\"cleanup\""]
+    options:
+      - "\"try\", after printing cleanup"
+      - "None, after printing cleanup"
+      - "\"cleanup\", the last value seen"
     answer: 0
     explanation: "finally runs on the way out of the return, then the return value is delivered."
   - id: p2-custom-error
@@ -178,9 +181,9 @@ items:
     difficulty: 2
     prompt: "What does `uv build` produce for a pure-Python project?"
     options:
-      - "An executable"
-      - "An sdist (.tar.gz) and a wheel (.whl) in dist/"
-      - "A Docker image"
+      - "A single executable file in bin/"
+      - "An sdist and a wheel in dist/"
+      - "A Docker image tagged with the version"
     answer: 1
     explanation: "The wheel is the installable archive; the sdist holds the source for rebuilding."
   - id: p2-generator-type
@@ -195,7 +198,11 @@ items:
     skills: [python.generators-memory]
     difficulty: 3
     prompt: "Which expression takes the first 3 items of an iterator `events` without consuming the rest?"
-    options: ["events[:3]", "list(islice(events, 3))", "list(events)[:3]"]
+    options:
+      - "events[:3]"
+      - "list(islice(events, 3))"
+      - "list(events)[:3]"
+      - "next(events, 3)"
     answer: 1
     explanation: "Iterators cannot be sliced with []; list(events) would consume everything."
   - id: p2-wraps
@@ -204,9 +211,9 @@ items:
     difficulty: 3
     prompt: "A decorator returns its inner wrapper without functools.wraps. What breaks?"
     options:
-      - "The function can no longer be called"
-      - "The function's __name__ and __doc__ become the wrapper's, which confuses logs, help() and tests"
-      - "Nothing"
+      - "The decorated function can no longer be called"
+      - "__name__ and __doc__ become the wrapper's"
+      - "Nothing: Python copies the metadata itself"
     answer: 1
     explanation: "wraps copies the original metadata and sets __wrapped__."
   - id: p2-exitstack
@@ -228,7 +235,11 @@ items:
     skills: [python.testing]
     difficulty: 2
     prompt: "Which built-in fixture sets an environment variable for one test and restores it afterwards?"
-    options: ["tmp_path", "capsys", "monkeypatch", "caplog"]
+    options:
+      - "tmp_path"
+      - "capsys"
+      - "monkeypatch"
+      - "caplog"
     answer: 2
     explanation: "monkeypatch.setenv (and setattr, setitem) undo themselves after the test."
   - id: p2-lazy-scope
@@ -237,9 +248,9 @@ items:
     difficulty: 4
     prompt: "Where may the 3.15 `lazy import` statement appear?"
     options:
-      - "Anywhere an import is allowed"
-      - "Only at module level, not inside functions, classes or try blocks"
-      - "Only inside functions"
+      - "Anywhere an import statement is allowed"
+      - "Only at module level, outside try blocks"
+      - "Only inside functions, never at the top"
     answer: 1
     explanation: "PEP 810 restricts lazy imports to module scope; elsewhere it is a SyntaxError."
   # ---- P3 Advanced -------------------------------------------------------------
@@ -249,9 +260,9 @@ items:
     difficulty: 3
     prompt: "What does `asyncio.gather(*coros, return_exceptions=True)` do when one coroutine raises?"
     options:
-      - "Cancels the others and raises"
-      - "Returns the exception object in that coroutine's position of the results list"
-      - "Ignores the coroutine"
+      - "Cancels the others and raises the error"
+      - "Puts the exception in that result's slot"
+      - "Drops that coroutine from the results"
     answer: 1
     explanation: "With return_exceptions=True every coroutine runs to the end and failures come back as values."
   - id: p3-cancelled
@@ -260,9 +271,9 @@ items:
     difficulty: 4
     prompt: "Why should a coroutine not catch asyncio.CancelledError and carry on?"
     options:
-      - "It is a SyntaxError"
-      - "Timeouts and task groups rely on cancellation; swallowing it makes them hang or misbehave"
-      - "It slows the loop down"
+      - "Catching it is a SyntaxError in async code"
+      - "Timeouts and task groups hang without it"
+      - "It makes the event loop run more slowly"
     answer: 1
     explanation: "Clean up in finally and let CancelledError propagate, so the canceller sees the task end."
   - id: p3-threads-cpu
@@ -309,7 +320,7 @@ items:
     prompt: "What is the complexity of `[x for x in a if x in b]` when a and b are lists of n items, and how do you fix it?"
     options:
       - "O(n); it is already optimal"
-      - "O(n²); convert b to a set first for O(n)"
+      - "O(n²); make b a set first"
       - "O(log n); sort b first"
     answer: 1
     explanation: "Each in on a list scans it; a set makes each check O(1) on average."
@@ -320,9 +331,9 @@ items:
     difficulty: 3
     prompt: "A CSV export from an old Windows tool reads as 'SÃ£o Paulo' instead of 'São Paulo'. What happened?"
     options:
-      - "The file is corrupted"
-      - "UTF-8 bytes were decoded with a single-byte encoding such as cp1252 (or the reverse): the encoding used to read does not match the file"
-      - "csv does not support accents"
+      - "The file is corrupted and must be exported again"
+      - "UTF-8 bytes were read with cp1252 (or the reverse)"
+      - "The csv module does not support accented letters"
     answer: 1
     explanation: "Mojibake means a decoding mismatch; read with the file's real encoding, named explicitly."
   - id: p4-csv-module
@@ -331,9 +342,9 @@ items:
     difficulty: 2
     prompt: "Why does `line.split(\",\")` break on real CSV files?"
     options:
-      - "It is too slow"
-      - "Quoted fields can contain commas (and newlines), which only a CSV parser such as csv.reader handles"
-      - "split removes empty fields"
+      - "It is too slow on large files"
+      - "Quoted fields may contain commas"
+      - "split silently drops empty fields"
     answer: 1
     explanation: "\"Lisbon, Portugal\" is one field; csv.reader and DictReader follow the quoting rules."
   - id: p4-atomic-replace
@@ -358,7 +369,8 @@ items:
     options:
       - "s.lower()"
       - "unicodedata.normalize(\"NFKC\", s).casefold()"
-      - "s.encode(\"ascii\", \"ignore\")"
+      - "s.encode(\"ascii\", \"ignore\").lower()"
+      - "unicodedata.normalize(\"NFC\", s).upper()"
     answer: 1
     explanation: "NFKC folds full-width forms to ASCII letters, and casefold maps ß to ss."
   - id: p4-dst-wall-time
@@ -367,9 +379,9 @@ items:
     difficulty: 4
     prompt: "a and b are aware datetimes with the same ZoneInfo, on either side of a daylight saving change. What does b - a measure?"
     options:
-      - "The real elapsed time"
-      - "The difference in wall-clock time, ignoring the offset change; convert both to UTC for elapsed time"
-      - "It raises TypeError"
+      - "The real elapsed time between them"
+      - "The wall-clock difference; use UTC instead"
+      - "Nothing: it raises TypeError"
     answer: 1
     explanation: "Python treats same-tzinfo arithmetic as wall time; arithmetic across zones (or in UTC) uses the offsets."
   # ---- P5 Mastery --------------------------------------------------------------
@@ -389,7 +401,10 @@ items:
     skills: [python.internals, python.asyncio-gil]
     difficulty: 5
     prompt: "On the standard build, how often is a thread running Python code asked to release the GIL by default?"
-    options: ["Every bytecode instruction", "Every 5 milliseconds (sys.getswitchinterval())", "Only when it finishes"]
+    options:
+      - "After every bytecode instruction"
+      - "Every 5 ms (sys.getswitchinterval())"
+      - "Only when the thread finishes"
     answer: 1
     explanation: "The switch interval defaults to 0.005 s; I/O releases the GIL earlier."
   - id: p5-fastapi-def
@@ -409,9 +424,9 @@ items:
     difficulty: 3
     prompt: "What is FastAPI's Depends used for?"
     options:
-      - "Declaring package dependencies"
-      - "Injecting per-request dependencies such as a database session or the current user"
-      - "Ordering middleware"
+      - "Declaring the package's dependencies"
+      - "Injecting per-request things, like a session"
+      - "Setting the order in which middleware runs"
     answer: 1
     explanation: "Depends builds a dependency for each request (with cleanup for yield dependencies) and can be overridden in tests."
   - id: p5-log-format
@@ -421,8 +436,8 @@ items:
     prompt: "Why prefer `log.info(\"user %s\", user_id)` over `log.info(f\"user {user_id}\")`?"
     options:
       - "f-strings are not allowed in log calls"
-      - "Formatting is deferred until the record is emitted, and handlers can keep the argument as data"
-      - "It is shorter"
+      - "Formatting waits until a record is emitted"
+      - "It is shorter and easier to read"
     answer: 1
     explanation: "Lazy arguments cost nothing when the level is disabled and give structured handlers the raw values."
   - id: p5-workers
@@ -431,8 +446,8 @@ items:
     difficulty: 4
     prompt: "Why does a standard-build Python web service usually run several worker processes per machine?"
     options:
-      - "To isolate users from each other"
-      - "Because one process runs Python code on one core at a time because of the GIL"
-      - "Because Uvicorn requires it"
+      - "To isolate one user's data from another's"
+      - "The GIL runs Python on one core per process"
+      - "Because Uvicorn refuses to run single-process"
     answer: 1
     explanation: "Several processes (or replicas) use several cores; size them by measuring CPU and memory."

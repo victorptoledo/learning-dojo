@@ -3,18 +3,18 @@ questions:
     skills: [python.files-io]
     prompt: "A CSV exported from Excel makes `row[\"id\"]` raise KeyError, although the file clearly has an id column first. What is the likely cause and fix?"
     options:
-      - "The file is UTF-16: open it with encoding=\"utf-16\""
-      - "A BOM is glued to the first header, \"\\ufeffid\": open it with encoding=\"utf-8-sig\""
-      - "DictReader lower-cases headers: use row[\"ID\"]"
+      - "The file is UTF-16: open with encoding=\"utf-16\""
+      - "A BOM sticks to \"id\": open with encoding=\"utf-8-sig\""
+      - "DictReader upper-cases headers: use row[\"ID\"]"
     answer: 1
     explanation: "utf-8-sig drops a leading byte order mark, so the first column is called id again."
   - id: atomic-same-dir
     skills: [python.files-io]
     prompt: "Why must the temporary file for an atomic write be created in the target's folder, not in /tmp?"
     options:
-      - "/tmp is cleared at every boot"
-      - "os.replace is only atomic within one file system; across file systems it fails or becomes a copy that readers can see half done"
-      - "Python cannot write to /tmp"
+      - "/tmp is cleared at every boot, so it may vanish"
+      - "os.replace is only atomic within one file system"
+      - "Python is not allowed to write files into /tmp"
     answer: 1
     explanation: "A rename is atomic on one file system; /tmp is often a different one (tmpfs), so the move would not be a rename."
   - id: oserror
@@ -29,6 +29,7 @@ questions:
       - "re.match(r\"\\d\\d:\\d\\d\", s)"
       - "re.fullmatch(r\"([01]\\d|2[0-3]):[0-5]\\d\", s, re.ASCII)"
       - "re.search(r\"([01]\\d|2[0-3]):[0-5]\\d\", s)"
+      - "re.fullmatch(r\"[0-2]?\\d:[0-5]\\d\", s, re.ASCII)"
     answer: 1
     explanation: "fullmatch anchors both ends, the alternation limits hours to 00-23, and re.ASCII keeps \\d to 0-9."
   - id: nfkc-key
@@ -44,9 +45,9 @@ questions:
     skills: [python.datetime]
     prompt: "In Lisbon the clocks jump from 01:00 to 02:00 on 2026-03-29. What does `datetime(2026, 3, 29, 1, 30, tzinfo=ZoneInfo(\"Europe/Lisbon\"))` do?"
     options:
-      - "Raises ValueError: the time does not exist"
-      - "Creates a datetime for a wall time that never happened; converting it to UTC and back gives 02:30"
-      - "Silently becomes 02:30"
+      - "Raises ValueError: that time does not exist"
+      - "Creates a non-existent wall time; via UTC it is 02:30"
+      - "Silently creates 02:30 instead of 01:30"
     answer: 1
     explanation: "Python never raises for gaps or folds; the value is created, and you detect the problem with fold and a round trip through UTC."
   - id: elapsed
@@ -62,8 +63,8 @@ questions:
     skills: [python.datetime]
     prompt: "A weekly report groups by `(d.year, d.isocalendar().week)`. What goes wrong on 2027-01-01?"
     options:
-      - "Nothing"
-      - "It lands in (2027, 53), a week that does not exist, instead of (2026, 53)"
-      - "isocalendar raises for January dates"
+      - "Nothing: the key is still correct"
+      - "It becomes (2027, 53) instead of (2026, 53)"
+      - "isocalendar raises for early January dates"
     answer: 1
     explanation: "Week 53 belongs to ISO year 2026; always pair the week with isocalendar().year."

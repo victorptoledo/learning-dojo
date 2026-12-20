@@ -29,9 +29,9 @@ items:
       count += 1;
       println!("{count}");
     options:
-      - "It prints 2"
-      - "Compile error: cannot assign twice to immutable variable"
-      - "It prints 1"
+      - "It prints 2, since count is inferred as mutable"
+      - "Compile error: cannot assign twice to immutable"
+      - "It prints 1, because += is ignored on a let"
     answer: 1
     explanation: "Bindings are immutable by default; write let mut count = 1;."
   - id: p1-shadow-type
@@ -82,9 +82,9 @@ items:
       a.push(3);
       b.push(4);
     options:
-      - "Vectors cannot be borrowed mutably"
-      - "Two mutable borrows of v are alive at the same time"
-      - "push needs ownership of v"
+      - "Vectors can never be borrowed mutably"
+      - "Two mutable borrows of v are alive at once"
+      - "push needs ownership of v, not a borrow"
     answer: 1
     explanation: "Only one &mut may exist while it is in use; a is still used after b is created."
   - id: p1-len-borrow
@@ -140,7 +140,11 @@ items:
     skills: [rust.collections]
     difficulty: 2
     prompt: "How do you get the first character of a String s safely?"
-    options: ["s[0]", "s.chars().next()", "s.first()"]
+    options:
+      - "s[0]"
+      - "s.chars().next()"
+      - "s.first()"
+      - "s.as_bytes()[0]"
     answer: 1
     explanation: "Strings are UTF-8 and cannot be indexed; chars().next() returns an Option<char>."
 
@@ -151,9 +155,9 @@ items:
     difficulty: 3
     prompt: "In fn read() -> Result<u32, ParseIntError>, what does \"42x\".parse::<u32>()? do?"
     options:
-      - "Panics"
-      - "Returns the Err from read() immediately"
-      - "Gives 0 and continues"
+      - "It panics with the parse error"
+      - "read() returns that Err at once"
+      - "It gives 0 and carries on"
     answer: 1
     explanation: "? returns the error to the caller when the value is an Err."
   - id: p2-option-map
@@ -171,9 +175,9 @@ items:
     difficulty: 3
     prompt: "fn largest<T: PartialOrd + Copy>(items: &[T]) -> T. What does the bound promise?"
     options:
-      - "T is a number"
-      - "Values of T can be compared with < and copied out of the slice"
-      - "T lives forever"
+      - "T is one of the built-in number types"
+      - "T values can be compared and copied out"
+      - "T lives for the whole program ('static)"
     answer: 1
     explanation: "Trait bounds list the abilities the function body needs."
   - id: p2-derive
@@ -207,9 +211,9 @@ items:
     difficulty: 2
     prompt: "What does #[cfg(test)] on mod tests do?"
     options:
-      - "Runs the module at start-up"
+      - "Runs the module once at start-up"
       - "Compiles the module only for cargo test"
-      - "Marks every function as a test"
+      - "Marks every function inside as a test"
     answer: 1
     explanation: "The module, and the dependencies it pulls in, stay out of normal builds."
   - id: p2-pub-field
@@ -218,9 +222,9 @@ items:
     difficulty: 3
     prompt: "pub struct Account { balance: u64 } in mod bank. Can main write account.balance = 5?"
     options:
-      - "Yes, the struct is pub"
+      - "Yes, because the struct itself is pub"
       - "No, the field is private to mod bank"
-      - "Only with unsafe"
+      - "Only inside an unsafe block"
     answer: 1
     explanation: "Fields are private unless marked pub, even when the struct is public."
 
@@ -231,9 +235,9 @@ items:
     difficulty: 3
     prompt: "Why does fn pick(a: &str, b: &str) -> &str need a lifetime annotation?"
     options:
-      - "Functions returning references always need one"
-      - "With two reference inputs and no self, elision cannot tell which one the result borrows"
-      - "Because &str is not Copy"
+      - "Every function returning a reference needs one"
+      - "Elision cannot tell which input the result borrows"
+      - "Because &str is not Copy, so it needs a lifetime"
     answer: 1
     explanation: "Elision gives the output the single input lifetime, or self's; here there are two."
   - id: p3-return-local
@@ -269,7 +273,10 @@ items:
     skills: [rust.smart-pointers]
     difficulty: 4
     prompt: "When does RefCell report a borrow error?"
-    options: ["At compile time", "At run time, with a panic", "Never"]
+    options:
+      - "At compile time, like &mut"
+      - "At run time, with a panic"
+      - "Never: it allows any borrow"
     answer: 1
     explanation: "RefCell moves the borrow rules to run time; two active borrow_mut calls panic."
   - id: p3-box-recursive
@@ -278,9 +285,9 @@ items:
     difficulty: 2
     prompt: "Why does enum List { Cons(i32, List), Nil } not compile, while Cons(i32, Box<List>) does?"
     options:
-      - "Box makes the size known: a pointer instead of an infinitely nested value"
-      - "Enums cannot hold integers"
-      - "Box makes the list immutable"
+      - "Box gives a known size: a pointer, not nesting"
+      - "Enums cannot hold an i32 next to another enum"
+      - "Box makes the list immutable, so it is allowed"
     answer: 0
     explanation: "A recursive type needs indirection so the compiler can compute its size."
   - id: p3-arc-mutex
@@ -298,8 +305,8 @@ items:
     prompt: "Why does thread::spawn(|| println!(\"{v:?}\")) need move when v is a local Vec?"
     options:
       - "The thread may outlive the function, so it must own v"
-      - "println! needs ownership"
-      - "Vectors are not Send"
+      - "println! takes ownership of the values it prints"
+      - "Vectors are not Send, and move makes them Send"
     answer: 0
     explanation: "spawn requires 'static; move transfers ownership of v to the thread."
 
@@ -318,9 +325,9 @@ items:
     difficulty: 4
     prompt: "Why is impl std::fmt::Display for Vec<String> refused, and what is the usual fix?"
     options:
-      - "Vec cannot be printed; use Debug instead"
-      - "Neither the trait nor the type is from your crate (orphan rule); wrap the Vec in a newtype"
-      - "Display needs a lifetime; add <'a>"
+      - "Vec cannot implement Display; derive Debug instead"
+      - "Orphan rule: trait and type are foreign; use a newtype"
+      - "Display needs a lifetime here; add <'a> to the impl"
     answer: 1
     explanation: "A local tuple struct such as struct Lines(Vec<String>) is your type, so you may implement any trait for it."
   - id: p4-macro-repeat
@@ -336,9 +343,9 @@ items:
     difficulty: 4
     prompt: "A macro expands to { let tmp = $x; tmp * 2 }. The caller already has a variable named tmp. What happens?"
     options:
-      - "The caller's tmp is overwritten"
-      - "Nothing bad: macro hygiene keeps the macro's tmp separate"
-      - "A compile error about a duplicate name"
+      - "The caller's tmp is silently overwritten"
+      - "Nothing: hygiene keeps the macro's tmp apart"
+      - "A compile error about a duplicate binding"
     answer: 1
     explanation: "Local names created by macro_rules! cannot clash with the caller's; paths still need $crate."
   - id: p4-unsafe-deref
@@ -358,7 +365,10 @@ items:
     skills: [rust.unsafe-ffi]
     difficulty: 5
     prompt: "A container stores values in an array of MaybeUninit<T> and has no Drop impl. What happens to its values when it is dropped?"
-    options: ["They are dropped as usual", "They leak: MaybeUninit never drops its contents", "Undefined behaviour every time"]
+    options:
+      - "They are dropped as usual, one by one"
+      - "They leak: MaybeUninit never drops them"
+      - "Undefined behaviour on every drop"
     answer: 1
     explanation: "MaybeUninit does not know whether it holds a value; the container must drop the initialised slots itself, each exactly once."
   # ---- P5 Mastery --------------------------------------------------------------
@@ -409,9 +419,9 @@ items:
     difficulty: 2
     prompt: "Why must you benchmark and deploy a --release build?"
     options:
-      - "Debug builds are unoptimised and can be many times slower"
-      - "Debug builds cannot run outside cargo"
-      - "Release builds include more checks"
+      - "Debug builds are unoptimised, often many times slower"
+      - "Debug builds only run when started through cargo"
+      - "Release builds add extra checks, so they are safer"
     answer: 0
     explanation: "--release turns on optimisations; debug builds favour compile speed and debugging."
   - id: p5-waker

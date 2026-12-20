@@ -39,9 +39,9 @@ items:
     difficulty: 3
     prompt: "Why is a counter field (int requests;) in a @RestController a problem?"
     options:
-      - "Controllers cannot have fields"
-      - "The controller is a singleton shared by all request threads, so the updates race"
-      - "It resets on every request"
+      - "Controllers cannot declare instance fields"
+      - "One singleton serves all threads, so updates race"
+      - "It is reset to 0 at the start of every request"
     answer: 1
     explanation: "Singleton beans are shared; mutable state needs thread safety or should not be there."
   - id: p1-env-var
@@ -67,7 +67,7 @@ items:
     options:
       - "@PathVariable String status"
       - "@RequestParam(required = false) String status"
-      - "@RequestBody String status"
+      - "@RequestBody(required = false) String status"
     answer: 1
     explanation: "Query parameters are read with @RequestParam; required = false allows it to be missing."
   - id: p1-created
@@ -86,7 +86,10 @@ items:
     skills: [spring.validation-errors]
     difficulty: 2
     prompt: "The record has @NotBlank String name, but the controller declares @RequestBody NewUser body without @Valid. A blank name arrives. What happens?"
-    options: ["400 Bad Request", "The method runs with the blank name", "500"]
+    options:
+      - "400 Bad Request from the validator"
+      - "The method runs with the blank name"
+      - "500, from a ConstraintViolationException"
     answer: 1
     explanation: "Constraints are only checked when the parameter is annotated with @Valid or @Validated."
   - id: p1-advice
@@ -94,7 +97,10 @@ items:
     skills: [spring.validation-errors]
     difficulty: 3
     prompt: "What does an @ExceptionHandler method in a @RestControllerAdvice apply to?"
-    options: ["Only the advice class", "Exceptions thrown by any controller", "Only checked exceptions"]
+    options:
+      - "Only to methods of the advice class"
+      - "Exceptions thrown by any controller"
+      - "Only to checked exceptions"
     answer: 1
     explanation: "Controller advice handlers are shared by all controllers."
   - id: p1-problem
@@ -111,7 +117,11 @@ items:
     skills: [spring.data-jpa]
     difficulty: 2
     prompt: "What does every JPA entity need besides @Entity?"
-    options: ["A public setter per field", "An @Id and a no-argument constructor", "A record declaration", "A toString"]
+    options:
+      - "A public setter for every field"
+      - "An @Id and a no-argument constructor"
+      - "To be declared as a Java record"
+      - "An overridden toString and hashCode"
     answer: 1
     explanation: "Hibernate identifies rows by the id and instantiates entities through a no-arg constructor."
   - id: p2-derived-exists
@@ -126,7 +136,10 @@ items:
     skills: [spring.data-jpa]
     difficulty: 3
     prompt: "What does @Transactional(readOnly = true) on a query method mainly tell Hibernate?"
-    options: ["Reject any read", "It can skip dirty checking because nothing will be written", "Use a second database"]
+    options:
+      - "Reject any query that reads rows"
+      - "Skip dirty checking: nothing is written"
+      - "Route the query to a second database"
     answer: 1
     explanation: "Read-only transactions avoid change tracking overhead."
   - id: p2-nplus1
@@ -136,8 +149,8 @@ items:
     prompt: "A page of 50 orders shows each customer's name and runs 51 queries. What is the usual fix?"
     options:
       - "Make the association EAGER everywhere"
-      - "Fetch the customers in the same query (join fetch or @EntityGraph)"
-      - "Add a cache"
+      - "Join fetch the customers or use @EntityGraph"
+      - "Add a second-level cache for customers"
     answer: 1
     explanation: "N+1 is fixed by fetching what the use case needs in the query."
   - id: p2-page-endpoint
@@ -146,9 +159,9 @@ items:
     difficulty: 3
     prompt: "An endpoint returns every product in the table. What should it do instead?"
     options:
-      - "Return a page (Pageable/Page) mapped to a response record"
-      - "Return the entities directly"
-      - "Add more memory"
+      - "Return a Page mapped to a response record"
+      - "Return the entities directly, but lazily"
+      - "Raise the heap size so the list fits"
     answer: 0
     explanation: "Unbounded lists grow with the data; pages with a total keep responses bounded."
   - id: p2-mockitobean
@@ -171,7 +184,10 @@ items:
     skills: [spring.http-clients]
     difficulty: 3
     prompt: "A remote API sometimes hangs. What protects your service first?"
-    options: ["A larger thread pool", "Connect and read timeouts on the client", "Retrying immediately"]
+    options:
+      - "A larger thread pool for outgoing calls"
+      - "Connect and read timeouts on the client"
+      - "Retrying the call immediately on a hang"
     answer: 1
     explanation: "Without timeouts, hanging calls hold threads (and connections) indefinitely."
   - id: p2-http-interface
@@ -204,9 +220,9 @@ items:
     difficulty: 4
     prompt: "When is it reasonable to disable CSRF protection?"
     options:
-      - "Always: it slows requests"
-      - "For a stateless API that authenticates each request with a header token, not cookies"
-      - "For any app with form login"
+      - "Always, since it slows every request"
+      - "Stateless API with a header token, no cookies"
+      - "Any application that uses form login"
     answer: 1
     explanation: "CSRF exploits credentials the browser sends automatically, such as session cookies."
   - id: p3-security-test
@@ -236,7 +252,10 @@ items:
     skills: [spring.async-caching]
     difficulty: 3
     prompt: "An email must be sent only if the order transaction commits. Which listener?"
-    options: ["@EventListener", "@TransactionalEventListener", "@Scheduled"]
+    options:
+      - "@EventListener"
+      - "@TransactionalEventListener"
+      - "@Scheduled(fixedDelay = 0)"
     answer: 1
     explanation: "@TransactionalEventListener runs after commit by default."
   - id: p3-cache-self
@@ -254,7 +273,10 @@ items:
     skills: [spring.production]
     difficulty: 3
     prompt: "In production with Flyway, what should Hibernate do with the schema?"
-    options: ["create-drop", "update", "validate (or nothing)"]
+    options:
+      - "create-drop"
+      - "update (auto-migrate)"
+      - "validate (or none)"
     answer: 2
     explanation: "Migrations own the schema; Hibernate only checks it matches the entities."
   - id: p4-liveness
@@ -269,7 +291,10 @@ items:
     skills: [spring.native-aot]
     difficulty: 4
     prompt: "A native image is built with the dev profile's beans. You start it with --spring.profiles.active=prod. Which beans exist?"
-    options: ["The prod ones", "The ones fixed at build time by AOT processing", "None"]
+    options:
+      - "The prod ones, chosen at startup"
+      - "The ones fixed at build time by AOT"
+      - "None: profiles are off in native"
     answer: 1
     explanation: "AOT fixes the bean configuration when it runs; build per configuration that changes beans."
   - id: p4-aot-cache
@@ -285,9 +310,9 @@ items:
     difficulty: 4
     prompt: "What does a Spring Modulith verify() test catch?"
     options:
-      - "Slow SQL queries"
-      - "A module using another module's internal types, or cycles between modules"
-      - "Missing tests"
+      - "Slow SQL queries in each module"
+      - "Use of other modules' internals, or cycles"
+      - "Modules that have no tests of their own"
     answer: 1
     explanation: "It checks the module structure against the allowed dependencies."
   - id: p4-split
@@ -296,8 +321,8 @@ items:
     difficulty: 3
     prompt: "Which is the strongest reason to extract a module into a separate service?"
     options:
-      - "It has more than 50 classes"
-      - "A separate team must deploy it independently and it scales differently"
-      - "To use a newer Spring version in one place"
+      - "It has grown past 50 classes"
+      - "Its own team deploys it apart and it scales differently"
+      - "One part wants a newer Spring version than the rest"
     answer: 1
     explanation: "Independent deployment and scaling justify the costs of distribution."
