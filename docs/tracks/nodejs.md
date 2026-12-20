@@ -37,7 +37,7 @@ Node.js 26 backends written in TypeScript: V8 and libuv, the event loop, modules
 |---|---|---|---|---|---|
 | Node.js 22 | `node22` | lts | 2024-04 | 2027-04 | 4 |
 | Node.js 24 | `node24` | lts | 2025-05 | 2028-04 | 4 |
-| Node.js 26 | `node26` | lts | 2026-05 | 2029-04 | 0 |
+| Node.js 26 | `node26` | lts | 2026-05 | 2029-04 | 2 |
 
 ## Sidequests
 

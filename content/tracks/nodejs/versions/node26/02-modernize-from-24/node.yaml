@@ -1,0 +1,37 @@
+id: nodejs.node26.modernize-from-24
+kind: kata
+status: draft
+title: "Modernize Node.js 24 Code"
+summary: "Code written for Node.js 24 already works on 26: rewrite its workarounds with Temporal, Map.getOrInsertComputed and Uint8Array base64, without changing what it does."
+objectives:
+  - { id: o1, text: "Replace Date arithmetic in UTC with Temporal.PlainDate", skills: [nodejs.async-patterns] }
+  - { id: o2, text: "Group with getOrInsertComputed and encode with Uint8Array base64", skills: [nodejs.streams-buffers] }
+prerequisites: [nodejs.node26.whats-new]
+difficulty: 3
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-node, timeout_secs: 60 }
+  hints:
+    - |-
+      The behaviour tests already pass: the starter is correct Node.js 24 code. Read the names of the failing tests. Which three workarounds do they look for in `visits.ts`, and which Node.js 26 feature replaces each?
+    - |-
+      Parse days with `Temporal.PlainDate.from(day, { overflow: "reject" })`, which throws `RangeError` for bad input; add with `.add({ days })` and count with `from.until(to).days`. The day of a timestamp is `Temporal.Instant.fromEpochMilliseconds(ms).toZonedDateTimeISO("UTC").toPlainDate()`. Group with `buckets.getOrInsertComputed(day, () => []).push(visit)`. Encode with `bytes.toBase64({ alphabet: "base64url", omitPadding: true })` and decode with `Uint8Array.fromBase64(text, { alphabet: "base64url" })`.
+    - |-
+      ```ts
+      function parseDay(day: string): Temporal.PlainDate {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+          throw new RangeError(`not a day: ${day}`);
+        }
+        return Temporal.PlainDate.from(day, { overflow: "reject" });
+      }
+
+      export function addDays(day: string, days: number): string {
+        return parseDay(day).add({ days }).toString();
+      }
+      ```
