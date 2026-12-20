@@ -32,7 +32,11 @@ items:
     skills: [aws.iam-least-privilege]
     difficulty: 3
     prompt: "In one account, a bucket policy allows role R to GetObject; R's identity policies say nothing about S3. Can R read?"
-    options: ["No, identity policies must allow it", "Yes: within one account an allow in either the identity or the resource policy is enough", "Only with an SCP", "Only from the console"]
+    options:
+      - "No: identity policies must allow it"
+      - "Yes: either allow is enough"
+      - "Only with an SCP in place"
+      - "Only from the console"
     answer: 1
     explanation: "Same-account access needs an allow in one of them and no explicit deny; cross-account needs both."
   - id: p1-stop-start
@@ -40,7 +44,11 @@ items:
     skills: [aws.ec2]
     difficulty: 2
     prompt: "You stop and start an EC2 instance without an Elastic IP. What changes?"
-    options: ["Nothing", "Its public IPv4 address (and usually the host); EBS data stays", "Its EBS volumes are wiped", "Its instance id"]
+    options:
+      - "Nothing at all"
+      - "Its public IPv4 address"
+      - "Its EBS volumes are wiped"
+      - "Its instance id"
     answer: 1
     explanation: "Stop/start moves the instance to new hardware and releases the auto-assigned public IP; EBS persists."
   - id: p1-burstable
@@ -48,7 +56,11 @@ items:
     skills: [aws.ec2]
     difficulty: 3
     prompt: "A t3.medium API runs at 60 % CPU all day and gets slow every afternoon. Why?"
-    options: ["The AMI is old", "It runs out of CPU credits: burstable instances suit mostly idle work", "EBS is full", "The security group throttles it"]
+    options:
+      - "The AMI is too old"
+      - "It runs out of CPU credits"
+      - "The EBS volume is full"
+      - "The security group throttles it"
     answer: 1
     explanation: "Sustained load above the baseline drains credits; use an m-family instance or unlimited mode."
   - id: p1-s3-ia
@@ -56,7 +68,11 @@ items:
     skills: [aws.s3]
     difficulty: 3
     prompt: "Moving millions of 2 KB objects to Standard-IA made the bill go up. Why?"
-    options: ["IA is more expensive per GB", "IA bills a 128 KB minimum per object, a 30-day minimum and retrieval fees", "Lifecycle rules cost money per rule", "IA stores three copies"]
+    options:
+      - "IA costs more per GB stored"
+      - "128 KB minimums and retrieval fees"
+      - "Lifecycle rules cost per rule"
+      - "IA stores three extra copies"
     answer: 1
     explanation: "Small objects and frequent reads suit Standard or Intelligent-Tiering, not IA."
   - id: p1-nacl
@@ -64,7 +80,11 @@ items:
     skills: [aws.vpc-subnets]
     difficulty: 3
     prompt: "A network ACL allows inbound 443 but nothing outbound. HTTPS requests to the instance time out. Why?"
-    options: ["The security group is wrong", "NACLs are stateless: the replies on ephemeral ports need an outbound rule", "443 needs IPv6", "NACLs only apply to NAT gateways"]
+    options:
+      - "The security group is wrong"
+      - "NACLs are stateless; allow replies"
+      - "Port 443 needs IPv6 here"
+      - "NACLs apply only to NAT gateways"
     answer: 1
     explanation: "Unlike security groups, NACLs do not track connections."
   - id: p1-cidr
@@ -72,7 +92,11 @@ items:
     skills: [aws.vpc-subnets]
     difficulty: 2
     prompt: "Why must a new VPC's CIDR not overlap the office network or other VPCs?"
-    options: ["AWS forbids duplicates globally", "Overlapping ranges cannot be routed to each other over peering, Transit Gateway or VPN", "It costs more", "DNS stops working"]
+    options:
+      - "AWS forbids duplicates globally"
+      - "Overlapping ranges can't be routed"
+      - "Overlapping ranges cost more"
+      - "DNS stops resolving in the VPC"
     answer: 1
     explanation: "Plan addresses up front; re-addressing a VPC later is painful."
   - id: p1-cfn-rollback
@@ -98,7 +122,11 @@ items:
     skills: [aws.databases]
     difficulty: 3
     prompt: "Why does Aurora usually fail over faster than RDS Multi-AZ with one standby?"
-    options: ["It has no storage", "Replicas share the cluster's replicated storage, so a replica is promoted without copying data", "It runs in one AZ", "It disables backups"]
+    options:
+      - "It has no storage layer"
+      - "Replicas share the storage"
+      - "It runs in a single AZ"
+      - "It disables backups"
     answer: 1
     explanation: "Aurora storage is replicated six ways across three AZs; promotion is a role change."
   - id: p2-gsi-consistency
@@ -106,7 +134,11 @@ items:
     skills: [aws.databases]
     difficulty: 4
     prompt: "Right after writing an item, a Query on a GSI does not return it. Why?"
-    options: ["The write failed", "GSIs are updated asynchronously: their reads are eventually consistent", "GSIs need a Scan", "The item is too large"]
+    options:
+      - "The write failed silently"
+      - "GSIs update asynchronously"
+      - "GSIs can only be scanned"
+      - "The item is too large"
     answer: 1
     explanation: "Strongly consistent reads are only available on the base table and LSIs."
   - id: p2-batch-failure
@@ -130,7 +162,11 @@ items:
     skills: [aws.containers]
     difficulty: 3
     prompt: "An ECS service on Fargate cannot scale past 200 tasks: tasks fail with 'no free IP addresses'. Why?"
-    options: ["Fargate's limit is 200", "Each task's ENI takes an IP from the subnet, and the subnets are too small", "The ALB is full", "The task role is missing"]
+    options:
+      - "Fargate stops at 200 tasks"
+      - "The subnets ran out of IPs"
+      - "The ALB has no more room"
+      - "The task role is missing"
     answer: 1
     explanation: "awsvpc networking gives every task an IP; size app subnets for the peak."
   - id: p2-irsa
@@ -138,7 +174,11 @@ items:
     skills: [aws.containers]
     difficulty: 4
     prompt: "On EKS, why is giving the node role S3 access a bad way to let one pod read a bucket?"
-    options: ["It does not work", "Every pod on those nodes would get the access; use Pod Identity or IRSA for a per-pod role", "Node roles cannot use S3", "It is slower"]
+    options:
+      - "It does not work at all"
+      - "Every pod on the node gets it"
+      - "Node roles cannot use S3"
+      - "It is slower than IRSA"
     answer: 1
     explanation: "Least privilege needs credentials per workload, not per node."
   - id: p2-emf
@@ -146,7 +186,11 @@ items:
     skills: [aws.cloudwatch]
     difficulty: 3
     prompt: "What is the cheapest way for a Lambda function to publish a custom metric on every invocation?"
-    options: ["PutMetricData in every invocation", "The embedded metric format: a JSON log line CloudWatch turns into a metric", "An SNS message", "A DynamoDB counter"]
+    options:
+      - "PutMetricData on every call"
+      - "Embedded metric format logs"
+      - "An SNS message per call"
+      - "A DynamoDB counter item"
     answer: 1
     explanation: "EMF costs no extra API calls and keeps the metric's context in the log."
   - id: p2-alarm-quiet
@@ -154,7 +198,11 @@ items:
     skills: [aws.cloudwatch]
     difficulty: 4
     prompt: "An alarm on a worker's Errors never fires, even though the worker stopped running an hour ago. Why?"
-    options: ["Alarms only check once a day", "No invocations means no datapoints; with missing data treated as not breaching, silence looks healthy", "Errors is not a real metric", "SNS is down"]
+    options:
+      - "Alarms only check once a day"
+      - "No datapoints read as healthy"
+      - "Errors is not a real metric"
+      - "SNS is down in the region"
     answer: 1
     explanation: "Alarm on Invocations or the queue's age too, so stopping is noticed."
 
@@ -164,7 +212,11 @@ items:
     skills: [aws.multi-account-iam]
     difficulty: 3
     prompt: "Does an SCP that denies s3:DeleteBucket stop the root user of a member account?"
-    options: ["No, root bypasses everything", "Yes: SCPs apply to every principal in member accounts, root included", "Only with MFA", "Only for buckets with tags"]
+    options:
+      - "No: root bypasses everything"
+      - "Yes: it binds root too"
+      - "Only when MFA is used"
+      - "Only for tagged buckets"
     answer: 1
     explanation: "SCPs do not apply to the management account, but they do restrict member-account root users."
   - id: p3-external-id
@@ -172,7 +224,11 @@ items:
     skills: [aws.multi-account-iam]
     difficulty: 4
     prompt: "A SaaS vendor assumes a role in your account. Why add an sts:ExternalId condition to the trust policy?"
-    options: ["It encrypts the session", "It stops the confused deputy: another customer cannot make the vendor use your role", "It is required for all roles", "It lengthens the session"]
+    options:
+      - "It encrypts the session"
+      - "Stops the confused deputy"
+      - "It is required for all roles"
+      - "It lengthens the session"
     answer: 1
     explanation: "The vendor passes your unique external id; a role ARN alone could be supplied by anyone."
   - id: p3-kms-cross-account
@@ -180,7 +236,11 @@ items:
     skills: [aws.security-services]
     difficulty: 4
     prompt: "Another account can read your bucket's objects but gets AccessDenied on objects encrypted with your customer managed key. What is missing?"
-    options: ["Block Public Access", "The key policy (and their identity policy) allowing kms:Decrypt for that account", "A bigger bucket policy", "Versioning"]
+    options:
+      - "Block Public Access settings"
+      - "Key policy allowing kms:Decrypt"
+      - "A bigger bucket policy"
+      - "Versioning on the bucket"
     answer: 1
     explanation: "SSE-KMS objects need both S3 and KMS permissions; AWS managed keys cannot be shared at all."
   - id: p3-guardduty-source
@@ -188,7 +248,11 @@ items:
     skills: [aws.security-services]
     difficulty: 3
     prompt: "Which data does GuardDuty analyse without you installing anything?"
-    options: ["Your application logs", "CloudTrail events, VPC Flow Logs and DNS query logs", "Database rows", "Git history"]
+    options:
+      - "Your application logs"
+      - "CloudTrail, Flow Logs, DNS"
+      - "Rows in your databases"
+      - "Your Git history"
     answer: 1
     explanation: "Foundational data sources need no agents; runtime monitoring adds an agent for deeper visibility."
   - id: p3-rto-strategy
@@ -204,7 +268,11 @@ items:
     skills: [aws.high-availability]
     difficulty: 4
     prompt: "Route 53 failover switched records, but some clients keep hitting the failed region for an hour. Why?"
-    options: ["Route 53 is slow", "Clients and resolvers cache the old answer for its TTL (and some ignore it); keep TTLs short or use Global Accelerator", "Health checks are global", "Failover records do not work"]
+    options:
+      - "Route 53 is slow to update"
+      - "Resolvers cache the old answer"
+      - "Health checks are global only"
+      - "Failover records do not work"
     answer: 1
     explanation: "DNS failover is only as fast as caches allow; anycast IPs avoid the problem."
   - id: p3-cross-az-cost
@@ -212,7 +280,11 @@ items:
     skills: [aws.cost]
     difficulty: 3
     prompt: "A chatty service sends 200 TB a month between two AZs. What does it cost compared with the same traffic inside one AZ?"
-    options: ["The same, it is free", "More: cross-AZ traffic is billed per GB in each direction", "Less", "Only the NAT gateway charges"]
+    options:
+      - "The same: it is free"
+      - "More: billed per GB each way"
+      - "Less than inside one AZ"
+      - "Only the NAT gateway charges"
     answer: 1
     explanation: "Keep chatty traffic zonal where availability allows, or reduce it."
   - id: p3-spot-mix
@@ -220,7 +292,11 @@ items:
     skills: [aws.cost]
     difficulty: 4
     prompt: "How do you use Spot safely for a stateless web tier?"
-    options: ["All instances on Spot, one instance type", "A mixed-instances ASG: an On-Demand base plus Spot across many types and AZs, with capacity rebalancing", "Spot only at night", "Spot with instance store for data"]
+    options:
+      - "All on Spot, one instance type"
+      - "On-Demand base, diverse Spot"
+      - "Spot only at night"
+      - "Spot with instance store for data"
     answer: 1
     explanation: "Diversifying types and AZs lowers interruption risk; the On-Demand base keeps minimum capacity."
 
@@ -230,7 +306,11 @@ items:
     skills: [aws.well-architected]
     difficulty: 3
     prompt: "Moving from one region to active-active in two regions mostly trades which pillars?"
-    options: ["Security for sustainability", "More reliability for higher cost and operational complexity", "Performance for security", "Nothing, it is free"]
+    options:
+      - "Security for sustainability"
+      - "Reliability for cost"
+      - "Performance for security"
+      - "Nothing: it is free"
     answer: 1
     explanation: "Write the trade-off down; most workloads need multi-AZ, fewer need multi-region."
   - id: p4-review-output
@@ -238,7 +318,11 @@ items:
     skills: [aws.well-architected]
     difficulty: 3
     prompt: "What should a Well-Architected review produce?"
-    options: ["A certificate", "A list of high and medium risks and a prioritised improvement plan with owners", "A new architecture diagram only", "A support case"]
+    options:
+      - "A compliance certificate"
+      - "Ranked risks and a plan"
+      - "A new diagram only"
+      - "A support case"
     answer: 1
     explanation: "Value comes from fixing the risks, measured at the next milestone."
   - id: p4-canary-alarms
@@ -246,7 +330,11 @@ items:
     skills: [aws.operations]
     difficulty: 4
     prompt: "A Lambda canary deployment shifts 10 % of traffic, error rate doubles, and nothing happens. What is missing?"
-    options: ["A bigger canary", "Alarms attached to the deployment so CodeDeploy rolls back automatically", "Provisioned concurrency", "A second region"]
+    options:
+      - "A bigger canary share"
+      - "Alarms that trigger rollback"
+      - "Provisioned concurrency"
+      - "A second region"
     answer: 1
     explanation: "Progressive delivery without alarms just hurts users more slowly."
   - id: p4-cells
@@ -254,6 +342,10 @@ items:
     skills: [aws.operations]
     difficulty: 5
     prompt: "What does a cell-based architecture limit?"
-    options: ["Cost", "The blast radius: a bad deployment or a poison request affects only one cell's share of customers", "The number of AZs", "Latency"]
+    options:
+      - "Cost"
+      - "Blast radius"
+      - "Number of AZs"
+      - "Latency"
     answer: 1
     explanation: "Independent cells with a thin routing layer contain failures and let you deploy cell by cell."
