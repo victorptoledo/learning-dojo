@@ -102,6 +102,8 @@ pub struct App {
     pub check_history: HashMap<NodeKey, (CheckRecord, u32)>,
     /// Latest quiz attempt per lesson.
     pub quiz_history: HashMap<NodeKey, QuizAttempt>,
+    /// What to reread after a failed quiz, per lesson, for this run of the app.
+    pub quiz_misses: HashMap<NodeKey, Vec<String>>,
     /// The quiz being taken, while `screen` is `Screen::Quiz`.
     pub quiz: Option<QuizSession>,
     /// The placement test, while `screen` is `Screen::Placement`.
@@ -168,6 +170,7 @@ impl App {
             setup_cleared: HashSet::new(),
             check_history,
             quiz_history,
+            quiz_misses: HashMap::new(),
             quiz: None,
             placement: None,
             last_reports: HashMap::new(),

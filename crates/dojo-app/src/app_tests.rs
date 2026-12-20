@@ -269,6 +269,42 @@ fn a_failed_quiz_is_recorded_but_does_not_complete_the_lesson() {
 }
 
 #[test]
+fn a_failed_quiz_lists_what_to_reread_and_opens_again_after_a_pause() {
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    select(&mut h.app, "rust.p0.setup");
+    h.app.start_lesson_quiz();
+    let session = h.app.quiz.as_mut().unwrap();
+    while session.score().is_none() {
+        let QuestionKind::SingleChoice { options, answer } = session.question().kind.clone() else {
+            session.type_char('?');
+            session.confirm();
+            session.confirm();
+            continue;
+        };
+        session.choose((answer + 1) % options.len() + 1);
+        session.confirm();
+    }
+    let finished = screen_text(&h.app);
+    assert!(finished.contains("Reread these points"), "{finished}");
+    assert!(finished.contains("opens again in 10 minutes"), "{finished}");
+
+    h.app.close_finished_quiz();
+    let outcome = h.app.status_message.clone().unwrap();
+    assert!(outcome.contains("Reread:"), "{outcome}");
+
+    h.app.start_lesson_quiz();
+    assert!(h.app.quiz.is_none(), "the retry waits for the pause");
+    let refusal = h.app.status_message.clone().unwrap();
+    assert!(refusal.contains("opens again at"), "{refusal}");
+    assert!(refusal.contains("reread:"), "{refusal}");
+
+    let key = ("rust".to_string(), "rust.p0.setup".to_string());
+    h.app.quiz_history.get_mut(&key).unwrap().taken_at -= chrono::Duration::minutes(11);
+    h.app.start_lesson_quiz();
+    assert!(h.app.quiz.is_some(), "after the pause the quiz opens");
+}
+
+#[test]
 fn leaving_a_quiz_with_esc_records_nothing() {
     let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
     select(&mut h.app, "rust.p0.setup");
