@@ -4,10 +4,10 @@ questions:
     skills: [docker.namespaces-cgroups]
     prompt: "Why is a container not a lightweight virtual machine?"
     options:
-      - "It has no file system"
-      - "It is a host process isolated by namespaces and limited by cgroups, sharing the host kernel"
-      - "It runs only one thread"
-      - "It cannot use the network"
+      - "It has no file system of its own"
+      - "A host process sharing the host kernel"
+      - "It can only run a single thread"
+      - "It cannot use the network at all"
     answer: 1
     explanation: "No hardware is emulated and no second kernel boots; only the process's view and resources are restricted."
   - id: pid-namespace
@@ -19,26 +19,30 @@ questions:
     skills: [docker.images-layers]
     prompt: "Which rewrite keeps a downloaded 300 MB archive out of the image?"
     options:
-      - "Delete it in a later RUN"
-      - "Download, unpack and delete it in the same RUN"
+      - "Delete it in a later RUN step"
+      - "Fetch, unpack, delete in one RUN"
       - "Add it to .dockerignore"
-      - "Use ENV to point at it"
+      - "Point an ENV variable at it"
     answer: 1
     explanation: "A layer stores what exists at the end of its step; a later deletion only adds a whiteout."
   - id: digest
     skills: [docker.images-layers]
     prompt: "Which reference always pulls exactly the same image bytes?"
-    options: ["myapp:latest", "myapp:1.4", "myapp@sha256:3f1c...", "myapp:stable"]
+    options:
+      - "myapp:latest"
+      - "myapp:1.4.2-alpine3.22"
+      - "myapp@sha256:3f1c..."
+      - "myapp:stable-2026-12"
     answer: 2
     explanation: "A digest is the hash of the content; tags can be moved by the publisher."
   - id: stop-pid1
     skills: [docker.containers]
     prompt: "A service handles SIGTERM, but docker stop always waits 10 s and the service never cleans up. What is the most likely cause?"
     options:
-      - "The restart policy"
-      - "A shell-form CMD: /bin/sh is PID 1 and does not forward SIGTERM"
-      - "Too little memory"
-      - "The health check"
+      - "The container's restart policy"
+      - "Shell-form CMD: sh is PID 1"
+      - "Too little memory for cleanup"
+      - "The health check blocks stop"
     answer: 1
     explanation: "Use the exec form so the program is PID 1, or add an init with --init."
   - id: oom-code
@@ -46,7 +50,7 @@ questions:
     prompt: "A container exits with code 137 and docker inspect shows OOMKilled true. What do you change?"
     options:
       - "The restart policy"
-      - "The memory limit, or the program's memory use"
+      - "Memory limit or memory use"
       - "The published port"
       - "The image tag"
     answer: 1
@@ -60,7 +64,11 @@ questions:
   - id: dockerignore
     skills: [docker.dockerfile-basics]
     prompt: "COPY . . copied .env with real credentials into an image. What prevents it from reaching the builder at all?"
-    options: ["A LABEL", "A .dockerignore entry for .env", "USER 10001", "A multi-stage build"]
+    options:
+      - "A LABEL on the image"
+      - "A .dockerignore entry"
+      - "USER 10001 in the file"
+      - "A multi-stage build"
     answer: 1
     explanation: ".dockerignore removes paths from the build context before any instruction runs."
   - id: volume-survives

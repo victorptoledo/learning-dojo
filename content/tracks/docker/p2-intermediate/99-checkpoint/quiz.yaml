@@ -5,17 +5,17 @@ questions:
     prompt: "Every code change reinstalls all dependencies. Which change fixes it?"
     options:
       - "Use a bigger base image"
-      - "Copy only the dependency manifests and install them before copying the rest of the code"
+      - "Copy manifests, install, then copy code"
       - "Add --no-cache to docker build"
-      - "Split the install into several RUN lines"
+      - "Split the install into more RUN lines"
     answer: 1
     explanation: "The install layer then depends only on the manifests, so code edits reuse it."
   - id: cleanup-same-run
     skills: [docker.dockerfile-best-practices]
     prompt: "Why must rm -rf /var/lib/apt/lists/* be in the same RUN as apt-get install?"
     options:
-      - "apt requires it"
-      - "Files deleted in a later layer still take space in the earlier one"
+      - "apt requires it to finish"
+      - "Later deletes don't shrink layers"
       - "It speeds up the install"
       - "hadolint fails otherwise"
     answer: 1
@@ -25,7 +25,7 @@ questions:
     prompt: "In a two-stage Go build, which of these ends up in the final image?"
     options:
       - "The Go toolchain"
-      - "Only what the final stage's FROM provides and what COPY --from brings"
+      - "Its base plus COPY --from"
       - "The source code"
       - "The module cache"
     answer: 1
@@ -44,10 +44,10 @@ questions:
     skills: [docker.dockerfile-security]
     prompt: "The image runs as USER 10001 and its /data volume is owned by root. What is the fix that keeps the container non-root?"
     options:
-      - "USER root"
-      - "RUN mkdir /data && chown 10001:10001 /data before VOLUME /data"
-      - "chmod 777 /data at run time with docker exec"
-      - "Mount /data as tmpfs"
+      - "Switch to USER root"
+      - "chown /data to 10001 before VOLUME"
+      - "chmod 777 /data later via docker exec"
+      - "Mount /data as a tmpfs instead"
     answer: 1
     explanation: "A new volume copies the image directory's ownership."
   - id: healthcheck-shellless
@@ -75,10 +75,10 @@ questions:
     skills: [docker.compose]
     prompt: "Why give a database password to a service as a Compose secret rather than an environment variable?"
     options:
-      - "Secrets are encrypted inside the container"
-      - "Environment variables show up in docker inspect, child processes and crash reports; a secret is a file only that service mounts"
-      - "Environment variables are limited to 255 bytes"
-      - "Compose cannot set environment variables"
+      - "Secrets are encrypted in the container"
+      - "Env vars leak via inspect and children"
+      - "Env vars are capped at 255 bytes"
+      - "Compose cannot set env variables"
     answer: 1
     explanation: "Secrets are mounted under /run/secrets and kept out of the container's environment."
   - id: compose-interpolation
