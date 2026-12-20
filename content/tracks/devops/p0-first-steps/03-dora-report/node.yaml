@@ -1,0 +1,45 @@
+id: devops.p0.dora-report
+kind: kata
+status: draft
+title: "DORA Report: the Four Keys from a Deploy Log"
+summary: "Compute deployment frequency, lead time, change failure rate and time to restore from a month of deployments, with medians and honest edge cases."
+objectives:
+  - { id: o1, text: "Compute the four DORA metrics from deployment and commit records", skills: [devops.delivery-metrics] }
+  - { id: o2, text: "Use medians for times and report missing data instead of hiding it", skills: [devops.delivery-metrics] }
+prerequisites: [devops.p0.delivery-lifecycle]
+difficulty: 2
+estimated_minutes: 40
+xp: 150
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      First keep only the deployments in the window: `start <= d.deployed_at < end`. Every metric is computed from that list. Which ones have no answer when the list is empty, and which ones still do?
+    - |-
+      Lead time is per commit, not per deployment: for each deployment in the window, each of its commit times gives `deployed_at - committed_at`. Collect all of them and take `statistics.median`. A `timedelta` divided by `timedelta(hours=1)` is a float number of hours. Time to restore only uses failed deployments that have a `restored_at`; count the others as unresolved.
+    - |-
+      ```python
+      def four_keys(deployments, start, end):
+          if end <= start:
+              raise ValueError("the window must end after it starts")
+          window = [d for d in deployments if start <= d.deployed_at < end]
+          weeks = (end - start) / timedelta(weeks=1)
+          lead = [hours(d.deployed_at - c) for d in window for c in d.commit_times]
+          failed = [d for d in window if d.failed]
+          restored = [hours(d.restored_at - d.deployed_at) for d in failed if d.restored_at]
+          ...
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.
