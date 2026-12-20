@@ -10,9 +10,9 @@ questions:
   - id: omitzero-time
     prompt: "A field `PaidAt time.Time `json:\"paid_at,omitempty\"`` is the zero time. What is written?"
     options:
-      - "Nothing: the field is left out"
-      - "\"paid_at\": \"0001-01-01T00:00:00Z\", because omitempty never leaves out a struct"
-      - "\"paid_at\": null"
+      - "Nothing: the zero time is left out"
+      - "\"0001-01-01T00:00:00Z\": structs aren't omitted"
+      - "\"paid_at\": null, as for a nil pointer"
     answer: 1
     explanation: "omitempty knows only empty values of basic kinds, slices, maps and nil. omitzero (Go 1.24) uses IsZero and leaves the zero time out."
   - id: pointer-missing
@@ -23,24 +23,24 @@ questions:
   - id: text-marshaler
     prompt: "Why give a Duration type MarshalText rather than MarshalJSON?"
     options:
-      - "MarshalText is faster"
-      - "Its form is a string: the encoder adds quotes and escaping, and the same method works for map keys and other encodings"
-      - "MarshalJSON is deprecated"
+      - "MarshalText is faster than MarshalJSON"
+      - "It's a string: quoting and map keys come free"
+      - "MarshalJSON is deprecated in Go 1.26"
     answer: 1
     explanation: "TextMarshaler is the general hook for string-shaped values; MarshalJSON is for shapes that are not strings."
   - id: recursion
     prompt: "Inside `func (o Order) MarshalJSON() ([]byte, error)` you call json.Marshal(o). What happens?"
     options:
-      - "It works and adds your fields"
-      - "Infinite recursion: Marshal calls MarshalJSON again. Convert to a type without the method first"
-      - "A compile error"
+      - "It works and adds your extra fields"
+      - "Infinite recursion: convert to another type first"
+      - "A compile error about the receiver type"
     answer: 1
     explanation: "The usual fix is `type plain Order` and json.Marshal(plain(o)), since plain has the fields but not the method."
   - id: csv-columns
     prompt: "Why map CSV columns by header name instead of by position?"
     options:
-      - "encoding/csv requires it"
-      - "Exports add, remove and reorder columns, and a header map keeps working when they do"
-      - "Positions are slower to read"
+      - "encoding/csv requires a header map"
+      - "Exports add and reorder columns over time"
+      - "Reading by position is slower in Go"
     answer: 1
     explanation: "Read the header once into map[string]int and look up the index of each column you need."

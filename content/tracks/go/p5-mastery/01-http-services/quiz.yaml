@@ -9,7 +9,10 @@ questions:
     explanation: "Since Go 1.22, ServeMux patterns accept a method and {name} wildcards read with PathValue."
   - id: method-not-allowed
     prompt: "Only \"GET /todos\" is registered. What does a POST /todos get?"
-    options: ["404 Not Found", "405 Method Not Allowed with an Allow header", "200 from the GET handler"]
+    options:
+      - "404 Not Found, as for any other path"
+      - "405 Method Not Allowed, with Allow"
+      - "200 OK, answered by the GET handler"
     answer: 1
     explanation: "ServeMux knows the path exists with other methods and answers 405 with Allow: GET, HEAD."
   - id: dollar
@@ -25,9 +28,9 @@ questions:
   - id: timeouts
     prompt: "What is the risk of `http.ListenAndServe(\":8080\", mux)` in production?"
     options:
-      - "It only serves HTTP/1.0"
-      - "The server has no read or write timeouts, so slow clients can hold connections forever"
-      - "It cannot serve JSON"
+      - "It only serves HTTP/1.0 clients, never HTTP/2"
+      - "No timeouts: slow clients hold connections"
+      - "It cannot serve JSON without a content type"
     answer: 1
     explanation: "Configure an http.Server with ReadHeaderTimeout, ReadTimeout, WriteTimeout and IdleTimeout."
   - id: shutdown

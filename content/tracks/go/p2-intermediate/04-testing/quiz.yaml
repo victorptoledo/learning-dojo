@@ -2,9 +2,9 @@ questions:
   - id: error-vs-fatal
     prompt: "What is the difference between t.Errorf and t.Fatalf?"
     options:
-      - "Errorf records a failure and continues; Fatalf records it and stops the test"
-      - "Errorf only logs; Fatalf fails the test"
-      - "Fatalf stops the whole test binary"
+      - "Errorf fails and goes on; Fatalf fails and stops"
+      - "Errorf only logs; Fatalf is what fails the test"
+      - "Fatalf stops the whole test binary, not one test"
     answer: 0
     explanation: "Use Fatalf when the rest of the test cannot run, such as after a failed setup."
   - id: subtest-run
@@ -15,9 +15,9 @@ questions:
   - id: helper
     prompt: "What does t.Helper() do in a function such as `func check(t *testing.T, got, want int)`?"
     options:
-      - "Runs the function in parallel"
-      - "Reports failures at the line of the caller instead of the line inside check"
-      - "Marks the test as skipped"
+      - "Runs the helper in parallel with the test"
+      - "Reports failures at the caller's line"
+      - "Marks the test as skipped on failure"
     answer: 1
     explanation: "It makes failure messages point to the test that called the helper."
   - id: fuzz-corpus
@@ -27,16 +27,16 @@ questions:
   - id: b-loop
     prompt: "Why is `for b.Loop() { ... }` preferred over `for i := 0; i < b.N; i++` since Go 1.24?"
     options:
-      - "It runs the benchmark in parallel"
-      - "Setup outside the loop is not timed, and the compiler cannot optimise the body away"
-      - "It prints allocations automatically"
+      - "It runs the benchmark body in parallel goroutines"
+      - "Setup is untimed; the body can't be optimised away"
+      - "It reports the allocations per operation by itself"
     answer: 1
     explanation: "b.Loop manages the timer and keeps the results alive; -benchmem still controls allocation reports."
   - id: example
     prompt: "What makes an ExampleXxx function a test?"
     options:
       - "Its name alone"
-      - "An `// Output:` comment, compared with what the example prints"
+      - "An // Output: comment"
       - "A call to t.Run"
     answer: 1
     explanation: "Without the Output comment the example is compiled but not run."

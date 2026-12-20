@@ -3,16 +3,16 @@ questions:
     prompt: "Why can a native image miss a class that the JVM loads fine?"
     options:
       - "Native images do not support classes"
-      - "The closed-world analysis only includes code it can reach statically; reflection hides it"
-      - "The class is too big"
+      - "Only statically reachable code is kept"
+      - "The class is too big for the image"
     answer: 1
     explanation: "Classes used only through reflection, proxies or Class.forName need reachability metadata."
   - id: agent
     prompt: "What does the native-image tracing agent do?"
     options:
-      - "Speeds up the native build"
-      - "Records reflection, resources and proxies used while the app runs on the JVM, as metadata files"
-      - "Profiles CPU usage in production"
+      - "Speeds up the native-image build itself"
+      - "Records reflection and resources as metadata"
+      - "Profiles CPU usage in production servers"
     answer: 1
     explanation: "Run the app with -agentlib:native-image-agent to generate the JSON metadata."
   - id: tradeoff
@@ -34,6 +34,9 @@ questions:
     explanation: "Missing metadata only fails inside the native image, so test it there too."
   - id: aot-cache
     prompt: "Which option speeds up startup but keeps the normal JVM and JIT?"
-    options: ["GraalVM native image", "The AOT cache (-XX:AOTCache), Java 24+", "-Xint"]
+    options:
+      - "A GraalVM native image"
+      - "The AOT cache (-XX:AOTCache)"
+      - "Running with -Xint only"
     answer: 1
     explanation: "The AOT cache stores loaded classes and profiles from a training run and reuses them on the JVM."

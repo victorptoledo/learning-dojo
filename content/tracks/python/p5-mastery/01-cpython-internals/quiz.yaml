@@ -6,9 +6,9 @@ questions:
   - id: pyc
     prompt: "What is stored in __pycache__/model.cpython-315.pyc?"
     options:
-      - "A copy of the source for debugging"
-      - "The compiled bytecode of model.py for CPython 3.15, so later imports skip compilation"
-      - "Machine code produced by the JIT"
+      - "A copy of the source, kept for debugging"
+      - "Compiled bytecode for 3.15, reused on import"
+      - "Machine code produced by the JIT compiler"
     answer: 1
     explanation: "Bytecode changes between versions, so the file name carries the interpreter tag."
   - id: refcount
@@ -22,17 +22,17 @@ questions:
   - id: small-int
     prompt: "Why can `a = 1000; b = 1000; a is b` be False while the same with 100 is True?"
     options:
-      - "Large ints are mutable"
-      - "CPython caches ints from -5 to 256 as shared objects; larger ones may be separate objects"
-      - "is compares values only for small numbers"
+      - "Large ints are mutable objects"
+      - "Only -5 to 256 are cached and shared"
+      - "is compares values for small numbers"
     answer: 1
     explanation: "The cache is an implementation detail: always compare values with ==."
   - id: memory-not-returned
     prompt: "You delete a large dict and the process's memory does not shrink. What is the most likely reason?"
     options:
-      - "A memory leak in CPython"
-      - "The freed memory is kept by CPython's allocator for reuse rather than returned to the OS"
-      - "del does nothing"
+      - "A memory leak in CPython itself"
+      - "The allocator keeps it for reuse"
+      - "del does nothing to the dict"
     answer: 1
     explanation: "pymalloc keeps arenas for future allocations; compare tracemalloc snapshots to tell reuse from a real leak."
   - id: free-threaded-refcount

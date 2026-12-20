@@ -12,8 +12,8 @@ questions:
     prompt: "When is ZGC a better choice than G1?"
     options:
       - "For tiny command-line tools"
-      - "When pause times must stay under a millisecond, even with a large heap"
-      - "Never; it is experimental"
+      - "When pauses must stay sub-millisecond"
+      - "Never: it is still experimental"
     answer: 1
     explanation: "Generational ZGC keeps pauses very short at the cost of some CPU and memory."
   - id: container-heap
@@ -24,13 +24,17 @@ questions:
   - id: benchmark
     prompt: "Why is a loop timed with System.nanoTime a poor benchmark?"
     options:
-      - "nanoTime is not precise"
-      - "Warm-up and JIT optimisations (even dead-code removal) distort it; JMH handles them"
-      - "Loops cannot be measured"
+      - "nanoTime is not precise enough"
+      - "Warm-up and JIT optimisations distort it"
+      - "Loops cannot be measured on the JVM"
     answer: 1
     explanation: "Without warm-up, forks and blackholes you measure the interpreter or code the JIT removed."
   - id: jfr
     prompt: "Which built-in JVM tool records CPU samples, allocations and GC pauses with about 1% overhead?"
-    options: ["Java Flight Recorder (JFR)", "jshell", "javadoc", "jlink"]
+    options:
+      - "Java Flight Recorder (JFR)"
+      - "Java Management Extensions (JMX)"
+      - "Java Debug Wire Protocol (JDWP)"
+      - "The jshell REPL with --verbose"
     answer: 0
     explanation: "JFR is cheap enough for production; open its recordings in JDK Mission Control."

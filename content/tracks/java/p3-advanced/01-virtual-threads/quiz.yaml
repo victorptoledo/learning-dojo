@@ -2,9 +2,9 @@ questions:
   - id: unmount
     prompt: "What happens when a virtual thread blocks on a socket read?"
     options:
-      - "Its carrier thread blocks until the data arrives"
-      - "The JVM unmounts it and runs another virtual thread on the carrier"
-      - "It throws an exception"
+      - "Its carrier blocks until the data arrives"
+      - "It is unmounted and the carrier runs another"
+      - "It throws an exception to its caller"
     answer: 1
     explanation: "Blocking operations park the virtual thread and free its carrier for other work."
   - id: executor
@@ -22,17 +22,17 @@ questions:
   - id: pool
     prompt: "Should you put virtual threads in a fixed-size pool of 200?"
     options:
-      - "Yes, to save memory"
-      - "No: create one per task, and limit the scarce resource (connections, a Semaphore) instead"
-      - "Yes, the JVM requires it"
+      - "Yes, to cap their memory"
+      - "No: one per task; limit the scarce resource"
+      - "Yes: the JVM requires a pool for them"
     answer: 1
     explanation: "Pools limit expensive things; virtual threads are cheap, the database connections are not."
   - id: close-waits
     prompt: "What does the end of try (var executor = Executors.newVirtualThreadPerTaskExecutor()) { ... } do?"
     options:
-      - "Cancels every running task"
-      - "Waits for the submitted tasks to finish, then shuts the executor down"
-      - "Nothing; you must call shutdown()"
+      - "Cancels every task still running"
+      - "Waits for the tasks, then shuts down"
+      - "Nothing: you must call shutdown()"
     answer: 1
     explanation: "ExecutorService.close() (Java 19) shuts down and waits for the submitted tasks."
   - id: pinning
