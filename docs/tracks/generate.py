@@ -130,6 +130,14 @@ for tdir in sorted((ROOT / "content" / "tracks").iterdir()):
         sq_rows.append((int(scalar(st, "level") or 0), f"| N{scalar(st, 'level')} | {scalar(st, 'title')} | {stages} | `{req}` | {', '.join(imgs)} |"))
     sq_rows.sort()
 
+    ver_rows = []
+    for vf in sorted((tdir / "versions").glob("*/version.yaml")) if (tdir / "versions").exists() else []:
+        vt = vf.read_text(encoding="utf-8")
+        vnodes = len(list(vf.parent.glob("*/node.yaml")))
+        until = scalar(vt, "support_until") or "-"
+        ver_rows.append((scalar(vt, "released"), f"| {scalar(vt, 'name')} | `{scalar(vt, 'id')}` | {scalar(vt, 'support')} | {scalar(vt, 'released')} | {until} | {vnodes} |"))
+    ver_rows.sort()
+
     decs = [(d, line) for d, (tracks, line) in sorted(DECISIONS.items()) if tid in tracks]
 
     md = [f"# {name}", "", desc, ""]
@@ -139,6 +147,8 @@ for tdir in sorted((ROOT / "content" / "tracks").iterdir()):
            f"- **Content:** [`content/tracks/{tdir.name}/`](../../content/tracks/{tdir.name}/)", ""]
     md += ["## Phases", "", "| Phase | Goal | Lessons | Katas | Checkpoint |", "|---|---|---|---|---|"] + phase_rows + [""]
     md += ["## Belts", "", "| Belt | XP | Title |", "|---|---|---|"] + [f"| {b} | {x} | {t} |" for b, x, t in belts] + [""]
+    if ver_rows:
+        md += ["## Versions", "", f"{len(ver_rows)} version folders under `versions/`, oldest first. The phases teach the newest release; each folder covers what its release added and how to move on from it ([D091](../adr/D091-version-folders-in-language-tracks.md)).", "", "| Version | Id | Support | Released | Supported until | Nodes |", "|---|---|---|---|---|---|"] + [r for _, r in ver_rows] + [""]
     md += ["## Sidequests", ""]
     if sq_rows:
         md += [f"{len(sq_rows)}: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).", "", "| Level | Title | Stages | Requires | Images |", "|---|---|---|---|---|"] + [r for _, r in sq_rows] + [""]

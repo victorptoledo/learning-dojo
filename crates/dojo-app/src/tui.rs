@@ -46,12 +46,7 @@ pub fn run(options: &Options) -> Result<()> {
     };
     fs::create_dir_all(&options.workspace)?;
     let mut code_workspace = code_workspace::for_dojo(&options.content_dir, &options.workspace)?;
-    code_workspace.tracks = loaded
-        .catalog
-        .tracks
-        .iter()
-        .map(|track| (track.id.clone(), track.name.clone()))
-        .collect();
+    code_workspace.name_folders(&loaded.catalog);
     let mut editor = Editor::new(&options.editor);
     let mut code_workspace_for_app = None;
     if editor.is_vscode_like() {

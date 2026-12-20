@@ -30,6 +30,15 @@ Master the systems language without fearing the borrow checker and without a gar
 | Black Belt | 5000 | Fearless Concurrency Master |
 | Sensei | 8000 | Ferris Ascended |
 
+## Versions
+
+2 version folders under `versions/`, oldest first. The phases teach the newest release; each folder covers what its release added and how to move on from it ([D091](../adr/D091-version-folders-in-language-tracks.md)).
+
+| Version | Id | Support | Released | Supported until | Nodes |
+|---|---|---|---|---|---|
+| Rust 2021 | `edition2021` | edition | 2021-10 | - | 0 |
+| Rust 2024 | `edition2024` | edition | 2025-02 | - | 0 |
+
 ## Sidequests
 
 5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).

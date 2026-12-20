@@ -3,6 +3,8 @@ use dojo_core::{Node, Phase, Track};
 /// A part of the track shown below its phases (D090).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Section {
+    /// The version folders of the track (D091), each one folding like a phase.
+    Versions,
     /// The track's sidequests, one row each.
     Sidequests,
     /// Mock exams related to the track, one row each.
@@ -16,13 +18,18 @@ pub enum Section {
 impl Section {
     /// Sections that list items open and close; the others act when chosen.
     pub fn has_items(self) -> bool {
-        matches!(self, Section::Sidequests | Section::Exams)
+        matches!(
+            self,
+            Section::Versions | Section::Sidequests | Section::Exams
+        )
     }
 }
 
 /// One line of the track tree.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TreeRow {
+    /// A phase header, or a version header when `phase` is past the track's phases
+    /// (`Track::phase_at` numbering); version headers show inside the Versions section.
     Phase {
         phase: usize,
     },
@@ -57,7 +64,10 @@ pub struct TrackTree {
     cursor: Option<usize>,
     open_phases: Vec<bool>,
     open_sections: Vec<Section>,
+    /// Nodes of every phase, then of every version.
     node_counts: Vec<usize>,
+    /// How many of `node_counts` are phases; the rest are versions.
+    phase_count: usize,
     extras: Extras,
 }
 
@@ -95,25 +105,26 @@ impl TrackTree {
     }
 
     fn empty(track: &Track, extras: Extras) -> Self {
+        let node_counts: Vec<usize> = track.all_phases().map(|phase| phase.nodes.len()).collect();
         Self {
             rows: Vec::new(),
             cursor: None,
-            open_phases: vec![false; track.phases.len()],
+            open_phases: vec![false; node_counts.len()],
             open_sections: Vec::new(),
-            node_counts: track.phases.iter().map(|phase| phase.nodes.len()).collect(),
+            node_counts,
+            phase_count: track.phases.len(),
             extras,
         }
     }
 
     fn rebuild(&mut self) {
         let mut rows = Vec::new();
-        for (phase, open) in self.open_phases.iter().enumerate() {
-            rows.push(TreeRow::Phase { phase });
-            if *open {
-                rows.extend((0..self.node_counts[phase]).map(|node| TreeRow::Node { phase, node }));
-            }
+        for phase in 0..self.phase_count {
+            self.push_phase(&mut rows, phase);
         }
+        let versions = self.node_counts.len() - self.phase_count;
         let sections = [
+            (Section::Versions, 0, versions > 0),
             (
                 Section::Sidequests,
                 self.extras.sidequests,
@@ -133,11 +144,30 @@ impl TrackTree {
                 divider = true;
             }
             rows.push(TreeRow::Section(section));
-            if self.open_sections.contains(&section) {
+            if !self.open_sections.contains(&section) {
+                continue;
+            }
+            if section == Section::Versions {
+                for phase in self.phase_count..self.node_counts.len() {
+                    self.push_phase(&mut rows, phase);
+                }
+            } else {
                 rows.extend((0..items).map(|index| TreeRow::Item { section, index }));
             }
         }
         self.rows = rows;
+    }
+
+    fn push_phase(&self, rows: &mut Vec<TreeRow>, phase: usize) {
+        rows.push(TreeRow::Phase { phase });
+        if self.open_phases[phase] {
+            rows.extend((0..self.node_counts[phase]).map(|node| TreeRow::Node { phase, node }));
+        }
+    }
+
+    /// True for a header or node index that belongs to a version, not a phase.
+    pub fn is_version(&self, phase: usize) -> bool {
+        phase >= self.phase_count
     }
 
     /// New sections (a sidequest or the placement test appearing or going), keeping
@@ -175,29 +205,30 @@ impl TrackTree {
         self.open_sections.contains(&section)
     }
 
-    /// The node under the cursor; `None` on any other row.
+    /// The node under the cursor, with its phase or version phase; `None` on any
+    /// other row.
     pub fn selected<'a>(&self, track: &'a Track) -> Option<(&'a Phase, &'a Node)> {
         match self.current()? {
             TreeRow::Node { phase, node } => {
-                let phase = track.phases.get(phase)?;
+                let phase = track.phase_at(phase)?;
                 Some((phase, phase.nodes.get(node)?))
             }
             _ => None,
         }
     }
 
-    /// The phase whose header is under the cursor.
+    /// The phase or version whose header is under the cursor.
     pub fn selected_phase<'a>(&self, track: &'a Track) -> Option<&'a Phase> {
         match self.current()? {
-            TreeRow::Phase { phase } => track.phases.get(phase),
+            TreeRow::Phase { phase } => track.phase_at(phase),
             _ => None,
         }
     }
 
-    /// Opens the node's phase and puts the cursor on `node_id`; false when the track
-    /// has no such node.
+    /// Opens the node's phase (or version, and the Versions section) and puts the
+    /// cursor on `node_id`; false when the track has no such node.
     pub fn select_node(&mut self, track: &Track, node_id: &str) -> bool {
-        let found = track.phases.iter().enumerate().find_map(|(phase, p)| {
+        let found = track.all_phases().enumerate().find_map(|(phase, p)| {
             p.nodes
                 .iter()
                 .position(|node| node.id == node_id)
@@ -208,6 +239,9 @@ impl TrackTree {
         };
         if let Some(open) = self.open_phases.get_mut(phase) {
             *open = true;
+        }
+        if self.is_version(phase) && !self.open_sections.contains(&Section::Versions) {
+            self.open_sections.push(Section::Versions);
         }
         self.rebuild();
         self.cursor = self.row_of(TreeRow::Node { phase, node });
@@ -225,6 +259,12 @@ impl TrackTree {
         match self.current() {
             Some(TreeRow::Node { phase, .. }) => {
                 self.cursor = self.row_of(TreeRow::Phase { phase });
+            }
+            // A closed version header: ← goes up to the Versions section.
+            Some(TreeRow::Phase { phase })
+                if self.is_version(phase) && !self.open_phases[phase] =>
+            {
+                self.cursor = self.row_of(TreeRow::Section(Section::Versions));
             }
             Some(TreeRow::Item { section, .. }) => {
                 self.cursor = self.row_of(TreeRow::Section(section));
@@ -357,6 +397,7 @@ mod tests {
             requirements: vec![],
             placement: None,
             interview: None,
+            versions: vec![],
         }
     }
 
@@ -471,6 +512,77 @@ mod tests {
         assert_eq!(tree.current(), Some(TreeRow::Section(Section::Interview)));
         assert!(!tree.toggle(), "the interview row has no items");
         assert!(!tree.rows().contains(&TreeRow::Section(Section::Exams)));
+    }
+
+    fn with_versions() -> Track {
+        let mut demo = track(vec![phase("p0", vec![node("a")])]);
+        demo.versions = ["java21", "java25"]
+            .iter()
+            .enumerate()
+            .map(|(index, id)| dojo_core::TrackVersion {
+                id: (*id).into(),
+                name: (*id).into(),
+                support: dojo_core::VersionSupport::Lts,
+                released: format!("202{index}-09"),
+                support_until: None,
+                status: ContentStatus::Draft,
+                phase: Phase {
+                    order: dojo_core::VERSION_ORDER,
+                    ..phase(id, if index == 0 { vec![node("v")] } else { vec![] })
+                },
+            })
+            .collect();
+        demo
+    }
+
+    #[test]
+    fn versions_are_the_first_section_and_fold_like_phases() {
+        let demo = with_versions();
+        let extras = Extras {
+            sidequests: 1,
+            ..Extras::default()
+        };
+        let mut tree = TrackTree::for_learner(&demo, Some(0), Some("a"), extras);
+
+        assert_eq!(
+            tree.rows(),
+            &[
+                TreeRow::Phase { phase: 0 },
+                TreeRow::Node { phase: 0, node: 0 },
+                TreeRow::Divider,
+                TreeRow::Section(Section::Versions),
+                TreeRow::Section(Section::Sidequests),
+            ]
+        );
+        tree.move_down();
+        assert!(tree.toggle(), "the Versions section opens");
+        tree.move_down();
+        assert_eq!(tree.current(), Some(TreeRow::Phase { phase: 1 }));
+        assert!(tree.is_version(1));
+        assert_eq!(tree.selected_phase(&demo).unwrap().id, "java21");
+        tree.expand();
+        tree.move_down();
+        assert_eq!(selected_id(&tree, &demo), "v");
+        tree.collapse();
+        assert_eq!(tree.current(), Some(TreeRow::Phase { phase: 1 }));
+        tree.collapse();
+        assert_eq!(
+            tree.current(),
+            Some(TreeRow::Section(Section::Versions)),
+            "← on a closed version goes up to the section"
+        );
+    }
+
+    #[test]
+    fn selecting_a_version_node_opens_the_section_and_the_version() {
+        let demo = with_versions();
+        let mut tree = TrackTree::for_learner(&demo, Some(0), None, Extras::default());
+
+        assert!(tree.select_node(&demo, "v"));
+        assert!(tree.is_section_open(Section::Versions));
+        assert!(tree.is_phase_open(1));
+        assert_eq!(selected_id(&tree, &demo), "v");
+        assert_eq!(tree.selected(&demo).unwrap().0.id, "java21");
     }
 
     #[test]

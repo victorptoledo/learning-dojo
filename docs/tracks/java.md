@@ -30,6 +30,16 @@ Java 25 as it is written today: records, sealed types, pattern matching, streams
 | Black Belt | 5000 | JVM Tuning Specialist |
 | Sensei | 8000 | Java Grandmaster |
 
+## Versions
+
+3 version folders under `versions/`, oldest first. The phases teach the newest release; each folder covers what its release added and how to move on from it ([D091](../adr/D091-version-folders-in-language-tracks.md)).
+
+| Version | Id | Support | Released | Supported until | Nodes |
+|---|---|---|---|---|---|
+| Java 17 | `java17` | lts | 2021-09 | - | 0 |
+| Java 21 | `java21` | lts | 2023-09 | - | 0 |
+| Java 25 | `java25` | lts | 2025-09 | - | 0 |
+
 ## Sidequests
 
 5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).

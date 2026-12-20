@@ -1,6 +1,7 @@
 //! Generates `dojo.code-workspace`: one VS Code window with the course
 //! (read-only lessons) and the learner's solutions as separate roots, plus one root
-//! per phase the learner has started, in track order (D090, W2).
+//! per phase the learner has started, in track order (D090, W2), then one per version
+//! folder (D091).
 
 use crate::editor::Editor;
 use anyhow::{Context, Result};
@@ -12,7 +13,7 @@ use std::process::ExitCode;
 pub const FILE_NAME: &str = "dojo.code-workspace";
 
 /// Course files a learner should not see while studying: answers, grading tests and manifests.
-const HIDDEN_COURSE_FILES: [&str; 16] = [
+const HIDDEN_COURSE_FILES: [&str; 17] = [
     "**/kata/reference",
     "**/kata/tests",
     "**/kata/starter",
@@ -30,6 +31,7 @@ const HIDDEN_COURSE_FILES: [&str; 16] = [
     "**/quiz.yaml",
     "**/node.yaml",
     "**/track.yaml",
+    "**/version.yaml",
 ];
 
 /// Extensions VS Code offers to install when the workspace opens.
@@ -61,9 +63,31 @@ pub struct CodeWorkspace {
     pub launcher: PathBuf,
     /// Track ids and names in catalogue order: they order and name the phase roots.
     pub tracks: Vec<(String, String)>,
+    /// `(track id, version id, version name)` of every version folder (D091), in
+    /// catalogue order: they order and name the version roots.
+    pub versions: Vec<(String, String, String)>,
 }
 
 impl CodeWorkspace {
+    /// Names and orders the roots after the catalogue's tracks and versions.
+    pub fn name_folders(&mut self, catalog: &dojo_core::Catalog) {
+        self.tracks = catalog
+            .tracks
+            .iter()
+            .map(|track| (track.id.clone(), track.name.clone()))
+            .collect();
+        self.versions = catalog
+            .tracks
+            .iter()
+            .flat_map(|track| {
+                track
+                    .versions
+                    .iter()
+                    .map(|version| (track.id.clone(), version.id.clone(), version.name.clone()))
+            })
+            .collect();
+    }
+
     pub fn path(&self) -> PathBuf {
         self.solutions_dir.join(FILE_NAME)
     }
@@ -119,7 +143,9 @@ impl CodeWorkspace {
 
 impl CodeWorkspace {
     /// `🥋 Rust · P1` for every `<solutions>/<track>/<phase>` folder: the catalogue's
-    /// tracks first in its order, then any other folder by name.
+    /// tracks first in its order, then any other folder by name. Inside a track the
+    /// phases come first by number, then its versions as `🥋 Java 21` in catalogue
+    /// order, then any other folder (practice, sidequests) by name.
     fn phase_folders(&self) -> Vec<Value> {
         let rank = |track: &str| {
             self.tracks
@@ -140,13 +166,30 @@ impl CodeWorkspace {
                 .iter()
                 .find(|(track, _)| *track == id)
                 .map_or(id.clone(), |(_, name)| name.clone());
+            let version = |folder: &str| {
+                self.versions
+                    .iter()
+                    .position(|(track, version, _)| *track == id && version == folder)
+            };
             let mut phases: Vec<PathBuf> = subdirs(&track_dir).collect();
-            phases.sort();
+            phases.sort_by_key(|dir| {
+                let folder = file_name(dir);
+                let number = folder
+                    .strip_prefix('p')
+                    .and_then(|rest| rest.parse::<u32>().ok());
+                match (number, version(&folder)) {
+                    (Some(number), _) => (0, number as usize, folder),
+                    (None, Some(rank)) => (1, rank, folder),
+                    (None, None) => (2, 0, folder),
+                }
+            });
             for phase in phases {
-                folders.push(json!({
-                    "name": format!("🥋 {name} · {}", file_name(&phase).to_uppercase()),
-                    "path": display(&phase),
-                }));
+                let folder = file_name(&phase);
+                let label = match version(&folder) {
+                    Some(rank) => format!("🥋 {}", self.versions[rank].2),
+                    None => format!("🥋 {name} · {}", folder.to_uppercase()),
+                };
+                folders.push(json!({ "name": label, "path": display(&phase) }));
             }
         }
         folders
@@ -163,6 +206,7 @@ fn file_name(path: &Path) -> String {
 pub fn for_dojo(content_dir: &Path, solutions_dir: &Path) -> Result<CodeWorkspace> {
     Ok(CodeWorkspace {
         tracks: Vec::new(),
+        versions: Vec::new(),
         lessons_dir: std::path::absolute(content_dir.join("tracks"))?,
         solutions_dir: std::path::absolute(solutions_dir)?,
         launcher: std::env::current_dir()?.join("dojo.cmd"),
@@ -184,12 +228,7 @@ pub fn open_in_vscode(
     fs::create_dir_all(solutions_dir)?;
     let mut code_workspace = for_dojo(content_dir, solutions_dir)?;
     if let Ok(loaded) = dojo_content::load(content_dir) {
-        code_workspace.tracks = loaded
-            .catalog
-            .tracks
-            .iter()
-            .map(|track| (track.id.clone(), track.name.clone()))
-            .collect();
+        code_workspace.name_folders(&loaded.catalog);
     }
     let path = code_workspace.write()?;
     editor
@@ -254,8 +293,16 @@ mod tests {
                 ("git".into(), "Git & GitHub".into()),
                 ("rust".into(), "Rust".into()),
             ],
+            versions: vec![
+                ("rust".into(), "edition2021".into(), "Rust 2021".into()),
+                ("rust".into(), "edition2024".into(), "Rust 2024".into()),
+            ],
         };
         fs::create_dir_all(solutions.join("git/p1/first-commit")).unwrap();
+        fs::create_dir_all(solutions.join("rust/edition2024/let-chains")).unwrap();
+        fs::create_dir_all(solutions.join("rust/edition2021/closures")).unwrap();
+        fs::create_dir_all(solutions.join("rust/p10/capstone")).unwrap();
+        fs::create_dir_all(solutions.join("rust/practice/p0-hello-a")).unwrap();
 
         let written = workspace.write().unwrap();
         let json: Value = serde_json::from_str(&fs::read_to_string(&written).unwrap()).unwrap();
@@ -278,15 +325,24 @@ mod tests {
                 "🥋 Solutions",
                 "🥋 Git & GitHub · P1",
                 "🥋 Rust · P0",
+                "🥋 Rust · P10",
+                "🥋 Rust 2021",
+                "🥋 Rust 2024",
+                "🥋 Rust · PRACTICE",
                 "📖 Lessons"
             ],
-            "one root per started phase, in catalogue order"
+            "phases by number, then versions in catalogue order, then other folders"
         );
         assert_eq!(
             json["folders"][2]["path"],
             display(&solutions.join("rust/p0"))
         );
-        assert_eq!(json["folders"][3]["path"], display(&lessons));
+        assert_eq!(
+            json["folders"][4]["path"],
+            display(&solutions.join("rust/edition2021"))
+        );
+        assert_eq!(json["folders"][7]["path"], display(&lessons));
+        assert_eq!(json["settings"]["files.exclude"]["**/version.yaml"], true);
         assert_eq!(json["settings"]["files.exclude"]["**/kata/reference"], true);
         assert_eq!(
             json["settings"]["files.exclude"]["**/kata/*/reference"],

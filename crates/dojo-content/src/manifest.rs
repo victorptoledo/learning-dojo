@@ -1,7 +1,7 @@
 //! On-disk file formats. They mirror the JSON Schemas in `content/schemas/`
 //! and are converted into `dojo-core` types by the loader.
 
-use dojo_core::{Archetype, ContentStatus, NodeKind};
+use dojo_core::{Archetype, ContentStatus, NodeKind, VersionSupport};
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
@@ -32,6 +32,19 @@ pub struct PhaseManifest {
     pub dir: String,
     pub title: String,
     pub goal: String,
+}
+
+/// `versions/<id>/version.yaml` (D091).
+#[derive(Debug, Deserialize)]
+pub struct VersionManifest {
+    pub id: String,
+    pub name: String,
+    pub support: VersionSupport,
+    pub released: String,
+    #[serde(default)]
+    pub support_until: Option<String>,
+    pub summary: String,
+    pub status: ContentStatus,
 }
 
 #[derive(Debug, Deserialize)]

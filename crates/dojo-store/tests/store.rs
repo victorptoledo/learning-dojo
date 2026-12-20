@@ -70,6 +70,7 @@ fn catalog() -> Catalog {
             placement: None,
             interview: None,
             requirements: vec![],
+            versions: vec![],
         }],
         skills: BTreeMap::new(),
     }

@@ -34,11 +34,13 @@ content/
     ├── p<N>-<slug>/         one folder per phase, from p0
     │   ├── <NN>-<slug>/     one folder per node: node.yaml, lesson.md, quiz.yaml, bridges/, kata/
     │   └── 99-checkpoint/   closes the phase (every phase from p1 on)
+    ├── versions/<id>/       version.yaml and node folders, one per release (D091)
     └── sidequests/<slug>/   sidequest.yaml, README.md, stages/<NN>-<id>/
 ```
 
-Node ids are `<track>.p<N>.<slug>` (for example `java.p1.modern-syntax`). Folder numbers only set
-the order; ids stay the same when nodes move.
+Node ids are `<track>.p<N>.<slug>` (for example `java.p1.modern-syntax`), or
+`<track>.<version>.<slug>` in a version folder (for example `java.java21.virtual-threads`). Folder
+numbers only set the order; ids stay the same when nodes move.
 
 ## Track (`track.yaml`)
 
@@ -102,6 +104,20 @@ skills, which the Belt Exam uses.
   `max_items` (25) and a bank separate from the lesson quizzes ([D004](adr/D004-placement-by-phase-milestones.md)).
 - `interview.yaml`: questions by level (junior, mid, senior), each with `key_points` and a follow-up,
   and the public guides used for topics in `sources` ([D025](adr/D025-topic-study-and-mock-interviews.md)).
+
+## Version folder
+
+`versions/<id>/version.yaml` with `id` (letters and digits, such as `java21`, `py312`, `cpp20`,
+`edition2024`), `name`, `support` (`lts`, `supported`, `edition` or `standard`), `released` and an
+optional `support_until` (`YYYY-MM`), `summary` and `status`
+([D091](adr/D091-version-folders-in-language-tracks.md)).
+
+- The phases teach the newest release. A version covers what its release added, what it lacks next to
+  the newest one and how to move on from it; it does not repeat the track.
+- Its nodes are lessons and katas laid out as in a phase, with no checkpoint. They may need any node
+  of the track; no phase node may need them.
+- Version nodes give track XP and enter the spaced review, but are not part of completion, the Belt
+  Exam or the placement test. An empty version is valid while its content is planned.
 
 ## Sidequest
 
