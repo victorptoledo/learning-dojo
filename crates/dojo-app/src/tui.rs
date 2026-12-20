@@ -138,6 +138,7 @@ fn handle_key(app: &mut App, key: KeyEvent) -> Flow {
         Screen::BridgePicker => handle_bridge_key(app, key.code),
         Screen::TopicStudy => handle_topic_key(app, key.code),
         Screen::Interview => handle_interview_key(app, key.code),
+        Screen::ExerciseReview => handle_exercise_review_key(app, key.code),
         Screen::Exam => handle_exam_key(app, key.code),
         Screen::Sidequests => handle_sidequest_key(app, key.code),
         Screen::Help => {
@@ -203,6 +204,20 @@ fn handle_interview_key(app: &mut App, code: KeyCode) {
         KeyCode::Char('p' | 'P') => app.interview_prompt(),
         KeyCode::Char('e' | 'E') => app.interview_evaluation_prompt(),
         KeyCode::Char('w' | 'W') => app.open_interview_answers(),
+        _ => {}
+    }
+}
+
+fn handle_exercise_review_key(app: &mut App, code: KeyCode) {
+    use crate::interview_sim::Rating;
+    match code {
+        KeyCode::Esc | KeyCode::Enter | KeyCode::Char('q') => app.close_exercise_review(),
+        KeyCode::Char('1') => app.exercise_review_rate(Rating::Covered),
+        KeyCode::Char('2') => app.exercise_review_rate(Rating::Partly),
+        KeyCode::Char('3') => app.exercise_review_rate(Rating::Missed),
+        KeyCode::Backspace => app.exercise_review_undo(),
+        KeyCode::Char('w' | 'W') => app.exercise_review_open_answer(),
+        KeyCode::Char('p' | 'P') => app.exercise_review_prompt(),
         _ => {}
     }
 }
