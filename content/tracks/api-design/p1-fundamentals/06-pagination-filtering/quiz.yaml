@@ -1,31 +1,55 @@
 questions:
   - id: from-day-one
     prompt: "Why paginate a collection from the first release, even when it is small?"
-    options: ["It looks professional", "Adding pagination later silently changes what existing clients get, which breaks them", "JSON arrays have a size limit", "Databases require it"]
+    options:
+      - "It looks professional and matches what other APIs do"
+      - "Adding it later silently changes what clients get"
+      - "JSON arrays have a size limit that small lists may hit"
+      - "Databases require a LIMIT on every collection query"
     answer: 1
     explanation: "Clients that expected the full list would suddenly get only the first page."
   - id: offset-shift
     prompt: "A client reads page 1 (items 1–20) with offset pagination, newest first; then 3 new items arrive. What does page 2 show?"
-    options: ["Items 21–40", "Items 18–37: three items of page 1 appear again", "Nothing", "An error"]
+    options:
+      - "Items 21–40, as expected"
+      - "Items 18–37: 3 seen again"
+      - "Nothing, the page is empty"
+      - "An error about stale offsets"
     answer: 1
     explanation: "Everything shifted by three positions; a keyset cursor would continue after item 20."
   - id: tie-breaker
     prompt: "A feed is sorted by createdAt only and paginated with a cursor on createdAt. What can go wrong?"
-    options: ["Nothing", "Items sharing the boundary timestamp are skipped or repeated; add the id as a tie-breaker", "The cursor gets too long", "Sorting becomes ascending"]
+    options:
+      - "Nothing, since timestamps are always unique in practice"
+      - "Ties at the boundary are skipped or repeated; add the id"
+      - "The cursor gets too long to fit in the query string"
+      - "Sorting silently becomes ascending on the second page"
     answer: 1
     explanation: "A cursor needs a unique position; (createdAt, id) is unique."
   - id: opaque
     prompt: "Why make cursors opaque instead of ?afterId=41?"
-    options: ["To save bytes", "So the provider can change what the cursor contains and clients cannot build or tamper with positions", "Because ids are secret", "HTTP forbids numbers in queries"]
+    options:
+      - "To save bytes in the query string of each request"
+      - "So the provider can change it and clients can't forge it"
+      - "Because ids are secret and must never be shown to clients"
+      - "HTTP forbids plain numbers in the query string of a URL"
     answer: 1
     explanation: "An opaque token is a promise about behaviour, not about format."
   - id: deep-offset
     prompt: "Why does ?offset=500000&limit=20 get slow?"
-    options: ["The network is slower", "The database must read and discard 500,000 rows before returning 20", "JSON parsing", "It does not"]
+    options:
+      - "The network is slower for later pages"
+      - "The DB reads and discards 500,000 rows first"
+      - "JSON parsing of a much larger response"
+      - "It does not get slow with a good index"
     answer: 1
     explanation: "Keyset queries jump straight to the position with an index."
   - id: max-size
     prompt: "A client asks for limit=100000 on a collection with a documented maximum of 100. What is a good answer?"
-    options: ["Return 100,000 items", "400 with a problem detail naming the limit parameter (or clamp to 100 and say so)", "500", "Return nothing"]
+    options:
+      - "Return all 100,000 items in a single response"
+      - "400 naming the limit parameter, or clamp to 100"
+      - "500, since the server cannot handle the size"
+      - "Return nothing and an empty list with 200 OK"
     answer: 1
     explanation: "Limits protect the service; say clearly how they apply."
