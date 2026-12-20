@@ -2,19 +2,19 @@ questions:
   - id: scp-grants
     prompt: "An account has only an SCP that allows s3:*, and a role whose identity policy allows nothing. What can the role do?"
     options:
-      - "Everything in S3"
-      - "Nothing: SCPs never grant permissions, they only set the maximum"
-      - "Read-only S3"
-      - "Everything, SCPs are ignored"
+      - "Everything in S3, as the SCP allows"
+      - "Nothing: SCPs never grant permissions"
+      - "Read-only S3 access by default"
+      - "Everything, since SCPs are ignored"
     answer: 1
     explanation: "A request needs an IAM allow and no block from any SCP on the path."
   - id: scp-management
     prompt: "Which principals are NOT affected by SCPs?"
     options:
       - "The root user of a member account"
-      - "Principals in the management account, and service-linked roles"
-      - "Roles in a child OU"
-      - "IAM users in member accounts"
+      - "The management account, service-linked roles"
+      - "Roles in a child organizational unit"
+      - "IAM users in the member accounts"
     answer: 1
     explanation: "Keep workloads out of the management account precisely because SCPs cannot restrict it."
   - id: boundary
@@ -29,10 +29,10 @@ questions:
   - id: cross-account-both
     prompt: "A role in account B reads a bucket in account A. Which policies must allow it?"
     options:
-      - "Only the bucket policy in A"
+      - "Only the bucket policy in account A"
       - "Only the role's identity policy in B"
-      - "Both: the role's identity policy in B and the bucket policy in A"
-      - "An SCP in A"
+      - "Both: identity policy and bucket policy"
+      - "An SCP in account A that allows it"
     answer: 2
     explanation: "Across accounts, each side must allow; within one account either side is enough."
   - id: org-condition
@@ -43,16 +43,16 @@ questions:
     prompt: "How should 40 developers get access to 15 accounts?"
     options:
       - "An IAM user per developer in each account"
-      - "IAM Identity Center groups assigned to permission sets per account"
-      - "One shared admin user"
-      - "Root credentials in a password manager"
+      - "Identity Center groups and permission sets"
+      - "One shared admin user for the whole team"
+      - "Root credentials kept in a password manager"
     answer: 1
     explanation: "Identity Center gives short-lived credentials from your IdP and manages access by group."
   - id: delegation
     prompt: "How do you let developers create Lambda roles without letting them create an admin role?"
     options:
-      - "Trust them"
-      - "Allow iam:CreateRole only with iam:PermissionsBoundary set to an app boundary, and deny removing it"
+      - "Trust them to only create safe roles"
+      - "CreateRole only with a boundary, kept on"
       - "Give them AdministratorAccess in production"
       - "Use an SCP that allows iam:CreateRole"
     answer: 1
