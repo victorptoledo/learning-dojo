@@ -23,7 +23,11 @@ items:
     skills: [software-architect.modularity]
     difficulty: 2
     prompt: "A `tax` package exposes `TaxRates.forCountry(code)` and hides whether rates come from a file, a table or a web service. Which principle does it follow?"
-    options: ["The single table principle", "Information hiding: the module hides a decision likely to change behind a small interface", "Layering", "The open host service"]
+    options:
+      - "The single table principle"
+      - "Information hiding"
+      - "Strict layering"
+      - "The open host service"
     answer: 1
     explanation: "Parnas's criterion: a module hides a design decision."
   - id: p1-connascence-position
@@ -31,7 +35,11 @@ items:
     skills: [software-architect.modularity]
     difficulty: 3
     prompt: "A public method across a module boundary takes seven positional `String` arguments. Which kind of connascence makes it fragile, and what weakens it?"
-    options: ["Identity; a singleton", "Position; a record or parameter object with named fields", "Timing; a lock", "Meaning; an enum"]
+    options:
+      - "Identity; use a singleton"
+      - "Position; a parameter object"
+      - "Timing; take a lock first"
+      - "Meaning; use an enum"
     answer: 1
     explanation: "Callers must agree on the order; named fields turn it into connascence of name."
   - id: p1-instability
@@ -46,7 +54,11 @@ items:
     skills: [software-architect.modularity]
     difficulty: 3
     prompt: "`users` calls `audit` to log changes, and `audit` calls `users` to look up a name for its report. You want to keep users → audit. What do you change?"
-    options: ["Merge the packages", "Make audit store the name it is given in the audit entry, or declare a `UserNames` interface in audit that users implements", "Make all classes public", "Add a third package that both import and that imports both"]
+    options:
+      - "Merge the two packages"
+      - "Pass the name in, or invert with an interface"
+      - "Make all of their classes public"
+      - "A third package that imports both and is imported by both"
     answer: 1
     explanation: "Pass the data down or invert the arrow with an interface owned by the lower package."
   - id: p1-open-layer
@@ -62,7 +74,11 @@ items:
     skills: [software-architect.layered]
     difficulty: 3
     prompt: "In a package-by-feature codebase, which classes of the `payments` package should be public?"
-    options: ["All of them", "Only the small interface other features use (for example `Invoices.hasUnpaid(memberId)`) and its types", "Only the repository", "None, not even the interface"]
+    options:
+      - "All of them, for flexibility"
+      - "Only the small interface others use"
+      - "Only the repository class"
+      - "None, not even an interface"
     answer: 1
     explanation: "Package by feature lets everything else be package-private."
   - id: p1-adapter-direction
@@ -78,7 +94,11 @@ items:
     skills: [software-architect.clean-hexagonal]
     difficulty: 3
     prompt: "A domain rule calls `LocalDate.now()`, and its tests fail every month-end. Which hexagonal fix applies?"
-    options: ["Mock the JVM", "Treat the clock as a driven dependency: pass a `Clock` (or a port) in and use a fixed one in tests", "Run the tests on the 15th", "Catch the exception"]
+    options:
+      - "Mock the JVM's system clock"
+      - "Inject a Clock; fix it in tests"
+      - "Run the tests on the 15th only"
+      - "Catch the month-end exception"
     answer: 1
     explanation: "The system clock is infrastructure; the core should receive it."
   # ---- P2 Intermediate ---------------------------------------------------------
@@ -87,7 +107,11 @@ items:
     skills: [software-architect.modular-monolith]
     difficulty: 3
     prompt: "In a modular monolith, the reporting module needs data from orders and payments for a nightly report. Which option keeps data ownership?"
-    options: ["SQL joins across the two modules' tables", "Ask both modules' published interfaces, or keep a reporting read model fed by their events", "Copy their repository classes", "Give reporting write access to both schemas"]
+    options:
+      - "SQL joins across both modules' tables"
+      - "Their interfaces, or an event-fed read model"
+      - "Copy their repository classes into reporting"
+      - "Give reporting write access to both schemas"
     answer: 1
     explanation: "Each module owns its data; others ask or subscribe."
   - id: p2-shared-kernel
@@ -95,7 +119,11 @@ items:
     skills: [software-architect.modular-monolith, software-architect.ddd-strategic]
     difficulty: 3
     prompt: "Which content is reasonable for a small shared kernel between modules?"
-    options: ["The `Order` entity with its repository", "Stable value types such as `Money` and typed ids, changed only by agreement", "All utilities", "The database connection pool"]
+    options:
+      - "The Order entity and its repository"
+      - "Stable value types and typed ids"
+      - "Every utility class in the codebase"
+      - "The database connection pool"
     answer: 1
     explanation: "Share only what is stable and small; everything shared is coupling."
   - id: p2-premium
@@ -103,7 +131,11 @@ items:
     skills: [software-architect.microservices]
     difficulty: 3
     prompt: "A team of five starts a new product with unclear requirements. A colleague wants twelve services from day one. What is the strongest argument against?"
-    options: ["Services cannot use databases", "The boundaries are not known yet, moving them between services is expensive, and five people cannot carry twelve services' operations", "Monoliths are always faster", "Kubernetes is too new"]
+    options:
+      - "Services cannot use databases"
+      - "Unknown boundaries, costly to move"
+      - "Monoliths are always faster"
+      - "Kubernetes is still too new"
     answer: 1
     explanation: "Monolith first, modular inside; extract when a force demands it."
   - id: p2-chain
@@ -126,7 +158,11 @@ items:
     skills: [software-architect.ddd-strategic]
     difficulty: 3
     prompt: "To marketing an 'account' is a company it targets; to billing it is a balance with invoices. What does that suggest?"
-    options: ["Rename one of them", "Two bounded contexts, each with its own model of account, translated at the boundary", "One `Account` class with optional fields", "A shared database view"]
+    options:
+      - "Rename one of the two"
+      - "Two bounded contexts"
+      - "One class, optional fields"
+      - "A shared database view"
     answer: 1
     explanation: "Where the meaning changes, the model and the context change."
   - id: p2-conformist
@@ -150,7 +186,11 @@ items:
     skills: [software-architect.ddd-tactical]
     difficulty: 3
     prompt: "A rule says 'a shopping cart may hold at most 50 items'. Where should it be enforced?"
-    options: ["In the controller", "Inside the cart aggregate's methods, so no caller can break it", "In a database trigger only", "In the read model"]
+    options:
+      - "In the web controller"
+      - "Inside the cart aggregate"
+      - "In a database trigger only"
+      - "In the read model"
     answer: 1
     explanation: "An invariant of one aggregate belongs inside its root."
   - id: p3-value-equality
@@ -158,7 +198,11 @@ items:
     skills: [software-architect.ddd-tactical]
     difficulty: 2
     prompt: "Two `Address` objects have the same street, city and postcode. As value objects, are they equal?"
-    options: ["Only if they are the same instance", "Yes: value objects are equal when their attributes are equal", "Only if they have the same id", "Never"]
+    options:
+      - "Only if they are one instance"
+      - "Yes: equal attributes, equal"
+      - "Only if they share an id"
+      - "Never: each one is unique"
     answer: 1
     explanation: "Values have no identity; equality is by attributes."
   - id: p3-cross-aggregate
@@ -166,7 +210,11 @@ items:
     skills: [software-architect.ddd-tactical, software-architect.event-driven]
     difficulty: 4
     prompt: "Paying an invoice must close the related order. Invoice and order are different aggregates. How do you apply 'one aggregate per transaction'?"
-    options: ["Change both in one transaction anyway", "Pay the invoice, record `InvoicePaid`, and close the order in a separate transaction when the event is handled", "Merge the aggregates", "Close the order first and hope"]
+    options:
+      - "Change both in one transaction anyway"
+      - "Pay, then close the order on InvoicePaid"
+      - "Merge the two aggregates into one"
+      - "Close the order first and hope"
     answer: 1
     explanation: "Use domain events and eventual consistency between aggregates."
   - id: p3-ghost-event
@@ -174,7 +222,11 @@ items:
     skills: [software-architect.event-driven]
     difficulty: 3
     prompt: "A service publishes `UserRegistered` to the broker inside a database transaction that later rolls back. What is the result called and what prevents it?"
-    options: ["A deadlock; a lock", "A ghost event for a user that never existed; write the event to an outbox in the same transaction", "A read model; CQRS", "Nothing happens"]
+    options:
+      - "A deadlock; add a lock"
+      - "A ghost event; use an outbox"
+      - "A stale read model; use CQRS"
+      - "Nothing at all happens"
     answer: 1
     explanation: "The outbox ties the event to the commit."
   - id: p3-idempotent-update
@@ -197,7 +249,11 @@ items:
     skills: [software-architect.integration-patterns]
     difficulty: 4
     prompt: "During a booking saga, another request sees a hotel room as reserved for a trip that will be compensated a minute later. Which property of sagas is this?"
-    options: ["Atomicity is lost", "Sagas lack isolation: intermediate states are visible to other transactions", "Durability is lost", "It is not possible"]
+    options:
+      - "Atomicity is lost"
+      - "Sagas lack isolation"
+      - "Durability is lost"
+      - "It cannot happen"
     answer: 1
     explanation: "Countermeasures include semantic locks such as a 'pending' status."
   - id: p3-claim-check
@@ -205,7 +261,11 @@ items:
     skills: [software-architect.integration-patterns]
     difficulty: 3
     prompt: "Messages must carry 50 MB scanned documents, but the broker limits messages to 1 MB. Which integration pattern fits?"
-    options: ["Dead letter channel", "Claim check: store the document and send a reference", "Splitter", "Competing consumers"]
+    options:
+      - "Dead letter channel"
+      - "Claim check"
+      - "Splitter"
+      - "Competing consumers"
     answer: 1
     explanation: "Store the large payload elsewhere and pass a key."
   # ---- P4 Mastery --------------------------------------------------------------
@@ -214,7 +274,11 @@ items:
     skills: [software-architect.evolutionary]
     difficulty: 4
     prompt: "A staging test checks that checkout stays under 500 ms **and** no order is lost while an instance is killed. What kind of fitness function is it?"
-    options: ["Atomic", "Holistic: it checks several attributes together", "Manual", "Static analysis"]
+    options:
+      - "Atomic, one rule at a time"
+      - "Holistic, several attributes"
+      - "Manual, run by a tester"
+      - "Static analysis of the code"
     answer: 1
     explanation: "Holistic fitness functions check the interaction of attributes."
   - id: p4-strangler-first
@@ -222,7 +286,11 @@ items:
     skills: [software-architect.evolutionary]
     difficulty: 4
     prompt: "You strangle a legacy billing system. Which first slice is usually best?"
-    options: ["The most complex and critical flow, to get it over with", "A low-risk slice with real traffic that teaches you the most, such as one product line, with a way back", "Everything at once", "Only the database"]
+    options:
+      - "The most complex flow, to get it done"
+      - "A low-risk slice with real traffic"
+      - "Everything at once, in one release"
+      - "Only the database, as a first step"
     answer: 1
     explanation: "Early slices are for learning with limited risk."
   - id: p4-freeze
@@ -260,6 +328,10 @@ items:
     skills: [software-architect.architect-role]
     difficulty: 3
     prompt: "A team wants to add a new message broker. Under the advice process, what must it do before deciding?"
-    options: ["Get approval from the architecture board", "Seek advice from those affected and from experts, consider it, and record the decision in an ADR", "Nothing", "Ask the most senior developer to decide"]
+    options:
+      - "Get the architecture board's approval"
+      - "Seek advice, decide, record an ADR"
+      - "Nothing: the team just decides"
+      - "Let the most senior developer decide"
     answer: 1
     explanation: "Anyone may decide, but must seek advice first and record the decision."
