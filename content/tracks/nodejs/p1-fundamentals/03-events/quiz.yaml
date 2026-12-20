@@ -1,7 +1,11 @@
 questions:
   - id: sync-emit
     prompt: "When do the listeners of an event run after `emitter.emit(\"x\")`?"
-    options: ["On the next tick", "Synchronously, before emit returns", "In the check phase", "In a worker thread"]
+    options:
+      - "On the next tick, after emit returns"
+      - "Synchronously, before emit returns"
+      - "In the check phase of the event loop"
+      - "In a worker thread from the libuv pool"
     answer: 1
     explanation: "emit calls every listener immediately, in the order they were added."
   - id: error-no-listener
@@ -11,15 +15,18 @@ questions:
     explanation: "error is the one event that throws when unhandled. Always listen to it on sockets, streams and servers."
   - id: constructor-emit
     prompt: "A class emits \"ready\" inside its constructor. The caller does `new Thing().on(\"ready\", f)`. Is f called?"
-    options: ["Yes", "No: the event was emitted before the listener existed", "Only once per process"]
+    options:
+      - "Yes: emit waits until at least one listener has been attached"
+      - "No: the event was emitted before the listener existed"
+      - "Only once per process, the first time the class is created"
     answer: 1
     explanation: "Defer the emit with process.nextTick so callers can add listeners first."
   - id: max-listeners
     prompt: "What does \"MaxListenersExceededWarning ... 11 listeners\" usually mean?"
     options:
-      - "The emitter is too slow"
-      - "Listeners are being added repeatedly (for example per request) and never removed: a leak"
-      - "Node.js only allows 10 listeners"
+      - "The emitter is too slow and listeners are queueing up behind each other"
+      - "Listeners are added repeatedly (say, per request) and never removed: a leak"
+      - "Node.js only allows 10 listeners per event, so the 11th one is dropped"
     answer: 1
     explanation: "Raising the limit hides the leak; use once, off, or a signal to remove listeners."
   - id: once-promise

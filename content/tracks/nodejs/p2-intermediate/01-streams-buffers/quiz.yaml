@@ -2,9 +2,9 @@ questions:
   - id: why-streams
     prompt: "Why stream a 4 GB file instead of reading it with readFile?"
     options:
-      - "Streams are always faster"
-      - "Memory stays at a few chunks instead of the whole file, and processing starts with the first chunk"
-      - "readFile cannot read binary files"
+      - "Streams are always faster, since they use several threads for reading"
+      - "Memory stays at a few chunks, and work starts with the first chunk"
+      - "readFile cannot read binary files, only text in a known encoding"
     answer: 1
     explanation: "readFile holds the whole file in memory; a stream holds only its buffers."
   - id: byte-length
@@ -15,9 +15,9 @@ questions:
   - id: split-char
     prompt: "A stream of UTF-8 text is decoded with `chunk.toString()` on each chunk, and some characters come out as �. Why?"
     options:
-      - "The file is not UTF-8"
-      - "A multi-byte character was split between two chunks; a StringDecoder or setEncoding keeps the partial bytes"
-      - "toString() uses Latin-1 by default"
+      - "The file is not UTF-8, so it must be converted before it is streamed"
+      - "A multi-byte char was split across chunks; a StringDecoder keeps the bytes"
+      - "toString() uses Latin-1 by default, so it must be given \"utf8\" explicitly"
     answer: 1
     explanation: "Chunk boundaries ignore characters; decode across chunks."
   - id: transform-type
@@ -28,9 +28,9 @@ questions:
   - id: pipe-vs-pipeline
     prompt: "What does `pipeline(a, b, c)` do that `a.pipe(b).pipe(c)` does not?"
     options:
-      - "It runs faster"
-      - "It forwards errors: a failure in any stream destroys all of them and rejects (or calls back) with the error"
-      - "It handles backpressure"
+      - "It runs faster, because the streams are joined in native code instead"
+      - "It forwards errors: one failure destroys all streams and reports the error"
+      - "It handles backpressure, which pipe() ignores so memory keeps growing"
     answer: 1
     explanation: "Both handle backpressure; only pipeline handles errors and cleanup."
   - id: write-false

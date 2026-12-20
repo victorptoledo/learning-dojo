@@ -2,9 +2,9 @@ questions:
   - id: why-als
     prompt: "Why can't a module-level variable `let currentRequestId` hold the current request in a Node.js server?"
     options:
-      - "Module variables are read-only"
-      - "Requests interleave on one thread: after an await another request may have overwritten it"
-      - "It works fine"
+      - "Module variables are read-only after the module finishes loading"
+      - "Requests interleave: after an await another one may overwrite it"
+      - "It works fine, since each request runs on its own thread anyway"
     answer: 1
     explanation: "AsyncLocalStorage keeps a separate store per async flow."
   - id: run-store
@@ -19,9 +19,9 @@ questions:
   - id: structured
     prompt: "Which log line is the most useful at scale?"
     options:
-      - "console.log(\"Order \" + id + \" failed for user \" + user)"
-      - "{\"level\":\"error\",\"msg\":\"order failed\",\"orderId\":\"o-1\",\"requestId\":\"r-9\",\"err\":{...}}"
-      - "console.log(\"ERROR!!!\")"
+      - "console.log(\"Order \" + id + \" failed for user \" + user + \": \" + err.message)"
+      - "{\"level\":\"error\",\"msg\":\"order failed\",\"orderId\":\"o-1\",\"requestId\":\"r-9\"}"
+      - "console.log(\"ERROR!!! order failed, check the server for more details\")"
     answer: 1
     explanation: "Structured fields can be searched and aggregated; the request id joins the lines of one request."
   - id: redact
@@ -31,7 +31,11 @@ questions:
     explanation: "Tokens, passwords and personal data must be redacted."
   - id: node-metric
     prompt: "Which metric shows that something is blocking the event loop?"
-    options: ["Request rate", "Event loop delay (or event loop utilisation)", "Disk usage", "Number of npm dependencies"]
+    options:
+      - "Request rate per second"
+      - "Event loop delay or utilisation"
+      - "Disk usage on the data volume"
+      - "Number of npm dependencies"
     answer: 1
     explanation: "A rising event loop delay means callbacks wait: CPU-bound work or saturation."
   - id: traceparent
