@@ -32,7 +32,7 @@ pub fn verify_katas(
         .iter()
         .filter(|track| only_track.is_none_or(|id| track.id == id));
     let katas = tracks.flat_map(|track| {
-        track.nodes().flat_map(move |node| {
+        track.all_nodes().flat_map(move |node| {
             // Every language variant is a kata of its own (D079).
             let main = node
                 .kata_variants

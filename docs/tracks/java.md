@@ -39,7 +39,7 @@ Java 25 as it is written today: records, sealed types, pattern matching, streams
 | Java 8 | `java8` | lts | 2014-03 | - | 0 |
 | Java 11 | `java11` | lts | 2018-09 | - | 0 |
 | Java 17 | `java17` | lts | 2021-09 | - | 0 |
-| Java 21 | `java21` | lts | 2023-09 | - | 0 |
+| Java 21 | `java21` | lts | 2023-09 | - | 4 |
 | Java 25 | `java25` | lts | 2025-09 | - | 0 |
 
 ## Sidequests

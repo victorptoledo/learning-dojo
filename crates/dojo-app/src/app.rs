@@ -451,7 +451,7 @@ fn load_check_history(
 ) -> Result<HashMap<NodeKey, (CheckRecord, u32)>> {
     let mut history = HashMap::new();
     for track in &catalog.tracks {
-        for node in track.nodes().filter(|node| node.kata.is_some()) {
+        for node in track.all_nodes().filter(|node| node.kata.is_some()) {
             let latest = store
                 .latest_check(&track.id, &node.id)
                 .map_err(|error| anyhow!(error))?;
@@ -488,7 +488,7 @@ fn load_quiz_history(
 ) -> Result<HashMap<NodeKey, QuizAttempt>> {
     let mut history = HashMap::new();
     for track in &catalog.tracks {
-        for node in track.nodes().filter(|node| node.quiz.is_some()) {
+        for node in track.all_nodes().filter(|node| node.quiz.is_some()) {
             if let Some(attempt) = store
                 .latest_quiz_attempt(&track.id, &node.id)
                 .map_err(|error| anyhow!(error))?

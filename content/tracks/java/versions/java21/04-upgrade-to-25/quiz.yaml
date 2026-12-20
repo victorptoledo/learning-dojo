@@ -1,0 +1,45 @@
+questions:
+  - id: first-step
+    prompt: "What is the safest first step of an upgrade from Java 21 to 25?"
+    options:
+      - "Raise maven.compiler.release to 25 and deploy"
+      - "Build and test on JDK 25 while still compiling with --release 21"
+      - "Rewrite the code with Java 25 features first"
+    answer: 1
+    explanation: "Running the build on 25 with release 21 exposes tool and library problems while the bytecode, and production, stay on 21."
+  - id: class-file
+    prompt: "A build fails with \"Unsupported class file major version 69\". What usually causes it?"
+    options:
+      - "A tool or library that reads bytecode is too old for Java 25"
+      - "The source code uses a preview feature"
+      - "The JDK 25 installation is broken"
+    answer: 0
+    explanation: "Java 25 class files are version 69; older ASM, Byte Buddy, Lombok or plugins do not know it. Update them."
+  - id: security-manager
+    prompt: "On Java 25, what happens when code calls System.setSecurityManager?"
+    options:
+      - "It works, with a deprecation warning"
+      - "It is ignored"
+      - "It throws UnsupportedOperationException"
+    answer: 2
+    explanation: "JEP 486 (Java 24) permanently disabled the Security Manager."
+  - id: zgc-flag
+    prompt: "A Java 21 start script runs with -XX:+UseZGC -XX:-ZGenerational. What changes on Java 25?"
+    options:
+      - "The JVM ignores -XX:-ZGenerational with a warning and runs generational ZGC"
+      - "Nothing: both modes are still available"
+      - "ZGC was removed"
+    answer: 0
+    explanation: "Generational ZGC became the default in 23 (JEP 474) and the only mode in 24 (JEP 490); the old flag is ignored, so remove it."
+  - id: tool
+    prompt: "Which JDK tool lists the uses of JDK-internal APIs in a jar?"
+    answers: ["jdeps", "jdeps --jdk-internals"]
+    explanation: "jdeps --jdk-internals reports internal APIs and suggests replacements; jdeprscan finds deprecated APIs."
+  - id: first-adoption
+    prompt: "After moving to 25, which change removes a workaround that Java 21 needed for virtual threads?"
+    options:
+      - "Using ScopedValue instead of method parameters"
+      - "Going back from ReentrantLock to synchronized where it was only used to avoid pinning"
+      - "Enabling structured concurrency"
+    answer: 1
+    explanation: "JEP 491 (Java 24) lets virtual threads unmount inside synchronized, so the ReentrantLock workaround is no longer needed."

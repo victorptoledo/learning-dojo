@@ -25,7 +25,7 @@ the Prepare screen builds a missing one on demand. Why Docker: [D009](adr/D009-k
 | Image | Base | What it runs | Used by |
 |---|---|---|---|
 | `dojo-rust` | `rust:1.100-slim` | `cargo test`; clippy and rustfmt installed | Rust, Computer Science |
-| `dojo-java` | `eclipse-temurin:25-jdk` | `javac`, JUnit 6 console launcher, `DojoReport.java`; five library sets picked from the kata's `pom.xml` ([D021](adr/D021-dojo-java-library-sets-by-pom.md)) | Java, Spring Boot, Backend, System Design, DSA, Design Patterns, API Design, Software Architecture, Computer Science, Cyber Security, Full-Stack |
+| `dojo-java` | `eclipse-temurin:25-jdk` | `javac`, JUnit 6 console launcher, `DojoReport.java`; five library sets picked from the kata's `pom.xml` ([D021](adr/D021-dojo-java-library-sets-by-pom.md)); `--release <n>` when the `pom.xml` pins an older `maven.compiler.release` ([D092](adr/D092-version-node-template-and-pinned-language-level.md)) | Java, Spring Boot, Backend, System Design, DSA, Design Patterns, API Design, Software Architecture, Computer Science, Cyber Security, Full-Stack |
 | `dojo-python` | `python:3.15-slim-trixie` | pytest, ruff (one ruff test per module); FastAPI, Pydantic and httpx for sidequests | Python, Prompt Engineering, AI Engineer, Computer Science, Cyber Security, Data Engineer, Design Patterns |
 | `dojo-data` | `python:3.15-slim-trixie` | `dojo-python` plus pyarrow and DuckDB | Data Engineer |
 | `dojo-go` | `golang:1.27-trixie` | `go build`, `go test -race` through `test2json`, `go vet`, `gofmt` on every package | Go, Design Patterns, Backend |

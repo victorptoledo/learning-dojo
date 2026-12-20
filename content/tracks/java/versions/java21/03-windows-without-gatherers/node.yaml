@@ -1,0 +1,50 @@
+id: java.java21.windows-without-gatherers
+kind: kata
+status: draft
+title: "Windows Without Gatherers"
+summary: "Group a list into fixed and sliding windows and compute a moving average on Java 21, where Gatherers.windowFixed and windowSliding do not exist yet."
+objectives:
+  - { id: o1, text: "Write fixed and sliding windows by hand with the same results as Java 24's Gatherers", skills: [java.streams, java.collections] }
+  - { id: o2, text: "Keep code compiling under --release 21", skills: [java.build-testing] }
+prerequisites: [java.java21.missing]
+difficulty: 3
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 120 }
+  hints:
+    - |-
+      How many windows does a list of `n` items give with fixed windows of `size`? And with sliding windows, when `n >= size`? Work out both for `n = 5, size = 2` and `size = 3` before you write a loop.
+    - |-
+      `items.subList(from, to)` is a view of a range, so a window is `List.copyOf(items.subList(from, to))`: the copy keeps the window from changing when the caller changes the list. Fixed windows start at `0, size, 2 * size, ...` and end at `Math.min(from + size, n)`; sliding windows start at `0, 1, ..., n - size`.
+    - |-
+      ```java
+      public static <T> List<List<T>> sliding(List<T> items, int size) {
+          requirePositive(size);
+          if (items.isEmpty()) {
+              return List.of();
+          }
+          if (items.size() < size) {
+              return List.of(List.copyOf(items));
+          }
+          List<List<T>> windows = new ArrayList<>();
+          for (int from = 0; from + size <= items.size(); from++) {
+              // add the copy of one window
+          }
+          return List.copyOf(windows);
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the grading tests, compiled here with --release 21.
