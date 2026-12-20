@@ -51,7 +51,7 @@ expect_can() {
 
 @test "the namespace enforces the restricted standard" {
     run get manifests Namespace shop '.metadata.labels // {} | [.["pod-security.kubernetes.io/enforce"], .["pod-security.kubernetes.io/enforce-version"], .["pod-security.kubernetes.io/audit"], .["pod-security.kubernetes.io/warn"]] | map(. // "none") | join(" ")'
-    assert_output "restricted v1.36 restricted restricted"
+    assert_output "restricted v1.38 restricted restricted"
 }
 
 @test "the quota caps every kind of resource and forbids node ports and load balancers" {

@@ -20,7 +20,7 @@ How it is checked:
   `templates/`). Helm 4.3 is the tool.
 - There is no cluster. The dojo runs `helm template` with the chart's defaults and with the
   values each stage names (`--set`, `-f`), validates the output with kubeconform against the
-  Kubernetes 1.36 schemas, and runs tests over the rendered objects; values that must be
+  Kubernetes 1.38 schemas, and runs tests over the rendered objects; values that must be
   rejected must make `helm template` fail. Each stage keeps every earlier check.
 - Try it yourself: `helm template sp chart`, `helm template sp chart --set ingress.enabled=true
   --set ingress.host=status.acme.test`, and `helm install sp chart --dry-run=client` to see

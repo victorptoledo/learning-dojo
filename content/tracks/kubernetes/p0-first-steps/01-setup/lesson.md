@@ -98,7 +98,7 @@ overlays and a Helm chart) in the kata folder. On every save, the dojo runs the 
 container, with no network, which:
 
 1. renders your files (as they are, with `kustomize build` or with `helm template`),
-2. validates every object with **kubeconform** against the schemas of Kubernetes 1.36, so a
+2. validates every object with **kubeconform** against the schemas of Kubernetes 1.38, so a
    misspelt field or a wrong type fails like a compile error,
 3. runs bats tests over the rendered objects: does the Service select the Pods, is the
    container non-root, are probes and resources set?

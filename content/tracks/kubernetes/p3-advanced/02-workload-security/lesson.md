@@ -56,7 +56,7 @@ metadata:
   name: shop
   labels:
     pod-security.kubernetes.io/enforce: restricted       # reject violating Pods
-    pod-security.kubernetes.io/enforce-version: v1.36
+    pod-security.kubernetes.io/enforce-version: v1.38
     pod-security.kubernetes.io/warn: restricted          # warn kubectl users
     pod-security.kubernetes.io/audit: restricted         # record in the audit log
 ```

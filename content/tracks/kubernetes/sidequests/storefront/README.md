@@ -23,7 +23,7 @@ How it is checked:
   example `netpol.yaml`, `pdb.yaml`, `hpa.yaml`, `rbac.yaml`). Keep the names of the
   existing objects.
 - There is no cluster. The dojo reads every `.yaml` file at the top of the folder, validates
-  each object with kubeconform against the Kubernetes 1.36 schemas, and runs tests over the
+  each object with kubeconform against the Kubernetes 1.38 schemas, and runs tests over the
   objects. NetworkPolicies are checked by simulating traffic between Pods, namespaces and
   outside addresses (who may reach whom, on which port), the way the API defines them; the
   quota by adding up requests at the HPA maximum; the Role by asking what it allows.
