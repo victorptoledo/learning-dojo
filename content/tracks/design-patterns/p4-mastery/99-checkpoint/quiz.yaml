@@ -2,48 +2,80 @@ questions:
   - id: cp4-shotgun-surgery
     skills: [design-patterns.code-smells]
     prompt: "Adding a new notification channel means editing the factory, two switches, the cost table and the config. Which smell is this?"
-    options: ["Shotgun surgery: one change is scattered over many places", "Feature envy", "Lazy class", "Speculative generality"]
+    options:
+      - "Shotgun surgery: one change is spread over many places"
+      - "Feature envy: the factory uses another class's data"
+      - "Lazy class: the channel class does too little on its own"
+      - "Speculative generality: config built for future needs"
     answer: 0
     explanation: "One reason to change should touch one place; gathering the channel's rules into one type cures it."
   - id: cp4-primitive-obsession
     skills: [design-patterns.code-smells]
     prompt: "Held messages live in `List<String> held` and a parallel `List<String> heldTypes`. What is the smell, and the fix?"
-    options: ["Long method; extract method", "Duplicated code; pull up method", "Primitive obsession with parallel lists; keep each message with its channel in one record", "Refused bequest; replace inheritance with delegation"]
+    options:
+      - "Long method; extract the list handling into a method"
+      - "Duplicated code; pull the two lists up into a parent"
+      - "Primitive obsession; keep message and channel in one record"
+      - "Refused bequest; replace the inheritance with delegation"
     answer: 2
     explanation: "Parallel collections drift apart; a small record keeps related data together."
   - id: cp4-characterisation
     skills: [design-patterns.code-smells]
     prompt: "Before refactoring legacy code that has no tests, what should you write first?"
-    options: ["The new design's interfaces", "Characterisation tests that pin today's behaviour, oddities included", "Comments explaining the old code", "A ticket to rewrite it from scratch"]
+    options:
+      - "The interfaces of the new design you want to reach"
+      - "Tests that pin today's behaviour, oddities included"
+      - "Comments that explain what the old code is doing"
+      - "A ticket to rewrite the module from scratch instead"
     answer: 1
     explanation: "Characterisation tests make each refactoring step safe: behaviour stays, structure changes."
   - id: cp4-golden-hammer
     skills: [design-patterns.choosing-patterns]
     prompt: "A factory has one product and a provider that returns the factory. Which anti-pattern is this, and what is the usual fix?"
-    options: ["Anemic domain model; add behaviour", "God class; split it", "Lava flow; document it", "Golden hammer (pattern for its own sake); inline the indirection until a real second variant appears"]
+    options:
+      - "Anemic domain model; move behaviour into the factory's product"
+      - "God class; split the factory and provider into smaller pieces"
+      - "Lava flow; document the factory so nobody is afraid to touch it"
+      - "Golden hammer; inline the indirection until a second variant exists"
     answer: 3
     explanation: "A pattern must answer a force in the code; without one it only adds indirection."
   - id: cp4-sealed-vs-strategy
     skills: [design-patterns.choosing-patterns, design-patterns.state-visitor]
     prompt: "The set of channels is closed and known at compile time, and each needs three rules. What fits best in modern Java?"
-    options: ["A sealed interface with one record per channel, so the compiler checks every case", "A map from strings to lambdas", "A visitor with an accept method on every channel", "A class hierarchy three levels deep"]
+    options:
+      - "A sealed interface with one record per channel, checked by the compiler"
+      - "A map from channel names to lambdas, looked up at run time"
+      - "A visitor, with an accept method on every channel class"
+      - "A class hierarchy three levels deep with abstract rule methods"
     answer: 0
     explanation: "Sealed types make a closed set explicit and exhaustive; open extension (plugins) would favour a strategy registry instead."
   - id: cp4-framework-provides
     skills: [design-patterns.choosing-patterns, design-patterns.dependency-injection]
     prompt: "In a Spring application, why should you rarely write your own singleton or factory for services?"
-    options: ["They are forbidden by the JVM", "The container already manages one instance per bean and builds the graph by constructor injection", "Singletons are slower", "Factories cannot return interfaces"]
+    options:
+      - "The JVM forbids user-written singletons inside a Spring context"
+      - "The container already keeps one instance per bean and wires them"
+      - "Hand-written singletons are slower than Spring's proxied beans"
+      - "Hand-written factories cannot return interfaces under Spring"
     answer: 1
     explanation: "Know the patterns your framework already provides before adding your own."
   - id: cp4-strategy-lambda
     skills: [design-patterns.strategy-factory]
     prompt: "A strategy interface has one method and each implementation is three lines. What is the lightest correct design?"
-    options: ["One class per strategy in its own package", "An abstract base class with a template method", "A functional interface, with each strategy a lambda or method reference", "Reflection to load the strategies by name"]
+    options:
+      - "One class per strategy, each in its own package"
+      - "An abstract base class with a template method"
+      - "A functional interface, with each strategy a lambda"
+      - "Reflection that loads each strategy class by name"
     answer: 2
     explanation: "Since Java 8, a one-method strategy is a function; classes are for strategies with state or several methods."
   - id: cp4-observer-vs-call
     skills: [design-patterns.observer-command, design-patterns.choosing-patterns]
     prompt: "A service calls exactly one audit log, which will never change and never fail. Should it publish an event for observers instead?"
-    options: ["Yes, observers are always better", "Yes, to prepare for future listeners", "No, events are deprecated in Java", "No: a direct call is simpler; introduce observers when there are several or changing listeners"]
+    options:
+      - "Yes: observers are always better than direct calls"
+      - "Yes: it prepares the code for listeners added later"
+      - "No: events are deprecated in current versions of Java"
+      - "No: call it directly; add observers when listeners vary"
     answer: 3
     explanation: "YAGNI applies to patterns too: the observer pays off when listeners vary, not before."

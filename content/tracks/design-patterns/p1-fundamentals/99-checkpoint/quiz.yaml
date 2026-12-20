@@ -2,48 +2,80 @@ questions:
   - id: cp1-wrapper-vs-subclass
     skills: [design-patterns.composition-coupling]
     prompt: "You need a list that logs every add. Why is a wrapper around any `List` better than `LoggingArrayList extends ArrayList`?"
-    options: ["It is faster", "It works with every List implementation and does not depend on how ArrayList implements addAll", "Subclassing ArrayList is not allowed", "Wrappers need no interface"]
+    options:
+      - "It is faster, because a wrapper skips ArrayList's bounds checks on every add"
+      - "It works with any List and does not depend on how ArrayList implements addAll"
+      - "Subclassing ArrayList is not allowed, because ArrayList is a final class"
+      - "Wrappers need no interface, so callers do not have to change their types"
     answer: 1
     explanation: "Composition avoids the fragile base class problem and is not tied to one implementation."
   - id: cp1-cohesion
     skills: [design-patterns.composition-coupling]
     prompt: "A class has fields a, b used only by methods 1–3 and fields c, d used only by methods 4–6. What does that suggest?"
-    options: ["High cohesion", "Low cohesion: it is probably two classes", "Tight coupling to the database", "It needs a factory"]
+    options:
+      - "High cohesion: every field is used by some method"
+      - "Low cohesion: it is probably two classes"
+      - "Tight coupling to the database behind it"
+      - "It needs a factory to build the two halves"
     answer: 1
     explanation: "Fields that split into groups used by different methods show two responsibilities in one class."
   - id: cp1-strategy-test
     skills: [design-patterns.strategy-factory]
     prompt: "After moving each tax rule into its own strategy, what becomes easy that was hard before?"
-    options: ["Compiling faster", "Testing one country's rule without the calculator or the other countries", "Avoiding interfaces", "Using static methods"]
+    options:
+      - "Compiling faster, since each rule now lives in its own small file"
+      - "Testing one country's rule without the calculator or other countries"
+      - "Avoiding interfaces, since each strategy is now a concrete class"
+      - "Using static methods, so no rule object ever needs to be created"
     answer: 1
     explanation: "Each strategy is a small unit with its own tests."
   - id: cp1-factory-method
     skills: [design-patterns.strategy-factory]
     prompt: "`Collection.iterator()` returns a different iterator class for ArrayList, HashSet and TreeSet. Which pattern is that?"
-    options: ["Singleton", "Factory method: each subclass decides which product to create", "Facade", "Observer"]
+    options:
+      - "Singleton: each collection has one shared iterator"
+      - "Factory method: each subclass picks the product"
+      - "Facade: iterator() hides the collection's insides"
+      - "Observer: the iterator listens for changes to it"
     answer: 1
     explanation: "The caller asks the collection for an iterator and never names the concrete class."
   - id: cp1-registry-open
     skills: [design-patterns.strategy-factory]
     prompt: "A calculator takes a `Map<String, Rule>` in its constructor. How do you add a new rule?"
-    options: ["Edit the calculator's switch", "Put one more entry in the map where the calculator is built", "Subclass the calculator", "Recompile the JDK"]
+    options:
+      - "Add a case to the switch inside the calculator"
+      - "Put one more entry in the map where it is built"
+      - "Subclass the calculator and override its lookup"
+      - "Recompile the JDK with the new rule built into it"
     answer: 1
     explanation: "The registry makes the calculator closed for modification and open for extension."
   - id: cp1-adapter-boundary
     skills: [design-patterns.decorator-adapter]
     prompt: "After introducing `LegacyPayAdapter implements PaymentGateway`, which classes should still mention `LegacyPayClient`?"
-    options: ["Every service that takes payments", "Only the adapter (and the wiring that creates it)", "The decorators", "The controllers"]
+    options:
+      - "Every service that takes payments, to call it directly"
+      - "Only the adapter, plus the wiring that creates it"
+      - "The decorators, so they can log the legacy calls"
+      - "The controllers, which map requests onto the client"
     answer: 1
     explanation: "The adapter is the only translator; everything else speaks PaymentGateway."
   - id: cp1-proxy-vs-decorator
     skills: [design-patterns.decorator-adapter]
     prompt: "What distinguishes a proxy from a decorator?"
-    options: ["The class diagram", "The intention: a proxy controls access to the object (lazy, security, transactions); a decorator adds behaviour", "Proxies cannot implement interfaces", "Decorators are always generated"]
+    options:
+      - "The class diagram: a proxy has one more arrow than a decorator does"
+      - "The intention: a proxy controls access to the object; a decorator adds behaviour"
+      - "Proxies cannot implement interfaces, while decorators always implement one"
+      - "Decorators are always generated at runtime, while proxies are written by hand"
     answer: 1
     explanation: "Both wrap and share the interface; what the wrapper is for tells them apart."
   - id: cp1-facade-smell
     skills: [design-patterns.decorator-adapter]
     prompt: "A facade over the billing subsystem has started deciding discounts and refund rules. What is happening?"
-    options: ["It is becoming a better facade", "It is turning into a god class: a facade should simplify access, not hold business logic", "It became an adapter", "Nothing"]
+    options:
+      - "It is becoming a better facade, since it now hides more of billing"
+      - "It is turning into a god class: a facade should simplify, not decide"
+      - "It has become an adapter, since it now translates the billing rules"
+      - "Nothing is wrong: business rules belong in the facade over a subsystem"
     answer: 1
     explanation: "Facades remove ceremony; business rules belong in the domain objects behind them."
