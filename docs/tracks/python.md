@@ -36,7 +36,7 @@ Python 3.15 as it is written today: uv, the data model, type hints and protocols
 
 | Version | Id | Support | Released | Supported until | Nodes |
 |---|---|---|---|---|---|
-| Python 3.11 | `py311` | supported | 2022-10 | 2027-10 | 0 |
+| Python 3.11 | `py311` | supported | 2022-10 | 2027-10 | 4 |
 | Python 3.12 | `py312` | supported | 2023-10 | 2028-10 | 0 |
 | Python 3.13 | `py313` | supported | 2024-10 | 2029-10 | 0 |
 | Python 3.14 | `py314` | supported | 2025-10 | 2030-10 | 0 |

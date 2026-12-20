@@ -1,0 +1,24 @@
+id: python.py311.upgrade-to-3-12
+kind: lesson
+status: draft
+title: "Moving Python 3.11 Code to 3.12"
+summary: "A step-by-step upgrade from 3.11 to 3.12: the interpreter and venv, what was removed, what now warns, and how ruff moves the syntax to PEP 695."
+objectives:
+  - { id: o1, text: "Plan an upgrade from Python 3.11 to 3.12 in small, testable steps", skills: [python.tooling-uv, python.production] }
+  - { id: o2, text: "Find the 3.12 removals and new warnings that break 3.11 code, starting with distutils and setuptools in venvs", skills: [python.packaging, python.testing] }
+  - { id: o3, text: "Move generics and aliases to the 3.12 syntax with ruff, only after the floor is raised", skills: [python.modern-typing-pydantic] }
+prerequisites: [python.py311.missing, python.p2.testing-pytest]
+difficulty: 3
+estimated_minutes: 35
+xp: 150
+lesson: lesson.md
+quiz: quiz.yaml
+exercise:
+  task: 'A Python 3.11 service builds a C extension with setup.py and "from distutils.core import setup", its tests use self.assertEquals, it parses log lines with re.compile("\d+\.\d+") and stamps events with datetime.utcnow(). Write the plan to move it to 3.12: the order of the steps and each fix.'
+  criteria:
+    - 'Installs 3.12 next to 3.11 (uv python install 3.12) and runs the tests with warnings shown, before changing requires-python'
+    - 'Replaces distutils with setuptools (declared as a build dependency), since 3.12 removed distutils and venv no longer installs setuptools'
+    - 'Replaces assertEquals with assertEqual (the aliases were removed in 3.12)'
+    - 'Uses a raw string for the regex (invalid escapes now give a SyntaxWarning)'
+    - 'Replaces utcnow() with datetime.now(UTC), keeping the value timezone-aware'
+    - 'Raises requires-python and ruff target-version last, then applies UP040/UP046/UP047 for the PEP 695 syntax'
