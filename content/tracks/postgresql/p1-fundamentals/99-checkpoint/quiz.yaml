@@ -3,7 +3,11 @@ questions:
   - id: connection-cost
     skills: [postgresql.architecture]
     prompt: "Why do PostgreSQL deployments with many application instances usually need a connection pool?"
-    options: ["Because connections are not encrypted otherwise", "Because each connection is a separate server process with its own memory", "Because PostgreSQL allows only 10 connections", "Because the catalogs are locked per connection"]
+    options:
+      - "Unpooled connections are not encrypted"
+      - "Each connection is a whole process"
+      - "PostgreSQL allows only 10 connections"
+      - "Catalogs are locked per connection"
     answer: 1
     explanation: "One process per connection: hundreds of mostly idle connections cost memory and context switches."
   - id: catalog-columns
@@ -15,13 +19,21 @@ questions:
   - id: exclusion
     skills: [postgresql.data-types]
     prompt: "Which constraint forbids two confirmed bookings of the same room with overlapping periods?"
-    options: ["UNIQUE (room_id, during) WHERE status = 'confirmed'", "EXCLUDE USING gist (room_id WITH =, during WITH &&) WHERE (status = 'confirmed')", "CHECK (during && during)", "A trigger is the only way"]
+    options:
+      - "UNIQUE (room_id, during) WHERE (status = 'confirmed')"
+      - "EXCLUDE USING gist (room_id WITH =, during WITH &&) WHERE (status = 'confirmed')"
+      - "CHECK (NOT (during && during)) WHERE (status = 'confirmed')"
+      - "A trigger is the only way to forbid overlaps"
     answer: 1
     explanation: "An exclusion constraint compares every pair of rows with the given operators; it holds under concurrency."
   - id: enum-vs-check
     skills: [postgresql.data-types]
     prompt: "A status list changes every few months and values are sometimes retired. Which representation is easiest to evolve?"
-    options: ["A PostgreSQL ENUM", "text with a CHECK constraint (or a lookup table)", "An integer code without constraints", "A boolean per status"]
+    options:
+      - "A PostgreSQL ENUM type"
+      - "text with a CHECK constraint"
+      - "An integer code, no constraint"
+      - "One boolean column per status"
     answer: 1
     explanation: "Enum values cannot simply be removed; a CHECK is changed with one ALTER TABLE, and a lookup table with a row."
   - id: dead-tuple
@@ -33,13 +45,21 @@ questions:
   - id: hot
     skills: [postgresql.mvcc]
     prompt: "A table's updates are never HOT. Which change is most likely to fix that?"
-    options: ["Adding an index on the updated column", "Removing the index on the frequently updated column and lowering fillfactor", "Raising work_mem", "Running VACUUM FULL every night"]
+    options:
+      - "Index the updated column too"
+      - "Drop its index; lower fillfactor"
+      - "Raise work_mem for the updates"
+      - "Run VACUUM FULL every night"
     answer: 1
     explanation: "HOT needs the updated columns to be in no index and free space on the page."
   - id: wraparound
     skills: [postgresql.vacuum]
     prompt: "What does PostgreSQL do when a database gets very close to transaction id wraparound?"
-    options: ["Deletes the oldest rows", "Restarts", "Stops assigning new transaction ids until the database is vacuumed", "Switches to 64-bit ids"]
+    options:
+      - "Deletes the oldest rows to make room"
+      - "Restarts itself to reset the counter"
+      - "Stops assigning ids until vacuumed"
+      - "Switches the database to 64-bit ids"
     answer: 2
     explanation: "It refuses new write transactions to protect the data; anti-wraparound vacuums are meant to prevent ever getting there."
   - id: settings-level

@@ -9,37 +9,61 @@ questions:
   - id: partial-unique
     skills: [postgresql.indexes-advanced]
     prompt: "Users may have many archived addresses but only one default address. Which object enforces it?"
-    options: ["UNIQUE (user_id, is_default)", "CREATE UNIQUE INDEX ON addresses (user_id) WHERE is_default", "A CHECK constraint", "An exclusion constraint on is_default"]
+    options:
+      - "UNIQUE (user_id, is_default)"
+      - "A unique index on (user_id) WHERE is_default"
+      - "CHECK (is_default IN (true, false))"
+      - "An exclusion constraint on is_default"
     answer: 1
     explanation: "A partial unique index enforces uniqueness only among the rows its WHERE selects; UNIQUE (user_id, is_default) would also allow just one non-default address."
   - id: redundant-index
     skills: [postgresql.indexes-advanced]
     prompt: "A table has B-tree indexes on (customer_id) and on (customer_id, created_at), and neither is unique. Which can usually go?"
-    options: ["The one on (customer_id, created_at)", "The one on (customer_id): the other serves the same lookups through its leading column", "Neither: each query needs its own index", "Both, if the table has a primary key"]
+    options:
+      - "The one on (customer_id, created_at)"
+      - "The one on (customer_id) alone"
+      - "Neither: each query needs its own"
+      - "Both, if the table has a primary key"
     answer: 1
     explanation: "A B-tree serves conditions on any leading prefix of its columns, so the single-column index only costs writes and space."
   - id: attach
     skills: [postgresql.partitioning]
     prompt: "You load a month of data into a separate table and then ATTACH it as a partition. What makes the ATTACH skip scanning the table?"
-    options: ["Running ANALYZE first", "A valid CHECK constraint on the table that matches the partition bound", "Creating the indexes after attaching", "Setting the table UNLOGGED"]
+    options:
+      - "Running ANALYZE on it first"
+      - "A matching, valid CHECK constraint"
+      - "Creating indexes after attaching"
+      - "Setting the table UNLOGGED"
     answer: 1
     explanation: "With a matching CHECK constraint PostgreSQL already knows every row fits the bound, so it only takes a short lock instead of validating all rows."
   - id: partition-unique
     skills: [postgresql.partitioning]
     prompt: "Why can a table partitioned by region not have PRIMARY KEY (id)?"
-    options: ["Partitioned tables cannot have keys", "Uniqueness is checked per partition, so the key must include the partition key", "Identity columns are not allowed", "Only hash partitioning allows keys"]
+    options:
+      - "Partitioned tables cannot have keys"
+      - "Keys must include the partition key"
+      - "Identity columns are not allowed"
+      - "Only hash partitioning allows keys"
     answer: 1
     explanation: "Each partition has its own index, so only a key that contains the partition key is unique across all of them: PRIMARY KEY (id, region)."
   - id: public-execute
     skills: [postgresql.security]
     prompt: "You create a SECURITY DEFINER function for one role. Who can execute it right away?"
-    options: ["Only its owner", "Every role, because PUBLIC gets EXECUTE on new functions", "Only superusers", "Nobody until you GRANT EXECUTE"]
+    options:
+      - "Only its owner"
+      - "Every role, via PUBLIC"
+      - "Only superusers"
+      - "Nobody until GRANT"
     answer: 1
     explanation: "PUBLIC has EXECUTE on new functions by default: REVOKE EXECUTE ... FROM PUBLIC, then grant it to the role that needs it."
   - id: definer-search-path
     skills: [postgresql.security]
     prompt: "Why should a SECURITY DEFINER function have SET search_path = public, pg_temp, with pg_temp last?"
-    options: ["It makes the function faster", "Otherwise a caller can create objects, such as a temporary table, that the function finds first and uses with the owner's rights", "It is required by the syntax", "So the function can create temporary tables"]
+    options:
+      - "It makes the function run faster"
+      - "Else callers can plant objects found first"
+      - "It is required by the CREATE syntax"
+      - "So the function may create temp tables"
     answer: 1
     explanation: "pg_temp is searched first unless it is listed explicitly; putting it last stops a temporary table from standing in for a real one."
   - id: pooler-advisory

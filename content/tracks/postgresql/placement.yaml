@@ -23,7 +23,11 @@ items:
     skills: [postgresql.architecture]
     difficulty: 2
     prompt: "A table's pg_relation_size is 2 GB but pg_total_relation_size is 9 GB. Where are the other 7 GB?"
-    options: ["In the WAL", "In its indexes and TOAST data", "In shared buffers", "In other databases"]
+    options:
+      - "In the WAL files"
+      - "In indexes and TOAST"
+      - "In shared buffers"
+      - "In other databases"
     answer: 1
     explanation: "pg_relation_size is the main file only; the total adds indexes, TOAST and the free space and visibility maps."
   - id: p1-range-type
@@ -39,7 +43,11 @@ items:
     skills: [postgresql.data-types]
     difficulty: 3
     prompt: "Ten tables have a column for a postal code with the same CHECK. How do you keep the rule in one place?"
-    options: ["A trigger on each table", "CREATE DOMAIN postal_code AS text CHECK (...) and use it as the columns' type", "An enum", "A view"]
+    options:
+      - "A trigger on each table"
+      - "A domain used as the type"
+      - "An enum of the codes"
+      - "A view over the tables"
     answer: 1
     explanation: "A domain is a type with constraints; changing it changes the rule everywhere."
   - id: p1-xmax
@@ -47,7 +55,11 @@ items:
     skills: [postgresql.mvcc]
     difficulty: 3
     prompt: "A row was just deleted by a committed transaction. What does its tuple look like until VACUUM?"
-    options: ["It is gone from the page", "It is still in the page, with xmax set to the deleting transaction", "Its xmin is set to 0", "It moved to TOAST"]
+    options:
+      - "It is gone from the page"
+      - "Still there, with xmax set"
+      - "Its xmin is reset to 0"
+      - "It moved to the TOAST table"
     answer: 1
     explanation: "DELETE only sets xmax; the tuple becomes dead once no snapshot can see it, and VACUUM reclaims it."
   - id: p1-hot-index
@@ -55,7 +67,11 @@ items:
     skills: [postgresql.mvcc]
     difficulty: 4
     prompt: "Adding a B-tree index on a column updated on every request made writes slower and the table bloat. Why?"
-    options: ["B-trees lock the table", "Updates of that column can no longer be HOT, so every update writes new entries in all the table's indexes", "The index disables autovacuum", "Indexes are rewritten on each update"]
+    options:
+      - "B-trees lock the whole table"
+      - "Its updates can no longer be HOT"
+      - "The index disables autovacuum"
+      - "Indexes are rewritten on update"
     answer: 1
     explanation: "A HOT update requires that no indexed column changes."
   - id: p1-autovacuum-big
@@ -63,7 +79,11 @@ items:
     skills: [postgresql.vacuum]
     difficulty: 3
     prompt: "A 2-billion-row table is vacuumed only every few weeks. Which setting do you change, and where?"
-    options: ["autovacuum = off on the table", "A smaller autovacuum_vacuum_scale_factor for that table, with ALTER TABLE ... SET", "A higher vacuum_freeze_min_age globally", "max_connections"]
+    options:
+      - "autovacuum = off on the table"
+      - "A lower scale factor on that table"
+      - "A higher vacuum_freeze_min_age"
+      - "A higher max_connections"
     answer: 1
     explanation: "With the default 0.2, autovacuum waits for 400 million dead tuples on that table."
   - id: p1-wraparound-age
@@ -78,7 +98,11 @@ items:
     skills: [postgresql.configuration]
     difficulty: 2
     prompt: "You changed max_connections with ALTER SYSTEM and reloaded. pg_settings shows pending_restart = true. Why?"
-    options: ["ALTER SYSTEM failed", "max_connections has the postmaster context: it only changes at a restart", "A reload is never needed", "The value is invalid"]
+    options:
+      - "ALTER SYSTEM silently failed"
+      - "It only changes at a restart"
+      - "A reload is never needed for it"
+      - "The new value is invalid"
     answer: 1
     explanation: "postmaster-context settings are read at server start."
   - id: p1-role-timeout
@@ -96,7 +120,11 @@ items:
     skills: [postgresql.query-planner]
     difficulty: 3
     prompt: "An inner Index Scan shows actual time=0.02..0.03 rows=1 loops=200000. Is it a problem?"
-    options: ["No: 0.03 ms is fast", "Yes: it ran 200,000 times, about 6 seconds in total, because the outer side was much larger than estimated", "Only if the index is unused", "It cannot be told"]
+    options:
+      - "No: 0.03 ms is fast"
+      - "Yes: ~6 s over all loops"
+      - "Only if the index is unused"
+      - "It cannot be told from this"
     answer: 1
     explanation: "Per-loop numbers must be multiplied by loops; the root cause is usually the outer estimate."
   - id: p2-stats-target
@@ -104,7 +132,11 @@ items:
     skills: [postgresql.query-planner]
     difficulty: 4
     prompt: "A column with 50,000 distinct, very skewed values gets poor estimates for its frequent values. What helps?"
-    options: ["ALTER TABLE t ALTER COLUMN c SET STATISTICS 1000, then ANALYZE", "A hash index", "VACUUM FULL", "SET enable_seqscan = off"]
+    options:
+      - "SET STATISTICS 1000 on c, then ANALYZE"
+      - "A hash index on the column"
+      - "VACUUM FULL on the table"
+      - "SET enable_seqscan = off"
     answer: 0
     explanation: "A larger statistics target keeps a longer most-common-values list and a finer histogram."
   - id: p2-truncate-lock
@@ -120,7 +152,11 @@ items:
     skills: [postgresql.locking]
     difficulty: 4
     prompt: "Inserting an order waits for a transaction that is deleting the order's customer. Why?"
-    options: ["Inserts lock the whole customers table", "The foreign key check takes FOR KEY SHARE on the customer row, which conflicts with the delete", "Deadlock detection", "Sequences are locked"]
+    options:
+      - "Inserts lock the whole customers table"
+      - "The FK check takes FOR KEY SHARE"
+      - "Deadlock detection runs first"
+      - "The orders sequence is locked"
     answer: 1
     explanation: "Foreign key checks lock the referenced row in KEY SHARE mode."
   - id: p2-jsonb-index
@@ -136,7 +172,11 @@ items:
     skills: [postgresql.full-text-search]
     difficulty: 3
     prompt: "How do you make a match in the title rank higher than a match in the body?"
-    options: ["Search the title twice", "setweight the title's tsvector to A and the body's to B, and order by ts_rank", "Use ILIKE on the title", "Use a trigram index"]
+    options:
+      - "Search the title twice"
+      - "Weight title A, body B; ts_rank"
+      - "Use ILIKE on the title"
+      - "Use a trigram index"
     answer: 1
     explanation: "ts_rank uses the weights stored in the tsvector."
   - id: p2-trigger-return
@@ -144,7 +184,11 @@ items:
     skills: [postgresql.plpgsql]
     difficulty: 3
     prompt: "A BEFORE UPDATE row trigger must set updated_at. What must the function do?"
-    options: ["UPDATE the table again", "Assign NEW.updated_at := now() and RETURN NEW", "RETURN OLD", "RETURN NULL"]
+    options:
+      - "UPDATE the table once more"
+      - "Set NEW.updated_at; RETURN NEW"
+      - "Set OLD.updated_at; RETURN OLD"
+      - "RETURN NULL after setting it"
     answer: 1
     explanation: "A BEFORE row trigger returns the row to store; NULL would skip the update."
   - id: p2-security-definer
@@ -152,7 +196,11 @@ items:
     skills: [postgresql.plpgsql]
     difficulty: 4
     prompt: "Why is a SECURITY DEFINER function without SET search_path dangerous?"
-    options: ["It runs slower", "A caller can put an object with the same name earlier in their search_path and make it run with the owner's privileges", "It cannot read tables", "It disables RLS"]
+    options:
+      - "It runs more slowly"
+      - "Callers can plant same-named objects"
+      - "It cannot read any tables"
+      - "It turns off row-level security"
     answer: 1
     explanation: "Pin the search_path and revoke EXECUTE from PUBLIC."
 
@@ -169,7 +217,11 @@ items:
     skills: [postgresql.indexes-advanced]
     difficulty: 3
     prompt: "Only 0.05% of payments have status = 'failed', and support queries them by created_at. Which index fits?"
-    options: ["CREATE INDEX ON payments (status)", "CREATE INDEX ON payments (created_at) WHERE status = 'failed'", "A GIN index on status", "BRIN on status"]
+    options:
+      - "CREATE INDEX ON payments (status)"
+      - "An index on (created_at) WHERE failed"
+      - "A GIN index on the status column"
+      - "A BRIN index on the status column"
     answer: 1
     explanation: "A partial index holds only the rows the query needs."
   - id: p3-partition-unique
@@ -177,7 +229,11 @@ items:
     skills: [postgresql.partitioning]
     difficulty: 3
     prompt: "Why can a table partitioned by created_at not have UNIQUE (email)?"
-    options: ["Partitioned tables cannot have constraints", "Uniqueness is checked per partition, so unique keys must include the partition key", "email must be citext", "Only hash partitions allow it"]
+    options:
+      - "Partitioned tables cannot have constraints"
+      - "Unique keys must include the partition key"
+      - "email must be citext to be unique"
+      - "Only hash partitions allow it"
     answer: 1
     explanation: "There are no global indexes in PostgreSQL."
   - id: p3-default-partition
@@ -185,7 +241,11 @@ items:
     skills: [postgresql.partitioning]
     difficulty: 4
     prompt: "CREATE TABLE events_2027_01 PARTITION OF events FOR VALUES FROM ('2027-01-01') TO ('2027-02-01') fails. The default partition has rows from January 2027. Why?"
-    options: ["Partition names must be unique", "Rows in the default partition belong to the new range; they must be moved out first", "Ranges cannot start on the first of a month", "Default partitions forbid new partitions"]
+    options:
+      - "Partition names must be unique"
+      - "Default holds rows of the new range"
+      - "Ranges can't start on a month's first"
+      - "Default partitions forbid new ones"
     answer: 1
     explanation: "Keep the default partition empty and create partitions before their data arrives."
   - id: p3-rls-superuser
@@ -193,7 +253,11 @@ items:
     skills: [postgresql.security]
     difficulty: 3
     prompt: "You test a tenant policy from psql as postgres and see every tenant's rows. What does that tell you?"
-    options: ["The policy is broken", "Nothing about the policy: superusers always bypass RLS; test with SET ROLE as the application role", "RLS is disabled", "The tenant setting is wrong"]
+    options:
+      - "The policy is broken"
+      - "Superusers bypass RLS"
+      - "RLS is disabled"
+      - "The tenant setting is wrong"
     answer: 1
     explanation: "Superusers and BYPASSRLS roles skip policies; owners too unless FORCE ROW LEVEL SECURITY."
   - id: p3-default-privs
@@ -201,7 +265,11 @@ items:
     skills: [postgresql.security]
     difficulty: 3
     prompt: "Which statement gives the role reporting SELECT on every table the role migrator creates in schema app from now on?"
-    options: ["GRANT SELECT ON ALL TABLES IN SCHEMA app TO reporting", "ALTER DEFAULT PRIVILEGES FOR ROLE migrator IN SCHEMA app GRANT SELECT ON TABLES TO reporting", "GRANT USAGE ON SCHEMA app TO reporting", "ALTER ROLE reporting SET search_path = app"]
+    options:
+      - "GRANT SELECT ON ALL TABLES IN SCHEMA app TO reporting"
+      - "ALTER DEFAULT PRIVILEGES FOR ROLE migrator IN SCHEMA app GRANT SELECT ON TABLES TO reporting"
+      - "GRANT USAGE, CREATE ON SCHEMA app TO reporting WITH GRANT OPTION"
+      - "ALTER ROLE reporting IN DATABASE app SET search_path = app, public"
     answer: 1
     explanation: "GRANT ... ON ALL TABLES covers only existing tables."
   - id: p3-preload
@@ -209,7 +277,11 @@ items:
     skills: [postgresql.extensions]
     difficulty: 2
     prompt: "Which of these extensions needs shared_preload_libraries and a restart?"
-    options: ["pg_trgm", "citext", "pg_stat_statements", "btree_gist"]
+    options:
+      - "pg_trgm"
+      - "citext"
+      - "pg_stat_statements"
+      - "btree_gist"
     answer: 2
     explanation: "pg_stat_statements hooks into query execution at startup; the others only add SQL objects."
   - id: p3-pool-mode
@@ -227,7 +299,11 @@ items:
     skills: [postgresql.replication]
     difficulty: 3
     prompt: "The log shows checkpoints every 40 seconds, all 'wal' triggered, on a write-heavy server. What do you change?"
-    options: ["Lower checkpoint_timeout", "Raise max_wal_size so most checkpoints are triggered by time", "Turn off full_page_writes", "Set fsync = off"]
+    options:
+      - "Lower checkpoint_timeout"
+      - "Raise max_wal_size"
+      - "Turn off full_page_writes"
+      - "Set fsync = off"
     answer: 1
     explanation: "Frequent checkpoints mean more full-page writes and I/O spikes; size max_wal_size for the write rate."
   - id: p4-slot
@@ -235,7 +311,11 @@ items:
     skills: [postgresql.replication]
     difficulty: 3
     prompt: "pg_wal grows by 50 GB a day on a primary with one inactive replication slot. What do you do?"
-    options: ["Delete files in pg_wal by hand", "Drop the slot if its consumer is gone (pg_drop_replication_slot) and set max_slot_wal_keep_size", "Run VACUUM FULL", "Restart the primary"]
+    options:
+      - "Delete files in pg_wal by hand"
+      - "Drop the dead slot; cap slot WAL"
+      - "Run VACUUM FULL on big tables"
+      - "Restart the primary server"
     answer: 1
     explanation: "Never delete WAL files by hand; the slot is what keeps them."
   - id: p4-pitr
@@ -243,7 +323,11 @@ items:
     skills: [postgresql.backup-recovery]
     difficulty: 3
     prompt: "Which recovery setting stops replay just before a bad DELETE at 10:15?"
-    options: ["recovery_target_time = '... 10:14:59'", "restore_command", "archive_timeout", "primary_conninfo"]
+    options:
+      - "recovery_target_time = '... 10:14:59'"
+      - "restore_command = 'cp ... 10:14:59'"
+      - "archive_timeout = '10:14:59'"
+      - "primary_conninfo = '... 10:14:59'"
     answer: 0
     explanation: "With recovery_target_action = pause you can check the data before promoting."
   - id: p4-dump-version
@@ -251,7 +335,11 @@ items:
     skills: [postgresql.backup-recovery]
     difficulty: 2
     prompt: "You must restore one table from a PostgreSQL 15 database into a PostgreSQL 17 server. Which backup kind allows that?"
-    options: ["A physical base backup", "A pg_dump in custom format, restored with pg_restore -t", "A copy of the data directory", "A replication slot"]
+    options:
+      - "A physical base backup"
+      - "pg_dump -Fc, then pg_restore -t"
+      - "A copy of the data directory"
+      - "A logical replication slot"
     answer: 1
     explanation: "Physical backups restore only to the same major version and the whole cluster."
   - id: p4-top-query
