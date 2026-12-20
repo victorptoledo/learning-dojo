@@ -72,9 +72,9 @@ items:
         setUsers(users);
       }
     options:
-      - "find is not allowed in handlers"
-      - "It mutates the existing array and object, so setUsers receives the same reference"
-      - "setUsers needs a function"
+      - "find is not allowed in event handlers"
+      - "It mutates in place; same reference"
+      - "setUsers needs an updater function"
     answer: 1
     explanation: "Build a new array: users.map((u) => (u.id === id ? { ...u, name } : u))."
   - id: p1-keys
@@ -84,8 +84,8 @@ items:
     prompt: "Rows hold their own <input> state and are rendered with key={index}. A row is removed from the middle. What does the user see?"
     options:
       - "The right rows, unchanged"
-      - "Typed text shifts to the wrong rows below the removed one"
-      - "An error"
+      - "Text shifts to the wrong rows"
+      - "An error about duplicate keys"
     answer: 1
     explanation: "State follows the key, and index keys follow positions."
   - id: p1-effect-loop
@@ -100,9 +100,9 @@ items:
         load(options).then(setUser);
       }, [options]);
     options:
-      - "It loads once"
-      - "It loads after every render, forever: options is a new object each render"
-      - "It never loads"
+      - "It loads once, on mount"
+      - "It loops: options is new each render"
+      - "It never loads at all"
     answer: 1
     explanation: "Depend on id (a primitive), or create the object inside the effect."
   - id: p1-cleanup
@@ -113,7 +113,7 @@ items:
     options:
       - "useEffect(() => { setInterval(tick, 1000); }, [])"
       - "useEffect(() => { const id = setInterval(tick, 1000); return () => clearInterval(id); }, [])"
-      - "useEffect(() => { setInterval(tick, 1000); })"
+      - "useEffect(() => { const id = setInterval(tick, 1000); clearInterval(id); }, [])"
     answer: 1
     explanation: "Every interval needs a cleanup; StrictMode would otherwise run two."
   - id: p1-controlled
@@ -122,9 +122,9 @@ items:
     difficulty: 2
     prompt: "An input has `value={email}` and `onChange={(e) => setEmail(e.target.value.trim())}`. What does the user notice?"
     options:
-      - "Nothing unusual"
-      - "Spaces can never be typed, even between words, because every change is trimmed immediately"
-      - "The field is read-only"
+      - "Nothing unusual at all"
+      - "No space can be typed at all"
+      - "The field becomes read-only"
     answer: 1
     explanation: "A controlled input shows exactly the state; trim on submit instead."
   # ---- P2 Intermediate ---------------------------------------------------------
@@ -145,9 +145,9 @@ items:
     difficulty: 2
     prompt: "A header and a sidebar both call `useToggle(false)`. The header toggles. What happens in the sidebar?"
     options:
-      - "It toggles too"
-      - "Nothing: each call has its own state"
-      - "React throws"
+      - "It toggles too, in sync"
+      - "Nothing: each call has own state"
+      - "React throws a hook error"
     answer: 1
     explanation: "Custom hooks share logic, not state."
   - id: p2-context-default
@@ -167,9 +167,9 @@ items:
         state.title = action.title;
         return state;
     options:
-      - "Nothing"
-      - "It mutates state and returns the same object, so React may not re-render"
-      - "Reducers cannot handle strings"
+      - "Nothing: it is a valid case"
+      - "It mutates and returns the same object"
+      - "Reducers cannot handle string actions"
     answer: 1
     explanation: "Return { ...state, title: action.title }."
   - id: p2-race
@@ -182,8 +182,8 @@ items:
         fetchUser(id).then(setUser);
       }, [id]);
     options:
-      - "Add user to the dependencies"
-      - "let ignore = false; ...then((u) => { if (!ignore) setUser(u); }); return () => { ignore = true; };"
+      - "Add user to the effect's dependencies"
+      - "An ignore flag set in the cleanup"
       - "Wrap fetchUser in useCallback"
     answer: 1
     explanation: "The cleanup of the old effect marks its response as stale."
@@ -193,9 +193,9 @@ items:
     difficulty: 2
     prompt: "A fetch for a missing product returns 404, and the page shows a product with every field undefined. Why?"
     options:
-      - "fetch rejected but the error was swallowed"
-      - "fetch resolved (only network errors reject) and the code parsed the error body as a product"
-      - "React cached the old product"
+      - "fetch rejected; the error was swallowed"
+      - "fetch resolved; the error body was parsed"
+      - "React showed a cached old product"
     answer: 1
     explanation: "Check response.ok before using the body."
   - id: p2-url-state
@@ -203,7 +203,10 @@ items:
     skills: [react.routing]
     difficulty: 2
     prompt: "Users complain that reloading a search result page loses the filters. Where should the filters live?"
-    options: ["In a context", "In the URL search params", "In a ref"]
+    options:
+      - "In a context provider"
+      - "In the URL search params"
+      - "In a ref on the page"
     answer: 1
     explanation: "The URL survives reloads and can be shared."
   - id: p2-outlet
@@ -233,9 +236,9 @@ items:
     difficulty: 3
     prompt: "A parent re-renders and its child returns exactly the same JSX as before. What happens to the child's DOM?"
     options:
-      - "It is rebuilt"
-      - "Nothing changes in the DOM: React only commits differences"
-      - "It flickers"
+      - "It is rebuilt from scratch"
+      - "Nothing: only differences are committed"
+      - "It flickers once, then settles"
     answer: 1
     explanation: "Rendering is calling components; the commit applies only what differs."
   - id: p3-memo
@@ -255,9 +258,9 @@ items:
     difficulty: 3
     prompt: "A page re-renders a slow table on every keystroke in a comment box at the top. Which fix needs no memoisation?"
     options:
-      - "Move the comment's state into a CommentBox component"
-      - "Use a class component"
-      - "Add keys to the table rows"
+      - "Move the comment state into a CommentBox"
+      - "Turn the page into a class component"
+      - "Add stable keys to the table's rows"
     answer: 0
     explanation: "Colocated state re-renders only its own subtree."
   - id: p3-server-state
@@ -267,8 +270,8 @@ items:
     prompt: "A team stores every API response in a global store with isLoading flags and refetch logic. What would most reduce that code?"
     options:
       - "Splitting the store in two"
-      - "A server-state library such as TanStack Query"
-      - "More selectors"
+      - "A server-state library"
+      - "More memoised selectors"
     answer: 1
     explanation: "Server state is a cache; query libraries handle loading, caching and refetching."
   - id: p3-query
@@ -287,7 +290,10 @@ items:
     skills: [react.testing-a11y]
     difficulty: 3
     prompt: "In a custom tabs widget, how many tabs should be reachable with the Tab key?"
-    options: ["All of them", "Only the selected one (roving tabindex); arrows move between tabs", "None"]
+    options:
+      - "All of them, in order"
+      - "Only the selected one"
+      - "None; arrows only"
     answer: 1
     explanation: "Composite widgets have one tab stop and arrow-key navigation inside."
   # ---- P4 Mastery ---------------------------------------------------------------
@@ -302,8 +308,8 @@ items:
         return <h1>{user.name}</h1>;
       }
     options:
-      - "use cannot read fetch"
-      - "Every render creates a new promise, so it suspends again each time"
+      - "use cannot read a fetch"
+      - "Each render makes a new promise"
       - "The fallback is missing a key"
     answer: 1
     explanation: "Read a cached promise created outside render."
@@ -313,9 +319,9 @@ items:
     difficulty: 4
     prompt: "Switching tabs shows the spinner again even though the old tab's content was fine to keep. What fixes it?"
     options:
-      - "Remove Suspense"
-      - "Update the selected tab inside startTransition"
-      - "Add an error boundary"
+      - "Remove the Suspense boundary"
+      - "Update the tab in startTransition"
+      - "Add an error boundary around it"
     answer: 1
     explanation: "Transitions keep revealed content on screen while the next one loads."
   - id: p4-rsc-props
@@ -324,9 +330,9 @@ items:
     difficulty: 4
     prompt: "A Server Component passes `user={dbUser}` (the full database row with passwordHash) to a Client Component. What is the problem?"
     options:
-      - "None, props stay on the server"
-      - "Every prop crossing the boundary is serialised to the browser, so the hash leaks"
-      - "Client Components cannot receive objects"
+      - "None: props stay on the server"
+      - "Props are sent to the browser"
+      - "Client Components get no objects"
     answer: 1
     explanation: "Pass only the fields the client needs."
   - id: p4-server-function
@@ -345,8 +351,8 @@ items:
     difficulty: 3
     prompt: "What is the safest way to start a React major upgrade?"
     options:
-      - "Bump the version in package.json and fix what breaks"
-      - "Get to the latest minor of the current major, fix all console warnings, then run the official codemods"
+      - "Bump package.json and fix what breaks"
+      - "Latest minor, clear warnings, codemods"
       - "Rewrite the app in the new version"
     answer: 1
     explanation: "Warnings are next major's breaking changes, announced early."
