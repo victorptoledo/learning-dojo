@@ -898,3 +898,87 @@ fn a_variant_language_must_be_a_bridge_language() {
         errors(&content)
     );
 }
+
+// ---- version folders (D091) ---------------------------------------------------
+
+fn version_yaml(id: &str, released: &str, until: Option<&str>) -> String {
+    let until = until
+        .map(|until| format!("support_until: \"{until}\"\n"))
+        .unwrap_or_default();
+    format!(
+        "id: {id}\nname: Demo {id}\nsupport: lts\nreleased: \"{released}\"\n{until}summary: What {id} added.\nstatus: draft\n"
+    )
+}
+
+#[test]
+fn versions_load_oldest_first_with_their_nodes() {
+    let fixture = Fixture::new();
+    fixture.node(
+        "p0-first-steps/01-setup",
+        &node_yaml("demo.p0.setup", &[], "demo.basics"),
+    );
+    fixture.write(
+        "tracks/demo/versions/v25/version.yaml",
+        &version_yaml("v25", "2025-09", None),
+    );
+    fixture.write(
+        "tracks/demo/versions/v21/version.yaml",
+        &version_yaml("v21", "2023-09", Some("2031-09")),
+    );
+    fixture.node(
+        "versions/v21/01-whats-new",
+        &node_yaml("demo.v21.whats-new", &["demo.p0.setup"], "demo.basics"),
+    );
+
+    let content = fixture.load();
+
+    assert!(errors(&content).is_empty(), "{:?}", errors(&content));
+    let track = &content.catalog.tracks[0];
+    let ids: Vec<&str> = track.versions.iter().map(|v| v.id.as_str()).collect();
+    assert_eq!(ids, ["v21", "v25"], "oldest release first");
+    assert_eq!(track.versions[0].support_until.as_deref(), Some("2031-09"));
+    assert_eq!(track.versions[0].summary(), "What v21 added.");
+    assert!(
+        track.versions[1].phase.nodes.is_empty(),
+        "an empty version is fine"
+    );
+    assert!(track.node("demo.v21.whats-new").is_some());
+    assert_eq!(track.node_count(), 1, "version nodes are not phase nodes");
+}
+
+#[test]
+fn version_rules_catch_ids_dates_and_phases_that_wait_for_a_version() {
+    let fixture = Fixture::new();
+    fixture.node(
+        "p0-first-steps/01-setup",
+        &node_yaml("demo.p0.setup", &["demo.v21.whats-new"], "demo.basics"),
+    );
+    fixture.write(
+        "tracks/demo/versions/v21/version.yaml",
+        &version_yaml("v21", "2023-09", Some("2023-01")),
+    );
+    fixture.node(
+        "versions/v21/01-whats-new",
+        &node_yaml("demo.v21.whats-new", &["demo.p0.ghost"], "demo.basics"),
+    );
+    fixture.write(
+        "tracks/demo/versions/p9/version.yaml",
+        &version_yaml("p9", "2024-01", None),
+    );
+    fixture.write(
+        "tracks/demo/versions/other/version.yaml",
+        &version_yaml("wrong", "2024-01", None),
+    );
+
+    let found = errors(&fixture.load());
+
+    let has = |text: &str| found.iter().any(|e| e.contains(text));
+    assert!(has("support_until must come after released"), "{found:?}");
+    assert!(has("phases may not depend on versions"), "{found:?}");
+    assert!(has("`demo.p0.ghost` does not exist"), "{found:?}");
+    assert!(has("version id `p9` is taken"), "{found:?}");
+    assert!(
+        has("version id `wrong` must match its folder name"),
+        "{found:?}"
+    );
+}

@@ -112,6 +112,7 @@ open dojo never blocks the next build.
 | Hints | `H` | [D018](adr/D018-hints-with-a-cost-and-spaced-review.md) | `dojo-core::progress` |
 | Spaced review | `R` | [D018](adr/D018-hints-with-a-cost-and-spaced-review.md) | `dojo-core::review` |
 | Practice katas | `F` | [D029](adr/D029-practice-katas-on-request.md) | `dojo-app` |
+| Version folders | Versions section of the tree | [D091](adr/D091-version-folders-in-language-tracks.md) | `dojo-core::track` (`TrackVersion`), `dojo-app::tree` |
 | Sidequests | `S` | [D028](adr/D028-sidequests-are-optional-projects.md), [D030](adr/D030-sidequests-unlock-by-requirements.md), [D031](adr/D031-sidequest-engine.md) | `dojo-core::sidequest`, `dojo-runner::stages` |
 | AI review prompt | `A` | [D022](adr/D022-review-prompt-for-the-learners-ai.md) | `dojo-app::ai_prompt_actions` |
 | Bridge language | `B` | [D010](adr/D010-rosetta-bridge-chosen-by-learner.md), [D024](adr/D024-bridges-in-five-languages.md) | `dojo-app` |

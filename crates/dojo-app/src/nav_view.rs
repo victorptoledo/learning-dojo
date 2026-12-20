@@ -7,7 +7,7 @@ use crate::settings_actions::{SettingsRow, Tab, settings_rows};
 use crate::theme::THEMES;
 use crate::tree::{Section, TreeRow};
 use crate::ui::{centered, titled};
-use dojo_core::{Node, NodeKind, Phase, Track};
+use dojo_core::{Node, NodeKind, Phase, Track, TrackVersion, VersionSupport};
 use ratatui::{
     Frame,
     layout::{Constraint, Layout, Rect},
@@ -83,7 +83,7 @@ pub fn is_belt_exam(app: &App, track: &Track, node: &Node) -> bool {
 pub(crate) fn kata_started(app: &App, track: &Track, node: &Node) -> bool {
     node.kata.is_some()
         && track
-            .phase_of(&node.id)
+            .container_of(&node.id)
             .is_some_and(|phase| app.chosen_dir(track, phase, node).exists())
 }
 
@@ -102,6 +102,8 @@ pub fn xp_label(app: &App, track: &Track, node: &Node) -> String {
 fn section_icon(app: &App, section: Section) -> &'static str {
     let simple = app.simple_icons();
     match (section, simple) {
+        (Section::Versions, false) => "🏷",
+        (Section::Versions, true) => "v",
         (Section::Sidequests, false) => "⚔",
         (Section::Exams, false) => "📝",
         (Section::Interview, false) => "🎤",
@@ -115,6 +117,7 @@ fn section_icon(app: &App, section: Section) -> &'static str {
 
 fn section_title(section: Section) -> &'static str {
     match section {
+        Section::Versions => "Versions",
         Section::Sidequests => "Sidequests",
         Section::Exams => "Practice exams",
         Section::Interview => "Interview prep",
@@ -131,9 +134,10 @@ pub fn tree_items<'a>(app: &'a App, width: u16) -> Vec<ListItem<'a>> {
         .iter()
         .map(|row| match *row {
             TreeRow::Phase { phase } => phase_item(app, track, phase),
-            TreeRow::Node { phase, node } => {
-                node_item(app, track, &track.phases[phase].nodes[node])
-            }
+            TreeRow::Node { phase, node } => match track.phase_at(phase) {
+                Some(phase) => node_item(app, track, &phase.nodes[node]),
+                None => ListItem::new(""),
+            },
             TreeRow::Divider => ListItem::new(Line::from(
                 "─".repeat(usize::from(width.saturating_sub(4))).dark_gray(),
             )),
@@ -168,12 +172,22 @@ fn phase_progress(app: &App, track: &Track, phase: &Phase) -> Span<'static> {
 }
 
 fn phase_item<'a>(app: &App, track: &Track, index: usize) -> ListItem<'a> {
-    let phase = &track.phases[index];
+    let Some(phase) = track.phase_at(index) else {
+        return ListItem::new("");
+    };
     let arrow = if app.tree.is_phase_open(index) {
         "▾"
     } else {
         "▸"
     };
+    if let Some(version) = version_at(app, track, index) {
+        return ListItem::new(Line::from(vec![
+            format!("  {arrow} {}", version.name).bold().cyan(),
+            format!("  {}", support_label(version)).dark_gray(),
+            Span::raw("  "),
+            phase_progress(app, track, phase),
+        ]));
+    }
     ListItem::new(Line::from(vec![
         format!("{arrow} {} {}", phase.id.to_uppercase(), phase.title)
             .bold()
@@ -181,6 +195,28 @@ fn phase_item<'a>(app: &App, track: &Track, index: usize) -> ListItem<'a> {
         Span::raw("  "),
         phase_progress(app, track, phase),
     ]))
+}
+
+/// The version whose header is row `index` of the tree, if it is one.
+fn version_at<'a>(app: &App, track: &'a Track, index: usize) -> Option<&'a TrackVersion> {
+    if !app.tree.is_version(index) {
+        return None;
+    }
+    track.versions.get(index - track.phases.len())
+}
+
+/// `LTS · until 2028-04`, `Edition`, `ISO standard`.
+fn support_label(version: &TrackVersion) -> String {
+    let kind = match version.support {
+        VersionSupport::Lts => "LTS",
+        VersionSupport::Supported => "Supported",
+        VersionSupport::Edition => "Edition",
+        VersionSupport::Standard => "ISO standard",
+    };
+    match &version.support_until {
+        Some(until) => format!("{kind} · until {until}"),
+        None => kind.to_string(),
+    }
 }
 
 fn node_item<'a>(app: &App, track: &Track, node: &'a Node) -> ListItem<'a> {
@@ -211,6 +247,7 @@ fn section_item<'a>(app: &App, track: &Track, section: Section) -> ListItem<'a> 
                 .count();
             format!("🏅 {badges}/{}", quests.len())
         }
+        Section::Versions => track.versions.len().to_string(),
         Section::Exams => app.exams_for(&track.id).len().to_string(),
         Section::Interview | Section::Placement => String::new(),
     };
@@ -258,7 +295,7 @@ fn section_entry<'a>(app: &App, section: Section, index: usize) -> ListItem<'a> 
                 Span::raw(exam.title.clone()),
             ]))
         }
-        Section::Interview | Section::Placement => ListItem::new(""),
+        Section::Versions | Section::Interview | Section::Placement => ListItem::new(""),
     }
 }
 
@@ -331,8 +368,19 @@ pub fn render_row_detail(frame: &mut Frame, app: &App, row: TreeRow, area: Rect)
 }
 
 fn phase_detail(app: &App, track: &Track, index: usize) -> (String, Vec<Line<'static>>) {
-    let phase = &track.phases[index];
+    let Some(phase) = track.phase_at(index) else {
+        return (String::new(), Vec::new());
+    };
+    let version = version_at(app, track, index);
     let mut lines = vec![Line::from(phase.goal.clone()), Line::from("")];
+    if let Some(version) = version {
+        lines.insert(
+            1,
+            Line::from(
+                format!("Released {} · {}", version.released, support_label(version)).dark_gray(),
+            ),
+        );
+    }
     for node in &phase.nodes {
         let (status, style) = status_icon(app, track, node);
         let (kind, kind_color) = kind_icon(app, track, node);
@@ -342,24 +390,48 @@ fn phase_detail(app: &App, track: &Track, index: usize) -> (String, Vec<Line<'st
             Span::raw(format!(" {}", node.title)),
         ]));
     }
+    let what = if version.is_some() {
+        "version"
+    } else {
+        "phase"
+    };
     if phase.nodes.is_empty() {
-        lines.push(Line::from("This phase has no nodes yet.".dark_gray()));
+        lines.push(Line::from(
+            format!("This {what} has no nodes yet.").dark_gray(),
+        ));
     }
     lines.push(Line::from(""));
     let action = if app.tree.is_phase_open(index) {
-        "[Enter] or [←] closes the phase."
+        format!("[Enter] or [←] closes the {what}.")
     } else {
-        "[Enter] or [→] opens the phase."
+        format!("[Enter] or [→] opens the {what}.")
     };
     lines.push(Line::from(action.green()));
-    (
-        format!(" {} {} ", phase.id.to_uppercase(), phase.title),
-        lines,
-    )
+    let title = match version {
+        Some(version) => format!(
+            " {} {} ",
+            section_icon(app, Section::Versions),
+            version.name
+        ),
+        None => format!(" {} {} ", phase.id.to_uppercase(), phase.title),
+    };
+    (title, lines)
 }
 
 fn section_detail(app: &App, track: &Track, section: Section) -> (String, Vec<Line<'static>>) {
     let lines = match section {
+        Section::Versions => vec![
+            Line::from(format!(
+                "The main track teaches the newest {} release. Each version covers what that release added, what it lacks next to the newest one and how to move on from it.",
+                track.name
+            )),
+            Line::from(
+                "Version nodes give track XP; they are not part of checkpoints, the Belt Exam or the placement test."
+                    .dark_gray(),
+            ),
+            Line::from(""),
+            Line::from("[Enter] opens or closes the list.".green()),
+        ],
         Section::Sidequests => vec![
             Line::from(format!(
                 "Optional projects that use {}: +{} sidequest XP per stage and a badge, never a belt.",
@@ -420,10 +492,15 @@ pub fn footer_text(app: &App) -> String {
     let mut keys: Vec<String> = Vec::new();
     match app.tree.current() {
         Some(TreeRow::Phase { phase }) => {
-            keys.push(if app.tree.is_phase_open(phase) {
-                "[Enter/←] Close phase".into()
+            let what = if app.tree.is_version(phase) {
+                "version"
             } else {
-                "[Enter/→] Open phase".into()
+                "phase"
+            };
+            keys.push(if app.tree.is_phase_open(phase) {
+                format!("[Enter/←] Close {what}")
+            } else {
+                format!("[Enter/→] Open {what}")
             });
         }
         Some(TreeRow::Node { .. }) => {
@@ -560,10 +637,10 @@ pub fn render_top_bar(frame: &mut Frame, app: &App, area: Rect) {
         track.name.clone().bold(),
     ];
     if let Some((phase, node)) = app.tree.selected(track) {
-        path.push(format!(" › {} {} › ", phase.id.to_uppercase(), phase.title).dark_gray());
+        path.push(format!(" › {} › ", phase.label()).dark_gray());
         path.push(Span::raw(node.title.clone()));
     } else if let Some(phase) = app.tree.selected_phase(track) {
-        path.push(format!(" › {} {}", phase.id.to_uppercase(), phase.title).dark_gray());
+        path.push(format!(" › {}", phase.label()).dark_gray());
     }
     let [path_area, belt_area] =
         Layout::horizontal([Constraint::Min(10), Constraint::Length(52)]).areas(path_line);

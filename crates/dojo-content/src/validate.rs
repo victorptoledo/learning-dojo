@@ -21,6 +21,7 @@ pub fn check_catalog(catalog: &Catalog, report: &mut Report) {
         check_phases(track, report);
         check_belts(track, report);
         check_prerequisites(track, report);
+        check_version_prerequisites(track, report);
         check_prerequisite_cycles(track, report);
         check_node_skills(track, catalog, report);
         check_completeness(track, report);
@@ -29,6 +30,50 @@ pub fn check_catalog(catalog: &Catalog, report: &mut Report) {
         check_checkpoint_question_skills(track, catalog, report);
         check_kata_hints(track, report);
         check_lesson_exercises(track, report);
+        check_versions(track, report);
+    }
+}
+
+/// Workspace folders a track already uses next to its phases; a version may not take them.
+const RESERVED_VERSION_IDS: [&str; 3] = ["practice", "sidequests", "versions"];
+
+/// Version folders (D091): unique ids that are not phases, a support date after the
+/// release, and no checkpoints, since a version has no belt exam.
+fn check_versions(track: &Track, report: &mut Report) {
+    let mut seen = BTreeSet::new();
+    for version in &track.versions {
+        let location = format!("tracks/{}/versions/{}", track.id, version.id);
+        if !seen.insert(version.id.as_str()) {
+            report.error(&location, format!("duplicate version id `{}`", version.id));
+        }
+        let looks_like_phase = version
+            .id
+            .strip_prefix('p')
+            .is_some_and(|rest| !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()));
+        if looks_like_phase || RESERVED_VERSION_IDS.contains(&version.id.as_str()) {
+            report.error(
+                &location,
+                format!(
+                    "version id `{}` is taken by a phase or a workspace folder",
+                    version.id
+                ),
+            );
+        }
+        if version
+            .support_until
+            .as_deref()
+            .is_some_and(|until| until <= version.released.as_str())
+        {
+            report.error(&location, "support_until must come after released");
+        }
+        for node in &version.phase.nodes {
+            if node.kind == NodeKind::Checkpoint {
+                report.error(
+                    node_location(track, &node.id),
+                    "a version has no checkpoints: checkpoints close the phases of the track",
+                );
+            }
+        }
     }
 }
 
@@ -270,7 +315,7 @@ fn check_unique_tracks(catalog: &Catalog, report: &mut Report) {
 fn check_unique_nodes(catalog: &Catalog, report: &mut Report) {
     let mut seen = BTreeSet::new();
     for track in &catalog.tracks {
-        for node in track.nodes() {
+        for node in track.all_nodes() {
             if !seen.insert(&node.id) {
                 report.error(node_location(track, &node.id), "duplicate node id");
             }
@@ -334,10 +379,20 @@ fn check_prerequisites(track: &Track, report: &mut Report) {
         })
         .collect();
 
+    let version_nodes: BTreeSet<&str> = track
+        .versions
+        .iter()
+        .flat_map(|version| version.phase.nodes.iter().map(|node| node.id.as_str()))
+        .collect();
     for phase in &track.phases {
         for node in &phase.nodes {
             for prerequisite in &node.prerequisites {
                 match phase_by_node.get(prerequisite.as_str()) {
+                    // The phases never wait for a version (D091).
+                    None if version_nodes.contains(prerequisite.as_str()) => report.error(
+                        node_location(track, &node.id),
+                        format!("prerequisite `{prerequisite}` is in a version folder; phases may not depend on versions"),
+                    ),
                     None => report.error(
                         node_location(track, &node.id),
                         format!("prerequisite `{prerequisite}` does not exist in this track"),
@@ -353,9 +408,25 @@ fn check_prerequisites(track: &Track, report: &mut Report) {
     }
 }
 
+/// A version node may build on any node of the track, its phases or its versions.
+fn check_version_prerequisites(track: &Track, report: &mut Report) {
+    for version in &track.versions {
+        for node in &version.phase.nodes {
+            for prerequisite in &node.prerequisites {
+                if track.node(prerequisite).is_none() {
+                    report.error(
+                        node_location(track, &node.id),
+                        format!("prerequisite `{prerequisite}` does not exist in this track"),
+                    );
+                }
+            }
+        }
+    }
+}
+
 fn check_prerequisite_cycles(track: &Track, report: &mut Report) {
     let graph: BTreeMap<&str, Vec<&str>> = track
-        .nodes()
+        .all_nodes()
         .map(|node| {
             (
                 node.id.as_str(),
@@ -403,7 +474,7 @@ fn find_cycle<'a>(
 }
 
 fn check_node_skills(track: &Track, catalog: &Catalog, report: &mut Report) {
-    for node in track.nodes() {
+    for node in track.all_nodes() {
         for skill in node.skills() {
             if !catalog.skills.contains_key(skill) {
                 report.error(
@@ -586,7 +657,7 @@ fn check_checkpoint_question_skills(track: &Track, catalog: &Catalog, report: &m
 
 /// A ready lesson (document and quiz written) should offer a written exercise for AI review.
 fn check_lesson_exercises(track: &Track, report: &mut Report) {
-    for node in track.nodes() {
+    for node in track.all_nodes() {
         let ready_lesson =
             node.kind == NodeKind::Lesson && node.lesson.is_some() && node.quiz.is_some();
         if ready_lesson && node.exercise.is_none() {
@@ -600,7 +671,7 @@ fn check_lesson_exercises(track: &Track, report: &mut Report) {
 
 /// Every kata should offer the hint ladder, so a stuck learner is never left alone.
 fn check_kata_hints(track: &Track, report: &mut Report) {
-    for node in track.nodes() {
+    for node in track.all_nodes() {
         if node.kata.as_ref().is_some_and(|kata| kata.hints.is_empty()) {
             report.warning(
                 node_location(track, &node.id),
@@ -652,21 +723,41 @@ fn check_completeness(track: &Track, report: &mut Report) {
             );
         }
     }
-    for node in track.nodes().filter(|node| node.lesson.is_none()) {
+    let phase_nodes: Vec<&dojo_core::Node> = track.nodes().collect();
+    check_nodes_completeness(track, &phase_nodes, severity, report);
+    // A version folder may stay empty until its content is planned; its nodes follow
+    // the version's own status.
+    for version in &track.versions {
+        let severity = match version.status {
+            ContentStatus::Draft => Severity::Warning,
+            ContentStatus::Reviewed => Severity::Error,
+        };
+        let nodes: Vec<&dojo_core::Node> = version.phase.nodes.iter().collect();
+        check_nodes_completeness(track, &nodes, severity, report);
+    }
+}
+
+fn check_nodes_completeness(
+    track: &Track,
+    nodes: &[&dojo_core::Node],
+    severity: Severity,
+    report: &mut Report,
+) {
+    for node in nodes.iter().filter(|node| node.lesson.is_none()) {
         report.push(
             severity,
             node_location(track, &node.id),
             "node has no lesson",
         );
     }
-    for node in track.nodes().filter(|node| node.under_construction()) {
+    for node in nodes.iter().filter(|node| node.under_construction()) {
         report.push(
             severity,
             node_location(track, &node.id),
             "learners see this node as under construction (a lesson needs its document and quiz, a kata its exercise, a checkpoint both)",
         );
     }
-    for node in track.nodes() {
+    for node in nodes {
         if let Some(quiz) = &node.quiz
             && quiz.questions.len() < MIN_QUIZ_QUESTIONS
         {

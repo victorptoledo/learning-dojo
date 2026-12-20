@@ -48,5 +48,5 @@ pub use sidequest::{
 pub use track::{
     Archetype, Belt, Bridge, ContentStatus, Exercise, GENERIC_BRIDGE, KATA_LANGUAGES, Kata,
     KataLanguage, Node, NodeId, NodeKind, Objective, Phase, PhaseId, REMEDIAL_XP, Remedial,
-    RunnerSpec, Track, TrackId,
+    RunnerSpec, Track, TrackId, TrackVersion, VERSION_ORDER, VersionSupport,
 };

@@ -553,9 +553,10 @@ impl Profile {
 
     // ---- spaced review ------------------------------------------------------
 
-    /// Every review card of the track's completed nodes, answered or not, in track order.
+    /// Every review card of the track's completed nodes, version nodes included,
+    /// answered or not, in track order.
     fn review_cards<'a>(&'a self, track: &'a Track) -> impl Iterator<Item = ReviewItem> + 'a {
-        track.nodes().flat_map(move |node| {
+        track.all_nodes().flat_map(move |node| {
             let completed_on = self.completed_on(&track.id, &node.id);
             let questions = node.quiz.iter().flat_map(|quiz| quiz.questions.iter());
             questions.filter_map(move |question| {
@@ -782,9 +783,10 @@ impl Profile {
             .all(|earlier| self.is_satisfied(&track.id, &earlier.id))
     }
 
+    /// XP earned in the track, version nodes included (D091).
     pub fn track_xp(&self, track: &Track) -> u32 {
         track
-            .nodes()
+            .all_nodes()
             .map(|node| self.earned_xp(&track.id, &node.id))
             .sum()
     }
@@ -1005,6 +1007,29 @@ mod tests {
 
     fn fresh_profile() -> Profile {
         Profile::new(Settings::new("rust"))
+    }
+
+    #[test]
+    fn a_version_node_opens_on_its_prerequisites_and_its_xp_counts_for_the_belt() {
+        let mut rust = two_lesson_track();
+        rust.versions = vec![crate::track::fixtures::version(
+            "edition2021",
+            vec![lesson("rust.edition2021.closures", &["rust.p0.setup"], 250)],
+        )];
+        let closures = rust.node("rust.edition2021.closures").unwrap().clone();
+        let mut profile = fresh_profile();
+
+        assert!(!profile.is_unlocked(&rust, &closures));
+        complete(&mut profile, &rust, "rust.p0.setup", day(1));
+        assert!(
+            profile.is_unlocked(&rust, &closures),
+            "no earlier phase holds a version node back"
+        );
+        complete(&mut profile, &rust, "rust.edition2021.closures", day(1));
+
+        assert_eq!(profile.track_xp(&rust), 350);
+        assert_eq!(profile.current_belt(&rust).unwrap().name, "Yellow Belt");
+        assert_eq!(profile.completed_count(&rust), 1, "only phase nodes count");
     }
 
     fn complete(profile: &mut Profile, track: &Track, node_id: &str, on: NaiveDate) {

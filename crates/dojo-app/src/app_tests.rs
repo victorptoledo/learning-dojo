@@ -1956,3 +1956,35 @@ fn tab_in_the_track_selector_keeps_only_started_tracks() {
         "only the active track"
     );
 }
+
+#[test]
+fn the_versions_section_lists_the_releases_of_a_language_track() {
+    use crate::tree::{Section, TreeRow};
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    h.app.selector_cursor = h.app.catalog.track_index("nodejs").unwrap();
+    h.app.confirm_selection();
+
+    move_to(&mut h.app, TreeRow::Section(Section::Versions));
+    h.app.enter_selected();
+    let phases = h.app.active_track().phases.len();
+    move_to(&mut h.app, TreeRow::Phase { phase: phases + 1 });
+    let screen = screen_text(&h.app);
+
+    assert!(screen.contains("Versions"), "{screen}");
+    assert!(screen.contains("Node.js 22"), "{screen}");
+    assert!(screen.contains("LTS · until 2028-04"), "{screen}");
+    assert!(screen.contains("[Enter/→] Open version"), "{screen}");
+    assert!(
+        screen.contains("This version has no nodes yet."),
+        "{screen}"
+    );
+    assert!(
+        screen.contains("Node.js › Node.js 24"),
+        "breadcrumb: {screen}"
+    );
+    if std::env::var_os("DOJO_PRINT_SCREEN").is_some() {
+        for line in screen.chars().collect::<Vec<_>>().chunks(160) {
+            println!("{}", line.iter().collect::<String>());
+        }
+    }
+}

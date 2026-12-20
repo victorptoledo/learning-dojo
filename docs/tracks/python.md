@@ -30,6 +30,18 @@ Python 3.15 as it is written today: uv, the data model, type hints and protocols
 | Black Belt | 4500 | Batteries-Included Engineer |
 | Sensei | 7500 | Pythonic Grandmaster |
 
+## Versions
+
+5 version folders under `versions/`, oldest first. The phases teach the newest release; each folder covers what its release added and how to move on from it ([D091](../adr/D091-version-folders-in-language-tracks.md)).
+
+| Version | Id | Support | Released | Supported until | Nodes |
+|---|---|---|---|---|---|
+| Python 3.11 | `py311` | supported | 2022-10 | 2027-10 | 0 |
+| Python 3.12 | `py312` | supported | 2023-10 | 2028-10 | 0 |
+| Python 3.13 | `py313` | supported | 2024-10 | 2029-10 | 0 |
+| Python 3.14 | `py314` | supported | 2025-10 | 2030-10 | 0 |
+| Python 3.15 | `py315` | supported | 2026-10 | 2031-10 | 0 |
+
 ## Sidequests
 
 5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).

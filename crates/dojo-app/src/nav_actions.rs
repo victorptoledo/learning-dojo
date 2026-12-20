@@ -119,7 +119,8 @@ impl App {
         };
         self.status_message = None;
         match row {
-            TreeRow::Phase { .. } | TreeRow::Section(Section::Sidequests | Section::Exams) => {
+            TreeRow::Phase { .. }
+            | TreeRow::Section(Section::Versions | Section::Sidequests | Section::Exams) => {
                 self.tree.toggle();
             }
             TreeRow::Node { .. } => self.activate_selected(),

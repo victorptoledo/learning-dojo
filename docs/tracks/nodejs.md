@@ -29,6 +29,16 @@ Node.js 26 backends written in TypeScript: V8 and libuv, the event loop, modules
 | Black Belt | 4000 | Production Node Architect |
 | Sensei | 5000 | Node.js Grandmaster |
 
+## Versions
+
+3 version folders under `versions/`, oldest first. The phases teach the newest release; each folder covers what its release added and how to move on from it ([D091](../adr/D091-version-folders-in-language-tracks.md)).
+
+| Version | Id | Support | Released | Supported until | Nodes |
+|---|---|---|---|---|---|
+| Node.js 22 | `node22` | lts | 2024-04 | 2027-04 | 0 |
+| Node.js 24 | `node24` | lts | 2025-05 | 2028-04 | 0 |
+| Node.js 26 | `node26` | lts | 2026-04 | 2029-04 | 0 |
+
 ## Sidequests
 
 4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
