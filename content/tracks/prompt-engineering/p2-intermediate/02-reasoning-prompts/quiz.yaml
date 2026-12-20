@@ -2,30 +2,33 @@ questions:
   - id: why
     prompt: "Why does asking for reasoning before the answer help on multi-step problems?"
     options:
-      - "The written steps become context that the final answer can use"
-      - "It makes the model use a bigger network"
-      - "It lowers the temperature"
+      - "The written steps become context for the answer"
+      - "It makes the model use a bigger network inside"
+      - "It lowers the temperature for the final answer"
     answer: 0
     explanation: "Each generated token conditions the next; reasoning first gives the answer more to build on."
   - id: order
     prompt: "\"Give the answer, then explain your reasoning.\" What is the problem?"
-    options: ["None", "The explanation is written after the answer is chosen, so it can only justify it", "It uses more tokens"]
+    options:
+      - "None: the order does not matter at all"
+      - "The explanation comes after, so it can only justify"
+      - "It uses more tokens than the other order"
     answer: 1
     explanation: "Reasoning has to come before the answer to influence it."
   - id: extract
     prompt: "How should code read the final answer of a CoT prompt?"
     options:
-      - "Take the last sentence of the output"
-      - "Extract it from a dedicated tag or field, such as <answer>, and handle its absence explicitly"
-      - "Show the whole output to the user"
+      - "Take the last sentence of the whole output"
+      - "From a dedicated tag like <answer>, or fail"
+      - "Show the whole output to the user as it is"
     answer: 1
     explanation: "A named place for the answer makes it parseable; reasoning stays separate."
   - id: self-consistency
     prompt: "What does self-consistency do?"
     options:
       - "Asks the model to check its own grammar"
-      - "Samples several reasoning paths and takes the majority final answer"
-      - "Keeps the temperature at 0"
+      - "Samples several paths; majority answer wins"
+      - "Keeps the temperature at 0 for every call"
     answer: 1
     explanation: "Different paths make different mistakes; the majority answer is more often right."
   - id: faithful
@@ -40,6 +43,10 @@ questions:
     explanation: "Reasoning models plan by themselves; give them goals, constraints and success criteria."
   - id: tree-of-thoughts
     prompt: "What does tree of thoughts add to chain-of-thought?"
-    options: ["A longer prompt", "A search: the program asks for several candidate steps, has the model judge partial solutions, keeps the best and prunes the rest", "A bigger model", "A vote on final answers only"]
+    options:
+      - "A longer prompt with more detailed steps"
+      - "A search: propose steps, judge them, prune the rest"
+      - "A bigger model for the reasoning part"
+      - "A vote on final answers, nothing more"
     answer: 1
     explanation: "Self-consistency votes at the end; tree of thoughts judges and prunes at every step, at the cost of many more calls."
