@@ -16,7 +16,7 @@ Statuses: **accepted**, **superseded** (by a later record), **discarded** (dropp
 | [D014](D014-vs-code-workspace-with-two-roots.md) | VS Code workspace with two roots | accepted | 2026-11-14 |
 | [D087](D087-documentation-lives-in-the-repository.md) | English documentation in the repository, Portuguese notes for the maintainer | accepted | 2026-12-18 |
 | [D090](D090-one-tree-navigation-and-themes.md) | One-tree navigation, tabs and colour themes | accepted | 2026-12-19 |
-| [D091](D091-version-folders-in-language-tracks.md) | Version folders in language tracks | proposed | 2026-12-19 |
+| [D091](D091-version-folders-in-language-tracks.md) | Version folders in language tracks | accepted | 2026-12-19 |
 
 ## AI
 

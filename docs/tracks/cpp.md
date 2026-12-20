@@ -32,12 +32,13 @@ C++23 on GCC 16 as it is written today: the build model and CMake, values and re
 
 ## Versions
 
-2 version folders under `versions/`, oldest first. The phases teach the newest release; each folder covers what its release added and how to move on from it ([D091](../adr/D091-version-folders-in-language-tracks.md)).
+3 version folders under `versions/`, oldest first. The phases teach the newest release; each folder covers what its release added and how to move on from it ([D091](../adr/D091-version-folders-in-language-tracks.md)).
 
 | Version | Id | Support | Released | Supported until | Nodes |
 |---|---|---|---|---|---|
 | C++20 | `cpp20` | standard | 2020-12 | - | 0 |
 | C++23 | `cpp23` | standard | 2024-10 | - | 0 |
+| C++26 | `cpp26` | standard | 2026-03 | - | 0 |
 
 ## Sidequests
 
