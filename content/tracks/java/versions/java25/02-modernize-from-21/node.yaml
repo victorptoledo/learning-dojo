@@ -1,0 +1,47 @@
+id: java.java25.modernize-from-21
+kind: kata
+status: draft
+title: "Modernize Java 21 Code"
+summary: "Code written for Java 21 already works on 25: rewrite its workarounds with gatherers, unnamed variables and plain synchronized, without changing what it does."
+objectives:
+  - { id: o1, text: "Replace hand-written windows with Gatherers.windowSliding", skills: [java.streams] }
+  - { id: o2, text: "Use unnamed variables for values that are never read", skills: [java.modern-syntax] }
+  - { id: o3, text: "Drop a ReentrantLock kept only to avoid pinning on Java 21", skills: [java.virtual-threads, java.concurrency] }
+prerequisites: [java.java25.whats-new, java.p3.virtual-threads]
+difficulty: 3
+estimated_minutes: 40
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 120 }
+  hints:
+    - |-
+      The behaviour tests already pass: the starter is correct Java 21 code. Read the failing tests' names. Which three things do they look for in the source, and which Java 22 to 25 feature replaces each workaround?
+    - |-
+      `values.stream().gather(Gatherers.windowSliding(size))` gives the windows that the loop builds by hand, but a list shorter than `size` gives one short window, which the old method skipped. In a `catch` whose exception is never used, the variable can be `_`. Since Java 24, `synchronized` does not pin a virtual thread, so the lock and its `try`/`finally` can go.
+    - |-
+      ```java
+      public static List<Double> movingAverage(List<Integer> values, int size) {
+          if (size < 1) {
+              throw new IllegalArgumentException("size must be at least 1, was " + size);
+          }
+          return values.stream()
+                  .gather(Gatherers.windowSliding(size))
+                  .filter(window -> window.size() == size)
+                  .map(window -> /* the average of the window */)
+                  .toList();
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
