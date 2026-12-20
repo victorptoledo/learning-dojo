@@ -1,0 +1,36 @@
+questions:
+  - id: let-chains
+    prompt: "A 2021 crate writes if let Some(a) = x && let Some(b) = y { ... }. What happens?"
+    options:
+      - "It compiles on Rust 1.88 or later"
+      - "It does not compile: let chains need the 2024 edition"
+      - "It compiles with a warning"
+    answer: 1
+    explanation: "Let chains are edition-gated because they rely on the 2024 if let rescoping."
+  - id: refcell
+    prompt: "In a 2021 crate, if let Some(v) = cell.borrow().get(k) { .. } else { cell.borrow_mut(); } panics. Why?"
+    options:
+      - "The Ref from borrow() lives until the end of the else block"
+      - "RefCell cannot be used in if let"
+      - "get returns a copy, not a reference"
+    answer: 0
+    explanation: "In 2021 the scrutinee's temporaries live through the else; 2024 drops them before the else."
+  - id: lazylock
+    prompt: "Can a 2021 crate use std::sync::LazyLock?"
+    options: ["Yes, with Rust 1.80 or later", "No, it is a 2024 feature", "Only with a nightly compiler"]
+    answer: 0
+    explanation: "LazyLock arrived with the 1.80 compiler, for every edition."
+  - id: capture
+    prompt: "In 2021, a function takes bytes: &[u8] and returns impl Iterator<Item = u8> built from bytes.iter(). What must the signature add?"
+    options: ["+ '_ (or + use<'_>)", "+ Send", "Nothing"]
+    answer: 0
+    explanation: "2021 does not capture the input lifetime in the hidden type unless the bound names it."
+  - id: future
+    prompt: "In a 2021 crate, which import is needed to name the Future trait?"
+    answers: ["use std::future::Future;", "use std::future::Future", "std::future::Future"]
+    explanation: "Future joined the prelude only in the 2024 edition."
+  - id: unsafe-extern
+    prompt: "Since which compiler can any edition write unsafe extern \"C\" { ... }?"
+    options: ["Rust 1.56", "Rust 1.82", "Only in the 2024 edition"]
+    answer: 1
+    explanation: "Rust 1.82 accepts unsafe extern blocks in every edition; 2024 makes the unsafe keyword required."

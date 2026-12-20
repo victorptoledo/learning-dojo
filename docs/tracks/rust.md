@@ -36,8 +36,8 @@ Master the systems language without fearing the borrow checker and without a gar
 
 | Version | Id | Support | Released | Supported until | Nodes |
 |---|---|---|---|---|---|
-| Rust 2021 | `edition2021` | edition | 2021-10 | - | 0 |
-| Rust 2024 | `edition2024` | edition | 2025-02 | - | 0 |
+| Rust 2021 | `edition2021` | edition | 2021-10 | - | 4 |
+| Rust 2024 | `edition2024` | edition | 2025-02 | - | 2 |
 
 ## Sidequests
 
