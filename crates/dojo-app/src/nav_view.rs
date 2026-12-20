@@ -846,7 +846,10 @@ const HELP: &[(&str, &[(&str, &str)])] = &[
             ("H", "open the next hint (costs XP)"),
             ("F", "practice kata"),
             ("L", "kata language"),
-            ("A", "copy an AI review prompt"),
+            (
+                "A",
+                "lesson exercise: write and self-check · kata: AI review prompt",
+            ),
             ("PgUp/PgDn", "scroll the right panel"),
         ],
     ),

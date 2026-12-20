@@ -34,6 +34,9 @@ pub fn render(frame: &mut Frame, app: &App) {
         Screen::Career => crate::career_view::render_careers(frame, app, frame.area()),
         Screen::TopicStudy => crate::topic_study::render_topic_study(frame, app, frame.area()),
         Screen::Interview => crate::interview_sim::render_interview(frame, app, frame.area()),
+        Screen::ExerciseReview => {
+            crate::exercise_review::render_exercise_review(frame, app, frame.area());
+        }
         Screen::Exam => crate::exam_sim::render_exam(frame, app, frame.area()),
         Screen::Sidequests => crate::sidequest_view::render_sidequests(frame, app, frame.area()),
         Screen::BridgePicker => {
