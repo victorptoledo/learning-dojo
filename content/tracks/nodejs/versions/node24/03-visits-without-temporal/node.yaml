@@ -1,0 +1,39 @@
+id: nodejs.node24.visits-without-temporal
+kind: kata
+status: draft
+title: "Visits Without Temporal"
+summary: "Bucket visits by day, add days to dates and encode visitor ids on Node.js 24, without Temporal, Map.getOrInsertComputed or Uint8Array base64."
+objectives:
+  - { id: o1, text: "Do calendar arithmetic with Date in UTC, across months, years and leap days", skills: [nodejs.async-patterns] }
+  - { id: o2, text: "Group into a Map and encode bytes as base64url with Buffer", skills: [nodejs.streams-buffers] }
+prerequisites: [nodejs.node24.missing]
+difficulty: 3
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-node, timeout_secs: 60 }
+  hints:
+    - |-
+      A day such as `2026-03-01` is easiest as a `Date` at midnight UTC: `new Date(day + "T00:00:00Z")`. Which methods change the day without looking at the local time zone, and which one gives back `YYYY-MM-DD`? For grouping, what does `map.get` return when the key is missing?
+    - |-
+      `addDays`: parse at midnight UTC, `setUTCDate(getUTCDate() + n)`, return `toISOString().slice(0, 10)`; check the input with a regex and that the date round-trips (so `2026-02-30` is rejected). `dayOf(timestamp)` is `new Date(timestamp).toISOString().slice(0, 10)`. `bucketByDay`: `let list = buckets.get(day); if (list === undefined) { list = []; buckets.set(day, list); }`. Tokens: `Buffer.from(bytes).toString("base64url")` and `new Uint8Array(Buffer.from(text, "base64url"))`.
+    - |-
+      ```ts
+      export function addDays(day: string, days: number): string {
+        const date = parseDay(day); // midnight UTC, RangeError if invalid
+        date.setUTCDate(date.getUTCDate() + days);
+        return date.toISOString().slice(0, 10);
+      }
+
+      function parseDay(day: string): Date {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new RangeError(`not a day: ${day}`);
+        const date = new Date(`${day}T00:00:00Z`);
+        // NaN, or a day that rolled over (2026-02-30 becomes 03-02): RangeError
+        return date;
+      }
+      ```
