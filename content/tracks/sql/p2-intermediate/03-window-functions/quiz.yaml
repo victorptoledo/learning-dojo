@@ -1,7 +1,11 @@
 questions:
   - id: vs-group-by
     prompt: "How does sum(total) OVER (PARTITION BY customer_id) differ from sum(total) ... GROUP BY customer_id?"
-    options: ["It is faster but gives the same rows", "It keeps every row and adds the customer's total to each", "It only works on sorted tables", "It sums over all customers"]
+    options:
+      - "It is faster but returns the same rows"
+      - "Every row stays, with its customer total"
+      - "It only works on tables already sorted"
+      - "It sums over all customers at once"
     answer: 1
     explanation: "A window function computes over the partition without collapsing rows; GROUP BY returns one row per customer."
   - id: rank-gap
@@ -10,7 +14,11 @@ questions:
     explanation: "rank gives tied rows the same number (2, 2) and skips the next one, so 7000 is 4. dense_rank would give 3."
   - id: where-window
     prompt: "Why does WHERE row_number() OVER (ORDER BY score DESC) <= 3 fail?"
-    options: ["row_number needs PARTITION BY", "Window functions are evaluated after WHERE, in the SELECT step", "WHERE cannot compare numbers", "It needs GROUP BY"]
+    options:
+      - "row_number() needs a PARTITION BY"
+      - "Window functions run after WHERE"
+      - "WHERE cannot compare to a number"
+      - "The query needs a GROUP BY first"
     answer: 1
     explanation: "Compute the row number in a subquery or CTE and filter it in the outer query."
   - id: lag
