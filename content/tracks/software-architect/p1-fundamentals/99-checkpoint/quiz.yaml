@@ -2,37 +2,61 @@ questions:
   - id: cp1-hiding
     skills: [software-architect.modularity]
     prompt: "Which split of a reporting system follows Parnas's criterion?"
-    options: ["read.py, compute.py, print.py: one module per step", "A module that hides how reports are stored, one that hides the tax rules, one that hides the output format", "One module per developer", "One module per database table"]
+    options:
+      - "read, compute, print: one module per step"
+      - "Modules hiding storage, tax rules, format"
+      - "One module for each developer on the team"
+      - "One module for each table in the database"
     answer: 1
     explanation: "Each module hides a decision likely to change, so a change stays in one module."
   - id: cp1-connascence
     skills: [software-architect.modularity]
     prompt: "A service and its clients must call `start()`, then `configure()`, then `run()`, in that order. Which connascence is that, and is it worse across modules?"
-    options: ["Name; no", "Execution order, a dynamic kind; yes, strong connascence should fall with distance", "Type; no", "Identity; it is the weakest"]
+    options:
+      - "Name; no, it is the weakest kind"
+      - "Execution order; yes, keep it close"
+      - "Type; no, types are always checked"
+      - "Identity; it is the weakest of all"
     answer: 1
     explanation: "Dynamic connascence is strong; across a boundary, replace it with a single call or a builder that enforces the order."
   - id: cp1-cycle
     skills: [software-architect.modularity]
     prompt: "Billing reaches into orders to mark an order paid, and orders calls billing to invoice. Which change removes the cycle while keeping orders → billing?"
-    options: ["Merge the packages", "Billing declares a `PaymentListener` interface that orders implements, and the composition root wires it", "Make every class public", "Call billing through reflection"]
+    options:
+      - "Merge the two packages into one"
+      - "Billing defines a listener orders implements"
+      - "Make every class in both packages public"
+      - "Call billing from orders through reflection"
     answer: 1
     explanation: "Inverting the arrow with an interface owned by billing keeps only orders → billing."
   - id: cp1-stable
     skills: [software-architect.modularity]
     prompt: "A package with I = 0.1 is used by most of the system. Which content suits it best?"
-    options: ["Frequently changing concrete code", "Stable abstractions: interfaces and small value types that rarely change", "Controllers", "Experimental features"]
+    options:
+      - "Concrete code that changes often"
+      - "Stable interfaces and value types"
+      - "The controllers of the web layer"
+      - "Experimental features behind flags"
     answer: 1
     explanation: "Stable packages should be abstract (stable abstractions principle) and change rarely."
   - id: cp1-layers
     skills: [software-architect.layered]
     prompt: "In a strict layered system a controller must show a list of products. What does it call?"
-    options: ["The repository directly", "The application layer, which uses the lower layers", "The database driver", "Another controller"]
+    options:
+      - "The repository, directly"
+      - "The application layer"
+      - "The database driver itself"
+      - "Another controller nearby"
     answer: 1
     explanation: "Closed layers must be passed through."
   - id: cp1-feature
     skills: [software-architect.layered]
     prompt: "Most changes in your codebase touch a controller, a service and a repository in three different packages. What restructuring helps most?"
-    options: ["More layers", "Package by feature, so each change stays in one package and most classes can be package-private", "A common utilities package", "Moving all classes into one package"]
+    options:
+      - "Add more layers between them"
+      - "Package by feature, mostly private"
+      - "A shared utilities package"
+      - "Move every class into one package"
     answer: 1
     explanation: "Grouping by feature puts what changes together in one place."
   - id: cp1-dependency-rule
@@ -44,6 +68,10 @@ questions:
   - id: cp1-fitness
     skills: [software-architect.fitness-functions, software-architect.clean-hexagonal]
     prompt: "Why write 'the domain uses nothing from adapters' as a test over compiled classes instead of a wiki rule?"
-    options: ["Tests are prettier", "It runs on every build and fails on the first violation, so the rule cannot erode silently", "Wikis are not allowed", "It makes the code faster"]
+    options:
+      - "Tests read better than wiki pages"
+      - "Every build fails on a new violation"
+      - "Wikis are not allowed for rules"
+      - "It makes the compiled code faster"
     answer: 1
     explanation: "An automated fitness function keeps an architectural rule true as the code changes."

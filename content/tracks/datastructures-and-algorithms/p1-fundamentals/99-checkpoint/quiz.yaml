@@ -2,13 +2,21 @@ questions:
   - id: concat-loop
     skills: [datastructures-and-algorithms.arrays-strings]
     prompt: "A loop runs `result = result + line` for 100,000 lines of 80 characters. Why is it slow in Java?"
-    options: ["String concatenation uses locks", "Strings are immutable, so each step copies everything built so far: O(n²) characters copied", "The JIT cannot compile loops", "Strings are stored as linked lists"]
+    options:
+      - "String concatenation takes a lock on every step, so the loop spends its time waiting"
+      - "Strings are immutable, so each step copies everything built so far: O(n²) characters"
+      - "The JIT refuses to compile a loop that allocates, so it runs interpreted"
+      - "Strings are stored as linked lists, so appending walks to the end each time"
     answer: 1
     explanation: "Each new String copies the old one; a StringBuilder appends in amortised O(1)."
   - id: equals-hashcode
     skills: [datastructures-and-algorithms.hash-tables]
     prompt: "A class overrides `equals` but not `hashCode`. Two equal objects are used as keys in a HashMap. What happens?"
-    options: ["They share one entry", "They usually land in different buckets, so the map holds both and get may miss", "The map throws an exception", "Nothing, HashMap only uses equals"]
+    options:
+      - "They share one entry, because equals decides which bucket a key goes to"
+      - "They usually land in different buckets, so the map holds both and get may miss"
+      - "The map throws an exception the first time it sees the inconsistent key"
+      - "Nothing goes wrong: HashMap compares keys only with equals, never hashCode"
     answer: 1
     explanation: "The bucket comes from hashCode; equal objects with different hash codes are never compared."
   - id: load-factor
@@ -31,18 +39,30 @@ questions:
   - id: window-negatives
     skills: [datastructures-and-algorithms.two-pointers]
     prompt: "A sliding window finds the shortest subarray with sum ≥ k. Why does it fail when values can be negative?"
-    options: ["Negative numbers overflow", "Shrinking the window from the left can then increase the sum, so the invariant 'shrinking only lowers the sum' breaks", "Windows need sorted input", "It does not fail"]
+    options:
+      - "Negative numbers make the running sum overflow before the window can shrink"
+      - "Dropping a negative from the left raises the sum, so shrinking no longer lowers it"
+      - "A sliding window needs the input sorted, and negative values break the order"
+      - "It does not fail: the window handles negative values exactly like positive ones"
     answer: 1
     explanation: "With only positive values, adding grows the sum and removing shrinks it; negatives break that monotonicity."
   - id: prefix-count
     skills: [datastructures-and-algorithms.two-pointers, datastructures-and-algorithms.hash-tables]
     prompt: "To count subarrays with sum exactly k in O(n), what do you store in a hash map while scanning the prefix sums?"
-    options: ["Each prefix sum and how many times it has occurred", "The maximum sum seen", "The indexes of negative values", "Every subarray"]
+    options:
+      - "Each prefix sum and how many times it has occurred so far"
+      - "The largest prefix sum seen so far and the index where it ended"
+      - "The indexes of the negative values, to know where sums can drop"
+      - "Every subarray seen so far, keyed by its start and end index"
     answer: 0
     explanation: "A subarray ending here sums to k when an earlier prefix equals prefix − k; the map counts those."
   - id: monotonic-stack
     skills: [datastructures-and-algorithms.linear-structures, datastructures-and-algorithms.two-pointers]
     prompt: "A monotonic stack computes the next greater element of n values. Why is it O(n) although it has a loop inside a loop?"
-    options: ["The inner loop runs at most once", "Each index is pushed once and popped at most once, so all inner iterations together are at most n", "The JIT removes the inner loop", "It is O(n log n)"]
+    options:
+      - "The inner loop runs at most once per outer step, so it adds a constant"
+      - "Each index is pushed once and popped at most once, so all inner steps total ≤ n"
+      - "The JIT compiler detects the pattern and removes the inner loop entirely"
+      - "It is not O(n): the inner loop makes the whole thing O(n log n) in practice"
     answer: 1
     explanation: "Amortised counting: total pops cannot exceed total pushes."

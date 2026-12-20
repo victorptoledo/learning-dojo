@@ -13,8 +13,8 @@ questions:
     skills: [typescript.iterators-generators]
     prompt: "`function* chunk(xs, size) { if (size < 1) throw new RangeError(); ... }`. When does `chunk(xs, 0)` throw?"
     options:
-      - "When chunk is called"
-      - "On the first next(), for example when a loop starts"
+      - "As soon as chunk is called"
+      - "On the first next() call"
       - "Never: generators cannot throw"
     answer: 1
     explanation: "A generator's body, checks included, runs on the first next(). Check in an ordinary function that returns the generator to fail at the call."
@@ -33,7 +33,7 @@ questions:
     options:
       - "zip<T>(...sources: Iterable<T>[]): Generator<T[]>"
       - "zip<T extends unknown[]>(...sources: { [K in keyof T]: Iterable<T[K]> }): Generator<T>"
-      - "zip(...sources: Iterable<unknown>[]): Generator<unknown[]>"
+      - "zip<T extends unknown[]>(...sources: Iterable<T[number]>[]): Generator<T>"
     answer: 1
     explanation: "A mapped type over the tuple of arguments lets TypeScript infer one type per source."
   - id: utf8-split
@@ -41,16 +41,16 @@ questions:
     prompt: "A UTF-8 character is split between two chunks of a stream. What decodes it correctly?"
     options:
       - "chunk.toString() on each chunk"
-      - "One TextDecoder with decode(chunk, { stream: true }), then decode() at the end"
-      - "A new TextDecoder per chunk"
+      - "One TextDecoder with { stream: true }"
+      - "A new TextDecoder for each chunk"
     answer: 1
     explanation: "In streaming mode the decoder keeps the incomplete bytes until the next chunk; the final decode() flushes it."
   - id: pull-backpressure
     skills: [typescript.async-iteration]
     prompt: "Why does `for await (const line of lines(file)) await save(line)` not fill memory on a 10 GB file?"
     options:
-      - "Node.js compresses the stream"
-      - "The generator produces the next line only when the loop asks for it, after save finished"
+      - "Node.js compresses the stream in memory"
+      - "Each line is pulled only after save ends"
       - "for await runs the saves in parallel"
     answer: 1
     explanation: "Pull-based iteration is backpressure: the producer waits for the consumer."
@@ -58,9 +58,9 @@ questions:
     skills: [typescript.async-iteration, typescript.async-errors]
     prompt: "A pool awaits its oldest pending call, while a later call rejects first. What prevents an unhandled rejection?"
     options:
-      - "Nothing is needed: it will be awaited later"
-      - "Attaching a no-op .catch to each call when it starts, and still awaiting the original promise"
-      - "Wrapping the loop in try/catch"
+      - "Nothing: it will be awaited later on"
+      - "A no-op .catch on each call at start"
+      - "A try/catch wrapped around the loop"
     answer: 1
     explanation: "Node.js reports a rejection that has no handler yet; the no-op handler marks it handled, and awaiting the original promise still throws."
   - id: stop-everything
@@ -68,7 +68,7 @@ questions:
     prompt: "A consumer breaks out of `for await (const r of mapConcurrent(source, fn, { concurrency: 4 }))`. What must mapConcurrent's finally do?"
     options:
       - "Nothing: break only stops the loop"
-      - "Abort the signal of the calls still running and close the source with return()"
-      - "Wait for every pending call to finish and yield them"
+      - "Abort running calls and return() the source"
+      - "Await every pending call and yield it"
     answer: 1
     explanation: "Early exit calls return() on the generator; its finally is the only place to cancel the work in flight and close the source."

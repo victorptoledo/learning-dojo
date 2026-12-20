@@ -12,18 +12,18 @@ questions:
     skills: [python.asyncio-gil, python.errors]
     prompt: "Inside `async with asyncio.TaskGroup() as tg:`, one of five tasks raises ValueError while the others are still running. What happens?"
     options:
-      - "The other four keep running and the ValueError is returned as a result"
-      - "The other four are cancelled, and the block raises an ExceptionGroup containing the ValueError"
-      - "The ValueError is printed and ignored"
+      - "The others keep running; ValueError is returned"
+      - "The others are cancelled; an ExceptionGroup is raised"
+      - "The ValueError is printed, logged and then ignored"
     answer: 1
     explanation: "A TaskGroup is all or nothing: the first failure cancels the rest, and the failures come out together as an ExceptionGroup (catch it with except*)."
   - id: cancelled-error
     skills: [python.asyncio-gil]
     prompt: "Why is `except BaseException: return None` around an awaited call a bug in asyncio code?"
     options:
-      - "It also catches CancelledError, so the task ignores being cancelled"
-      - "BaseException cannot be caught in a coroutine"
-      - "It makes the call run twice"
+      - "It catches CancelledError, so cancellation is lost"
+      - "BaseException cannot be caught inside a coroutine"
+      - "It makes the awaited call run a second time"
     answer: 0
     explanation: "CancelledError derives from BaseException so that `except Exception` does not catch it; swallowing it breaks timeouts, TaskGroups and shutdown."
   - id: semaphore-timeout
@@ -45,8 +45,8 @@ questions:
     prompt: "In `__eq__` or `__add__`, what should you do when the other operand has a type you do not support?"
     options:
       - "Raise TypeError at once"
-      - "Return NotImplemented, so Python can try the reflected method of the other operand"
-      - "Return False"
+      - "Return NotImplemented"
+      - "Return False (or self)"
     answer: 1
     explanation: "NotImplemented lets the other type answer; only when both refuse does Python raise TypeError (or, for ==, fall back to identity)."
   - id: protocol-vs-abc
@@ -62,8 +62,8 @@ questions:
     skills: [python.performance, python.collections]
     prompt: "A profile shows most of the time in `if sku in seen:` inside a loop over 50,000 rows, where `seen` is a list. What is the fix?"
     options:
-      - "Make `seen` a set, so each check is O(1) on average"
-      - "Sort `seen` before the loop"
-      - "Run the loop in four threads"
+      - "Make seen a set: O(1) checks on average"
+      - "Sort seen before the loop starts"
+      - "Split the loop across four threads"
     answer: 0
     explanation: "Membership in a list scans it, so the loop is O(n²); a set (or dict) turns it into O(n). Threads do not help pure-Python CPU work on the GIL build."

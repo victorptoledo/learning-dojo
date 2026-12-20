@@ -20,30 +20,50 @@ questions:
   - id: cp3-service-locator
     skills: [design-patterns.dependency-injection]
     prompt: "Why is a service locator (`Services.get(Mailer.class)` inside a method) worse than constructor injection?"
-    options: ["It is slower at run time", "It needs more memory", "The dependency is hidden: the constructor no longer says what the class needs, and a test must set up global state", "It cannot return interfaces"]
+    options:
+      - "It is slower at run time, since every lookup goes through a map"
+      - "It needs more memory, since the locator keeps every service alive"
+      - "The dependency is hidden from the constructor, and tests must set global state"
+      - "It cannot return interfaces, so callers depend on concrete classes"
     answer: 2
     explanation: "Constructor injection makes dependencies explicit and replaceable; a locator turns them into a hidden global lookup."
   - id: cp3-specification-when
     skills: [design-patterns.specification]
     prompt: "A repository has grown `findActive`, `findActiveVip`, `findActiveVipInRegion`... What does the specification pattern offer?"
-    options: ["Faster queries", "Named rules that combine with and, or and not, so one `matching(spec)` replaces the finder explosion", "Automatic caching of results", "A way to skip validation"]
+    options:
+      - "Faster queries, because each specification is compiled ahead of time"
+      - "Named rules combined with and, or, not, so one matching(spec) does it all"
+      - "Automatic caching of results, keyed by the specification that ran"
+      - "A way to skip validation when the rule is already known to be true"
     answer: 1
     explanation: "Specifications turn conditions into composable objects; each one is named and tested once."
   - id: cp3-specification-data
     skills: [design-patterns.specification]
     prompt: "When is a specification as data (records interpreted twice) worth more than a plain `Predicate<T>`?"
-    options: ["Never", "Always, because records are faster", "Only for numbers", "When the same rule must run in memory and also be translated, for example into a SQL WHERE clause"]
+    options:
+      - "Never: a Predicate<T> can always be turned into SQL as well"
+      - "Always, because records run faster than lambdas in the JVM"
+      - "Only for numeric fields, since only numbers translate to SQL"
+      - "When the same rule must run in memory and also become SQL"
     answer: 3
     explanation: "A lambda can only be called; a data structure can be interpreted in several ways."
   - id: cp3-port-owner
     skills: [design-patterns.ports-adapters]
     prompt: "In ports and adapters, who owns the interface `ExchangeRates`?"
-    options: ["The domain, which defines it in its own terms; the adapter implements it", "The adapter, which the domain imports", "The legacy library", "Nobody: ports are generated"]
+    options:
+      - "The domain, in its own terms; the adapter implements it"
+      - "The adapter, which the domain imports and calls directly"
+      - "The legacy library, which the domain wraps in a thin class"
+      - "Nobody: ports are generated from the adapter at build time"
     answer: 0
     explanation: "Dependencies point inwards: the domain declares what it needs and the adapters plug in from the outside."
   - id: cp3-acl
     skills: [design-patterns.ports-adapters]
     prompt: "A legacy feed returns `\"N/A\"` and rates as strings. Where should that knowledge live?"
-    options: ["In the domain, so every rule can check for N/A", "In the tests only", "In an anti-corruption layer adapter that translates the feed into the domain's types", "In a shared utility class used by everyone"]
+    options:
+      - "In the domain, so every rule can check for N/A"
+      - "In the tests only, since production never sees it"
+      - "In an anti-corruption adapter that translates it"
+      - "In a shared utility class that everyone can call"
     answer: 2
     explanation: "The anti-corruption layer keeps a foreign model's quirks out of the domain."

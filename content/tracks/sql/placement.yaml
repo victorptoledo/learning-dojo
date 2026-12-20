@@ -24,7 +24,11 @@ items:
     skills: [sql.relational-model]
     difficulty: 1
     prompt: "Which column definition is the standard way to number the rows of a table automatically?"
-    options: ["id integer AUTO_INCREMENT", "id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY", "id SERIAL KEY", "id integer DEFAULT next"]
+    options:
+      - "id integer AUTO_INCREMENT PRIMARY KEY"
+      - "id integer GENERATED ALWAYS AS IDENTITY"
+      - "id SERIAL KEY NOT NULL UNIQUE"
+      - "id integer DEFAULT next_id()"
     answer: 1
     explanation: "Identity columns are standard SQL (PostgreSQL 10+, Oracle, Db2, SQL Server's IDENTITY is similar). AUTO_INCREMENT is MySQL; serial is PostgreSQL's older form."
   - id: p1-float-money
@@ -32,7 +36,11 @@ items:
     skills: [sql.relational-model]
     difficulty: 2
     prompt: "Summing prices stored as double precision gives 59.99999999 instead of 60.00. What is the fix?"
-    options: ["Round in every query", "Store prices as numeric (or integer cents)", "Use real instead", "Store them as text"]
+    options:
+      - "Round the result in every query"
+      - "Store them as numeric (or cents)"
+      - "Use real instead of double"
+      - "Store the prices as text"
     answer: 1
     explanation: "Binary floating point cannot represent most decimal fractions; numeric is exact."
   - id: p1-order-alias
@@ -48,7 +56,11 @@ items:
     skills: [sql.select-basics]
     difficulty: 2
     prompt: "What does SELECT DISTINCT country, city FROM customers return?"
-    options: ["Each country once", "Each city once", "Each different (country, city) combination once", "An error: DISTINCT takes one column"]
+    options:
+      - "Each country once, with any city"
+      - "Each city once, with its country"
+      - "Each distinct (country, city) pair"
+      - "An error: DISTINCT takes one column"
     answer: 2
     explanation: "DISTINCT applies to the whole row of the SELECT list."
   - id: p1-null-in
@@ -56,7 +68,11 @@ items:
     skills: [sql.nulls]
     difficulty: 3
     prompt: "SELECT * FROM t WHERE x NOT IN (1, NULL). For a row with x = 5, what is the condition?"
-    options: ["TRUE", "FALSE", "UNKNOWN, so the row is dropped", "An error"]
+    options:
+      - "TRUE, so the row is kept"
+      - "FALSE, so the row is dropped"
+      - "UNKNOWN, so the row is dropped"
+      - "An error about the NULL"
     answer: 2
     explanation: "5 <> 1 is TRUE but 5 <> NULL is UNKNOWN; TRUE AND UNKNOWN is UNKNOWN."
   - id: p1-avg-null
@@ -71,7 +87,11 @@ items:
     skills: [sql.joins]
     difficulty: 3
     prompt: "customers LEFT JOIN orders, grouped by customer. Why does count(*) give 1 for a customer with no orders?"
-    options: ["Because of a bug in the engine", "The customer's own row exists in the result, with NULL order columns, and count(*) counts rows", "Because LEFT JOIN adds an empty order", "It gives 0"]
+    options:
+      - "A known bug in the engine"
+      - "The customer's row is there, with NULLs"
+      - "LEFT JOIN adds one empty order row"
+      - "It does not: count(*) gives 0"
     answer: 1
     explanation: "count(o.id) skips the NULL and gives 0."
   - id: p1-self-join
@@ -79,7 +99,11 @@ items:
     skills: [sql.joins]
     difficulty: 2
     prompt: "employees(id, name, manager_id). How do you show each employee next to their manager's name?"
-    options: ["A self join: employees e LEFT JOIN employees m ON m.id = e.manager_id", "GROUP BY manager_id", "A UNION of employees with itself", "It needs two tables"]
+    options:
+      - "Self join: e LEFT JOIN employees m"
+      - "GROUP BY manager_id, with max(name)"
+      - "A UNION of employees with itself"
+      - "It needs a separate managers table"
     answer: 0
     explanation: "The same table appears twice with two aliases; LEFT keeps the employee without a manager."
   - id: p1-having
@@ -95,7 +119,11 @@ items:
     skills: [sql.dml]
     difficulty: 3
     prompt: "In PostgreSQL, which statement adds a tag or does nothing if it already exists (tags.name is UNIQUE)?"
-    options: ["INSERT INTO tags (name) VALUES ('sql') ON CONFLICT (name) DO NOTHING", "INSERT IGNORE INTO tags VALUES ('sql')", "MERGE tags ('sql')", "UPSERT tags SET name = 'sql'"]
+    options:
+      - "INSERT ... ON CONFLICT (name) DO NOTHING"
+      - "INSERT IGNORE INTO tags VALUES ('sql')"
+      - "MERGE INTO tags VALUES ('sql') IGNORE"
+      - "UPSERT INTO tags SET name = 'sql'"
     answer: 0
     explanation: "ON CONFLICT ... DO NOTHING is PostgreSQL's and SQLite's form; INSERT IGNORE is MySQL."
   - id: p1-update-join
@@ -103,7 +131,11 @@ items:
     skills: [sql.dml, sql.subqueries]
     difficulty: 3
     prompt: "Which UPDATE is portable across engines for 'block every order of a banned customer'?"
-    options: ["UPDATE orders SET status = 'blocked' FROM customers c WHERE ...", "UPDATE orders SET status = 'blocked' WHERE customer_id IN (SELECT id FROM customers WHERE banned)", "UPDATE orders JOIN customers ... SET ...", "UPDATE orders, customers SET ..."]
+    options:
+      - "UPDATE orders SET ... FROM customers c WHERE ..."
+      - "UPDATE orders SET ... WHERE customer_id IN (...)"
+      - "UPDATE orders JOIN customers c ON ... SET ..."
+      - "UPDATE orders, customers SET ... WHERE ..."
     answer: 1
     explanation: "A subquery in WHERE works everywhere; UPDATE ... FROM (PostgreSQL, SQL Server) and UPDATE ... JOIN (MySQL) are dialects."
   # ---- P2 Intermediate ---------------------------------------------------------
@@ -128,7 +160,11 @@ items:
     skills: [sql.cte-recursive]
     difficulty: 2
     prompt: "What does WITH let you do that a derived table in FROM does not?"
-    options: ["Use the result more than once and in later CTEs, by name", "Store the result after the query ends", "Skip the planner", "Change data in another database"]
+    options:
+      - "Refer to the result by name, several times"
+      - "Keep the result after the query has ended"
+      - "Skip the planner for that part of the query"
+      - "Change data stored in another database"
     answer: 0
     explanation: "A CTE is named once and referenced as often as needed in the same statement."
   - id: p2-recursive-stop
@@ -136,7 +172,11 @@ items:
     skills: [sql.cte-recursive]
     difficulty: 3
     prompt: "When does a WITH RECURSIVE query stop?"
-    options: ["After 100 iterations", "When an iteration of the recursive member produces no new rows", "When the anchor returns no rows twice", "Only with a LIMIT"]
+    options:
+      - "After 100 iterations, the default limit"
+      - "When an iteration adds no new rows"
+      - "When the anchor returns no rows twice"
+      - "Only when the query has a LIMIT"
     answer: 1
     explanation: "Each iteration reads the previous iteration's rows; an empty iteration ends the recursion."
   - id: p2-view-store
@@ -160,7 +200,11 @@ items:
     skills: [sql.window-functions]
     difficulty: 2
     prompt: "Which expression gives, for each login, the time of the same user's next login?"
-    options: ["lead(at) OVER (PARTITION BY user_id ORDER BY at)", "lag(at) OVER (ORDER BY user_id)", "max(at) OVER ()", "next(at)"]
+    options:
+      - "lead(at) OVER (PARTITION BY user_id ORDER BY at)"
+      - "lag(at) OVER (PARTITION BY user_id ORDER BY at)"
+      - "max(at) OVER (PARTITION BY user_id)"
+      - "first_value(at) OVER (ORDER BY user_id, at)"
     answer: 0
     explanation: "lead reads the following row of the window, partitioned per user and ordered by time."
   - id: p2-check-cross-row
@@ -168,7 +212,11 @@ items:
     skills: [sql.constraints-keys]
     difficulty: 3
     prompt: "Which rule can a CHECK constraint NOT enforce?"
-    options: ["end_date > start_date", "quantity > 0", "status IN ('new', 'paid')", "no two bookings of a room overlap"]
+    options:
+      - "end_date is after start_date"
+      - "quantity is greater than zero"
+      - "status is either 'new' or 'paid'"
+      - "no two bookings of a room overlap"
     answer: 3
     explanation: "CHECK sees one row. Rules across rows need UNIQUE, an exclusion constraint or a trigger."
   - id: p2-on-delete
@@ -201,7 +249,11 @@ items:
     skills: [sql.indexes-plans]
     difficulty: 4
     prompt: "What lets PostgreSQL answer SELECT total FROM orders WHERE customer_id = 7 from the index alone?"
-    options: ["An index on (customer_id) INCLUDE (total), and an up-to-date visibility map", "Any index on customer_id", "A hash index", "A materialized view"]
+    options:
+      - "(customer_id) INCLUDE (total), plus a fresh visibility map"
+      - "Any index on customer_id, as long as it is a B-tree"
+      - "A hash index on customer_id, which is faster"
+      - "A materialized view over orders and totals"
     answer: 0
     explanation: "An index-only scan needs every requested column in the index; the visibility map (maintained by VACUUM) avoids visiting the table."
   - id: p3-loops
@@ -209,7 +261,11 @@ items:
     skills: [sql.indexes-plans]
     difficulty: 4
     prompt: "In EXPLAIN ANALYZE, an Index Scan node shows actual time=0.010..0.012 rows=1 loops=200000. What does that tell you?"
-    options: ["It ran once and took 0.012 ms", "It ran 200 000 times, once per outer row of a nested loop: about 2.4 s in total", "It returned 200 000 rows", "The index is broken"]
+    options:
+      - "It ran once and took 0.012 ms"
+      - "It ran 200 000 times: about 2.4 s"
+      - "It returned 200 000 rows at once"
+      - "The index is bloated and broken"
     answer: 1
     explanation: "Times and rows are per loop; multiply by loops. A hash join may be better, or the estimate of outer rows was wrong."
   - id: p3-repeatable
@@ -217,7 +273,11 @@ items:
     skills: [sql.transactions]
     difficulty: 3
     prompt: "Under PostgreSQL's REPEATABLE READ, another transaction commits a change to a row you read earlier. What do you see if you read it again?"
-    options: ["The new value", "The value from your transaction's snapshot", "An error at once", "A dirty value"]
+    options:
+      - "The new, committed value"
+      - "The value in your snapshot"
+      - "An error, raised at once"
+      - "The other's dirty value"
     answer: 1
     explanation: "REPEATABLE READ reads one snapshot for the whole transaction. Updating that row yourself would fail with 40001."
   - id: p3-nowait
@@ -225,7 +285,11 @@ items:
     skills: [sql.transactions]
     difficulty: 3
     prompt: "What does SELECT ... FOR UPDATE NOWAIT do when the row is locked by someone else?"
-    options: ["Waits until it is free", "Fails at once with a lock error", "Skips the row", "Reads the old version"]
+    options:
+      - "Waits until the row is free"
+      - "Fails at once with a lock error"
+      - "Skips the row and goes on"
+      - "Reads the last committed version"
     answer: 1
     explanation: "NOWAIT fails immediately (SQLSTATE 55P03); SKIP LOCKED leaves the row out; plain FOR UPDATE waits."
   - id: p3-write-skew
@@ -233,7 +297,11 @@ items:
     skills: [sql.transactions]
     difficulty: 4
     prompt: "Two doctors are on call; each runs 'if at least one other doctor is on call, take me off' at the same time under REPEATABLE READ. What can happen?"
-    options: ["One waits for the other", "Both succeed and nobody is on call: write skew", "The database always rejects both", "A dirty read"]
+    options:
+      - "One waits for the other to commit"
+      - "Both succeed: nobody is on call"
+      - "The database rejects them both"
+      - "A dirty read of the other's change"
     answer: 1
     explanation: "Each read a snapshot where the rule held and changed a different row. SERIALIZABLE (or locking the rows read) prevents it."
   - id: p3-json-text
@@ -241,7 +309,11 @@ items:
     skills: [sql.json]
     difficulty: 2
     prompt: "WHERE payload ->> 'qty' > 10 compares what with what in PostgreSQL?"
-    options: ["Two numbers", "A text with a number, which fails or compares as text; cast with (payload ->> 'qty')::int", "Two jsonb values", "It always works"]
+    options:
+      - "Two numbers, cast automatically"
+      - "Text against a number; cast to int"
+      - "Two jsonb values, compared as JSON"
+      - "It always works as you would hope"
     answer: 1
     explanation: "->> returns text. Cast before numeric comparisons."
   - id: p3-revoke-public
@@ -249,7 +321,10 @@ items:
     skills: [sql.privileges]
     difficulty: 3
     prompt: "You ran REVOKE SELECT ON customers FROM bob, and bob can still read customers. What is the most likely reason?"
-    options: ["The REVOKE needs a restart", "bob still gets SELECT through PUBLIC or through a group role he belongs to", "REVOKE never works on tables"]
+    options:
+      - "The REVOKE only applies after a server restart"
+      - "bob still gets SELECT via PUBLIC or a group role"
+      - "REVOKE never works on tables, only on schemas"
     answer: 1
     explanation: "Privileges add up from the role itself, its groups and PUBLIC."
   # ---- P4 Mastery ----------------------------------------------------------------
@@ -258,7 +333,11 @@ items:
     skills: [sql.anti-patterns]
     difficulty: 3
     prompt: "sum(o.total) over customers JOIN orders JOIN tickets is too high. Someone suggests sum(DISTINCT o.total). Why is that wrong?"
-    options: ["DISTINCT is slow", "It merges different orders that happen to have the same total", "sum does not accept DISTINCT", "It is the correct fix"]
+    options:
+      - "DISTINCT makes the sum far slower"
+      - "It merges orders with the same total"
+      - "sum() does not accept DISTINCT"
+      - "Nothing: it is the correct fix"
     answer: 1
     explanation: "Deduplicating values is not deduplicating orders. Aggregate each child table before joining."
   - id: p4-count-exists
@@ -266,7 +345,11 @@ items:
     skills: [sql.anti-patterns]
     difficulty: 2
     prompt: "The code runs SELECT count(*) FROM orders WHERE customer_id = $1 and checks > 0. What is better?"
-    options: ["SELECT count(1) ...", "SELECT EXISTS (SELECT 1 FROM orders WHERE customer_id = $1)", "SELECT * ... LIMIT 100", "Nothing; it is equivalent"]
+    options:
+      - "SELECT count(1) instead of count(*)"
+      - "SELECT EXISTS (SELECT 1 FROM orders ...)"
+      - "SELECT * FROM orders ... LIMIT 100"
+      - "Nothing: the two are equivalent"
     answer: 1
     explanation: "EXISTS stops at the first match instead of counting all of them."
   - id: p4-param-like
@@ -274,7 +357,11 @@ items:
     skills: [sql.applications]
     difficulty: 3
     prompt: "How should a search box value reach WHERE name LIKE ...?"
-    options: ["Concatenated: LIKE '%' + input + '%'", "As a bind parameter whose value is '%' + escaped input + '%'", "Inside double quotes", "It cannot be done safely"]
+    options:
+      - "Concatenated into the SQL: '%' + input + '%'"
+      - "As a parameter: '%' + escaped input + '%'"
+      - "Wrapped in double quotes inside the SQL"
+      - "It cannot be done safely with LIKE"
     answer: 1
     explanation: "The pattern is a value like any other: bind it, after escaping % and _ if the user's input should match them literally."
   - id: p4-keyset-ties
@@ -282,7 +369,11 @@ items:
     skills: [sql.applications, sql.indexes-plans]
     difficulty: 4
     prompt: "A keyset page uses WHERE created_at < $1 ORDER BY created_at DESC LIMIT 20. What goes wrong?"
-    options: ["Nothing", "Rows that share the last created_at value are skipped; add id as a tie-breaker and compare (created_at, id)", "It always returns duplicates", "It cannot use an index"]
+    options:
+      - "Nothing: it is the standard pattern"
+      - "Ties on created_at are skipped; add id"
+      - "It returns duplicates on every page"
+      - "It cannot use an index on created_at"
     answer: 1
     explanation: "Without a unique order, rows tied with the last one seen are lost between pages."
   - id: p4-retry

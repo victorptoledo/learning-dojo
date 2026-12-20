@@ -19,10 +19,10 @@ questions:
     skills: [git.large-repos, git.dag-objects]
     prompt: "A 200 MB file is added in one commit and deleted in the next, and both are pushed. How much does every future clone download for it?"
     options:
-      - "Nothing, the file is gone"
-      - "The whole 200 MB blob (compressed), because a commit in history still points to it"
-      - "Only a pointer file"
-      - "Only the deletion"
+      - "Nothing, since the file is gone at the tip"
+      - "All of it (compressed): history still has it"
+      - "Only a small pointer file left in its place"
+      - "Only the diff of the commit that deleted it"
     answer: 1
     explanation: "A clone downloads every object reachable from history. Only a rewrite removes it; LFS keeps big files out from the start."
   - id: lfs-pointer
@@ -34,39 +34,39 @@ questions:
     skills: [git.signing-security]
     prompt: "Every commit on main shows 'Verified'. A reviewer finds a cloud key in one of them. What does the badge change about the response?"
     options:
-      - "Nothing about the leak: the key must still be rotated, then removed from history; the badge only tells who made the commit"
-      - "The key is safe because the commit was signed"
-      - "Signed commits cannot be rewritten, so the key stays"
-      - "The host removes secrets from signed commits automatically"
+      - "Nothing: rotate the key, then clean history"
+      - "The key is safe, because the commit was signed"
+      - "Signed commits cannot be rewritten, so it stays"
+      - "The host strips secrets from signed commits"
     answer: 0
     explanation: "A signature proves identity and integrity, not content. Rewriting history also drops the signatures of rewritten commits."
   - id: linear-history
     skills: [git.workflows]
     prompt: "main requires a linear history. How does a pull request with five commits land?"
     options:
-      - "As a merge commit"
-      - "Rebased (or squashed) onto main, so main only moves by fast-forward"
-      - "It cannot land"
-      - "As five merge commits"
+      - "As one merge commit on top of main"
+      - "Rebased or squashed, so main fast-forwards"
+      - "It cannot land until it has one commit"
+      - "As five merge commits, one per commit"
     answer: 1
     explanation: "Linear history forbids merge commits on the protected branch; rebase-and-merge or squash-and-merge keep it straight."
   - id: force-push-recovery
     skills: [git.recovery, git.remotes]
     prompt: "A teammate force-pushed an old main over the server, dropping your three commits that you pushed yesterday. Your laptop still has them. What is the safest fix?"
     options:
-      - "Ask the host to restore a backup"
-      - "Check that your main contains the server's new tip or reconcile it, then push your main back (with --force-with-lease), and protect main against force pushes"
-      - "Re-create the commits by hand"
-      - "git revert the teammate's push"
+      - "Ask the host to restore yesterday's backup"
+      - "Reconcile, push back with a lease, protect main"
+      - "Re-create the three commits by hand"
+      - "git revert the teammate's force push"
     answer: 1
     explanation: "Any clone that has the commits can restore them; a lease avoids overwriting something new, and branch protection prevents a repeat."
   - id: reflog-after-gc
     skills: [git.recovery]
     prompt: "Which commits can git reflog no longer bring back?"
     options:
-      - "Commits from a reset done this morning"
-      - "Commits that were never in a reflog of this clone, or whose entries expired and were pruned by gc"
-      - "Commits of a deleted branch"
-      - "Commits replaced by a rebase"
+      - "Commits lost in a reset this morning"
+      - "Ones never in this clone's reflog, or pruned"
+      - "Commits of a branch deleted with -D"
+      - "Commits replaced by a rebase last week"
     answer: 1
     explanation: "The reflog is local and expires (90 days for reachable entries, 30 for unreachable by default). A commit you never had locally is not in it."

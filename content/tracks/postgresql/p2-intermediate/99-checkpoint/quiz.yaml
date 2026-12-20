@@ -3,19 +3,31 @@ questions:
   - id: per-loop
     skills: [postgresql.query-planner]
     prompt: "A plan node shows rows=1 (estimated) and actual rows=2 loops=40000. What is the real problem?"
-    options: ["None: 1 and 2 are close", "The node ran 40,000 times, so the step feeding it was underestimated and a nested loop was chosen", "The index is missing", "work_mem is too low"]
+    options:
+      - "None: 1 and 2 are close enough"
+      - "It ran 40,000 times; the outer was off"
+      - "The index on that column is missing"
+      - "work_mem is too low for the sort"
     answer: 1
     explanation: "Per-loop numbers can look fine; multiply by loops and find the outer node whose estimate was wrong."
   - id: extended-stats
     skills: [postgresql.query-planner]
     prompt: "Which object fixes the estimate of WHERE city = 'Porto' AND country = 'PT' when city implies country?"
-    options: ["A composite index", "CREATE STATISTICS on (city, country), followed by ANALYZE", "A higher random_page_cost", "A partial index"]
+    options:
+      - "A composite index on both"
+      - "CREATE STATISTICS, then ANALYZE"
+      - "A higher random_page_cost"
+      - "A partial index per country"
     answer: 1
     explanation: "Extended statistics (dependencies, mcv) record how the columns relate; ANALYZE fills them."
   - id: lock-queue
     skills: [postgresql.locking]
     prompt: "Why should migrations set lock_timeout?"
-    options: ["To make ALTER TABLE faster", "So a waiting ACCESS EXCLUSIVE request gives up instead of making every later query queue behind it", "To avoid deadlocks entirely", "Because DDL is not transactional"]
+    options:
+      - "It makes ALTER TABLE run faster"
+      - "A queued lock gives up, not blocks all"
+      - "It avoids deadlocks entirely"
+      - "DDL is not transactional otherwise"
     answer: 1
     explanation: "A waiting strong lock request blocks new conflicting requests; failing fast and retrying keeps the application running."
   - id: root-blocker
@@ -27,7 +39,11 @@ questions:
   - id: gin-arrow
     skills: [postgresql.jsonb]
     prompt: "metadata has a GIN index. Which filter can use it?"
-    options: ["metadata ->> 'plan' = 'pro'", "metadata @> '{\"customer\": {\"plan\": \"pro\"}}'", "metadata::text LIKE '%pro%'", "jsonb_typeof(metadata) = 'object'"]
+    options:
+      - "metadata ->> 'plan' = 'pro'"
+      - "metadata @> '{\"plan\": \"pro\"}'"
+      - "metadata::text LIKE '%pro%'"
+      - "jsonb_typeof(metadata) = 'object'"
     answer: 1
     explanation: "GIN serves containment, key existence and jsonpath operators, not ->> comparisons."
   - id: fts-query
@@ -39,7 +55,11 @@ questions:
   - id: trigger-timing
     skills: [postgresql.plpgsql]
     prompt: "Which trigger sets updated_at on the row being written?"
-    options: ["AFTER UPDATE FOR EACH ROW", "BEFORE UPDATE FOR EACH ROW, assigning NEW.updated_at and returning NEW", "AFTER UPDATE FOR EACH STATEMENT", "An event trigger"]
+    options:
+      - "AFTER UPDATE FOR EACH ROW, setting NEW"
+      - "BEFORE UPDATE FOR EACH ROW, returning NEW"
+      - "AFTER UPDATE FOR EACH STATEMENT"
+      - "An event trigger on ddl_command_end"
     answer: 1
     explanation: "Only a BEFORE row trigger can change the row before it is stored."
   - id: stable

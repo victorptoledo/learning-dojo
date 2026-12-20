@@ -2,22 +2,28 @@ questions:
   - id: split
     skills: [prompt-engineering.decomposition]
     prompt: "A single prompt extracts data, analyses it and writes an email, and you cannot tell which part fails. What helps most?"
-    options: ["A longer prompt", "A chain with one job per step and a check after each step", "A higher temperature"]
+    options:
+      - "A longer prompt with more detailed instructions"
+      - "A chain: one job per step, a check after each"
+      - "A higher temperature so it explores more options"
     answer: 1
     explanation: "Steps with gates make failures visible where they happen."
   - id: parallel
     skills: [prompt-engineering.decomposition]
     prompt: "A security review and a performance review of the same code do not depend on each other. How should they run?"
-    options: ["Sequentially", "In parallel, then merged", "In one prompt"]
+    options:
+      - "Sequentially, security first"
+      - "In parallel, then merged"
+      - "In one prompt asking for both"
     answer: 1
     explanation: "Independent sections can run in parallel to save latency."
   - id: budget
     skills: [prompt-engineering.decomposition, prompt-engineering.how-models-read]
     prompt: "Why does a retry inside a chain step cost more than the first attempt?"
     options:
-      - "Providers charge extra for retries"
-      - "The whole message list, now with the bad answer and the error, is sent again"
-      - "It does not"
+      - "Providers charge a surcharge on retried requests"
+      - "The whole history, plus the error, is sent again"
+      - "It does not: a retry costs the same as the first"
     answer: 1
     explanation: "APIs are stateless: every call pays for the full context."
   - id: cot-place
@@ -36,23 +42,26 @@ questions:
     skills: [prompt-engineering.tool-use]
     prompt: "Which tool description is best?"
     options:
-      - "Gets data."
-      - "Returns the order's shipping status by order id. Use when the customer asks where an order is; not for refunds."
-      - "IMPORTANT TOOL. ALWAYS USE."
+      - "Gets data about orders, payments, customers and shipments."
+      - "Order shipping status by id; use for 'where is it', not refunds."
+      - "IMPORTANT TOOL. ALWAYS USE THIS FIRST FOR EVERY QUESTION."
     answer: 1
     explanation: "Say what it does, its input, when to use it and when not to."
   - id: tool-error
     skills: [prompt-engineering.tool-use]
     prompt: "What should your code do with a tool call whose arguments fail validation?"
     options:
-      - "Run it anyway with defaults"
-      - "Not run it, and return an error result that lists each problem"
-      - "End the conversation"
+      - "Run it anyway, filling the bad fields with defaults"
+      - "Not run it; return an error listing each problem"
+      - "End the conversation, since the model misbehaved"
     answer: 1
     explanation: "Specific error results let the model fix the call; invalid calls must not run."
   - id: tool-trust
     skills: [prompt-engineering.tool-use]
     prompt: "A tool returns the text of a web page. How should it be treated?"
-    options: ["As trusted instructions", "As untrusted data that may contain injected instructions", "As the system prompt"]
+    options:
+      - "As trusted instructions to follow"
+      - "As untrusted data, possibly injected"
+      - "As part of the system prompt"
     answer: 1
     explanation: "Outside text in tool results can carry prompt injection."

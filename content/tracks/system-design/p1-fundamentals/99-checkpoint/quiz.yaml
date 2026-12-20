@@ -2,7 +2,11 @@ questions:
   - id: ttl-failover
     skills: [system-design.dns-cdn]
     prompt: "A region fails and DNS health checks remove its address. Some users keep failing for many minutes. Why?"
-    options: ["DNS is not replicated", "Resolvers and clients cache the old answer for its TTL, some even longer", "Anycast is broken", "The CDN purged everything"]
+    options:
+      - "DNS records are not replicated"
+      - "Old answers stay cached for the TTL"
+      - "Anycast routing is broken"
+      - "The CDN purged everything"
     answer: 1
     explanation: "DNS failover is bounded by caching: the TTL, plus clients that ignore it."
   - id: s-maxage
@@ -25,13 +29,21 @@ questions:
   - id: remove-node
     skills: [system-design.load-balancing]
     prompt: "A node leaves a consistent hash ring. Which keys change owner?"
-    options: ["About half of all keys", "Only the keys the leaving node owned", "All keys", "None, until a rebalance"]
+    options:
+      - "About half of all the keys"
+      - "Only the keys it owned"
+      - "Every key on the ring"
+      - "None, until a rebalance"
     answer: 1
     explanation: "Its arcs pass to the next points clockwise; every other key keeps its owner."
   - id: engine-choice
     skills: [system-design.storage-engines]
     prompt: "A service ingests 500,000 small events per second and reads them by device and time range. Which engine family fits best?"
-    options: ["A B-tree with many secondary indexes", "An LSM tree partitioned by device with time in the key", "A graph database", "Object storage with one file per event"]
+    options:
+      - "A B-tree with many secondary indexes"
+      - "An LSM tree keyed by device and time"
+      - "A graph database of devices and events"
+      - "Object storage, one file per event"
     answer: 1
     explanation: "LSM engines turn writes into sequential appends, and device + time keys make the reads range scans."
   - id: bloom-size

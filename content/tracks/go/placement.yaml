@@ -65,9 +65,9 @@ items:
     difficulty: 2
     prompt: "`func (c *Counter) Inc()` and `c := Counter{}`. Can you call `c.Inc()`?"
     options:
-      - "Yes: c is addressable, so Go takes &c automatically"
+      - "Yes: Go takes &c automatically"
       - "No: only pointers can call it"
-      - "Yes, but it changes a copy"
+      - "Yes, but it changes a copy of c"
     answer: 0
     explanation: "Calling a pointer method on an addressable value is shorthand for (&c).Inc()."
   - id: p1-embed-shadow
@@ -110,7 +110,11 @@ items:
     skills: [go.errors-idiomatic]
     difficulty: 3
     prompt: "Which call finds a `*PathError` anywhere in a chain of wrapped errors?"
-    options: ["err.(*fs.PathError)", "errors.As(err, &pathErr) or errors.AsType[*fs.PathError](err)", "errors.Unwrap(err) == pathErr"]
+    options:
+      - "err.(*fs.PathError)"
+      - "errors.As(err, &pathErr)"
+      - "errors.Unwrap(err) == pathErr"
+      - "errors.Is(err, &fs.PathError{})"
     answer: 1
     explanation: "A type assertion only looks at the outer error; As and AsType walk the chain."
   # ---- P2 Intermediate ---------------------------------------------------------
@@ -120,9 +124,9 @@ items:
     difficulty: 2
     prompt: "A type `Celsius float64` has `func (c Celsius) String() string`. What happens with `fmt.Println(Celsius(21.5))`?"
     options:
-      - "It prints 21.5"
-      - "It prints what String returns, because Celsius satisfies fmt.Stringer"
-      - "It does not compile"
+      - "It prints 21.5, ignoring the method"
+      - "It prints what String returns"
+      - "It does not compile without a cast"
     answer: 1
     explanation: "fmt checks for the Stringer interface, which Celsius satisfies implicitly."
   - id: p2-nil-interface
@@ -160,7 +164,11 @@ items:
     skills: [go.generics]
     difficulty: 4
     prompt: "What is the type of an iterator that can be used as `for k, v := range seq`?"
-    options: ["iter.Seq2[K, V], that is func(yield func(K, V) bool)", "chan Pair[K, V]", "func() (K, V, bool)"]
+    options:
+      - "iter.Seq2[K, V]"
+      - "chan Pair[K, V]"
+      - "func() (K, V, bool)"
+      - "iter.Pull[Pair[K, V]]"
     answer: 0
     explanation: "Range over func accepts functions taking a yield callback; iter.Seq2 names the two-value form."
   - id: p2-generic-method
@@ -184,9 +192,9 @@ items:
     difficulty: 3
     prompt: "What does a plain `go test` (without -fuzz) do with a FuzzXxx function?"
     options:
-      - "Skips it"
-      - "Runs its seed corpus (f.Add values and testdata/fuzz files) as regular tests"
-      - "Fuzzes it for 10 seconds"
+      - "Skips it, like a disabled test"
+      - "Runs its seed corpus as plain tests"
+      - "Fuzzes it for 10 seconds by default"
     answer: 1
     explanation: "Only -fuzz generates new inputs; saved failures are replayed in every run."
   # ---- P3 Advanced -------------------------------------------------------------
@@ -214,7 +222,10 @@ items:
     skills: [go.channels-select]
     difficulty: 2
     prompt: "What does `ch := make(chan int); ch <- 1` do in main with no other goroutine?"
-    options: ["Stores 1 for later", "Deadlocks: fatal error, all goroutines are asleep", "Panics: send on nil channel"]
+    options:
+      - "Stores 1 in the channel for later"
+      - "Deadlock: all goroutines are asleep"
+      - "Panics: send on a nil channel"
     answer: 1
     explanation: "An unbuffered send waits for a receiver; with none, the runtime reports a deadlock."
   - id: p3-select-random
@@ -246,8 +257,8 @@ items:
     difficulty: 4
     prompt: "Goroutine A sets `done = true` (a plain bool) and goroutine B loops `for !done {}`. What does the memory model say?"
     options:
-      - "B stops soon after A writes"
-      - "It is a data race: B may never see the write; use atomic.Bool, a channel or a mutex"
+      - "B stops soon after A has written"
+      - "A data race: B may never see it"
       - "Bools are always atomic in Go"
     answer: 1
     explanation: "Without a happens-before edge, the compiler and CPU may keep B's read forever stale."
@@ -280,7 +291,10 @@ items:
     skills: [go.files-io]
     difficulty: 3
     prompt: "A `for sc.Scan()` loop over a file ends after a line of 100 KB. Where is the reason?"
-    options: ["Nowhere: the file ended", "In sc.Err(), which returns bufio.ErrTooLong", "In a panic"]
+    options:
+      - "Nowhere: the file simply ended"
+      - "In sc.Err(): bufio.ErrTooLong"
+      - "In a panic raised by Scan"
     answer: 1
     explanation: "Scanner's default limit is 64 KiB per token; Scan returns false and Err tells you why."
   - id: p4-atomic-replace
@@ -289,9 +303,9 @@ items:
     difficulty: 3
     prompt: "How do you replace config.json so a reader never sees half of the new file?"
     options:
-      - "os.WriteFile straight over it"
-      - "Write a temporary file in the same folder, Sync and Close it, then os.Rename it over config.json"
-      - "Truncate it first, then write"
+      - "os.WriteFile straight over the old file"
+      - "A temp file in the same folder, then Rename"
+      - "Truncate the file first, then write it"
     answer: 1
     explanation: "A rename within one file system is atomic; the temporary file must be on the same file system."
   - id: p4-omitzero
@@ -330,7 +344,10 @@ items:
     skills: [go.database-sql]
     difficulty: 3
     prompt: "A function must find orders whose status is any of a variable list of statuses, with database/sql. What is the safe way?"
-    options: ["Join the statuses into the SQL string with quotes", "Generate one placeholder per status ($1, $2, ...) and pass the statuses as arguments with args...", "Run one query per status without placeholders"]
+    options:
+      - "Join the statuses into the SQL string, quoted"
+      - "One placeholder per status, passed with args..."
+      - "One query per status, with the status inlined"
     answer: 1
     explanation: "Values never go into the SQL text; placeholders prevent injection."
   # ---- P5 Mastery --------------------------------------------------------------
@@ -339,7 +356,10 @@ items:
     skills: [go.http]
     difficulty: 3
     prompt: "Patterns \"GET /items/{id}\" and \"GET /items/new\" are both registered. Which handles GET /items/new?"
-    options: ["The {id} pattern, registered first", "The /items/new pattern, because it is more specific", "It panics at registration"]
+    options:
+      - "The {id} pattern, registered first"
+      - "/items/new, the more specific one"
+      - "It panics when the second is registered"
     answer: 1
     explanation: "ServeMux picks the most specific matching pattern regardless of registration order."
   - id: p5-client-timeout

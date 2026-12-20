@@ -4,18 +4,18 @@ questions:
     skills: [typescript.production-builds, typescript.declaration-files]
     prompt: "A library is published to npm for any Node.js or bundler project. What should the package contain?"
     options:
-      - "Only the .ts sources: consumers strip the types"
-      - "Compiled JavaScript with .d.ts declaration files, wired through exports"
-      - "A single bundled file with no types"
+      - "Only the .ts sources; consumers strip them"
+      - "Compiled JS plus .d.ts files, via exports"
+      - "One bundled .js file, with no types"
     answer: 1
     explanation: "Node.js refuses to strip .ts files under node_modules, and consumers need declarations; ship JavaScript plus .d.ts."
   - id: exports-boundary
     skills: [typescript.monorepos]
     prompt: "`exports` is `{ \".\": \"./src/index.ts\" }`. What happens to `import \"@acme/flags/src/client.ts\"`?"
     options:
-      - "It works: the file exists"
-      - "tsc reports it and Node.js throws ERR_PACKAGE_PATH_NOT_EXPORTED"
-      - "Only a lint rule catches it"
+      - "It works, since the file exists"
+      - "tsc and Node.js both refuse it"
+      - "Only a lint rule will catch it"
     answer: 1
     explanation: "With exports, only the listed subpaths can be imported, at compile time (nodenext) and at runtime."
   - id: references
@@ -46,7 +46,7 @@ questions:
     prompt: "Why does `defineFlags<const D>(definitions: D)` matter for `variants: [\"classic\", \"wizard\"]`?"
     options:
       - "It freezes the object at runtime"
-      - "It infers a readonly tuple of literals instead of string[], so the variant union can be derived"
+      - "It infers a literal tuple, not string[]"
       - "It makes the parameter optional"
     answer: 1
     explanation: "A const type parameter infers as if the argument had as const, keeping literal types for conditional types to read."

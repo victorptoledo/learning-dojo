@@ -1,7 +1,9 @@
 //! Rules that need the whole catalog (cross-file references, graph shape, completeness).
 
 use crate::report::{Report, Severity};
-use dojo_core::{CareerRequirement, Catalog, ContentStatus, NodeKind, Track};
+use dojo_core::{
+    CareerRequirement, Catalog, ContentStatus, NodeKind, Question, QuestionKind, Track,
+};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// Nodes per phase, the checkpoint included (D046: tracks have as many phases as their
@@ -9,6 +11,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 const MIN_NODES_PER_PHASE: usize = 2;
 const MAX_NODES_PER_PHASE: usize = 8;
 const MIN_QUIZ_QUESTIONS: usize = 3;
+/// The right option gives itself away when it is this much longer than every wrong one.
+const GIVEAWAY_LENGTH_RATIO: f64 = 1.3;
+/// ... and at least this many characters longer, so short code answers such as `caplog` and
+/// `monkeypatch` are not reported.
+const GIVEAWAY_MIN_EXTRA_CHARS: usize = 8;
 
 pub fn check_catalog(catalog: &Catalog, report: &mut Report) {
     check_unique_tracks(catalog, report);
@@ -30,6 +37,7 @@ pub fn check_catalog(catalog: &Catalog, report: &mut Report) {
         check_checkpoint_question_skills(track, catalog, report);
         check_kata_hints(track, report);
         check_lesson_exercises(track, report);
+        check_answer_length_bias(track, report);
         check_versions(track, report);
     }
 }
@@ -653,6 +661,72 @@ fn check_checkpoint_question_skills(track: &Track, catalog: &Catalog, report: &m
             }
         }
     }
+}
+
+/// Shuffling (D047) hides where the right option is, not how long it is. A right option much
+/// longer than every wrong one can be picked without knowing the subject, so it is reported
+/// for lesson and checkpoint quizzes and for the placement test.
+fn check_answer_length_bias(track: &Track, report: &mut Report) {
+    for node in track.nodes() {
+        if let Some(quiz) = &node.quiz {
+            report_giveaways(&node_location(track, &node.id), &quiz.questions, report);
+        }
+    }
+    if let Some(config) = &track.placement {
+        let questions: Vec<Question> = config
+            .items
+            .iter()
+            .map(|item| item.question.clone())
+            .collect();
+        report_giveaways(
+            &format!("tracks/{}/placement.yaml", track.id),
+            &questions,
+            report,
+        );
+    }
+}
+
+fn report_giveaways(location: &str, questions: &[Question], report: &mut Report) {
+    let giveaways: Vec<&str> = questions
+        .iter()
+        .filter(|question| right_option_gives_itself_away(question))
+        .map(|question| question.id.as_str())
+        .collect();
+    if !giveaways.is_empty() {
+        report.warning(
+            location,
+            format!(
+                "the right option is over {}% longer than every wrong one in {}: rewrite the options to similar lengths",
+                ((GIVEAWAY_LENGTH_RATIO - 1.0) * 100.0).round(),
+                giveaways.join(", ")
+            ),
+        );
+    }
+}
+
+/// True when a single-choice question with three or more options has a right option at least
+/// `GIVEAWAY_LENGTH_RATIO` times as long as its longest wrong option and at least
+/// `GIVEAWAY_MIN_EXTRA_CHARS` characters longer.
+fn right_option_gives_itself_away(question: &Question) -> bool {
+    let QuestionKind::SingleChoice { options, answer } = &question.kind else {
+        return false;
+    };
+    if options.len() < 3 {
+        return false;
+    }
+    let Some(right) = options.get(*answer) else {
+        return false;
+    };
+    let longest_wrong = options
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| index != answer)
+        .map(|(_, option)| option.chars().count())
+        .max()
+        .unwrap_or(0);
+    let right = right.chars().count();
+    right as f64 >= longest_wrong as f64 * GIVEAWAY_LENGTH_RATIO
+        && right >= longest_wrong + GIVEAWAY_MIN_EXTRA_CHARS
 }
 
 /// A ready lesson (document and quiz written) should offer a written exercise for AI review.
