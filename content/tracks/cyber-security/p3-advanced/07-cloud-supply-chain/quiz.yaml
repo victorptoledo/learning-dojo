@@ -7,10 +7,10 @@ questions:
   - id: oidc
     prompt: "What should a CI pipeline use to deploy to a cloud account?"
     options:
-      - "An administrator access key stored as a secret"
-      - "Short-lived credentials from OIDC federation to a least-privilege role"
-      - "The root account password"
-      - "A shared team user"
+      - "An admin access key stored as a secret"
+      - "OIDC: short-lived, least-privilege role"
+      - "The root account's password in a vault"
+      - "A shared team user with an access key"
     answer: 1
     explanation: "OIDC removes stored long-lived keys and lets you scope trust to a repository and branch."
   - id: imds
@@ -19,16 +19,20 @@ questions:
     explanation: "IMDSv2 needs a session token obtained with a PUT request, which a forged GET cannot do."
   - id: sbom
     prompt: "A critical CVE is announced in a popular library. What lets you find every affected service quickly?"
-    options: ["Code comments", "An SBOM generated for each build", "The firewall logs", "Penetration tests"]
+    options:
+      - "Code comments in each repo"
+      - "An SBOM for each build"
+      - "The firewall's access logs"
+      - "Yearly penetration tests"
     answer: 1
     explanation: "A Software Bill of Materials lists every component and version in each artifact."
   - id: pin-actions
     prompt: "Why pin third-party GitHub Actions by commit SHA instead of a tag like v4?"
     options:
-      - "It is faster"
-      - "Tags can be moved to malicious code by whoever controls the action; a SHA cannot change"
-      - "GitHub requires it"
-      - "To save storage"
+      - "It is faster to download a SHA"
+      - "Tags can move to bad code; SHAs can't"
+      - "GitHub requires SHAs for all actions"
+      - "To save storage in the runner cache"
     answer: 1
     explanation: "A compromised action repository can repoint a tag; a full commit SHA is immutable."
   - id: dependency-confusion
@@ -38,6 +42,10 @@ questions:
     explanation: "Resolvers that check public registries for private names pick the attacker's higher version."
   - id: slsa
     prompt: "What does SLSA mainly address?"
-    options: ["Password storage", "The integrity of builds and the provenance of artifacts", "Web headers", "Incident response"]
+    options:
+      - "Password storage and hashing"
+      - "Build integrity and provenance"
+      - "Security headers on the web"
+      - "Incident response playbooks"
     answer: 1
     explanation: "SLSA levels describe how trustworthy the build process and its signed provenance are."

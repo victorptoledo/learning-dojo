@@ -1,22 +1,38 @@
 questions:
   - id: repo-shape
     prompt: "What should a repository look like to the code that uses it?"
-    options: ["A set of SQL strings", "An in-memory collection of domain objects with domain-named queries", "A generic CRUD class for every table", "A static utility"]
+    options:
+      - "A set of SQL strings, one for each query"
+      - "A domain object collection, named queries"
+      - "A generic CRUD class for every table"
+      - "A static utility class with JDBC helpers"
     answer: 1
     explanation: "The collection illusion keeps persistence details behind the interface."
   - id: per-aggregate
     prompt: "An Order has OrderLines that never exist on their own. How many repositories?"
-    options: ["One for Order and one for OrderLine", "One for the Order aggregate; lines are loaded and saved through it", "None", "One per column"]
+    options:
+      - "One for Order and one for OrderLine"
+      - "One for the Order, which saves its lines"
+      - "None: lines are saved by the controller"
+      - "One for each column of the tables"
     answer: 1
     explanation: "Repositories are per aggregate root, so rules about the whole order cannot be bypassed."
   - id: uow-jpa
     prompt: "Which JPA concept is a unit of work?"
-    options: ["@Entity", "The persistence context (EntityManager), bounded by the transaction", "@Column", "The JDBC driver"]
+    options:
+      - "The @Entity annotation"
+      - "The persistence context"
+      - "The @Column annotation"
+      - "The JDBC driver in use"
     answer: 1
     explanation: "It tracks managed entities and writes their changes together at flush and commit."
   - id: dirty-checking
     prompt: "Inside a @Transactional method you load an entity, change a field and never call save. What happens at commit?"
-    options: ["Nothing is written", "The change is written: dirty checking finds managed entities that changed", "An exception", "Only if the field is @Id"]
+    options:
+      - "Nothing is written without save()"
+      - "It is written: dirty checking finds it"
+      - "An exception about a detached entity"
+      - "Only if the changed field is the @Id"
     answer: 1
     explanation: "Managed entities are compared with their loaded state at flush."
   - id: identity-map
@@ -26,6 +42,10 @@ questions:
     explanation: "The identity map guarantees one object per row within the unit of work."
   - id: tx-boundary
     prompt: "A transfer debits in one @Transactional service method and credits in another, called one after the other from a controller. What is the risk?"
-    options: ["None", "A failure between them commits the debit without the credit; the transaction should wrap the whole use case", "Deadlocks only", "Slower JSON"]
+    options:
+      - "None: each method is safe on its own"
+      - "A crash between them keeps only the debit"
+      - "Deadlocks, but no wrong balances"
+      - "Slower JSON in the transfer response"
     answer: 1
     explanation: "The unit of work must match the business operation."

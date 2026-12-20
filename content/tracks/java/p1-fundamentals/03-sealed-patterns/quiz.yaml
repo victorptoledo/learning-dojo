@@ -10,15 +10,19 @@ questions:
     explanation: "permits lists every allowed subtype; any other implementation is a compile error."
   - id: record-final
     prompt: "Records implementing a sealed interface need which modifier?"
-    options: ["final", "non-sealed", "None: records are implicitly final", "sealed"]
+    options:
+      - "final, written explicitly"
+      - "non-sealed, to allow subtypes"
+      - "None: records are already final"
+      - "sealed, with their own permits"
     answer: 2
     explanation: "Every permitted subtype must be final, sealed or non-sealed, and records are already final."
   - id: no-default
     prompt: "Why leave default out of a switch over a sealed type?"
     options:
-      - "default is not allowed with patterns"
-      - "So that adding a new subtype breaks the build where a case is missing"
-      - "It makes the switch faster"
+      - "default is not allowed with pattern cases"
+      - "So a new subtype breaks the build at the switch"
+      - "Leaving it out makes the switch run faster"
     answer: 1
     explanation: "An exhaustive switch without default is re-checked whenever the hierarchy changes; default would hide the new case."
   - id: dominance
@@ -30,9 +34,9 @@ questions:
           case Square s -> "square";
       };
     options:
-      - "Record patterns cannot have guards"
-      - "The second case can never match: case Circle c already covers every circle"
-      - "It needs a default branch"
+      - "Record patterns cannot have when guards"
+      - "case Circle c already covers every circle"
+      - "It needs a default branch at the end"
     answer: 1
     explanation: "Cases are tried in order; a case dominated by an earlier one is a compile error. Put the guarded case first."
   - id: deconstruct
@@ -41,6 +45,9 @@ questions:
     explanation: "A record pattern names the record and binds its components in order; var works for the types."
   - id: null-switch
     prompt: "What happens when shape is null in a pattern switch without case null?"
-    options: ["The first case runs", "It throws NullPointerException", "It returns null"]
+    options:
+      - "The first case runs with null"
+      - "It throws NullPointerException"
+      - "It returns null without matching"
     answer: 1
     explanation: "Without case null, switch throws NullPointerException on null, as it always has."

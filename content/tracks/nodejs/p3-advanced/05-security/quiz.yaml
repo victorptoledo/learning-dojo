@@ -1,29 +1,36 @@
 questions:
   - id: types-erased
     prompt: "A handler declares `const body = req.body as CreateUser`. What does that guarantee at runtime?"
-    options: ["That body matches CreateUser", "Nothing: types are erased; the body must be validated with code", "That body is not null"]
+    options:
+      - "That body matches CreateUser, checked by the compiler"
+      - "Nothing: types are erased; validate the body in code"
+      - "That body is not null, since the cast forbids null"
     answer: 1
     explanation: "A cast only silences the compiler. Validate external data with a schema."
   - id: proto
     prompt: "What does `{\"__proto__\": {\"isAdmin\": true}}` attack when it is merged deeply into an object?"
-    options: ["SQL injection", "Prototype pollution: the property lands on Object.prototype and every object inherits it", "Path traversal", "Nothing"]
+    options:
+      - "SQL injection, through the keys of the merged object"
+      - "Prototype pollution: it lands on Object.prototype"
+      - "Path traversal, through the property names it adds"
+      - "Nothing: JSON.parse drops keys named __proto__"
     answer: 1
     explanation: "Skip __proto__, constructor and prototype in merges, validate known keys, or use Map/Object.create(null)."
   - id: traversal
     prompt: "Which check stops path traversal for `name` under the folder `root`?"
     options:
-      - "if (!name.includes(\"..\"))"
-      - "const full = path.resolve(root, name); if (!full.startsWith(path.resolve(root) + path.sep)) reject"
-      - "path.join(root, name)"
-      - "encodeURIComponent(name)"
+      - "if (!name.includes(\"..\")) accept(path.join(root, name)); else reject"
+      - "const f = path.resolve(root, name); if (!f.startsWith(path.resolve(root) + path.sep)) reject"
+      - "path.join(root, name), which normalises the path and drops any \"..\" parts"
+      - "encodeURIComponent(name) before joining it to root with path.join"
     answer: 1
     explanation: "Resolve first, then check the result; string checks miss encodings and absolute paths."
   - id: redos
     prompt: "Why is `/^(a+)+$/` dangerous in a Node.js server?"
     options:
-      - "It is a syntax error"
-      - "Nested quantifiers can take exponential time on some inputs, blocking the single event loop for every user"
-      - "It matches too much"
+      - "It is a syntax error that crashes the server when it is loaded"
+      - "Nested quantifiers can take exponential time and block the loop"
+      - "It matches too much, so it lets invalid input reach the handler"
     answer: 1
     explanation: "Regular expression denial of service (ReDoS). Simplify the pattern and limit input length."
   - id: timing
@@ -37,6 +44,9 @@ questions:
     explanation: "Install scripts run with your user's permissions; disable them unless a package really needs one."
   - id: permission
     prompt: "What does `node --permission --allow-fs-read=/srv/app app.js` do when the app tries to spawn a child process?"
-    options: ["Allows it", "Denies it: child processes need --allow-child-process", "Asks the user"]
+    options:
+      - "Allows it, since only file access is restricted"
+      - "Denies it: children need --allow-child-process"
+      - "Asks the user on the terminal to approve it"
     answer: 1
     explanation: "With --permission, anything not allowed explicitly (fs paths, child processes, workers, addons) is denied."

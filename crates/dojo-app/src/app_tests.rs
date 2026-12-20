@@ -269,6 +269,42 @@ fn a_failed_quiz_is_recorded_but_does_not_complete_the_lesson() {
 }
 
 #[test]
+fn a_failed_quiz_lists_what_to_reread_and_opens_again_after_a_pause() {
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    select(&mut h.app, "rust.p0.setup");
+    h.app.start_lesson_quiz();
+    let session = h.app.quiz.as_mut().unwrap();
+    while session.score().is_none() {
+        let QuestionKind::SingleChoice { options, answer } = session.question().kind.clone() else {
+            session.type_char('?');
+            session.confirm();
+            session.confirm();
+            continue;
+        };
+        session.choose((answer + 1) % options.len() + 1);
+        session.confirm();
+    }
+    let finished = screen_text(&h.app);
+    assert!(finished.contains("Reread these points"), "{finished}");
+    assert!(finished.contains("opens again in 10 minutes"), "{finished}");
+
+    h.app.close_finished_quiz();
+    let outcome = h.app.status_message.clone().unwrap();
+    assert!(outcome.contains("Reread:"), "{outcome}");
+
+    h.app.start_lesson_quiz();
+    assert!(h.app.quiz.is_none(), "the retry waits for the pause");
+    let refusal = h.app.status_message.clone().unwrap();
+    assert!(refusal.contains("opens again at"), "{refusal}");
+    assert!(refusal.contains("reread:"), "{refusal}");
+
+    let key = ("rust".to_string(), "rust.p0.setup".to_string());
+    h.app.quiz_history.get_mut(&key).unwrap().taken_at -= chrono::Duration::minutes(11);
+    h.app.start_lesson_quiz();
+    assert!(h.app.quiz.is_some(), "after the pause the quiz opens");
+}
+
+#[test]
 fn leaving_a_quiz_with_esc_records_nothing() {
     let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
     select(&mut h.app, "rust.p0.setup");
@@ -1264,14 +1300,28 @@ fn the_career_screen_sets_a_target_that_steers_the_next_steps() {
 }
 
 #[test]
-fn a_on_a_lesson_first_opens_answer_md_then_saves_a_review_prompt_with_the_answer() {
+fn a_on_a_lesson_opens_answer_md_then_a_self_check_against_the_criteria() {
+    use crate::interview_sim::Rating;
     let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
     select(&mut h.app, "rust.p0.setup");
+    let criteria = h
+        .app
+        .catalog
+        .track("rust")
+        .and_then(|track| track.node("rust.p0.setup"))
+        .and_then(|node| node.exercise.clone())
+        .expect("the lesson has an exercise")
+        .criteria;
+    assert!(criteria.len() >= 2);
 
     h.app.ai_review_prompt();
     let answer_file = h.workspace.path().join("rust/p0/setup/ANSWER.md");
     let template = std::fs::read_to_string(&answer_file).expect("ANSWER.md created");
     assert!(template.contains(crate::review_prompt::ANSWER_MARKER));
+    assert!(
+        !template.contains(&criteria[0]),
+        "the criteria stay hidden until the answer is written"
+    );
     assert!(
         h.app
             .status_message
@@ -1279,11 +1329,7 @@ fn a_on_a_lesson_first_opens_answer_md_then_saves_a_review_prompt_with_the_answe
             .unwrap()
             .contains("ANSWER.md")
     );
-    let prompt_file = h.workspace.path().join(".dojo/prompts/rust.p0.setup.md");
-    assert!(
-        !prompt_file.exists(),
-        "no prompt before an answer is written"
-    );
+    assert_eq!(h.app.screen, Screen::TrackView);
 
     std::fs::write(
         &answer_file,
@@ -1291,9 +1337,38 @@ fn a_on_a_lesson_first_opens_answer_md_then_saves_a_review_prompt_with_the_answe
     )
     .unwrap();
     h.app.ai_review_prompt();
+    assert_eq!(h.app.screen, Screen::ExerciseReview);
+    let review = h.app.exercise_review.clone().expect("self-check open");
+    assert_eq!(review.answer, "cargo build compiles the crate.");
+    assert_eq!(review.criteria, criteria);
+    let text = screen_text(&h.app);
+    assert!(text.contains("A good answer covers"), "{text}");
+    assert!(text.contains("Point 1/"), "{text}");
 
+    h.app.exercise_review_rate(Rating::Covered);
+    h.app.exercise_review_rate(Rating::Partly);
+    h.app.exercise_review_undo();
+    h.app.exercise_review_rate(Rating::Missed);
+    for _ in 2..criteria.len() {
+        h.app.exercise_review_rate(Rating::Covered);
+    }
+    h.app.exercise_review_rate(Rating::Missed);
+    let review = h.app.exercise_review.clone().unwrap();
+    assert!(review.done());
+    assert_eq!(
+        review.ratings.len(),
+        criteria.len(),
+        "no rating past the end"
+    );
+    assert_eq!(review.to_improve(), vec![(&criteria[1], Rating::Missed)]);
+    let text = screen_text(&h.app);
+    assert!(text.contains("Add to your answer"), "{text}");
+
+    h.app.exercise_review_prompt();
+    let prompt_file = h.workspace.path().join(".dojo/prompts/rust.p0.setup.md");
     let prompt = std::fs::read_to_string(&prompt_file).expect("prompt saved");
     assert!(prompt.contains("cargo build compiles the crate."));
+    assert!(prompt.contains(&format!("2. {}: missed", criteria[1])));
     assert!(
         h.app
             .status_message
@@ -1301,9 +1376,12 @@ fn a_on_a_lesson_first_opens_answer_md_then_saves_a_review_prompt_with_the_answe
             .unwrap()
             .contains("Review prompt saved")
     );
+
+    h.app.close_exercise_review();
+    assert_eq!(h.app.screen, Screen::TrackView);
     assert!(
         !h.app.profile.is_completed("rust", "rust.p0.setup"),
-        "feedback only"
+        "practice only"
     );
 }
 

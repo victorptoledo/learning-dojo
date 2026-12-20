@@ -1,35 +1,47 @@
 questions:
   - id: grain
     prompt: "What should you decide first when designing a fact table?"
-    options: ["The list of dimensions", "The grain: what exactly one row means", "The indexes", "The dashboard colours"]
+    options:
+      - "The list of dimensions it joins to"
+      - "The grain: what exactly one row means"
+      - "The indexes and the partition columns"
+      - "The colours of the dashboard that uses it"
     answer: 1
     explanation: "Dimensions and measures must all be true at the declared grain, so it comes first."
   - id: fact-or-dim
     prompt: "Where does 'product category' belong in a sales star schema?"
-    options: ["In the fact table as a measure", "In the product dimension as an attribute", "In the date dimension", "Nowhere"]
+    options:
+      - "In the fact table, as a measure"
+      - "In the product dimension, as an attribute"
+      - "In the date dimension, next to the month"
+      - "Nowhere: it is computed in each report"
     answer: 1
     explanation: "Descriptive attributes used to filter and group live in dimensions."
   - id: surrogate
     prompt: "Why give dim_customer its own customer_key instead of using the source customer_id?"
     options:
-      - "Integers are always faster than any other type"
-      - "One customer can have several versions over time, and ids from different sources can clash"
-      - "The source id is secret"
-      - "SQL requires it"
+      - "Integers are always faster than any other type in every warehouse engine"
+      - "A customer can have several versions, and ids from two sources can clash"
+      - "The source id is secret and must never be copied into the warehouse"
+      - "SQL requires every dimension table to have an integer column called key"
     answer: 1
     explanation: "A surrogate key identifies one dimension row (one version), independent of source ids."
   - id: semi-additive
     prompt: "A daily account-balance snapshot. What is wrong with sum(balance) for March?"
     options:
-      - "Nothing"
-      - "Balances are semi-additive: summing across days counts the same money 31 times; take the month-end or average"
-      - "Balances cannot be stored as numbers"
-      - "You must use count instead"
+      - "Nothing: summing the balances of the month gives the right total"
+      - "Summing days counts the same money 31 times; take month-end or average"
+      - "Balances cannot be stored as numbers, so the sum fails with an error"
+      - "You must use count instead, since balances are not measures at all"
     answer: 1
     explanation: "Semi-additive measures add across other dimensions but not across time."
   - id: ratio
     prompt: "How do you compute the average price paid per unit over many order lines?"
-    options: ["avg(unit_price)", "sum(revenue) / sum(quantity)", "max(unit_price)", "sum(unit_price)"]
+    options:
+      - "avg(unit_price) over the lines"
+      - "sum(revenue) / sum(quantity)"
+      - "max(unit_price) over the lines"
+      - "sum(unit_price) / count(*) lines"
     answer: 1
     explanation: "Non-additive measures are computed from additive parts after aggregation."
   - id: degenerate
@@ -40,9 +52,9 @@ questions:
   - id: atomic
     prompt: "Why prefer the most detailed (atomic) grain for a sales fact?"
     options:
-      - "It uses less storage"
-      - "You can always aggregate detailed rows up, but never break a daily total back into lines"
-      - "Dashboards need it"
-      - "Atomic facts need no dimensions"
+      - "It uses less storage than any pre-aggregated summary table"
+      - "Detail rolls up, but a daily total never splits back into lines"
+      - "Dashboards need it, since they cannot read aggregated tables"
+      - "Atomic facts need no dimensions, so the model stays simpler"
     answer: 1
     explanation: "Detailed facts answer questions nobody has asked yet."

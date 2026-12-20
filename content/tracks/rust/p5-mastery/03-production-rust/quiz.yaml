@@ -2,16 +2,16 @@ questions:
   - id: lib-vs-app
     prompt: You are writing a library that other crates use. Which error approach fits best?
     options:
-      - "anyhow::Error everywhere"
-      - "A public error enum, for example derived with thiserror"
-      - "panic! on every error"
+      - "anyhow::Error in every public function"
+      - "A public error enum, e.g. with thiserror"
+      - "panic! on every error the caller hits"
     answer: 1
     explanation: "Library callers need to match on what went wrong; anyhow hides the type and suits applications."
   - id: context
     prompt: "What does .context(\"reading config.toml\")? add to an anyhow error?"
     options:
-      - "It retries the operation"
-      - "A message that explains what was being done, kept in the error chain"
+      - "It retries the failed operation once"
+      - "A message on what was being done, in the chain"
       - "It converts the error into a panic"
     answer: 1
     explanation: "The final report shows the context and the underlying cause, like a readable stack of reasons."
@@ -22,9 +22,9 @@ questions:
   - id: structured
     prompt: "What does tracing::info!(user_id = 42, \"login\") record?"
     options:
-      - "Only the text login"
-      - "An event with the message login and a structured field user_id = 42"
-      - "A compile error"
+      - "Only the text login, as a plain line"
+      - "An event login with a field user_id = 42"
+      - "A compile error: fields need a format string"
     answer: 1
     explanation: "Fields stay machine-readable, so logs can be filtered and aggregated by them."
   - id: release
@@ -35,7 +35,7 @@ questions:
     prompt: Where should a database password come from in production?
     options:
       - "A constant in the source code"
-      - "The environment or a secret store, read at start-up"
+      - "The environment or a secret store"
       - "A comment in Cargo.toml"
     answer: 1
     explanation: "Secrets must never be committed; read them at run time and fail fast if they are missing."

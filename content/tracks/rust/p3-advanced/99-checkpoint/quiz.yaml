@@ -8,19 +8,19 @@ questions:
           text.split(' ').next().unwrap()
       }
     options:
-      - "split returns a String, not a &str"
-      - "The reference would point into text, which is dropped when the function returns"
-      - "Functions cannot return references"
-      - "next() needs a mutable iterator"
+      - "split returns a String, so the types do not match"
+      - "It would borrow from text, which is dropped on return"
+      - "Functions can never return references in Rust"
+      - "next() needs a mutable iterator stored in a variable"
     answer: 1
     explanation: "A returned reference must borrow from something that outlives the call, such as a parameter. Return a String instead. (Lifetimes)"
   - id: elision-two-inputs
     skills: [rust.lifetimes]
     prompt: "Why does fn pick(a: &str, b: &str) -> &str need a lifetime annotation, while fn first(a: &str) -> &str does not?"
     options:
-      - "With two reference inputs the compiler cannot tell which one the output borrows from"
-      - "Functions with two parameters always need annotations"
-      - "Because &str is not Copy"
+      - "The compiler cannot tell which input the output borrows"
+      - "Every function with two parameters needs annotations"
+      - "Because &str is not Copy, so it must be annotated"
     answer: 0
     explanation: "Elision gives the only input lifetime (or that of &self) to the output; with two candidates you must say which. (Lifetimes)"
   - id: struct-lifetime
@@ -41,10 +41,10 @@ questions:
       cell.borrow_mut().push(2);
       println!("{}", reader.len());
     options:
-      - "It prints 2"
-      - "It prints 1"
+      - "It prints 2, the length after the push"
+      - "It prints 1, the length before the push"
       - "It panics: already borrowed"
-      - "It does not compile"
+      - "It does not compile: two borrows"
     answer: 2
     explanation: "RefCell checks the borrow rules at run time: a borrow_mut while a borrow is alive panics. (Smart Pointers)"
   - id: weak-cycle
@@ -56,10 +56,10 @@ questions:
     skills: [rust.concurrency]
     prompt: "Why does thread::spawn(|| println!(\"{}\", names.len())) fail to compile when names is a local Vec?"
     options:
-      - "Vec is not Send"
-      - "The thread may outlive the function, so the closure must own its data: use move, or thread::scope"
-      - "println! cannot be used in threads"
-      - "Threads cannot read a Vec"
+      - "Vec is not Send, so it cannot cross threads"
+      - "The thread may outlive names: use move or thread::scope"
+      - "println! is not thread-safe without a Mutex"
+      - "A closure cannot capture a Vec by reference"
     answer: 1
     explanation: "spawn needs a 'static closure. move gives it ownership; thread::scope guarantees the threads end before the borrow does. (Threads, Channels and Mutex)"
   - id: rc-not-send
@@ -72,9 +72,9 @@ questions:
     skills: [rust.concurrency]
     prompt: "A loop `for message in receiver` reads an mpsc channel. When does it end?"
     options:
-      - "After the first message"
-      - "When every Sender has been dropped and the queue is empty"
-      - "Never: you must break out of it"
-      - "When the receiver is cloned"
+      - "After the first message has been read"
+      - "When every Sender is dropped and the queue is empty"
+      - "Never: you must break out of it yourself"
+      - "When the receiver is cloned or moved"
     answer: 1
     explanation: "recv returns Err once all senders are gone, which ends the loop. Forgetting to drop the original sender keeps it waiting forever. (Threads, Channels and Mutex)"

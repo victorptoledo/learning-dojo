@@ -1,7 +1,11 @@
 questions:
   - id: forge
     prompt: "Can someone make a commit that shows your name and email without your keys?"
-    options: ["No, Git checks the email", "Yes: name and email are plain text set in the configuration", "Only on GitHub", "Only for merge commits"]
+    options:
+      - "No: Git checks the email address"
+      - "Yes: they are plain config text"
+      - "Only when pushing to GitHub"
+      - "Only for merge commits"
     answer: 1
     explanation: "Only a signature ties a commit to a key you control."
   - id: ssh-format
@@ -10,7 +14,11 @@ questions:
     explanation: "With gpg.format ssh, user.signingkey points at your SSH public key."
   - id: verify
     prompt: "Which command shows whether the last commit's signature is valid?"
-    options: ["git show --stat", "git log --show-signature -1", "git status", "git fsck"]
+    options:
+      - "git show --stat -1"
+      - "git log --show-signature -1"
+      - "git status --verbose"
+      - "git fsck --full"
     answer: 1
     explanation: "git verify-commit HEAD also works; both need the signer's key to be known (allowed signers or keyring)."
   - id: first-step
@@ -21,14 +29,18 @@ questions:
   - id: after-rewrite
     prompt: "After you remove a secret with git filter-repo and force-push, what must your teammates do?"
     options:
-      - "Nothing"
-      - "Re-clone, or reset their branches onto the rewritten history, without merging their old history back"
-      - "git pull as usual"
-      - "Run git gc"
+      - "Nothing: their clones update on pull"
+      - "Re-clone or reset, never merging old history"
+      - "git pull as usual and push their work"
+      - "Run git gc to drop the secret locally"
     answer: 1
     explanation: "Every hash after the bad commit changed; merging an old clone would bring the secret back."
   - id: push-protection
     prompt: "Why is server-side push protection more reliable than a pre-commit secret scanner?"
-    options: ["It is faster", "It runs on the server for every push and cannot be skipped with --no-verify", "It scans more file types", "It also signs commits"]
+    options:
+      - "It is faster than a local scanner"
+      - "It runs on every push; no skipping"
+      - "It scans more file types"
+      - "It also signs every commit"
     answer: 1
     explanation: "Client hooks are optional; the server sees every push."

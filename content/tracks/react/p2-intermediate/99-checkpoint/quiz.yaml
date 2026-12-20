@@ -5,23 +5,26 @@ questions:
     prompt: "Why may a hook not be called after an early return?"
     options:
       - "Early returns are not allowed in components"
-      - "On some renders it would not run, so every hook after it would get another hook's state"
-      - "TypeScript forbids it"
+      - "Hooks after it would get another hook's state"
+      - "TypeScript forbids a hook after a return"
     answer: 1
     explanation: "React matches hooks to their state by call order."
   - id: hooks-share
     skills: [react.custom-hooks]
     prompt: "What does a custom hook let two components share?"
-    options: ["Their state", "Logic: each call has its own state", "Their props"]
+    options:
+      - "Their state, kept in sync"
+      - "Logic, each with own state"
+      - "Their props, passed through"
     answer: 1
     explanation: "Share state by lifting it up or with context."
   - id: latest-callback
     skills: [react.custom-hooks, react.hooks-lifecycle]
     prompt: "A hook's effect lists the callback prop `onMessage` as a dependency, and the parent passes an inline arrow. What happens?"
     options:
-      - "Nothing special"
-      - "The effect re-subscribes on every render of the parent"
-      - "The callback is never called"
+      - "Nothing special happens"
+      - "It re-subscribes on every parent render"
+      - "The callback is never called at all"
     answer: 1
     explanation: "A new function each render is a changed dependency; keep the latest callback in a ref or memoise it."
   - id: context-cost
@@ -38,7 +41,7 @@ questions:
     prompt: "Which is the best type for the actions of a cart reducer?"
     options:
       - "{ type: string; payload: any }"
-      - "A discriminated union such as { type: \"add\"; product: Product } | { type: \"remove\"; id: string }"
+      - "A discriminated union of action shapes"
       - "A class per action with a run() method"
     answer: 1
     explanation: "The union lets TypeScript check each case and its fields."
@@ -52,9 +55,9 @@ questions:
     skills: [react.data-fetching]
     prompt: "What does aborting in the effect cleanup protect you from?"
     options:
-      - "Slow servers"
-      - "A stale response overwriting the state of a newer request, and updates after unmount"
-      - "CORS errors"
+      - "Slow servers that never answer"
+      - "Stale responses overwriting newer state"
+      - "CORS errors from another origin"
     answer: 1
     explanation: "The cleanup runs before the next effect and on unmount."
   - id: retry
@@ -62,8 +65,8 @@ questions:
     prompt: "How can a Retry button make a fetch effect run again?"
     options:
       - "Call the effect function directly"
-      - "Change a state value listed in the effect's dependencies, such as an attempt counter"
-      - "Reload the page"
+      - "Bump a state value in its dependencies"
+      - "Reload the page with location.reload()"
     answer: 1
     explanation: "Effects re-run when a dependency changes."
   - id: url-state
@@ -80,7 +83,7 @@ questions:
     prompt: "What do route loaders avoid?"
     options:
       - "Fetch-after-render waterfalls"
-      - "The need for a server"
-      - "TypeScript errors"
+      - "The need for a backend server"
+      - "TypeScript errors in route props"
     answer: 0
     explanation: "Loaders start fetching when the route matches, in parallel for nested routes."

@@ -7,29 +7,32 @@ questions:
   - id: tilde
     prompt: "`type Cents int64` and a constraint `interface{ int64 }`. Is Cents allowed? What about `interface{ ~int64 }`?"
     options:
-      - "Allowed by both"
-      - "Rejected by int64, allowed by ~int64 (any type whose underlying type is int64)"
-      - "Rejected by both"
+      - "Allowed by both constraints"
+      - "Rejected by int64, allowed by ~int64"
+      - "Rejected by both constraints"
     answer: 1
     explanation: "Without ~ the type set holds exactly int64; ~int64 includes every named type built on int64."
   - id: zero
     prompt: "How do you return \"nothing\" from a function that returns a type parameter T?"
-    options: ["return nil", "var zero T; return zero", "return T{}"]
+    options:
+      - "return nil, as with any pointer"
+      - "var zero T; return zero"
+      - "return T(0), converting zero"
     answer: 1
     explanation: "nil is only valid for some types and T{} only for composite ones; a declared variable always holds the zero value."
   - id: generic-methods
     prompt: "What did Go 1.27 add to generics?"
     options:
-      - "Methods can declare their own type parameters (but interface methods still cannot)"
-      - "Interfaces can have generic methods"
-      - "Type parameters on packages"
+      - "Methods can have their own type parameters"
+      - "Interfaces can declare generic methods"
+      - "Packages can take type parameters"
     answer: 0
     explanation: "A method such as func (s *Stack[T]) Map[U any](...) is allowed; it cannot satisfy an interface method."
   - id: yield-false
     prompt: "Inside an iterator, `yield(v)` returned false. What must the iterator do?"
     options:
       - "Keep calling yield with the next values"
-      - "Stop and return: the loop body ended with break or return"
+      - "Stop and return: the loop body broke out"
       - "Call yield again with the same value"
     answer: 1
     explanation: "Calling yield after it returned false panics at run time."

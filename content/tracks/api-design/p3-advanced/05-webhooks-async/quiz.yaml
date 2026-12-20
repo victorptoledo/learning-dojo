@@ -1,31 +1,55 @@
 questions:
   - id: lro
     prompt: "An export takes ten minutes. How should POST /exports answer?"
-    options: ["Hold the connection for ten minutes", "202 Accepted with a Location to an export resource the client can poll", "201 with the CSV", "204 No Content"]
+    options:
+      - "Hold the connection open for the ten minutes"
+      - "202 with a Location to an export to poll"
+      - "201 Created with the CSV file in the body"
+      - "204 No Content, then e-mail the file later"
     answer: 1
     explanation: "The operation becomes a resource with a status and, later, a result."
   - id: at-least-once
     prompt: "Webhooks are delivered at least once. What does that require from receivers?"
-    options: ["Nothing", "Idempotent processing: deduplicate by event id", "Answering 500 to duplicates", "Polling as well"]
+    options:
+      - "Nothing special at all"
+      - "Idempotency: dedupe by event id"
+      - "Answering 500 to duplicates"
+      - "Polling the provider as well"
     answer: 1
     explanation: "A retry after a lost acknowledgement delivers the same event again."
   - id: signature
     prompt: "Why include a timestamp in the signed content of a webhook?"
-    options: ["For logging only", "So receivers can reject old deliveries and an attacker cannot replay a captured request later", "To sort events", "HTTP requires it"]
+    options:
+      - "For logging only, so deliveries can be traced"
+      - "So old deliveries are rejected and replays fail"
+      - "To sort the events by time on the receiver side"
+      - "HTTP requires a timestamp in every signed body"
     answer: 1
     explanation: "Without it, a valid signed request could be replayed forever."
   - id: ordering
     prompt: "payment.updated events can arrive out of order. Which design is robust?"
-    options: ["Assume order", "Thin events that make the receiver fetch the current state, or a version to discard stale events", "Send all events twice", "Use a smaller payload"]
+    options:
+      - "Assume they arrive in order and apply each one"
+      - "Thin events that refetch state, or a version check"
+      - "Send all events twice so receivers can sort them"
+      - "Use a smaller payload so they arrive faster"
     answer: 1
     explanation: "Either the receiver reads the truth from the API, or it can tell which event is newer."
   - id: fast-ack
     prompt: "What should a webhook receiver do before heavy processing?"
-    options: ["Process everything, then answer", "Verify the signature, store or enqueue the event and answer 2xx quickly", "Answer 202 and drop it", "Call the provider back"]
+    options:
+      - "Process everything first, then answer 200"
+      - "Verify, store or enqueue it, answer 2xx fast"
+      - "Answer 202 at once and then drop the event"
+      - "Call the provider back to confirm the event"
     answer: 1
     explanation: "Slow receivers cause timeouts, which cause retries and duplicates."
   - id: ssrf
     prompt: "What risk does sending webhooks to customer-chosen URLs create for the provider?"
-    options: ["None", "Server-side request forgery: URLs pointing at internal services or cloud metadata endpoints", "Higher database load", "Cache poisoning"]
+    options:
+      - "None, since the provider only sends data out"
+      - "SSRF: URLs aimed at internal or metadata hosts"
+      - "Higher database load from the delivery logs"
+      - "Cache poisoning of the provider's own CDN"
     answer: 1
     explanation: "Filter internal addresses and pin the resolved IP before connecting."

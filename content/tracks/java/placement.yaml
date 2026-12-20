@@ -30,9 +30,9 @@ items:
       names.add("Ada");
       String first = names.get(0);
     options:
-      - "Yes"
-      - "No: with var and <>, the list is ArrayList<Object>, so get returns Object"
-      - "No: var cannot hold a list"
+      - "Yes: names is inferred as ArrayList<String>"
+      - "No: it is ArrayList<Object>, so get gives Object"
+      - "No: var cannot be used to declare a list"
     answer: 1
     explanation: "With nothing to infer from, the diamond gives ArrayList<Object>; write new ArrayList<String>()."
   - id: p1-switch-value
@@ -121,7 +121,11 @@ items:
     skills: [java.collections]
     difficulty: 2
     prompt: "Which of these lists can you add elements to?"
-    options: ["List.of(1, 2)", "List.copyOf(other)", "new ArrayList<>(List.of(1, 2))", "stream.toList()"]
+    options:
+      - "List.of(1, 2, 3, 4)"
+      - "List.copyOf(new ArrayList<>(other))"
+      - "new ArrayList<>(List.of(1, 2))"
+      - "stream.map(x -> x).toList()"
     answer: 2
     explanation: "List.of, List.copyOf and Stream.toList are unmodifiable; a new ArrayList is not."
   - id: p1-group-map
@@ -130,9 +134,9 @@ items:
     difficulty: 3
     prompt: "byLetter is a Map<Character, List<String>>. Which line adds word to its letter's list, creating the list when needed?"
     options:
-      - "byLetter.put(word.charAt(0), List.of(word));"
+      - "byLetter.put(word.charAt(0), new ArrayList<>(List.of(word)));"
       - "byLetter.computeIfAbsent(word.charAt(0), c -> new ArrayList<>()).add(word);"
-      - "byLetter.merge(word.charAt(0), word, String::concat);"
+      - "byLetter.merge(word.charAt(0), List.of(word), (a, b) -> a);"
     answer: 1
     explanation: "computeIfAbsent returns the existing list or stores a new one, ready for add."
 
@@ -150,7 +154,11 @@ items:
     skills: [java.generics-lambdas]
     difficulty: 4
     prompt: "Inside void total(List<? extends Number> values), which call compiles?"
-    options: ["values.add(1)", "values.add(null) only, and Number n = values.get(0)", "values.add(1.5)"]
+    options:
+      - "values.add(1)"
+      - "values.add(null) only, and Number n = values.get(0)"
+      - "values.add(1.5) and Number n = values.get(0)"
+      - "values.add((Number) 1) only"
     answer: 1
     explanation: "A ? extends list is a producer: you can read Numbers from it, but you cannot add anything except null."
   - id: p2-stream-count
@@ -200,9 +208,9 @@ items:
               .map(path -> Files.readString(path))
               .toList();
     options:
-      - "Files.readString does not exist"
-      - "readString throws the checked IOException, which Function.apply cannot throw"
-      - "toList needs a collector"
+      - "Files.readString does not exist in the JDK"
+      - "It throws IOException, which apply cannot throw"
+      - "toList needs a Collectors.toList() argument"
     answer: 1
     explanation: "Checked exceptions do not pass through standard functional interfaces; catch and wrap it, or use a loop."
   - id: p2-resources-order
@@ -250,7 +258,10 @@ items:
     skills: [java.virtual-threads]
     difficulty: 4
     prompt: "Image resizing (pure CPU) is moved from a fixed pool of 8 threads on 8 cores to virtual threads. What changes?"
-    options: ["It becomes much faster", "Little or nothing: the cores were already busy", "It deadlocks"]
+    options:
+      - "It becomes much faster"
+      - "Little: the cores were already busy"
+      - "It deadlocks under heavy load"
     answer: 1
     explanation: "Virtual threads help tasks that wait; CPU-bound work is limited by the cores."
   - id: p3-future-cause
@@ -292,8 +303,8 @@ items:
     difficulty: 4
     prompt: "You need a new operation over a sealed Expr hierarchy of records. What is the modern choice?"
     options:
-      - "Add an accept method and a new Visitor class"
-      - "Write a method with an exhaustive switch over Expr with record patterns"
+      - "Add accept() and a new Visitor class"
+      - "An exhaustive switch with record patterns"
       - "Use reflection to find the subtype"
     answer: 1
     explanation: "Sealed types plus pattern switches give visitor completeness with much less code."
@@ -305,9 +316,9 @@ items:
     difficulty: 3
     prompt: "A 6 GB log must be scanned for lines containing ERROR. Which is right?"
     options:
-      - "Files.readAllLines(path).stream().filter(...)"
-      - "try (Stream<String> lines = Files.lines(path)) { lines.filter(...).count(); }"
-      - "Files.readString(path).split(\"\\n\")"
+      - "Files.readAllLines(path).stream().filter(...).count()"
+      - "try (var lines = Files.lines(path)) { lines.filter(...).count(); }"
+      - "Files.readString(path).lines().filter(...).count()"
     answer: 1
     explanation: "Files.lines reads lazily and must be closed; the other two load 6 GB into memory."
   - id: p4-atomic-report
@@ -316,8 +327,8 @@ items:
     difficulty: 3
     prompt: "Another service reads report.csv at any moment. How do you replace it so it never sees half a file?"
     options:
-      - "Files.writeString(report, content) is already safe"
-      - "Write a temp file in the same folder, then Files.move(temp, report, REPLACE_EXISTING, ATOMIC_MOVE)"
+      - "Files.writeString over it is already safe"
+      - "A temp file in the same folder, then ATOMIC_MOVE"
       - "Delete the report first, then write the new one"
     answer: 1
     explanation: "Writing in place exposes a partial file; a move inside one file system replaces it in one step."
@@ -342,7 +353,10 @@ items:
     skills: [java.reflection]
     difficulty: 3
     prompt: "A custom @Audited annotation is on a method, but method.isAnnotationPresent(Audited.class) returns false. Most likely cause?"
-    options: ["Methods cannot have annotations", "The annotation lacks @Retention(RetentionPolicy.RUNTIME)", "The method is not static"]
+    options:
+      - "Methods cannot carry custom annotations"
+      - "It lacks @Retention(RetentionPolicy.RUNTIME)"
+      - "The annotated method is not declared static"
     answer: 1
     explanation: "Without RUNTIME retention the annotation is not visible to reflection."
   - id: p4-invocation-target
@@ -359,7 +373,10 @@ items:
     skills: [java.regex-crypto-mocks]
     difficulty: 3
     prompt: "A service checks a webhook's HMAC with expectedHex.equals(receivedHex). What is the problem, and the fix?"
-    options: ["None", "equals returns at the first differing character, leaking timing; compare the bytes with MessageDigest.isEqual", "Hex is case sensitive, so use equalsIgnoreCase"]
+    options:
+      - "None: equals on two hex strings is safe"
+      - "equals leaks timing; use MessageDigest.isEqual"
+      - "Hex is case sensitive; use equalsIgnoreCase"
     answer: 1
     explanation: "Constant-time comparison stops an attacker from guessing a valid tag byte by byte."
   # ---- P5 Mastery --------------------------------------------------------------
@@ -377,9 +394,9 @@ items:
     difficulty: 4
     prompt: "A JVM in a 1 GB container never uses more than 256 MB of heap and is slow with frequent GCs. Most likely cause?"
     options:
-      - "The default maximum heap is 25% of the container memory"
-      - "Virtual threads"
-      - "Compact object headers"
+      - "Default max heap is 25% of the container"
+      - "Virtual threads reserve the rest of memory"
+      - "Compact object headers cap the heap size"
     answer: 0
     explanation: "Raise it with -XX:MaxRAMPercentage, leaving room for non-heap memory."
   - id: p4-native-reflection
@@ -389,8 +406,8 @@ items:
     prompt: "A native image throws ClassNotFoundException for a class loaded with Class.forName. Why?"
     options:
       - "Native images do not support exceptions"
-      - "The closed-world analysis did not see it; it needs reachability metadata"
-      - "The class was too large"
+      - "The analysis missed it; it needs metadata"
+      - "The class was too large to be compiled"
     answer: 1
     explanation: "Reflection hides classes from the static analysis; declare them in the metadata or let the tracing agent record them."
   - id: p4-native-when
@@ -406,7 +423,10 @@ items:
     skills: [java.production]
     difficulty: 3
     prompt: "An exception travels up through 4 layers. Where should it be logged with its stack trace?"
-    options: ["In every layer", "Once, where it is handled", "Never"]
+    options:
+      - "In every layer it passes through"
+      - "Once, where it is handled"
+      - "Never: the message is enough"
     answer: 1
     explanation: "Logging and rethrowing in every layer duplicates the same error in the logs."
   - id: p4-config
@@ -414,6 +434,9 @@ items:
     skills: [java.production]
     difficulty: 3
     prompt: "Where should the database URL for production come from?"
-    options: ["A constant in the code", "The environment, validated at startup", "A comment in the README"]
+    options:
+      - "A constant in the source code"
+      - "The environment, validated at startup"
+      - "A properties file packed in the jar"
     answer: 1
     explanation: "Configuration lives in the environment; the same artifact runs everywhere."

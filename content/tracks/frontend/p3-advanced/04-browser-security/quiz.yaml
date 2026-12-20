@@ -3,54 +3,54 @@ questions:
     prompt: "What does the same-origin policy stop?"
     options:
       - "Sending any request to another origin"
-      - "A page reading another origin's responses, DOM or storage"
+      - "Reading another origin's data"
       - "Loading images from a CDN"
-      - "Using HTTPS"
+      - "Using HTTPS on subdomains"
     answer: 1
     explanation: "Cross-origin requests can be sent; reading the result is what is restricted."
   - id: dom-xss
     prompt: "Which code is a DOM-based XSS?"
     options:
-      - "el.textContent = location.hash"
+      - "el.textContent = decodeURIComponent(location.hash.slice(1))"
       - "el.innerHTML = decodeURIComponent(location.hash.slice(1))"
-      - "el.setAttribute(\"title\", location.hash)"
-      - "console.log(location.hash)"
+      - "el.setAttribute(\"title\", decodeURIComponent(location.hash))"
+      - "console.log(decodeURIComponent(location.hash.slice(1)))"
     answer: 1
     explanation: "A source the attacker controls (the URL) flows into an HTML sink."
   - id: js-url
     prompt: "A user's website is put in `<a href>`. What must you check?"
     options:
-      - "Its length"
-      - "That it parses as a URL with the http: or https: protocol"
+      - "That it is under 2,000 chars"
+      - "That it is an http(s): URL"
       - "That it ends with .com"
-      - "Nothing, href is safe"
+      - "Nothing: href is always safe"
     answer: 1
     explanation: "javascript: URLs run code when clicked; data: URLs can carry documents."
   - id: csp-inline
     prompt: "With `script-src 'self'`, what happens to `<button onclick=\"save()\">`?"
     options:
-      - "It works"
-      - "The inline handler is blocked; use addEventListener in a script file"
-      - "The button is removed"
-      - "Only the first click works"
+      - "It works as before"
+      - "It is blocked; use addEventListener"
+      - "The button is removed from the page"
+      - "Only the first click is allowed"
     answer: 1
     explanation: "Inline scripts and event handler attributes need 'unsafe-inline', which defeats the point."
   - id: trusted-types
     prompt: "What does `require-trusted-types-for 'script'` do?"
     options:
-      - "Encrypts scripts"
-      - "Makes string assignments to sinks like innerHTML throw unless a Trusted Types policy created the value"
-      - "Blocks all scripts"
-      - "Signs cookies"
+      - "It encrypts every script on the page"
+      - "Raw strings into innerHTML throw"
+      - "It blocks all scripts on the page"
+      - "It signs every cookie the page sets"
     answer: 1
     explanation: "DOM XSS sinks only accept typed values from reviewed policies."
   - id: cors
     prompt: "Your frontend gets a CORS error calling your own API on another subdomain. Where is it fixed?"
     options:
-      - "In the frontend with mode: \"no-cors\""
-      - "On the API server, with the right Access-Control-Allow-* headers"
-      - "By disabling the browser's security"
-      - "With a meta tag"
+      - "In the frontend, with mode: \"no-cors\""
+      - "On the API, with Allow-* headers"
+      - "By turning off browser security"
+      - "With a CORS meta tag in the page"
     answer: 1
     explanation: "The server decides which origins may read its responses; no-cors only gives an opaque, unreadable response."
   - id: samesite
@@ -58,7 +58,7 @@ questions:
     options:
       - "HttpOnly"
       - "Secure"
-      - "SameSite=Lax (or Strict)"
+      - "SameSite=Lax"
       - "Path=/"
     answer: 2
     explanation: "HttpOnly hides it from scripts and Secure requires HTTPS; SameSite controls cross-site sending."

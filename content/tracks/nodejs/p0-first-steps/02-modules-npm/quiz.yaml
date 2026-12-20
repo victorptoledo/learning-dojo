@@ -17,10 +17,10 @@ questions:
   - id: npm-ci
     prompt: "Why should a CI pipeline run `npm ci` instead of `npm install`?"
     options:
-      - "It is the only command that installs devDependencies"
-      - "It installs exactly the versions in the lockfile and fails if the lockfile does not match package.json"
-      - "It updates every package to the latest version"
-      - "It skips downloading from the registry"
+      - "It is the only command that also installs devDependencies for the build"
+      - "It installs exactly the lockfile versions and fails if they do not match"
+      - "It updates every package to the latest version allowed by the ranges"
+      - "It skips the registry and installs only from the local npm cache folder"
     answer: 1
     explanation: "npm ci gives reproducible installs; npm install may resolve ranges to newer versions and rewrite the lockfile."
   - id: dev-deps
@@ -31,9 +31,9 @@ questions:
   - id: node-prefix
     prompt: "What does the `node:` in `import { readFile } from \"node:fs/promises\"` do?"
     options:
-      - "Downloads the module from npm"
-      - "Marks it as a built-in module, so it can never be confused with a package in node_modules"
-      - "Loads the CommonJS version of the module"
+      - "Downloads the module from the npm registry the first time it is imported"
+      - "Marks it as a built-in, never confused with a package in node_modules"
+      - "Loads the CommonJS version of the module instead of the ES module one"
     answer: 1
     explanation: "The prefix is explicit about built-ins and is required for some newer ones such as node:test."
   - id: exports-field

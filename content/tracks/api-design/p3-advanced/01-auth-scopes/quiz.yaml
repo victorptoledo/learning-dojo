@@ -1,7 +1,11 @@
 questions:
   - id: key-in-url
     prompt: "Why must an API key never travel in the query string?"
-    options: ["Query strings are limited to 100 characters", "URLs end up in server logs, proxies, browser history and Referer headers", "HTTP forbids it", "It is slower"]
+    options:
+      - "Query strings are limited to 100 characters in total"
+      - "URLs land in logs, proxies, history and Referer headers"
+      - "HTTP forbids credentials anywhere in the request line"
+      - "It is slower, since the key must be URL-encoded first"
     answer: 1
     explanation: "Headers are not logged by default and are not leaked by links."
   - id: mobile-flow
@@ -16,16 +20,28 @@ questions:
     explanation: "No user is involved, so the client authenticates as itself."
   - id: insufficient-scope
     prompt: "A valid token with orders:read calls DELETE /orders/42. What should the API answer?"
-    options: ["401 Unauthorized", "403 Forbidden with WWW-Authenticate: Bearer error=\"insufficient_scope\"", "404", "400"]
+    options:
+      - "401 Unauthorized, asking for a new token"
+      - "403 with error=\"insufficient_scope\""
+      - "404 Not Found, to hide the order exists"
+      - "400 Bad Request, naming the missing scope"
     answer: 1
     explanation: "The caller is known but not allowed; tell it which scope is missing."
   - id: bola
     prompt: "A token with orders:read for tenant A requests /orders/77, which belongs to tenant B. What is missing if the API returns it?"
-    options: ["A scope", "An object-level authorisation check", "TLS", "An ETag"]
+    options:
+      - "A broader scope"
+      - "An object-level check"
+      - "TLS on the route"
+      - "An ETag on the order"
     answer: 1
     explanation: "Scopes limit actions; every request must also check ownership of the object (OWASP API1)."
   - id: aud
     prompt: "Why must a resource server check the aud claim of a JWT access token?"
-    options: ["To know the user's language", "So a token issued for another API cannot be replayed against this one", "To compute the ETag", "It does not need to"]
+    options:
+      - "To know the user's language and time zone"
+      - "So a token for another API can't be replayed here"
+      - "To compute the ETag of the protected resource"
+      - "It does not need to, since the signature is enough"
     answer: 1
     explanation: "Audience restriction stops tokens from being used outside the API they were meant for."

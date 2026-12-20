@@ -3,15 +3,19 @@ questions:
     skills: [go.tooling-modules]
     prompt: "A module's go.mod says `go 1.27.0`. A teammate has Go 1.26 with the default settings. What happens when they run go build?"
     options:
-      - "The build fails with a syntax error on new features"
-      - "The go command downloads and uses a Go 1.27 toolchain (GOTOOLCHAIN=auto)"
-      - "The go line is ignored"
+      - "The build fails on the new language features"
+      - "Go downloads and uses a 1.27 toolchain"
+      - "The go line is only a comment, so it is ignored"
     answer: 1
     explanation: "Since Go 1.21 the go line is a requirement, and an older go command switches to a newer toolchain when it needs one."
   - id: export
     skills: [go.tooling-modules]
     prompt: "Which declaration can another package use?"
-    options: ["func parse() {}", "type ledger struct{}", "var ErrClosed = errors.New(\"closed\")", "const maxSize = 10"]
+    options:
+      - "func parseEntries() error"
+      - "type ledger struct{ rows int }"
+      - "var ErrClosed = errors.New(\"closed\")"
+      - "const maxSizeInBytes = 10 << 20"
     answer: 2
     explanation: "Only names that start with an upper case letter are exported."
   - id: append-share
@@ -35,7 +39,7 @@ questions:
     prompt: "Why does `func (l *Ledger) Open(...)` use a pointer receiver?"
     options:
       - "Pointer receivers are faster for every type"
-      - "The method changes the ledger, and a value receiver would change a copy"
+      - "It changes the ledger; a value is a copy"
       - "Methods on structs must always use pointers"
     answer: 1
     explanation: "Mutating methods need a pointer receiver; then the other methods use one too, for consistency."

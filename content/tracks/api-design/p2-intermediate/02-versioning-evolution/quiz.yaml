@@ -1,17 +1,29 @@
 questions:
   - id: add-field
     prompt: "When is adding a field to a response a compatible change?"
-    options: ["Never", "When clients are tolerant readers that ignore unknown fields", "Only in XML", "Only with a new version"]
+    options:
+      - "Never: every new field needs a new version"
+      - "When clients ignore fields they don't know"
+      - "Only in XML, where elements are optional"
+      - "Only together with a new /v2 path in the URL"
     answer: 1
     explanation: "Document from day one that clients must ignore fields they do not know."
   - id: required
     prompt: "Making an optional request field required is..."
-    options: ["Compatible", "Breaking: old clients that do not send it start failing", "Compatible if the field is a string", "Only a documentation change"]
+    options:
+      - "Compatible, since new clients send it anyway"
+      - "Breaking: old clients that omit it start failing"
+      - "Compatible, as long as the field is a string"
+      - "Only a documentation change, nothing else"
     answer: 1
     explanation: "Requests that worked yesterday fail today."
   - id: rename
     prompt: "What is the expand-then-contract way to rename phone to phoneNumber?"
-    options: ["Rename it in one release", "Add phoneNumber, keep phone filled and deprecated, measure usage, remove phone only after the deprecation period", "Create /v2 at once", "Send both and let clients guess"]
+    options:
+      - "Rename it in one release and update the docs on the same day"
+      - "Add phoneNumber, keep phone deprecated, remove it after the period"
+      - "Create /v2 at once and switch off the old path the next week"
+      - "Send both fields forever and let each client guess which to use"
     answer: 1
     explanation: "The overlap period lets every client move at its own pace."
   - id: sunset
@@ -21,11 +33,19 @@ questions:
     explanation: "Deprecation (RFC 9745) says since when it is deprecated; Sunset says when it may go away."
   - id: enum
     prompt: "Why can a new enum value in a response break clients?"
-    options: ["JSON limits enum size", "Clients with closed enums or exhaustive switches fail on a value they do not know", "It changes the status code", "It never can"]
+    options:
+      - "JSON limits how many values an enum can hold"
+      - "Closed enums or exhaustive switches fail on it"
+      - "It changes the status code of the response"
+      - "It never can, since enums are only strings"
     answer: 1
     explanation: "Either document enums as open from the start or map new values for old versions."
   - id: contract-tests
     prompt: "What does a consumer-driven contract test check?"
-    options: ["That the server is fast", "That the provider still satisfies the expectations a specific client recorded", "That the OpenAPI file is valid YAML", "That the client has no bugs"]
+    options:
+      - "That the server is fast enough under the expected load"
+      - "That the provider still meets what one client recorded"
+      - "That the OpenAPI file is valid YAML and well formatted"
+      - "That the client code has no bugs in how it parses data"
     answer: 1
     explanation: "Each consumer's real expectations run in the provider's build, so breaking them fails CI."

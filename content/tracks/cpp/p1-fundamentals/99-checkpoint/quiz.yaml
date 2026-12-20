@@ -18,33 +18,36 @@ questions:
     skills: [cpp.types-values]
     prompt: "`std::string_view name = std::string(\"ada\") + \" lovelace\";` What is wrong?"
     options:
-      - "Nothing"
-      - "The view points into a temporary string destroyed at the end of the statement"
-      - "string_view cannot hold spaces"
+      - "Nothing: the view keeps the temporary string alive"
+      - "It views a temporary destroyed at the end of the line"
+      - "string_view cannot hold text that contains spaces"
     answer: 1
     explanation: "The concatenation creates a temporary std::string that dies at the semicolon, so name dangles."
   - id: by-value-param
     skills: [cpp.functions-control]
     prompt: "`void reset(std::vector<int> v) { v.clear(); }` is called as `reset(items);`. What happens to items?"
-    options: ["It is cleared", "Nothing: the function cleared a copy", "It does not compile"]
+    options:
+      - "items is cleared, like the copy inside"
+      - "Nothing: the function cleared a copy"
+      - "It does not compile: v must be a reference"
     answer: 1
     explanation: "Parameters are copies unless declared as references; to change the caller's vector take std::vector<int>&."
   - id: lambda-ref
     skills: [cpp.functions-control]
     prompt: "A function returns `[&count] { return ++count; }` where count is its local variable. What happens when the caller calls the lambda?"
     options:
-      - "It increments the local count, which is kept alive"
-      - "Undefined behaviour: count was destroyed when the function returned"
-      - "It returns 1 every time"
+      - "It increments count, which the lambda keeps alive"
+      - "Undefined behaviour: count died when the function returned"
+      - "It returns 1 every time, since count is copied on each call"
     answer: 1
     explanation: "Capturing by reference does not extend lifetimes. Capture by copy (and mark the lambda mutable) when it escapes."
   - id: map-const
     skills: [cpp.containers-algorithms]
     prompt: "Why does `int get(const std::map<std::string, int>& m) { return m[\"x\"]; }` not compile?"
     options:
-      - "operator[] may insert, so it is not available on a const map; use find or at"
-      - "Maps cannot be passed by reference"
-      - "The key must be a std::string_view"
+      - "operator[] may insert, so a const map lacks it; use find or at"
+      - "Maps cannot be passed by const reference to a function"
+      - "The key must be a std::string_view when the map is const"
     answer: 0
     explanation: "operator[] inserts a default value for a missing key, which a const map cannot do."
   - id: sort-pairs

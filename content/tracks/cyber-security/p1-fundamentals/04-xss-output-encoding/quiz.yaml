@@ -7,33 +7,37 @@ questions:
   - id: denylist
     prompt: "Why is removing '<script>' from input not a fix for XSS?"
     options:
-      - "It is too slow"
-      - "Event handlers like onerror, other tags like <svg>, case and encoding tricks all run script without that string"
+      - "It is too slow for large inputs"
+      - "onerror, <svg> and encodings still run script"
       - "Browsers ignore <script> tags anyway"
-      - "It breaks Unicode"
+      - "It breaks Unicode text in the input"
     answer: 1
     explanation: "Deny-lists miss variants; encode output for its context instead."
   - id: fullmatch
     prompt: "re.match(r'^[a-z]+$', value) accepts which of these unexpectedly?"
-    options: ["'ABC'", "'abc\\n' (with a trailing newline)", "'a b'", "''"]
+    options:
+      - "'ABC' in capitals"
+      - "'abc\\n', with a newline"
+      - "'a b' with a space"
+      - "'' the empty string"
     answer: 1
     explanation: "$ matches before a final newline; use re.fullmatch or \\Z."
   - id: href
     prompt: "html.escape(url, quote=True) is applied to a user's profile link in <a href=\"...\">. What can still go wrong?"
     options:
-      - "Nothing, it is encoded"
-      - "A javascript: URL still runs when clicked; the scheme must be checked"
-      - "The quotes are removed"
-      - "Links cannot contain &"
+      - "Nothing: it is fully encoded now"
+      - "javascript: URLs still run; check scheme"
+      - "The quotes are removed, breaking the link"
+      - "Links cannot contain an & character"
     answer: 1
     explanation: "Encoding keeps the attribute well-formed, but javascript:alert(1) needs no special characters to run."
   - id: rich-text
     prompt: "Users may write formatted bios with bold, links and lists. What is the right approach?"
     options:
-      - "html.escape the whole bio"
+      - "html.escape the whole bio before saving it"
       - "Remove tags with a regular expression"
-      - "Render to HTML and clean it with an allow-list HTML sanitiser library"
-      - "Trust it if the user is verified"
+      - "Render, then clean with an allow-list sanitiser"
+      - "Trust it if the user's e-mail is verified"
     answer: 2
     explanation: "Escaping destroys the formatting and regex filters get bypassed; a parsing allow-list sanitiser keeps only safe tags and attributes."
   - id: csp
@@ -43,9 +47,9 @@ questions:
   - id: httponly
     prompt: "The session cookie is HttpOnly. An XSS bug is found. What does HttpOnly change?"
     options:
-      - "Nothing at all"
-      - "The script cannot read the cookie, but it can still send requests as the user from the page"
-      - "The XSS cannot run"
-      - "The browser logs the user out"
+      - "Nothing at all against XSS"
+      - "Cookie unreadable, but requests still work"
+      - "The XSS script cannot run at all"
+      - "The browser logs the user out at once"
     answer: 1
     explanation: "It stops cookie theft, not the attack: the script runs on your origin with the user's session."

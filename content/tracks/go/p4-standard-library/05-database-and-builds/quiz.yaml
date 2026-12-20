@@ -1,12 +1,20 @@
 questions:
   - id: pool
     prompt: "What is a *sql.DB?"
-    options: ["One open connection", "A pool of connections, safe for concurrent use, meant to be long-lived", "A transaction", "A prepared statement"]
+    options:
+      - "One open connection, reused"
+      - "A long-lived, concurrent-safe pool"
+      - "A transaction kept open for reuse"
+      - "A prepared statement with its plan"
     answer: 1
     explanation: "Open it once at startup and share it."
   - id: nullable-columns
     prompt: "A query scans a nullable note column into a string, and some rows have NULL. What happens, and what is the fix?"
-    options: ["It becomes an empty string", "Scan returns an error; scan into sql.NullString (or a pointer) instead", "It panics", "The row is skipped"]
+    options:
+      - "It becomes an empty string"
+      - "Scan errors; use sql.NullString"
+      - "It panics inside Scan"
+      - "The row is skipped silently"
     answer: 1
     explanation: "Converting NULL to string is unsupported."
   - id: no-rows
@@ -20,11 +28,19 @@ questions:
     explanation: "The slice is passed as is, not copied."
   - id: tags
     prompt: "How do you keep integration tests out of go test ./... but run them in CI?"
-    options: ["Put them in a different module", "Add //go:build integration to their files and run go test -tags integration ./... in CI", "Name them _integration.go", "Use t.Skip always"]
+    options:
+      - "Put them in a separate Go module"
+      - "//go:build integration, run with -tags"
+      - "Name the files *_integration.go"
+      - "Call t.Skip in them unconditionally"
     answer: 1
     explanation: "Build constraints select files at build time."
   - id: ldflags
     prompt: "Which flag sets var version string in package main to 1.4.2 at build time?"
-    options: ["-gcflags", "-ldflags=\"-X main.version=1.4.2\"", "-tags version=1.4.2", "GOVERSION=1.4.2"]
+    options:
+      - "-gcflags=\"-version=1.4.2\""
+      - "-ldflags=\"-X main.version=1.4.2\""
+      - "-tags=\"version,1.4.2,main\""
+      - "GOVERSION=1.4.2 go build"
     answer: 1
     explanation: "-X works on string variables, set by the linker."

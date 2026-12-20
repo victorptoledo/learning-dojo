@@ -2,13 +2,21 @@ questions:
   - id: quote-glob
     skills: [linux.scripting]
     prompt: "pattern='*.log'; echo $pattern prints app.log web.log. Why?"
-    options: ["echo expands globs", "The unquoted expansion is split and glob-expanded by the shell", "pattern was declared as an array", "*.log is a regex"]
+    options:
+      - "echo expands globs by itself"
+      - "The unquoted $pattern is glob-expanded"
+      - "pattern was declared as an array"
+      - "*.log is treated as a regex"
     answer: 1
     explanation: "Unquoted variables go through word splitting and pathname expansion. echo \"$pattern\" prints *.log."
   - id: pipefail
     skills: [linux.scripting]
     prompt: "With set -e but without pipefail, what happens when grep fails in grep x missing.txt | sort?"
-    options: ["The script stops", "The script continues: only the last command's status counts", "sort fails too", "bash prints a warning and stops"]
+    options:
+      - "The script stops at the failed grep"
+      - "It continues: only sort's status counts"
+      - "sort fails as well and the script stops"
+      - "bash prints a warning and then stops"
     answer: 1
     explanation: "A pipeline's status is the last command's; pipefail makes it fail when any stage fails."
   - id: parameter
@@ -30,16 +38,20 @@ questions:
     skills: [linux.text-processing]
     prompt: "What does sed -i.bak 's/8080/9090/g' app.conf do?"
     options:
-      - "Prints app.conf with the change"
-      - "Changes app.conf in place and keeps the original as app.conf.bak"
-      - "Writes the change to app.conf.bak"
-      - "Fails: -i needs a file list"
+      - "Prints app.conf with the change applied"
+      - "Edits app.conf, keeping app.conf.bak"
+      - "Writes the changed text to app.conf.bak"
+      - "Fails: -i needs a list of files"
     answer: 1
     explanation: "-i edits in place; the suffix after -i names the backup copy."
   - id: sigterm-grace
     skills: [linux.processes]
     prompt: "What do systemd, Docker and Kubernetes send to stop a service, and what follows if it does not exit?"
-    options: ["SIGKILL, then nothing", "SIGTERM, then SIGKILL after a grace period", "SIGHUP, then SIGTERM", "SIGINT, then SIGSTOP"]
+    options:
+      - "SIGKILL, then nothing more"
+      - "SIGTERM, then SIGKILL after a grace"
+      - "SIGHUP, then SIGTERM after a grace"
+      - "SIGINT, then SIGSTOP after a grace"
     answer: 1
     explanation: "They ask with SIGTERM and force with SIGKILL when the timeout ends."
   - id: background-trap

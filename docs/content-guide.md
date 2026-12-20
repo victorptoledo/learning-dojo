@@ -65,7 +65,9 @@ numbers only set the order; ids stay the same when nodes move.
   `from`, `status`, `concept`, `from_way`, `native_way`, `sensei_tip` and a table of equivalents.
   `generic.md` is the fallback ([D010](adr/D010-rosetta-bridge-chosen-by-learner.md)).
 - `exercise`: a written task and 2 to 6 criteria, used by the AI review prompt (`A`)
-  ([D022](adr/D022-review-prompt-for-the-learners-ai.md)).
+  ([D022](adr/D022-review-prompt-for-the-learners-ai.md)). The criteria are shown only after
+  the learner writes an answer, as the self-check list, so write each one as a point a reader
+  can verify in the answer (not as a hint).
 
 ## Kata node
 

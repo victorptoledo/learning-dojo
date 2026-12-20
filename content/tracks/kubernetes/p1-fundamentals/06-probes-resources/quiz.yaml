@@ -3,17 +3,17 @@ questions:
     prompt: "A container's readiness probe starts failing. What does Kubernetes do?"
     options:
       - "Restarts the container"
-      - "Removes the Pod from the Service endpoints until the probe passes again"
-      - "Deletes the Pod"
-      - "Nothing"
+      - "Drops it from endpoints"
+      - "Deletes the whole Pod"
+      - "Nothing happens at all"
     answer: 1
     explanation: "Readiness controls traffic only; liveness is the probe that restarts."
   - id: liveness-db
     prompt: "Why should a liveness probe not check the database?"
     options:
-      - "Probes cannot open network connections"
-      - "A database outage would restart every replica at once, without fixing anything"
-      - "It is too slow"
+      - "Probes cannot open any network connections"
+      - "A DB outage would restart every replica"
+      - "It is too slow to run every few seconds"
       - "Liveness probes only support tcpSocket"
     answer: 1
     explanation: "Restarting the app does not repair the database; keep liveness about the process itself."
@@ -21,7 +21,7 @@ questions:
     prompt: "A container is restarted with exit code 137 and reason OOMKilled. What happened?"
     options:
       - "It exceeded its CPU limit"
-      - "It exceeded its memory limit and the kernel killed it"
+      - "It exceeded its memory limit"
       - "Its liveness probe failed"
       - "The node was drained"
     answer: 1
@@ -38,9 +38,9 @@ questions:
   - id: startup
     prompt: "A JVM service needs 90 s to start and is killed by its liveness probe during start-up. What is the best fix?"
     options:
-      - "Remove all probes"
-      - "Add a startupProbe with enough failureThreshold × periodSeconds; liveness starts after it succeeds"
-      - "Raise the memory limit"
-      - "Set restartPolicy: Never"
+      - "Remove all the probes from the container"
+      - "A startupProbe; liveness begins after it"
+      - "Raise the memory limit of the container"
+      - "Set restartPolicy: Never on the Pod"
     answer: 1
     explanation: "A startup probe protects slow starts without delaying failure detection afterwards."

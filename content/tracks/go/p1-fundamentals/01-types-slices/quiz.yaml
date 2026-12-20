@@ -1,7 +1,10 @@
 questions:
   - id: zero-value
     prompt: "What does `var m map[string]int; m[\"a\"] = 1` do?"
-    options: ["Creates the map and stores 1", "Panics: assignment to entry in nil map", "Does not compile"]
+    options:
+      - "Creates the map and stores 1"
+      - "Panics: assignment to nil map"
+      - "Does not compile at all"
     answer: 1
     explanation: "A nil map can be read (it returns zero values) but not written. Create it with make or a literal first."
   - id: aliasing
@@ -22,17 +25,17 @@ questions:
   - id: append-result
     prompt: "Why must you write `s = append(s, x)` and not just `append(s, x)`?"
     options:
-      - "append may allocate a new backing array and returns the only slice header that sees the new element"
-      - "append is a method and returns nothing"
-      - "It is only a style rule enforced by gofmt"
+      - "append may allocate a new array and returns the header"
+      - "append is a method on the slice and returns nothing"
+      - "It is only a style rule that gofmt enforces"
     answer: 0
     explanation: "The caller's header keeps the old length; the compiler even rejects an unused append result."
   - id: map-order
     prompt: "How do you print a map's entries sorted by key?"
     options:
       - "range over the map: Go keeps insertion order"
-      - "Collect the keys, sort them (for example slices.Sorted(maps.Keys(m))), then index the map"
-      - "Use a sync.Map"
+      - "Sort the keys, e.g. slices.Sorted(maps.Keys(m))"
+      - "Use a sync.Map, which iterates in key order"
     answer: 1
     explanation: "Map iteration order is randomised on purpose, so code never depends on it."
   - id: conversion

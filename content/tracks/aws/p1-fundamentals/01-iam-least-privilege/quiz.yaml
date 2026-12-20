@@ -11,28 +11,28 @@ questions:
   - id: implicit-deny
     prompt: "A new role has a trust policy but no permissions policies. What may it do?"
     options:
-      - "Everything in its account"
-      - "Read-only actions"
-      - "Nothing: every request is implicitly denied"
+      - "Everything in its own account"
+      - "Read-only actions on all services"
+      - "Nothing: all is implicitly denied"
       - "Only what the root user allows"
     answer: 2
     explanation: "Requests start denied; without an allow, nothing is permitted."
   - id: list-bucket
     prompt: "A policy allows s3:ListBucket on arn:aws:s3:::reports/*. Why does listing the bucket fail?"
     options:
-      - "ListBucket needs MFA"
-      - "ListBucket acts on the bucket ARN arn:aws:s3:::reports, not on object ARNs"
-      - "S3 ARNs need a region"
-      - "ListBucket is a resource-based action only"
+      - "ListBucket needs MFA when used on objects"
+      - "ListBucket acts on the bucket ARN, not objects"
+      - "S3 ARNs need a region to match any bucket"
+      - "ListBucket works only in resource policies"
     answer: 1
     explanation: "Bucket-level actions use the bucket ARN; object-level actions such as GetObject use bucket/key ARNs."
   - id: role-credentials
     prompt: "What does assuming an IAM role give the caller?"
     options:
-      - "A permanent access key"
-      - "The role's password"
-      - "Temporary credentials (key, secret, session token) that expire"
-      - "Root access for one hour"
+      - "A permanent access key for the caller"
+      - "The role's password for the console"
+      - "Temporary credentials that expire"
+      - "Root access to the account for one hour"
     answer: 2
     explanation: "STS returns short-lived credentials; nothing long-lived exists that could leak."
   - id: trust-policy
@@ -42,18 +42,18 @@ questions:
   - id: condition-logic
     prompt: "A Condition block has StringEquals with aws:RequestedRegion [\"eu-west-1\", \"eu-central-1\"] and Bool aws:SecureTransport true. When does it match?"
     options:
-      - "When either key matches"
-      - "When the region is one of the two values AND the request uses TLS"
+      - "When either of the two keys matches"
+      - "Region is one of the two AND uses TLS"
       - "Only when the region is both values"
-      - "Always, conditions are advisory"
+      - "Always, since conditions are advisory"
     answer: 1
     explanation: "Values of one key are ORed; different keys and operators are ANDed."
   - id: not-action
     prompt: "What does a statement with Effect Deny and NotAction [\"s3:GetObject\"] on Resource \"*\" do?"
     options:
-      - "Denies only s3:GetObject"
-      - "Denies every action on every resource except s3:GetObject"
-      - "Allows s3:GetObject"
-      - "Nothing, NotAction is only for Allow"
+      - "Denies only s3:GetObject and nothing else"
+      - "Denies every action except s3:GetObject"
+      - "Allows s3:GetObject on every resource"
+      - "Nothing, since NotAction works only for Allow"
     answer: 1
     explanation: "NotAction matches everything except the listed actions; with Deny it is a very wide statement."

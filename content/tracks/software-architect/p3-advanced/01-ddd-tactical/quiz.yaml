@@ -6,22 +6,38 @@ questions:
     explanation: "Money is defined by its amount and currency and has no identity of its own."
   - id: entity
     prompt: "What makes something an entity?"
-    options: ["It is stored in a database", "It has an identity that stays the same while its attributes change", "It has many fields", "It is immutable"]
+    options:
+      - "It is stored in a database table"
+      - "Its identity stays as it changes"
+      - "It has a large number of fields"
+      - "It is immutable once it is created"
     answer: 1
     explanation: "Identity over time, not storage, defines an entity."
   - id: reference-by-id
     prompt: "Why should an `Order` aggregate hold a `CustomerId` rather than a `Customer` object?"
-    options: ["It saves a few bytes", "It keeps the aggregate boundary clear, avoids loading and locking the customer, and keeps the two aggregates independently changeable and storable", "Customers have no ids", "Java forbids it"]
+    options:
+      - "It saves a few bytes in each order"
+      - "Clear boundary, no loading or locking"
+      - "Customers have no ids of their own"
+      - "Java forbids references to entities"
     answer: 1
     explanation: "Vernon's third rule: reference other aggregates by identity."
   - id: small-aggregates
     prompt: "A `Conference` aggregate contains all its 20,000 orders to protect capacity. What is the main problem?"
-    options: ["None", "It is huge: slow to load, and every concurrent order collides on the same aggregate", "Orders cannot be entities", "It breaks the ubiquitous language"]
+    options:
+      - "None: it protects capacity well"
+      - "Huge: slow, and orders all collide"
+      - "Orders cannot be entities in DDD"
+      - "It breaks the ubiquitous language"
     answer: 1
     explanation: "Design small aggregates; protect capacity with a smaller aggregate or a reservation."
   - id: one-aggregate-per-tx
     prompt: "Placing an order must also update the customer's loyalty points. Following the aggregate rules, how?"
-    options: ["Change both aggregates in one transaction always", "Change the order, record an `OrderPlaced` event, and update the loyalty aggregate when it is handled", "Store the points inside the order", "Use a global lock"]
+    options:
+      - "Always change both in one transaction"
+      - "Change the order; update points on its event"
+      - "Store the points inside the order itself"
+      - "Use a global lock around both aggregates"
     answer: 1
     explanation: "One transaction per aggregate; eventual consistency outside the boundary."
   - id: anemic

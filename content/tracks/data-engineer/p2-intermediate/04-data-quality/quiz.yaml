@@ -7,41 +7,45 @@ questions:
   - id: failing-rows
     prompt: "Why write data checks as queries that return the failing rows?"
     options:
-      - "Because counting is not allowed in SQL"
-      - "Zero rows means pass, and the rows themselves explain what is wrong"
-      - "It is faster than a count"
-      - "Tools cannot run any other kind"
+      - "Because counting is not allowed in most SQL dialects"
+      - "Zero rows means pass, and the rows show what is wrong"
+      - "It is always faster than a count over the same table"
+      - "Test tools cannot run any other kind of SQL query"
     answer: 1
     explanation: "Failing rows make the investigation start immediately."
   - id: relationship
     prompt: "Which check finds payments whose customer_id is not in dim_customer?"
-    options: ["not_null(customer_id)", "unique(customer_id)", "relationships to dim_customer.customer_id", "accepted_values(customer_id)"]
+    options:
+      - "not_null(customer_id)"
+      - "unique(customer_id)"
+      - "relationships to dim_customer"
+      - "accepted_values(customer_id)"
     answer: 2
     explanation: "A relationships (referential integrity) check finds orphans."
   - id: severity
     prompt: "Duplicated payment_ids appear in today's batch of fct_payments. What should happen?"
     options:
-      - "Publish and fix tomorrow"
-      - "It is an error: stop at the quality gate, keep yesterday's data published, alert"
-      - "Delete one of each pair at random"
-      - "Only log a warning"
+      - "Publish it now and fix the duplicates tomorrow"
+      - "Error: stop at the gate, keep yesterday's data, alert"
+      - "Delete one row of each pair at random and publish"
+      - "Only log a warning and let the dashboard show it"
     answer: 1
     explanation: "Duplicates at the grain corrupt every sum; that must block publication."
   - id: wap
     prompt: "What is write-audit-publish?"
     options:
-      - "Writing logs, auditing them yearly, publishing a report"
-      - "Writing new data where consumers cannot see it, checking it, then publishing it by a swap"
-      - "A way to encrypt tables"
-      - "A git workflow"
+      - "Writing logs, auditing them yearly, then publishing a report"
+      - "Write where consumers can't see, check, then publish by a swap"
+      - "A way to encrypt tables before sharing them with partners"
+      - "A git workflow for reviewing changes to the SQL models"
     answer: 1
     explanation: "Consumers only ever see data that passed the audit."
   - id: contract
     prompt: "What makes a data contract effective rather than a document nobody reads?"
     options:
-      - "A long PDF"
-      - "Checking it automatically in the producer's CI, so breaking changes fail their build"
-      - "Signing it every year"
-      - "Keeping it in the consumer's repository only"
+      - "A long PDF that every team signs before a release"
+      - "Checked in the producer's CI, so breaking changes fail"
+      - "Signing it again every year with the legal team"
+      - "Keeping it only in the consumer's repository"
     answer: 1
     explanation: "Automated checks at the producer stop breaking changes before they ship."

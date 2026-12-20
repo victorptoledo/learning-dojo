@@ -29,30 +29,23 @@ pub fn render_lesson(frame: &mut Frame, app: &App, track: &Track, node: &Node, a
     frame.render_widget(paragraph, area);
 }
 
-/// The optional written exercise, reviewed by an AI the learner chooses.
+/// The optional written exercise. What a good answer covers is shown only after the learner
+/// writes one (`exercise_review`), so it checks the answer instead of dictating it.
 fn exercise_lines(node: &Node) -> Vec<Line<'static>> {
     let Some(exercise) = &node.exercise else {
         return Vec::new();
     };
     let mut lines = vec![
         Line::from(""),
-        Line::from(
-            "✍ Exercise (optional, reviewed by an AI of your choice)"
-                .bold()
-                .cyan(),
-        ),
+        Line::from("✍ Exercise (optional)".bold().cyan()),
     ];
     lines.extend(markdown_lines(exercise.task.trim()));
-    lines.push(Line::from("A good answer covers:".dark_gray()));
-    lines.extend(
-        exercise
-            .criteria
-            .iter()
-            .map(|criterion| Line::from(format!("  • {criterion}").dark_gray())),
-    );
     lines.push(Line::from(
-        "[A] write your answer in ANSWER.md, then [A] again copies a review prompt for your AI chat. Feedback only: it does not change your progress."
-            .dark_gray(),
+        format!(
+            "[A] write your answer in ANSWER.md, then [A] again compares it with the {} points a good answer covers, and can copy a review prompt for your AI chat. Practice only: it does not change your progress.",
+            exercise.criteria.len()
+        )
+        .dark_gray(),
     ));
     lines
 }
@@ -230,7 +223,13 @@ pub fn render_quiz(frame: &mut Frame, app: &App, area: Rect) {
     let popup = centered(area, 80, 80);
     frame.render_widget(Clear, popup);
     let lines = match &session.stage {
-        Stage::Finished(score) => finished_lines(session, score.correct, score.total, score.passed),
+        Stage::Finished(score) => finished_lines(
+            session,
+            score.correct,
+            score.total,
+            score.passed,
+            &session.missed_topics(|skill| app.skill_title(skill)),
+        ),
         Stage::Asking | Stage::Feedback { .. } => question_lines(session),
     };
     let title = if session.is_review() {
@@ -334,6 +333,7 @@ fn finished_lines(
     correct: u32,
     total: u32,
     passed: bool,
+    missed_topics: &[String],
 ) -> Vec<Line<'static>> {
     if session.is_review() {
         return vec![
@@ -360,18 +360,33 @@ fn finished_lines(
             .light_red(),
         )
     };
-    let next = if passed {
-        "Well done! The result is recorded when you go back to the track."
+    let mut lines = vec![verdict, Line::from("")];
+    if passed {
+        lines.push(Line::from(
+            "Well done! The result is recorded when you go back to the track.",
+        ));
+    } else if session.practice {
+        lines.push(Line::from(
+            "Read the lesson again (the explanations above help) and retake the quiz.",
+        ));
     } else {
-        "Read the lesson again (the explanations above help) and retake the quiz."
-    };
-    vec![
-        verdict,
-        Line::from(""),
-        Line::from(next),
-        Line::from(""),
-        Line::from("[Enter] back to the track".dark_gray()),
-    ]
+        if !missed_topics.is_empty() {
+            lines.push(Line::from("Reread these points of the lesson:".bold()));
+            lines.extend(
+                missed_topics
+                    .iter()
+                    .map(|topic| Line::from(format!("  • {topic}"))),
+            );
+            lines.push(Line::from(""));
+        }
+        lines.push(Line::from(format!(
+            "The quiz opens again in {} minutes: use them to reread, not to guess.",
+            dojo_core::RETRY_PAUSE_MINUTES
+        )));
+    }
+    lines.push(Line::from(""));
+    lines.push(Line::from("[Enter] back to the track".dark_gray()));
+    lines
 }
 
 #[cfg(test)]

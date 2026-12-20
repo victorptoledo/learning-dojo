@@ -2,16 +2,16 @@ questions:
   - id: move-closure
     prompt: Why does a thread closure that uses a local String need move?
     options:
-      - "To make the String immutable"
-      - "Because the thread may outlive the function, so it must own the data"
-      - "Because threads cannot read Strings"
+      - "To make the String immutable inside the thread"
+      - "The thread may outlive the function, so it must own it"
+      - "Because threads cannot read a String by reference"
     answer: 1
     explanation: "Borrowing would risk a dangling reference; move gives the thread ownership."
   - id: join
     prompt: What does handle.join() do?
     options:
-      - "Starts the thread"
-      - "Waits for the thread to finish and returns its result"
+      - "Starts the thread running"
+      - "Waits for it and returns its result"
       - "Merges two threads into one"
     answer: 1
     explanation: "join blocks until the thread ends and gives back its return value (or its panic)."
@@ -29,7 +29,10 @@ questions:
     explanation: "The threads send 0, 10 and 20; the loop ends once every sender is dropped."
   - id: rc-thread
     prompt: Sending an Rc<T> to another thread...
-    options: ["works fine", "is a compile error because Rc is not Send", "panics at runtime"]
+    options:
+      - "works fine, like Arc"
+      - "is a compile error: Rc is not Send"
+      - "panics at run time on the first clone"
     answer: 1
     explanation: "Rc's counter is not atomic, so it does not implement Send. Arc does."
   - id: mpsc-meaning

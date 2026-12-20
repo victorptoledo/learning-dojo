@@ -3,10 +3,10 @@ questions:
     skills: [git.bisect]
     prompt: "You start git bisect run with a 'good' commit that in fact already has the bug. What does bisect report?"
     options:
-      - "An error: it checks the good end first"
-      - "A wrong culprit, or a complaint that the good commit is not an ancestor, because the search trusts the ends you gave it"
-      - "The right culprit anyway"
-      - "The oldest commit of the repository"
+      - "An error: bisect tests the good end first"
+      - "A wrong culprit: it trusts the ends you gave"
+      - "The right culprit, found from the bad end"
+      - "The oldest commit of the whole repository"
     answer: 1
     explanation: "Bisect only tests the middle. Run the test at both ends before starting, as the checkpoint kata does."
   - id: bisect-exit-codes
@@ -20,9 +20,9 @@ questions:
     prompt: "You are in the middle of a bisect in your main checkout. Can you run a second bisect in another worktree of the same repository?"
     options:
       - "No, a repository has one bisect at a time"
-      - "Yes: refs/bisect/* and the bisect log are per worktree, so the two searches do not see each other"
-      - "Only if both use the same good commit"
-      - "Only in a bare repository"
+      - "Yes: bisect refs and log are per worktree"
+      - "Only if both searches use the same good commit"
+      - "Only when the repository is a bare one"
     answer: 1
     explanation: "HEAD, the index and refs/bisect belong to each worktree; branches, tags and objects are shared."
   - id: worktree-shares
@@ -30,19 +30,19 @@ questions:
     prompt: "You install .git/hooks/commit-msg in your main checkout. Does a commit made in a worktree created later with git worktree add run it?"
     options:
       - "No, each worktree has its own hooks folder"
-      - "Yes: hooks live in the common Git directory, which every worktree shares"
-      - "Only if you copy the hook into the worktree"
-      - "Only for commits on main"
+      - "Yes: hooks live in the shared Git directory"
+      - "Only after you copy the hook into the worktree"
+      - "Only for commits made on the main branch"
     answer: 1
     explanation: "Hooks and config come from the common directory; git rev-parse --git-path hooks shows where they are."
   - id: revert-hooks
     skills: [git.hooks]
     prompt: "A repository has a strict commit-msg hook. Which way of recording a revert makes sure the hook checks it?"
     options:
-      - "git revert HASH"
-      - "git revert --no-commit HASH followed by git commit"
+      - "git revert HASH, with no options"
+      - "git revert -n HASH, then git commit"
       - "git revert --no-verify HASH"
-      - "git cherry-pick HASH"
+      - "git cherry-pick --reverse HASH"
     answer: 1
     explanation: "revert and cherry-pick commit without running pre-commit and commit-msg; git commit runs them."
   - id: annotated-object
@@ -60,9 +60,9 @@ questions:
     skills: [git.worktrees-submodules]
     prompt: "Inside vendor/lib (a submodule) you check out the library's v3.1.0 and go back to the superproject. What does git status show, and what records the change?"
     options:
-      - "Nothing; the superproject follows the submodule automatically"
-      - "modified: vendor/lib (new commits); git add vendor/lib and a commit record the new gitlink"
-      - "A conflict in .gitmodules"
-      - "deleted: vendor/lib"
+      - "Nothing: the superproject follows it on its own"
+      - "modified: vendor/lib; git add and commit it"
+      - "A conflict in .gitmodules that must be resolved"
+      - "deleted: vendor/lib, until you run update"
     answer: 1
     explanation: "The superproject stores one commit id per submodule. Moving the submodule changes it, like changing a file."

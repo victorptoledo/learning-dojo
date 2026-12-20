@@ -1,12 +1,20 @@
 questions:
   - id: diamond
     prompt: "Sensor and Actuator both inherit from Device (with an id member) without virtual, and Thermostat inherits from both. What happens with thermostat.id()?"
-    options: ["It works", "It is ambiguous: a Thermostat holds two Device parts", "It calls Sensor's", "It does not compile because of Actuator"]
+    options:
+      - "It works and returns the single id"
+      - "Ambiguous: it holds two Device parts"
+      - "It calls Sensor's id, the first base"
+      - "It fails to compile due to Actuator"
     answer: 1
     explanation: "Virtual inheritance makes the two paths share one Device part."
   - id: virtual-base-ctor
     prompt: "With virtual inheritance, which class's constructor initialises the shared Device base of a Thermostat?"
-    options: ["Sensor's", "Actuator's", "Thermostat's, the most derived class", "None"]
+    options:
+      - "Sensor's, the first base listed"
+      - "Actuator's, the last base listed"
+      - "Thermostat's, the most derived"
+      - "None: it is default-constructed"
     answer: 2
     explanation: "The intermediate bases' calls to Device(...) are skipped."
   - id: cross-cast
@@ -20,11 +28,19 @@ questions:
     explanation: "dynamic_cast accepts derived types; typeid compares the exact type."
   - id: adl
     prompt: "Inside a template, why write `using std::swap; swap(a, b);` instead of `std::swap(a, b);`?"
-    options: ["It is shorter", "The unqualified call lets ADL find a swap in the argument's namespace, with std::swap as the fallback", "std::swap is deprecated", "It avoids copies always"]
+    options:
+      - "It is shorter and easier to read"
+      - "ADL can find the type's own swap first"
+      - "std::swap is deprecated in C++23"
+      - "It always avoids copies of a and b"
     answer: 1
     explanation: "A qualified call disables argument-dependent lookup."
   - id: function-spec
     prompt: "Why prefer overloading to fully specialising a function template?"
-    options: ["Specialisations are slower", "Specialisations do not take part in overload resolution, so the chosen function can surprise you", "They are not allowed", "Overloads cannot be templates"]
+    options:
+      - "Specialisations are slower at run time"
+      - "Specialisations skip overload resolution"
+      - "They are not allowed for function templates"
+      - "Overloads cannot be templates themselves"
     answer: 1
     explanation: "Overload resolution picks the primary template first, then its specialisation, ignoring better overloads."

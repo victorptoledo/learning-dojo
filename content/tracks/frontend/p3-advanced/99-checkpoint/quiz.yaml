@@ -14,10 +14,10 @@ questions:
     skills: [frontend.rendering]
     prompt: "A loop reads each card's offsetHeight and then sets that card's style.height. Why is it slow, and what is the fix?"
     options:
-      - "offsetHeight is a slow property; cache it in localStorage"
-      - "Each read after a write forces a new synchronous layout; read every height first, then write them all"
-      - "Setting style is slow; use classList instead"
-      - "The loop should run in a web worker"
+      - "offsetHeight is slow; cache it in localStorage"
+      - "Each read forces layout; read all, then write"
+      - "Setting style is slow; toggle a class instead"
+      - "The loop must move into a web worker"
     answer: 1
     explanation: "Interleaved reads and writes cause layout thrashing: batch the reads, then the writes (or use requestAnimationFrame)."
   - id: lcp-image
@@ -34,10 +34,10 @@ questions:
     skills: [frontend.web-vitals, frontend.rendering]
     prompt: "A click handler does 400 ms of synchronous work before updating the screen, and INP is 450 ms. What helps most?"
     options:
-      - "Running the work in a setTimeout of 1000 ms"
-      - "Updating the UI first, then doing the work in chunks that yield to the main thread (or in a worker)"
-      - "Adding loading=\"lazy\" to the button"
-      - "Moving the listener from click to mousedown"
+      - "Defer the work with a 1000 ms setTimeout"
+      - "Paint first, then chunk the work and yield"
+      - "Add loading=\"lazy\" to the button"
+      - "Listen on mousedown instead of click"
     answer: 1
     explanation: "INP measures until the next paint: give immediate feedback and break the long task so the browser can paint and respond."
   - id: url-sink
@@ -45,19 +45,19 @@ questions:
     prompt: "A profile's website, typed by its owner, becomes link.href = website. What is the risk, and the fix?"
     options:
       - "None: href is not an HTML sink"
-      - "A javascript: URL runs code on click; parse with new URL() and allow only http: and https:"
-      - "The link may be slow; add rel=\"preload\""
-      - "Escape the value with encodeURIComponent"
+      - "javascript: URLs; allow only http(s)"
+      - "It may be slow; add rel=\"preload\""
+      - "Escape it with encodeURIComponent"
     answer: 1
     explanation: "URL sinks run javascript: URLs; check the parsed protocol against an allow list."
   - id: trusted-types
     skills: [frontend.security]
     prompt: "What does require-trusted-types-for 'script' add to a CSP that already has script-src 'self'?"
     options:
-      - "It allows inline scripts that carry a nonce"
-      - "DOM sinks such as innerHTML refuse plain strings, so DOM-based XSS sinks fail loudly"
-      - "It blocks third-party cookies"
-      - "It encrypts the page's scripts"
+      - "It allows inline scripts with a nonce"
+      - "Sinks like innerHTML refuse plain strings"
+      - "It blocks all third-party cookies"
+      - "It encrypts the page's own scripts"
     answer: 1
     explanation: "Trusted Types make string-to-code sinks throw unless the value comes from a policy, closing DOM XSS that script-src cannot see."
   - id: cors-credentials
@@ -65,18 +65,18 @@ questions:
     prompt: "https://app.example calls https://api.example with credentials: \"include\". The API answers Access-Control-Allow-Origin: *. What happens?"
     options:
       - "It works: * allows every origin"
-      - "The browser blocks the response: with credentials the API must name the origin and send Access-Control-Allow-Credentials: true"
-      - "The server rejects the request"
-      - "The cookies are sent but the response is cached"
+      - "Blocked: name the origin, allow credentials"
+      - "The server rejects the request itself"
+      - "Cookies go out; the response is cached"
     answer: 1
     explanation: "The wildcard is not allowed for credentialed requests; the browser keeps the response from the page."
   - id: caching
     skills: [frontend.build-tools]
     prompt: "A build writes app.3f9a2c.js and index.html. Which caching avoids both stale pages and needless downloads?"
     options:
-      - "max-age=3600 on everything"
-      - "immutable with a one-year max-age on app.3f9a2c.js, no-cache on index.html"
-      - "no-store on everything"
-      - "immutable on index.html, no-cache on app.3f9a2c.js"
+      - "max-age=3600 on every file"
+      - "Hashed file immutable; index.html no-cache"
+      - "no-store on every file"
+      - "index.html immutable; hashed file no-cache"
     answer: 1
     explanation: "Hashed names change when their content does, so they can be cached forever; the HTML that points at them must be revalidated."

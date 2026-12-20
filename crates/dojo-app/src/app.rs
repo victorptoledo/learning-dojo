@@ -48,6 +48,8 @@ pub enum Screen {
     BridgePicker,
     TopicStudy,
     Interview,
+    /// The self-check of a lesson's written answer (`A` once ANSWER.md is written).
+    ExerciseReview,
     Sidequests,
     Exam,
     /// Every key, by what it acts on (`?`).
@@ -82,6 +84,8 @@ pub struct App {
     pub topic_study: Option<crate::topic_study::TopicStudy>,
     /// The mock interview while it runs.
     pub interview: Option<crate::interview_sim::InterviewSession>,
+    /// The self-check of a written answer while it is open.
+    pub exercise_review: Option<crate::exercise_review::ExerciseReview>,
     /// The mock certification exam while it runs.
     pub exam: Option<crate::exam_sim::ExamSession>,
     pub status_message: Option<String>,
@@ -102,6 +106,8 @@ pub struct App {
     pub check_history: HashMap<NodeKey, (CheckRecord, u32)>,
     /// Latest quiz attempt per lesson.
     pub quiz_history: HashMap<NodeKey, QuizAttempt>,
+    /// What to reread after a failed quiz, per lesson, for this run of the app.
+    pub quiz_misses: HashMap<NodeKey, Vec<String>>,
     /// The quiz being taken, while `screen` is `Screen::Quiz`.
     pub quiz: Option<QuizSession>,
     /// The placement test, while `screen` is `Screen::Placement`.
@@ -155,6 +161,7 @@ impl App {
             selector_started_only: false,
             topic_study: None,
             interview: None,
+            exercise_review: None,
             exam: None,
             status_message: None,
             detail_scroll: 0,
@@ -168,6 +175,7 @@ impl App {
             setup_cleared: HashSet::new(),
             check_history,
             quiz_history,
+            quiz_misses: HashMap::new(),
             quiz: None,
             placement: None,
             last_reports: HashMap::new(),

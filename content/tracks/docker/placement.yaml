@@ -44,7 +44,11 @@ items:
     skills: [docker.images-layers]
     difficulty: 2
     prompt: "Two images are built FROM the same python:3.13-slim. How is the base stored on a host that has both?"
-    options: ["Twice", "Once: layers are content-addressed and shared", "Compressed into each image", "It depends on the tag"]
+    options:
+      - "Twice, once per image"
+      - "Once: layers are shared"
+      - "Compressed into each image"
+      - "It depends on the tag"
     answer: 1
     explanation: "Layers are identified by digest, so identical layers are stored and pulled once."
   - id: p1-tag-moves
@@ -54,9 +58,9 @@ items:
     prompt: "A deployment uses redis:8.2-alpine. A month later a fresh node pulls a different image for the same name. Why?"
     options:
       - "Registries corrupt images"
-      - "The tag was moved to a patched build; only a digest pins exact bytes"
-      - "Alpine changed its name"
-      - "Pull caches expire"
+      - "The tag now points elsewhere"
+      - "Alpine renamed its images"
+      - "Pull caches expire monthly"
     answer: 1
     explanation: "Tags are pointers the publisher can move."
   - id: p1-stopped-files
@@ -64,7 +68,11 @@ items:
     skills: [docker.containers]
     difficulty: 2
     prompt: "You stop a container (without --rm) and start it again. Are the files it created still there?"
-    options: ["No, never", "Yes: its writable layer is kept until the container is removed", "Only in /tmp", "Only if a volume is mounted"]
+    options:
+      - "No, never"
+      - "Yes, until it is removed"
+      - "Only those in /tmp"
+      - "Only with a volume"
     answer: 1
     explanation: "docker stop keeps the container and its writable layer; docker rm deletes them."
   - id: p1-sigterm-wait
@@ -74,9 +82,9 @@ items:
     prompt: "docker stop -t 30 api: what happens if api ignores SIGTERM?"
     options:
       - "It keeps running forever"
-      - "After 30 seconds it gets SIGKILL"
-      - "It is paused"
-      - "Docker restarts it"
+      - "SIGKILL after 30 seconds"
+      - "It is paused, not stopped"
+      - "Docker restarts it again"
     answer: 1
     explanation: "-t sets the grace period before SIGKILL."
   - id: p1-args-replace
@@ -94,9 +102,9 @@ items:
     prompt: "COPY ../shared/lib ./lib fails during the build. Why?"
     options:
       - "COPY does not support folders"
-      - "COPY can only read files inside the build context"
-      - "Relative paths need ADD"
-      - "lib is a reserved name"
+      - "It is outside the build context"
+      - "Relative paths need ADD instead"
+      - "lib is a reserved folder name"
     answer: 1
     explanation: "Move the build context up a level (and point -f at the Dockerfile), or copy from another stage or context."
   - id: p1-volume-vs-bind
@@ -104,7 +112,11 @@ items:
     skills: [docker.volumes]
     difficulty: 2
     prompt: "You want your editor's changes to appear immediately inside a development container. Which mount?"
-    options: ["A named volume", "A bind mount of the source folder", "tmpfs", "No mount: rebuild"]
+    options:
+      - "A named volume"
+      - "A bind mount"
+      - "A tmpfs mount"
+      - "No mount: rebuild"
     answer: 1
     explanation: "A bind mount shows a host directory live inside the container."
   - id: p1-default-bridge
@@ -113,10 +125,10 @@ items:
     difficulty: 3
     prompt: "Two containers started with plain docker run (no --network) cannot reach each other by name. Why?"
     options:
-      - "They are on different hosts"
-      - "The default bridge network has no DNS for container names"
-      - "Ports are not published"
-      - "Containers can never talk to each other"
+      - "They run on different hosts"
+      - "The default bridge has no DNS"
+      - "Their ports are not published"
+      - "Containers can never talk"
     answer: 1
     explanation: "Create a user-defined network; it resolves container names."
   # ---- P2 Intermediate ---------------------------------------------------------
@@ -134,8 +146,8 @@ items:
     difficulty: 3
     prompt: "RUN curl -o /app/rates.json https://example.com/rates is still cached after the remote file changed. Why?"
     options:
-      - "curl caches responses"
-      - "The cache key of RUN is the instruction text, not what it downloads"
+      - "curl caches its responses"
+      - "The key is the instruction text"
       - "BuildKit never reruns RUN"
       - "The file is in .dockerignore"
     answer: 1
@@ -145,7 +157,11 @@ items:
     skills: [docker.dockerfile-best-practices]
     difficulty: 3
     prompt: "Editing README.md triggers a full rebuild of a Dockerfile that uses COPY . . before the build step. Cheapest fix?"
-    options: ["Delete the README", "Add README.md (and other non-build files) to .dockerignore", "Use ADD", "Use --squash"]
+    options:
+      - "Delete the README file"
+      - "Add it to .dockerignore"
+      - "Use ADD instead of COPY"
+      - "Build with --squash"
     answer: 1
     explanation: "Files excluded from the context are not part of the COPY checksum."
   - id: p2-stage-artifacts
@@ -161,9 +177,9 @@ items:
     difficulty: 4
     prompt: "Which binary can run in FROM scratch with nothing else copied in?"
     options:
-      - "A Python script"
-      - "A statically linked binary that needs no certificates, users or time zones"
-      - "A JAR"
+      - "A Python script with a shebang"
+      - "A static binary with no needs"
+      - "A JAR with its dependencies"
       - "A dynamically linked C program"
     answer: 1
     explanation: "scratch is empty: no loader, no libc, no CA bundle."
@@ -174,9 +190,9 @@ items:
     prompt: "A non-root service needs to accept HTTP traffic. What is the simplest choice?"
     options:
       - "Run as root to bind port 80"
-      - "Listen on a port above 1024, such as 8080, and publish it as needed"
-      - "Disable the firewall"
-      - "Use --network host"
+      - "Listen on 8080 and publish it"
+      - "Disable the host's firewall"
+      - "Use --network host instead"
     answer: 1
     explanation: "Ports above 1024 need no privilege; the platform maps external ports."
   - id: p2-app-writable
@@ -186,9 +202,9 @@ items:
     prompt: "Which ownership layout limits what an attacker can change after compromising the app user?"
     options:
       - "Everything owned by the app user"
-      - "Code owned by root and read-only for the app; only data directories owned by the app user"
+      - "Code root-owned; only data app-owned"
       - "Everything world-writable"
-      - "Everything owned by root, app runs as root"
+      - "All root-owned, app runs as root"
     answer: 1
     explanation: "The app cannot rewrite its own code or binaries."
   - id: p2-compose-name
@@ -212,7 +228,11 @@ items:
     skills: [docker.buildkit]
     difficulty: 3
     prompt: "Which docker build flag provides a secret that a RUN --mount=type=secret,id=token step can read?"
-    options: ["--build-arg token=...", "--secret id=token,src=token.txt", "-e token=...", "--label token=..."]
+    options:
+      - "--build-arg token=..."
+      - "--secret id=token,src=token.txt"
+      - "--env token=... on the build"
+      - "--label token=... on the image"
     answer: 1
     explanation: "--secret passes a file or environment value to secret mounts, never to layers."
   - id: p3-cache-mount-size
@@ -220,7 +240,11 @@ items:
     skills: [docker.buildkit]
     difficulty: 3
     prompt: "Does RUN --mount=type=cache,target=/root/.npm npm ci make the image larger?"
-    options: ["Yes, by the size of the cache", "No: the cache lives on the builder, outside the layers", "Only on the first build", "Only with --push"]
+    options:
+      - "Yes, by the cache's size"
+      - "No: it stays on the builder"
+      - "Only on the first build"
+      - "Only when pushed with --push"
     answer: 1
     explanation: "Cache mounts are never part of a layer."
   - id: p3-cross-compile
@@ -229,10 +253,10 @@ items:
     difficulty: 4
     prompt: "An arm64 Go image builds slowly on amd64 CI under QEMU. What makes it fast?"
     options:
-      - "Use a bigger runner"
-      - "FROM --platform=$BUILDPLATFORM for the build stage and GOOS=$TARGETOS GOARCH=$TARGETARCH"
-      - "Build without BuildKit"
-      - "Use Alpine"
+      - "Use a bigger CI runner with more CPUs"
+      - "Build on $BUILDPLATFORM, cross-compile"
+      - "Build without BuildKit, the old way"
+      - "Switch the base image to Alpine"
     answer: 1
     explanation: "The compiler runs natively and cross-compiles; only the runtime stage is per platform."
   - id: p3-digest-rollback
@@ -240,7 +264,11 @@ items:
     skills: [docker.supply-chain]
     difficulty: 2
     prompt: "What makes a rollback exact?"
-    options: ["Redeploying latest", "Redeploying the previous image digest", "Rebuilding the old commit", "Restarting the containers"]
+    options:
+      - "Redeploying latest"
+      - "The previous digest"
+      - "Rebuilding the old commit"
+      - "Restarting the containers"
     answer: 1
     explanation: "The digest identifies the exact image that ran before."
   - id: p3-base-cves
@@ -249,9 +277,9 @@ items:
     difficulty: 3
     prompt: "Your code has not changed for weeks, but the scanner now reports new critical CVEs in the image. What usually fixes it?"
     options:
-      - "Ignore them"
-      - "Rebuild on an updated (or smaller) base image and redeploy"
-      - "Change the tag"
+      - "Ignore them: code is unchanged"
+      - "Rebuild on an updated base"
+      - "Change the image tag"
       - "Delete the old layers"
     answer: 1
     explanation: "Most vulnerabilities come from base packages; rebuilding picks up their fixes."
@@ -260,7 +288,11 @@ items:
     skills: [docker.supply-chain, docker.dockerfile-security]
     difficulty: 3
     prompt: "Where can anyone who pulls an image read a value passed with --build-arg or set with ENV?"
-    options: ["Nowhere", "In docker history and docker image inspect", "Only in the registry's UI", "Only inside a running container"]
+    options:
+      - "Nowhere at all"
+      - "docker history and inspect"
+      - "Only in the registry's UI"
+      - "Only inside a running container"
     answer: 1
     explanation: "Build arguments and environment values are recorded in the image metadata."
   - id: p3-privileged
@@ -276,10 +308,10 @@ items:
     difficulty: 4
     prompt: "A JVM container with --memory 512m and -Xmx512m is OOM-killed under load without an OutOfMemoryError. Why?"
     options:
-      - "The JVM ignores -Xmx"
-      - "The heap is only part of the process; metaspace, threads and buffers push it over the cgroup limit"
-      - "Swap is disabled"
-      - "The CPU limit is too low"
+      - "The JVM ignores -Xmx inside containers"
+      - "Non-heap memory pushes it over the limit"
+      - "Swap is disabled on the host"
+      - "The CPU limit is too low for GC"
     answer: 1
     explanation: "Size the heap as a percentage of the limit (MaxRAMPercentage) to leave headroom."
   # ---- P4 Mastery --------------------------------------------------------------
@@ -289,8 +321,8 @@ items:
     difficulty: 2
     prompt: "docker logs is empty for a running web service that handles requests. Name the most likely cause."
     options:
-      - "Docker has no log driver"
-      - "The service writes its logs to a file inside the container (or buffers stdout)"
+      - "Docker has no log driver set"
+      - "It logs to a file, not stdout"
       - "The container is paused"
       - "Logs need --privileged"
     answer: 1
@@ -302,9 +334,9 @@ items:
     prompt: "How do you check which ports a distroless container (no shell) is listening on?"
     options:
       - "docker exec api ss -ltn"
-      - "Run a tool container with --network container:api and run ss -ltn there"
+      - "A tool container in api's network"
       - "Rebuild the image with a shell"
-      - "Read docker logs"
+      - "Read the output of docker logs"
     answer: 1
     explanation: "A tool container sharing the network namespace sees the same sockets."
   - id: p4-oom-signal
@@ -321,9 +353,9 @@ items:
     prompt: "A rolling update still produces a few 502 errors. What should a replica do first when it receives SIGTERM?"
     options:
       - "Exit immediately"
-      - "Report not ready, keep serving in-flight requests, then shut down"
-      - "Restart itself"
-      - "Ignore it"
+      - "Go unready, drain, then exit"
+      - "Restart itself at once"
+      - "Ignore the signal"
     answer: 1
     explanation: "Failing readiness first lets the router stop sending traffic before the drain."
   - id: p4-runtime-stack
@@ -332,9 +364,9 @@ items:
     difficulty: 4
     prompt: "Why can Kubernetes run images built with docker build even when Docker is not installed on its nodes?"
     options:
-      - "Kubernetes converts them"
-      - "Images follow the OCI image spec, and containerd or CRI-O with runc run them"
+      - "Kubernetes converts the images"
+      - "OCI images run on containerd/runc"
       - "Kubernetes bundles Docker"
-      - "It cannot"
+      - "It cannot run them at all"
     answer: 1
     explanation: "The image format and the runtime are open standards; Docker is one client of them."

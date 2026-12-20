@@ -6,7 +6,11 @@ questions:
     explanation: "->> extracts as text; -> keeps jsonb. Cast before comparing numbers: (payload ->> 'total')::numeric."
   - id: jsonb-vs-json
     prompt: "Why is jsonb usually preferred over json?"
-    options: ["It keeps the exact text and key order", "It is stored parsed, so queries are faster and it can be indexed with GIN", "It allows duplicate keys", "It is the only type MySQL understands"]
+    options:
+      - "It keeps the exact text and key order"
+      - "It is stored parsed: faster, GIN-indexable"
+      - "It allows duplicate keys in an object"
+      - "It is the only JSON type MySQL reads"
     answer: 1
     explanation: "jsonb is binary and parsed once; json keeps the original text and is reparsed on every access."
   - id: containment
@@ -15,12 +19,20 @@ questions:
     explanation: "doc @> '{\"status\": \"paid\"}' is containment, and a GIN index on the column can serve it."
   - id: unnest
     prompt: "Which function turns a JSON array into one row per element?"
-    options: ["jsonb_each", "jsonb_array_elements", "json_agg", "jsonb_set"]
+    options:
+      - "jsonb_each_text"
+      - "jsonb_array_elements"
+      - "jsonb_object_keys"
+      - "jsonb_strip_nulls"
     answer: 1
     explanation: "jsonb_array_elements unnests an array (use it with CROSS JOIN LATERAL). jsonb_each unnests an object's keys; json_agg does the opposite."
   - id: promote
     prompt: "Which payload field should become a real column?"
-    options: ["A rarely read debug note", "The customer id every report joins on and that must reference customers", "A free-form preferences object", "The raw webhook body kept for audit"]
+    options:
+      - "A debug note that is rarely read"
+      - "The customer id every report joins on"
+      - "A free-form preferences object"
+      - "The raw webhook body kept for audit"
     answer: 1
     explanation: "Fields you join, filter, sort on or constrain belong in typed columns, where they get foreign keys, statistics and plain indexes."
   - id: missing-key

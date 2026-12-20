@@ -2,19 +2,19 @@ questions:
   - id: deploy-vs-release
     prompt: "What is the difference between deploying and releasing?"
     options:
-      - "None"
-      - "Deploying puts new code in production; releasing exposes users to its behaviour"
+      - "None: both words mean the same step"
+      - "Deploy ships code; release exposes it"
       - "Releasing happens before deploying"
-      - "Deploying is for databases only"
+      - "Deploying applies to databases only"
     answer: 1
     explanation: "Traffic weights and feature flags let you release (and unrelease) without deploying."
   - id: blue-green-rollback
     prompt: "What makes blue-green rollbacks fast?"
     options:
-      - "Smaller images"
-      - "The old version is still running, so rolling back is switching traffic back"
-      - "It skips tests"
-      - "It uses feature flags"
+      - "Smaller images that pull faster"
+      - "The old version still runs: switch back"
+      - "It skips the tests in the pipeline"
+      - "It uses feature flags for every change"
     answer: 1
     explanation: "The price is running two full environments during the switch."
   - id: canary-weight
@@ -24,10 +24,10 @@ questions:
   - id: canary-metrics
     prompt: "Which comparison should decide whether a canary is promoted?"
     options:
-      - "The canary's CPU usage alone"
-      - "Error rate and latency percentiles (and key business metrics) of the canary against the stable version over the same period"
-      - "Whether the Pods are Running"
-      - "The number of log lines"
+      - "The canary's CPU usage on its own"
+      - "Errors and latency vs. stable, same period"
+      - "Whether the canary Pods are Running"
+      - "The number of log lines the canary writes"
     answer: 1
     explanation: "Compare like with like; tools such as Argo Rollouts and Flagger automate it."
   - id: kill-switch
@@ -37,9 +37,9 @@ questions:
   - id: expand-contract
     prompt: "Why must a column rename be split into expand and contract steps over several releases?"
     options:
-      - "Databases cannot rename columns"
-      - "Old and new code run side by side and a rollback runs old code on the new schema, so every step must work for both"
-      - "To save disk space"
-      - "Because ORMs require it"
+      - "Databases cannot rename columns in place"
+      - "Old and new code share the schema, also on rollback"
+      - "To save disk space during the migration"
+      - "Because ORMs require two steps for renames"
     answer: 1
     explanation: "Add the new column, write both, backfill, switch reads, and drop the old column in a later release."

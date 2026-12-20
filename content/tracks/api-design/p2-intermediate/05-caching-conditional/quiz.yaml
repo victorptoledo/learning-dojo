@@ -1,22 +1,38 @@
 questions:
   - id: no-cache
     prompt: "What does Cache-Control: no-cache mean?"
-    options: ["Never store the response", "The response may be stored but must be revalidated before every use", "Cache for one hour", "Only proxies may cache"]
+    options:
+      - "Never store the response anywhere"
+      - "It may be stored, but revalidated each use"
+      - "Cache it for one hour, then refetch"
+      - "Only shared proxies may cache it"
     answer: 1
     explanation: "no-store forbids storing; no-cache forces revalidation."
   - id: not-modified
     prompt: "A client sends If-None-Match: \"v7\" and the document is still version 7. What is the answer?"
-    options: ["200 with the document", "304 Not Modified without a body", "412 Precondition Failed", "204 No Content"]
+    options:
+      - "200 OK with the document again"
+      - "304 Not Modified, with no body"
+      - "412 Precondition Failed, empty"
+      - "204 No Content, with the ETag"
     answer: 1
     explanation: "The client already has the current representation."
   - id: lost-update
     prompt: "Which header prevents a client from overwriting a change it has not seen?"
-    options: ["If-None-Match on GET", "If-Match on PUT with the ETag it last read", "Cache-Control: no-store", "Vary"]
+    options:
+      - "If-None-Match on the GET request"
+      - "If-Match on PUT with the last ETag"
+      - "Cache-Control: no-store on the PUT"
+      - "Vary: ETag on the GET response"
     answer: 1
     explanation: "If the ETag no longer matches, the server answers 412 and nothing is overwritten."
   - id: strong
     prompt: "A PUT arrives with If-Match: W/\"v7\" and the current ETag is \"v7\". What should happen?"
-    options: ["Apply the change", "412: If-Match uses the strong comparison, so a weak tag never matches", "304", "428"]
+    options:
+      - "Apply the change, since the tags refer to the same version"
+      - "412: If-Match compares strongly, so weak tags never match"
+      - "304 Not Modified, since the document is still on version 7"
+      - "428 Precondition Required, asking the client for a strong tag"
     answer: 1
     explanation: "Writes need exact equality; weak tags only say \"roughly the same\"."
   - id: precondition-required

@@ -25,10 +25,10 @@ items:
     difficulty: 2
     prompt: "A staging model joins orders to customers and filters out test accounts. What is wrong with that layering?"
     options:
-      - "Nothing"
-      - "Staging should clean one source table at a time; joins and business rules belong in marts"
-      - "Staging must be in Python"
-      - "Joins are not allowed in SQL views"
+      - "Nothing: staging is where joins and filters belong"
+      - "Staging cleans one source each; joins and rules go in marts"
+      - "Staging models must be written in Python, not SQL"
+      - "Joins are not allowed in SQL views used for staging"
     answer: 1
     explanation: "Keeping staging one-to-one with sources makes it reusable and easy to rebuild."
   - id: p1-raw-edit
@@ -37,10 +37,10 @@ items:
     difficulty: 2
     prompt: "A colleague fixes a wrong value directly in a raw table. Why is that a problem?"
     options:
-      - "Raw tables are read-only in every database"
-      - "Raw should be the faithful record of what the source sent; fixes belong in staging logic, where they are versioned and rebuildable"
-      - "It is faster to fix in the dashboard"
-      - "It is not a problem"
+      - "Raw tables are read-only in every database, so the edit will fail"
+      - "Raw is the faithful record of the source; fixes belong in staging"
+      - "It is faster to fix the value in the dashboard that shows it"
+      - "It is not a problem: raw is the right place for manual fixes"
     answer: 1
     explanation: "Editing raw destroys the evidence and the ability to rebuild consistently."
   - id: p1-grain-mix
@@ -49,10 +49,10 @@ items:
     difficulty: 3
     prompt: "A fact table has one row per order line, plus a column with the order's shipping cost repeated on every line. What happens to sum(shipping_cost)?"
     options:
-      - "It is correct"
-      - "It counts the shipping cost once per line: a measure at a different grain was mixed in"
-      - "It returns NULL"
-      - "SQL refuses it"
+      - "It is correct: summing per line gives the true cost"
+      - "Shipping is counted once per line: a mixed grain"
+      - "The sum returns NULL for orders with several lines"
+      - "SQL refuses to sum a column repeated on several rows"
     answer: 1
     explanation: "Every measure must be true at the declared grain; keep order-level measures in an order-level fact."
   - id: p1-date-dim
@@ -61,10 +61,10 @@ items:
     difficulty: 2
     prompt: "Why build a date dimension instead of computing extract(quarter FROM day) in every query?"
     options:
-      - "Dates cannot be stored in facts"
-      - "It centralises calendar attributes (quarters, weeks, holidays, fiscal periods) and turns them into simple joins and filters"
-      - "It saves all storage"
-      - "Extract is not standard SQL"
+      - "Facts cannot store date values, only integer keys"
+      - "It centralises calendar attributes into simple joins"
+      - "It saves storage in every fact table that uses dates"
+      - "extract() is not part of standard SQL, so it breaks"
     answer: 1
     explanation: "Calendar logic, especially fiscal and holiday rules, is defined once."
   - id: p1-csv-encoding
@@ -72,7 +72,11 @@ items:
     skills: [data-engineer.file-formats]
     difficulty: 2
     prompt: "The first column name of a CSV read with encoding='utf-8' comes out as '\\ufefforder_id'. Why?"
-    options: ["The file is binary", "The file starts with a UTF-8 byte order mark; read it with utf-8-sig", "The column is empty", "CSV forbids underscores"]
+    options:
+      - "The file is binary and the reader guessed text"
+      - "It starts with a UTF-8 BOM; read it as utf-8-sig"
+      - "The first column is empty, so a marker was added"
+      - "CSV forbids underscores, so the name was escaped"
     answer: 1
     explanation: "Excel and other tools write a BOM; utf-8-sig removes it."
   - id: p1-schema-rename
@@ -81,10 +85,10 @@ items:
     difficulty: 3
     prompt: "A producer wants to rename the field cust to customer_id in an Avro topic with many consumers. Safest path?"
     options:
-      - "Rename it in one release"
-      - "Add customer_id (optional, with an alias or default), migrate consumers, then remove cust"
-      - "Change its type too"
-      - "Create a CSV export"
+      - "Rename it in one release and tell the consumers"
+      - "Add customer_id, migrate consumers, then drop cust"
+      - "Rename it and change its type in the same release"
+      - "Stop the topic and publish a CSV export instead"
     answer: 1
     explanation: "Renames are breaking; expand, migrate, then contract."
   - id: p1-merge-twice
@@ -93,10 +97,10 @@ items:
     difficulty: 3
     prompt: "An upsert batch contains two versions of the same key, and PostgreSQL raises 'cannot affect row a second time'. Fix?"
     options:
-      - "Retry until it works"
-      - "Deduplicate the batch first, keeping one version per key with a deterministic order"
-      - "Drop the primary key"
-      - "Split it into two transactions at random"
+      - "Retry the upsert until the error goes away"
+      - "Deduplicate the batch first, one version per key"
+      - "Drop the primary key so both rows can be written"
+      - "Split it at random into two separate transactions"
     answer: 1
     explanation: "Deduplicate with row_number() and a tie-break before the upsert."
   # ---- P2 Intermediate ---------------------------------------------------------
@@ -105,7 +109,11 @@ items:
     skills: [data-engineer.slowly-changing-dimensions]
     difficulty: 3
     prompt: "A fact row stores customer_key 11, which is the London version of customer 1. The customer moves to Cambridge. What does the fact show afterwards?"
-    options: ["Cambridge", "London: it still points at the version it was loaded with", "NULL", "An error"]
+    options:
+      - "Cambridge, the customer's current version"
+      - "London: it keeps the version it was loaded with"
+      - "NULL, since version 11 is no longer current"
+      - "An error, since key 11 has been closed off"
     answer: 1
     explanation: "Type 2 keeps facts attached to the version of their time."
   - id: p2-scd-between
@@ -113,7 +121,11 @@ items:
     skills: [data-engineer.slowly-changing-dimensions]
     difficulty: 3
     prompt: "A point-in-time join uses order_date BETWEEN valid_from AND valid_to, with valid_to equal to the next version's valid_from. What goes wrong?"
-    options: ["Nothing", "On a change date the order matches two versions and is counted twice", "It matches no version", "BETWEEN is not allowed on dates"]
+    options:
+      - "Nothing: BETWEEN picks the newer version"
+      - "On a change date it matches two versions"
+      - "On a change date it matches no version"
+      - "BETWEEN is not allowed on date columns"
     answer: 1
     explanation: "Use a half-open range: >= valid_from AND < valid_to."
   - id: p2-cdc-slot
@@ -122,10 +134,10 @@ items:
     difficulty: 3
     prompt: "What does a PostgreSQL replication slot guarantee to a CDC consumer?"
     options:
-      - "That the consumer is fast"
-      - "That WAL is kept until the consumer confirms it, so no change is lost while it is down"
-      - "That changes are sorted by table"
-      - "That deletes are hidden"
+      - "That the consumer always keeps up with the writes"
+      - "That WAL is kept until the consumer confirms it"
+      - "That changes arrive sorted by table, then by key"
+      - "That deleted rows are hidden from the consumer"
     answer: 1
     explanation: "The slot holds the position; the price is WAL growing while the consumer is away."
   - id: p2-cdc-tombstone
@@ -134,10 +146,10 @@ items:
     difficulty: 4
     prompt: "Why does Debezium follow a delete event with a tombstone (null value) on a compacted topic?"
     options:
-      - "To mark the end of the topic"
-      - "So that log compaction can eventually remove every record of that key"
-      - "To restart the connector"
-      - "To encrypt the key"
+      - "To mark the end of the topic for consumers"
+      - "So compaction can later drop every record of the key"
+      - "To make the connector restart from the deletion"
+      - "To encrypt the key of the deleted row at rest"
     answer: 1
     explanation: "Compaction keeps the latest value per key; a null value lets the key disappear."
   - id: p2-dq-severity
@@ -145,7 +157,11 @@ items:
     skills: [data-engineer.data-quality]
     difficulty: 2
     prompt: "Three rows of 2 million have an unknown country code. Which severity is reasonable?"
-    options: ["Error: block everything", "Warn: log and track it, alert if it grows", "Ignore it forever", "Delete the table"]
+    options:
+      - "Error: block the whole load"
+      - "Warn: track it, alert if it grows"
+      - "Ignore it, now and forever"
+      - "Delete the table and reload it"
     answer: 1
     explanation: "Severity follows impact; a tiny, known-harmless anomaly should not block publication."
   - id: p2-dq-wap
@@ -154,10 +170,10 @@ items:
     difficulty: 3
     prompt: "How do you make sure consumers never see a batch that fails its checks?"
     options:
-      - "Run checks after publishing"
-      - "Write-audit-publish: write to a hidden location, run the checks, publish only if they pass"
-      - "Ask consumers to wait"
-      - "Check only on Mondays"
+      - "Run the checks right after publishing the batch"
+      - "Write-audit-publish: write hidden, check, then publish"
+      - "Ask consumers to wait an hour after each load"
+      - "Run the checks only once a week, on Mondays"
     answer: 1
     explanation: "Publishing only audited data keeps bad batches invisible."
   - id: p2-orch-ds
@@ -179,10 +195,10 @@ items:
     difficulty: 3
     prompt: "Two jobs commit to the same Iceberg table at the same time. What protects the table?"
     options:
-      - "Nothing; one overwrites the other's files"
-      - "Optimistic concurrency: each commit atomically swaps the metadata pointer, and a conflicting commit retries or fails"
-      - "The object store locks the folder"
-      - "Iceberg allows only one writer per day"
+      - "Nothing; the last job overwrites the other's files"
+      - "Optimistic concurrency: an atomic metadata swap, with retry"
+      - "The object store locks the folder for each writer"
+      - "Iceberg allows only one writer per table per day"
     answer: 1
     explanation: "Table formats commit by an atomic pointer swap with conflict detection."
   - id: p3-storage-compute
@@ -191,10 +207,10 @@ items:
     difficulty: 2
     prompt: "A nightly ELT and the analysts' daytime queries slow each other down in one cloud warehouse. A common fix?"
     options:
-      - "Copy the data to a second warehouse"
-      - "Give each workload its own compute cluster over the same storage"
-      - "Run everything at noon"
-      - "Delete old data"
+      - "Copy all the data to a second warehouse"
+      - "Give each workload its own compute on shared storage"
+      - "Run both workloads at noon, when load is low"
+      - "Delete old data so both workloads run faster"
     answer: 1
     explanation: "Separated storage and compute lets workloads scale and isolate independently."
   - id: p3-rowgroup
@@ -203,10 +219,10 @@ items:
     difficulty: 4
     prompt: "Queries filter on customer_id, which is random in every Parquet row group. What improves pruning most?"
     options:
-      - "Gzip instead of zstd"
-      - "Sorting (or clustering) the data by customer_id before writing"
-      - "Smaller pages"
-      - "More columns"
+      - "Gzip instead of zstd compression"
+      - "Sorting the data by customer_id first"
+      - "Smaller pages inside each row group"
+      - "More columns, so each file is wider"
     answer: 1
     explanation: "Sorted data gives tight min/max ranges per row group, so most can be skipped."
   - id: p3-overpartition
@@ -215,10 +231,10 @@ items:
     difficulty: 3
     prompt: "A table partitioned by event_date and user_id has millions of folders. Main consequence?"
     options:
-      - "Faster queries"
-      - "Tiny files and huge listings: per-file overhead dominates every query"
-      - "Better compression"
-      - "Nothing"
+      - "Faster queries, since each folder is small"
+      - "Tiny files and huge listings that dominate cost"
+      - "Better compression, since files hold one user"
+      - "Nothing: the engine merges folders on read"
     answer: 1
     explanation: "High-cardinality partition keys create the small-files problem."
   - id: p3-kafka-partitions
@@ -227,10 +243,10 @@ items:
     difficulty: 3
     prompt: "You increase a keyed topic from 6 to 12 partitions. What changes for existing keys?"
     options:
-      - "Nothing"
-      - "Many keys now hash to different partitions, so per-key order across the change is not guaranteed"
-      - "All data is deleted"
-      - "Consumers stop"
+      - "Nothing: each key keeps its old partition"
+      - "Many keys move partition, so order is not kept"
+      - "All existing data is deleted from the topic"
+      - "Consumers stop until every key is rebalanced"
     answer: 1
     explanation: "The partition is hash(key) modulo the count; changing the count moves keys."
   - id: p3-processing-time
@@ -239,10 +255,10 @@ items:
     difficulty: 3
     prompt: "A consumer restarts after an hour and replays the backlog quickly. With processing-time windows, what happens to the per-minute counts?"
     options:
-      - "They are correct"
-      - "An hour of events lands in the few minutes of the replay: the counts are wrong"
-      - "Kafka fixes them"
-      - "Nothing is counted"
+      - "They are correct, because each event keeps its timestamp"
+      - "An hour of events lands in a few minutes: counts are wrong"
+      - "Kafka fixes them by replaying in the original timing"
+      - "Nothing is counted, since late events are all dropped"
     answer: 1
     explanation: "Event-time windows give the same answer whenever the events are processed."
   - id: p3-spark-udf
@@ -250,7 +266,11 @@ items:
     skills: [data-engineer.spark-distributed]
     difficulty: 3
     prompt: "A PySpark job uses a Python UDF to lower-case a column and is slow. Better option?"
-    options: ["More executors only", "The built-in F.lower, which runs in the JVM without moving rows to Python", "collect() and do it in pandas", "A bigger driver"]
+    options:
+      - "Only add more executors to spread the work"
+      - "The built-in F.lower, which stays in the JVM"
+      - "collect() the column and lower it in pandas"
+      - "A bigger driver so the UDF has more memory"
     answer: 1
     explanation: "Built-in functions avoid serialising rows to Python workers and are optimised by Catalyst."
   - id: p3-spark-stages
@@ -258,7 +278,11 @@ items:
     skills: [data-engineer.spark-distributed]
     difficulty: 3
     prompt: "What splits a Spark job into stages?"
-    options: ["Each filter", "Shuffles caused by wide transformations", "Each column", "The number of files"]
+    options:
+      - "Each filter in the plan"
+      - "Shuffles from wide transformations"
+      - "Each column that is selected"
+      - "The number of input files"
     answer: 1
     explanation: "Narrow transformations are pipelined in one stage; a shuffle starts a new one."
   # ---- P4 Mastery ----------------------------------------------------------------
@@ -268,10 +292,10 @@ items:
     difficulty: 3
     prompt: "A dashboard number is wrong. How does lineage help?"
     options:
-      - "It fixes the number"
-      - "It lets you walk upstream through the models and sources that feed the number to find where it went wrong"
-      - "It hides the dashboard"
-      - "It does not"
+      - "It recomputes the number from the sources and fixes it"
+      - "It lets you walk upstream to where the number went wrong"
+      - "It hides the dashboard until its owner has checked it"
+      - "It does not: lineage only helps when dropping columns"
     answer: 1
     explanation: "Upstream lineage narrows the search for the root cause."
   - id: p4-pseudonym
@@ -280,10 +304,10 @@ items:
     difficulty: 4
     prompt: "Analysts need to count distinct users without seeing e-mails. What fits?"
     options:
-      - "Give them the e-mails"
-      - "Pseudonymise: a keyed hash (or surrogate id) of the e-mail, with the key kept away from analysts"
-      - "Delete users"
-      - "Store e-mails in uppercase"
+      - "Give them the e-mails and ask them not to look"
+      - "A keyed hash of the e-mail, the key kept from them"
+      - "Delete the users who have not given consent"
+      - "Store the e-mails in uppercase so they look different"
     answer: 1
     explanation: "A keyed hash keeps distinct counts and joins possible without exposing the identifier."
   - id: p4-symptom-alert
@@ -292,10 +316,10 @@ items:
     difficulty: 3
     prompt: "Which alert best protects finance's 09:00 report?"
     options:
-      - "Any task retry"
-      - "fct_revenue for yesterday not published by 07:00, or its total far outside the usual range"
-      - "Warehouse CPU above 50%"
-      - "A weekly cost summary"
+      - "Any task retry anywhere in the pipeline"
+      - "Yesterday's revenue unpublished by 07:00 or off-range"
+      - "Warehouse CPU usage staying above 50%"
+      - "A weekly summary of the warehouse's costs"
     answer: 1
     explanation: "Alert on the symptoms consumers would feel, early enough to act."
   - id: p4-error-budget
@@ -304,10 +328,10 @@ items:
     difficulty: 3
     prompt: "A data product's freshness SLO is 99% of days, and it missed 5 days this quarter. What does the error budget suggest?"
     options:
-      - "Nothing"
-      - "The budget is spent: prioritise reliability work over new features for this product"
-      - "Lower the SLO silently"
-      - "Stop monitoring"
+      - "Nothing: five days a quarter is within normal"
+      - "It is spent: put reliability before new features"
+      - "Lower the SLO quietly so this quarter passes"
+      - "Stop monitoring freshness, since it keeps failing"
     answer: 1
     explanation: "About 1 missed day per quarter was allowed; the budget guides priorities."
   - id: p4-mesh-fit
@@ -316,10 +340,10 @@ items:
     difficulty: 4
     prompt: "A 40-person startup with one data engineer asks whether to adopt a data mesh. Best answer?"
     options:
-      - "Yes, immediately"
-      - "Not yet: start centralised with good standards and a platform; mesh pays off with many mature domain teams"
-      - "Only if they use Kafka"
-      - "Mesh is a database"
+      - "Yes, immediately: mesh scales from day one"
+      - "Not yet: centralise first; mesh needs many mature domains"
+      - "Only if they already run Kafka for their events"
+      - "Mesh is a database, so it depends on their vendor"
     answer: 1
     explanation: "Data mesh is an organisational model that needs scale, domain maturity and a self-serve platform."
   - id: p4-nosql-flatten
@@ -327,7 +351,10 @@ items:
     skills: [data-engineer.nosql]
     difficulty: 3
     prompt: "Order documents in MongoDB embed an array of items. How should they land in the warehouse, and how do you extract them without loading the production cluster?"
-    options: ["One wide table with item_1, item_2... columns, from a nightly full scan", "An orders table and an order_items child table keyed by order and position, extracted from change streams or exports", "Only the raw JSON, queried by analysts directly"]
+    options:
+      - "One wide table with item_1, item_2… columns, from a nightly scan"
+      - "Orders plus an order_items child table, from change streams"
+      - "Only the raw JSON documents, queried by the analysts directly"
     answer: 1
     explanation: "Arrays become child tables; change streams or exports avoid scanning production."
   - id: p4-slim-ci
@@ -335,6 +362,9 @@ items:
     skills: [data-engineer.dataops]
     difficulty: 3
     prompt: "A pull request changes one staging model in a project of 300 models. What should CI build?"
-    options: ["All 300 models", "The changed model and everything downstream of it, reading unchanged parents from production", "Nothing, tests are enough"]
+    options:
+      - "All 300 models, every time, from scratch"
+      - "The changed model and everything downstream"
+      - "Nothing: the tests alone are enough for a PR"
     answer: 1
     explanation: "Slim CI: state:modified+ with defer."

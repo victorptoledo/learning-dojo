@@ -7,34 +7,40 @@ questions:
   - id: why
     prompt: "Why can a system prompt not fully prevent prompt injection?"
     options:
-      - "System prompts are too short"
-      - "The defence is itself text in the same context as the attack, and models cannot reliably separate instructions from data"
-      - "Providers ignore system prompts"
+      - "System prompts are too short to cover every attack"
+      - "The defence is text beside the attack; models mix them"
+      - "Providers ignore system prompts when users push back"
     answer: 1
     explanation: "Wording reduces the risk; it cannot remove it. Limit what a successful injection can do."
   - id: escape
     prompt: "Why escape untrusted text before putting it inside <untrusted> tags?"
-    options: ["To save tokens", "So the text cannot close the tag and appear to be outside it", "Models only read escaped text"]
+    options:
+      - "To save tokens in the prompt"
+      - "So it can't close the tag early"
+      - "Models only read escaped text"
     answer: 1
     explanation: "A literal </untrusted> inside the data would end the data block early."
   - id: trifecta
     prompt: "Which three capabilities together make the \"lethal trifecta\"?"
     options:
-      - "Long context, tools and streaming"
-      - "Access to private data, exposure to untrusted content, and a way to send data out"
-      - "Temperature, top_p and max_tokens"
+      - "Long context, tool use and streaming output"
+      - "Private data, untrusted content, a way out"
+      - "Temperature, top_p and max_tokens set high"
     answer: 1
     explanation: "Remove at least one of the three from any flow."
   - id: exfil
     prompt: "Why check model output for Markdown images to unknown domains?"
     options:
-      - "Images are slow"
-      - "Rendering the image sends a request to the attacker's server, which can carry stolen data in the URL"
-      - "Markdown is not allowed"
+      - "Images are slow to load in the chat window"
+      - "Loading it sends stolen data in the URL"
+      - "Markdown is not allowed in model answers"
     answer: 1
     explanation: "An image URL is an exfiltration channel that needs no tool at all."
   - id: least
     prompt: "A flow summarises untrusted web pages. Which defence is the strongest?"
-    options: ["A longer warning in the prompt", "Giving that flow no tools that act or send data", "A lower temperature"]
+    options:
+      - "A longer warning in the system prompt"
+      - "No tools in that flow that act or send"
+      - "A lower temperature for the summaries"
     answer: 1
     explanation: "Least privilege limits the damage of any injection that gets through."

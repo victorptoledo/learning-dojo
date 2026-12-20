@@ -3,7 +3,7 @@
 use crate::app::{App, NodeKey, Screen, checkpoint_missing_part};
 use crate::quiz_session::{QuizSession, fresh_seed};
 use chrono::Utc;
-use dojo_core::{Evidence, Node, QuizAttempt, QuizScore, Refusal};
+use dojo_core::{Evidence, Node, QuizAttempt, QuizScore, RETRY_PAUSE_MINUTES, Refusal};
 
 impl App {
     /// Enter on a lesson: opens its document in the editor.
@@ -43,8 +43,19 @@ impl App {
                 Some("Only lessons have a quiz. Katas are checked with [C].".to_string());
             return;
         };
+        let unlocked = self.profile.is_unlocked(track, node);
+        let key: NodeKey = (track.id.clone(), node.id.clone());
+        if unlocked
+            && let Some(opens) = self
+                .quiz_history
+                .get(&key)
+                .and_then(|attempt| attempt.retry_blocked_until(Utc::now()))
+        {
+            self.status_message = Some(retry_pause_message(opens, self.quiz_misses.get(&key)));
+            return;
+        }
         // In a phase not reached yet the quiz is practice: it is shown, never recorded.
-        let session = if self.profile.is_unlocked(track, node) {
+        let session = if unlocked {
             QuizSession::new(&track.id, &node.id, &node.title, quiz)
         } else {
             QuizSession::practice(&format!("Practice: {}", node.title), quiz)
@@ -102,8 +113,16 @@ impl App {
             let missed_skills = session.missed_skills();
             let revoked =
                 self.revoke_missed_skills(&session.track_id, &session.node_id, &missed_skills);
+            let topics = session.missed_topics(|skill| self.skill_title(skill));
+            let reread = if topics.is_empty() {
+                String::new()
+            } else {
+                format!(" Reread: {}.", topics.join("; "))
+            };
+            self.quiz_misses
+                .insert((session.track_id.clone(), session.node_id.clone()), topics);
             return format!(
-                "📝 {summary} — {} needed. Reread the lesson and press [Q] to try again.{revoked}",
+                "📝 {summary} — {} needed.{reread} The quiz opens again in {RETRY_PAUSE_MINUTES} minutes.{revoked}",
                 session.quiz.needed()
             );
         }
@@ -141,6 +160,26 @@ impl App {
             Some(Err(refusal)) => format!("{summary}. {}", crate::app::refusal_message(refusal)),
         }
     }
+}
+
+impl App {
+    /// The title of a skill of the taxonomy, if it is known.
+    pub(crate) fn skill_title(&self, skill: &str) -> Option<String> {
+        self.catalog
+            .skills
+            .get(skill)
+            .map(|known| known.title.clone())
+    }
+}
+
+/// The refusal shown when a failed quiz is retaken before the pause is over.
+fn retry_pause_message(opens: chrono::DateTime<Utc>, topics: Option<&Vec<String>>) -> String {
+    let at = opens.with_timezone(&chrono::Local).format("%H:%M");
+    let reread = match topics {
+        Some(topics) if !topics.is_empty() => format!(" Meanwhile, reread: {}.", topics.join("; ")),
+        _ => " Meanwhile, reread the lesson ([Enter] opens it).".to_string(),
+    };
+    format!("⏳ The quiz opens again at {at}.{reread}")
 }
 
 /// Why the quiz of `node` cannot be taken right now, if it cannot.

@@ -1,17 +1,29 @@
 questions:
   - id: param
     prompt: "Why is db.prepare(`SELECT * FROM users WHERE email = '${email}'`).get() dangerous?"
-    options: ["It is slow", "The value becomes part of the SQL, so input like x' OR '1'='1 changes the query (SQL injection)", "Template literals are not allowed", "It leaks memory"]
+    options:
+      - "It is slow, since the statement cannot be cached by the driver"
+      - "Input like x' OR '1'='1 becomes SQL and changes the query"
+      - "Template literals are not allowed inside db.prepare calls"
+      - "It leaks memory, because each prepared statement stays open"
     answer: 1
     explanation: "Use ? or $1 placeholders and pass values separately."
   - id: token-storage
     prompt: "How should a server store opaque session tokens?"
-    options: ["As they are, for fast lookup", "As a hash (for example SHA-256), with an expiry, so a leaked table does not give live sessions", "Encrypted with the user's password", "Only in memory"]
+    options:
+      - "As they are, in plain text, so lookups stay fast"
+      - "As a hash (e.g. SHA-256) with an expiry time"
+      - "Encrypted with the user's password as the key"
+      - "Only in memory, so a restart logs everyone out"
     answer: 1
     explanation: "The client sends the token; the server hashes it to look it up."
   - id: enumeration
     prompt: "A login form says \"no such user\" for unknown e-mails and \"wrong password\" otherwise. What is the risk?"
-    options: ["None", "Attackers learn which e-mails have accounts (enumeration); return one error for both", "It breaks password managers", "It slows down logins"]
+    options:
+      - "None: clear error messages are a good practice"
+      - "It reveals which e-mails exist; use one error"
+      - "It breaks password managers that autofill forms"
+      - "It slows down logins, since two lookups are made"
     answer: 1
     explanation: "Also equalise timing by verifying against a dummy hash."
   - id: revoke
@@ -25,6 +37,10 @@ questions:
     explanation: "--inspect listens without stopping; --inspect-wait waits for a debugger."
   - id: inspector-exposure
     prompt: "Is it safe to run node --inspect=0.0.0.0:9229 on a production server?"
-    options: ["Yes", "No: anyone who reaches the port can run code in the process; bind to 127.0.0.1 and use an SSH tunnel", "Only with HTTPS", "Only in containers"]
+    options:
+      - "Yes, the inspector only allows reading heap snapshots"
+      - "No: anyone reaching the port can run code; bind to 127.0.0.1"
+      - "Only with HTTPS enabled on the inspector WebSocket"
+      - "Only in containers, where the port is not published"
     answer: 1
     explanation: "The inspector protocol has no authentication."

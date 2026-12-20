@@ -1,39 +1,52 @@
 questions:
   - id: when-workers
     prompt: "Which task benefits from worker threads?"
-    options: ["Calling three REST APIs at once", "Reading 1,000 small files", "Generating a 300-page PDF in pure JavaScript", "Waiting for a database query"]
+    options:
+      - "Calling three REST APIs at the same time"
+      - "Reading 1,000 small files from the disk"
+      - "Generating a 300-page PDF in pure JavaScript"
+      - "Waiting for a slow database query to return"
     answer: 2
     explanation: "Workers help CPU-bound JavaScript. I/O is already asynchronous on the main thread."
   - id: shared-objects
     prompt: "The main thread posts an object to a worker, and the worker changes a property. Does the main thread see the change?"
-    options: ["Yes: workers share memory", "No: the message was a structured clone, a copy", "Only for arrays"]
+    options:
+      - "Yes: workers share the heap with the main thread"
+      - "No: the message was a structured clone, a copy"
+      - "Only for arrays, which are passed by reference"
     answer: 1
     explanation: "Messages are copied (or transferred). Only SharedArrayBuffer memory is shared."
   - id: transfer
     prompt: "How do you send a 100 MB ArrayBuffer to a worker without copying it?"
     options:
-      - "postMessage(buffer)"
-      - "postMessage(buffer, [buffer]): it is transferred, and the sender's copy becomes empty"
-      - "JSON.stringify the buffer first"
-      - "Write it to a temporary file"
+      - "postMessage(buffer), which never copies ArrayBuffers"
+      - "postMessage(buffer, [buffer]): transferred, sender's copy empties"
+      - "JSON.stringify the buffer first and send the string"
+      - "Write it to a temporary file and post only the file path"
     answer: 1
     explanation: "The transfer list moves ownership of the memory instead of cloning it."
   - id: worker-error
     prompt: "A worker throws an uncaught exception. The main thread has no \"error\" listener on the Worker. What happens?"
-    options: ["Only the worker stops", "The error is emitted on the Worker object with no listener, so it crashes the main process too", "The worker restarts itself"]
+    options:
+      - "Only the worker stops; the main thread never notices the error"
+      - "It is emitted on a Worker with no listener, so the main process crashes"
+      - "The worker restarts itself and runs the same script again from the top"
     answer: 1
     explanation: "Worker is an EventEmitter: an unhandled error event throws. Always listen to error and exit."
   - id: pool-why
     prompt: "Why do services reuse a pool of workers instead of starting a worker per task?"
     options:
-      - "Node.js allows only one worker per process"
-      - "Starting a worker costs time and memory (a new V8 isolate), and unbounded workers overload the machine"
-      - "Workers cannot run twice"
+      - "Node.js allows only one worker per process, so it must be reused"
+      - "Starting one costs time and memory (a V8 isolate); unbounded is overload"
+      - "Workers cannot run twice, so the pool keeps spares ready to replace them"
     answer: 1
     explanation: "A pool of about availableParallelism() workers with a queue keeps the cost and the load bounded."
   - id: exit-in-worker
     prompt: "What does `process.exit(3)` do inside a worker thread?"
-    options: ["Stops the whole process with code 3", "Ends only that worker; the Worker object emits exit with code 3", "Nothing"]
+    options:
+      - "Stops the whole process with code 3, main thread included"
+      - "Ends only that worker; the Worker object emits exit with 3"
+      - "Nothing: process.exit is disabled inside worker threads"
     answer: 1
     explanation: "In a worker, process.exit ends the thread, not the process."
   - id: cores-http

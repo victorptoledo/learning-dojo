@@ -3,9 +3,9 @@ questions:
     skills: [python.internals]
     prompt: "`cache = load_big_dict(); index = cache; del cache`. Is the dictionary freed?"
     options:
-      - "Yes: del frees the object"
-      - "No: del removes one name, and `index` still holds a reference"
-      - "Only after the next garbage collection"
+      - "Yes: del frees the object at once"
+      - "No: index still holds a reference"
+      - "Only after the next gc.collect() run"
     answer: 1
     explanation: "CPython frees an object when its reference count drops to zero; del only removes a name."
   - id: cycle-collector
@@ -18,26 +18,26 @@ questions:
     prompt: "Why can `a = 1000; b = 1000; a is b` be True in one place and False in another?"
     options:
       - "is compares values, but rounding differs"
-      - "Caching and constant sharing of ints are implementation details; is compares identity, so use == for values"
-      - "Integers above 256 are mutable"
+      - "Int caching is an implementation detail; use =="
+      - "Integers above 256 are mutable objects"
     answer: 1
     explanation: "Small ints (-5 to 256) are cached and the compiler may share constants; neither is a language guarantee."
   - id: async-blocking
     skills: [python.services, python.asyncio-gil]
     prompt: "An `async def` FastAPI endpoint calls a blocking database driver that takes 200 ms. What happens under load?"
     options:
-      - "Nothing special; FastAPI runs async endpoints in threads"
-      - "The event loop is blocked for 200 ms per call, so every other request on that worker waits"
-      - "The driver becomes async automatically"
+      - "Nothing: FastAPI runs async endpoints in threads"
+      - "It blocks the loop; that worker's requests wait"
+      - "The driver is made async automatically"
     answer: 1
     explanation: "async def runs on the event loop; declare the endpoint with def (run in the thread pool) or use an async driver."
   - id: response-model
     skills: [python.services]
     prompt: "What is the main reason to return an `OrderOut` model instead of the database record?"
     options:
-      - "It is faster to serialise"
-      - "Only the declared fields leave the service, so internal ones such as a cost price or a password hash cannot leak"
-      - "FastAPI cannot serialise dataclasses"
+      - "It serialises faster than a database record"
+      - "Only declared fields leave, so secrets can't leak"
+      - "FastAPI cannot serialise dataclasses or rows"
     answer: 1
     explanation: "A separate output model (response_model or the return annotation) filters the response to what the API promises."
   - id: lifespan
@@ -49,17 +49,17 @@ questions:
     skills: [python.production, python.modern-typing-pydantic]
     prompt: "Settings validation fails on DATABASE_URL. Why must the error you raise not include Pydantic's message or be chained to it?"
     options:
-      - "Pydantic messages are not in English"
-      - "They repeat the input value, so the password ends up in logs and crash reports"
-      - "Chained exceptions cannot be logged"
+      - "Pydantic's messages are not in English"
+      - "They echo the input, leaking the password"
+      - "Chained exceptions cannot be logged at all"
     answer: 1
     explanation: "Name the bad variables, not their values, and use `raise ... from None`; SecretStr hides the value in repr once it is valid."
   - id: idempotent-logging
     skills: [python.production]
     prompt: "Every log line of a service appears twice after a reload of its configuration. What is the usual cause?"
     options:
-      - "The log level is DEBUG"
-      - "The setup function added a second handler to the same logger (or records also propagate to a root handler)"
-      - "JSON formatting duplicates lines"
+      - "The log level was switched to DEBUG"
+      - "Setup added a second handler to the logger"
+      - "The JSON formatter writes each line twice"
     answer: 1
     explanation: "Handlers accumulate; replace them when configuring again, and set propagate=False when the logger has its own handler."

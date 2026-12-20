@@ -13,6 +13,7 @@ mod doctor;
 mod editor;
 mod environment;
 mod exam_sim;
+mod exercise_review;
 mod interview_sim;
 mod kata_actions;
 mod kata_commands;

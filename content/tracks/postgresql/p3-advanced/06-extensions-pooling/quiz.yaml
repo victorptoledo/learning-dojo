@@ -1,7 +1,11 @@
 questions:
   - id: preload
     prompt: "CREATE EXTENSION pg_stat_statements succeeds, but the view says pg_stat_statements must be loaded via shared_preload_libraries. What is needed?"
-    options: ["Nothing more", "Adding it to shared_preload_libraries and restarting the server", "A reload", "Reinstalling the extension in every database"]
+    options:
+      - "Nothing more; it is ready to use now"
+      - "shared_preload_libraries + restart"
+      - "A configuration reload with SIGHUP"
+      - "Reinstalling it in every database"
     answer: 1
     explanation: "Extensions that hook into the server at startup (pg_stat_statements, auto_explain, pg_cron) need shared_preload_libraries and a restart."
   - id: per-database
@@ -15,12 +19,20 @@ questions:
     explanation: "pgvector is not part of PostgreSQL itself but is widely packaged and offered by managed services."
   - id: connection-count
     prompt: "A server with 16 cores has 900 connections, 25 of them active. What is the main improvement?"
-    options: ["Raise max_connections to 2000", "Put a transaction-mode pooler in front and shrink the application pools", "Add more work_mem", "Restart the server every night"]
+    options:
+      - "Raise max_connections to 2000 for headroom"
+      - "A transaction pooler; shrink app pools"
+      - "Add more work_mem to every connection"
+      - "Restart the server every night to clear them"
     answer: 1
     explanation: "Idle processes cost memory and slow snapshots; a pooler lets many clients share a few server connections."
   - id: transaction-mode-set
     prompt: "Behind PgBouncer in transaction mode, an application runs SET search_path = tenant_42 once after connecting. What can happen?"
-    options: ["Nothing: it works as usual", "Later transactions may run on another server connection without it, and other clients may inherit it", "PgBouncer rejects SET", "The setting becomes cluster-wide"]
+    options:
+      - "Nothing: it works as usual for that client"
+      - "It may vanish for you and leak to others"
+      - "PgBouncer rejects every SET statement"
+      - "The setting becomes cluster-wide at once"
     answer: 1
     explanation: "Session state does not follow a client in transaction mode; use SET LOCAL inside each transaction."
   - id: modes

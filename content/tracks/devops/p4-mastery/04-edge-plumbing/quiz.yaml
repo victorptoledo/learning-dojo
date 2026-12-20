@@ -5,7 +5,11 @@ questions:
     explanation: "A forward proxy acts for clients going out; a reverse proxy acts for servers taking requests in."
   - id: xff
     prompt: "Your load balancer (10.0.0.5) receives a request with X-Forwarded-For: 1.2.3.4 from 203.0.113.9. Which address is the client?"
-    options: ["1.2.3.4", "203.0.113.9, because the header came from an untrusted address", "10.0.0.5", "Both"]
+    options:
+      - "1.2.3.4, the first address in the header"
+      - "203.0.113.9: the header was untrusted"
+      - "10.0.0.5, the load balancer itself"
+      - "Both addresses, joined by a comma"
     answer: 1
     explanation: "Only entries added by your own proxies can be trusted; the client can write anything in the header."
   - id: cache-auth
@@ -15,12 +19,20 @@ questions:
     explanation: "Personalised responses would be served to other users."
   - id: mesh
     prompt: "What does a service mesh give every service without code changes?"
-    options: ["A database", "mTLS, traffic policies such as retries and splits, and per-hop telemetry", "Faster CPUs", "A UI framework"]
+    options:
+      - "A database for each service"
+      - "mTLS, traffic policy, telemetry"
+      - "Faster CPUs on every node"
+      - "A UI framework for services"
     answer: 1
     explanation: "The proxies in the data plane do it, configured by the control plane."
   - id: loki-labels
     prompt: "Why should a request id not be a Loki label?"
-    options: ["Loki forbids it", "Every distinct label value creates a new stream, so high-cardinality labels explode the index and cost", "Labels must be numbers", "It would be redacted"]
+    options:
+      - "Loki forbids labels that hold ids"
+      - "Each value makes a stream: cost explodes"
+      - "Labels must be numbers, not strings"
+      - "It would be redacted as personal data"
     answer: 1
     explanation: "Keep labels few and low-cardinality; search ids in the log text."
   - id: promote

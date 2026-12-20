@@ -1,7 +1,11 @@
 questions:
   - id: role-explosion
     prompt: "A team creates roles like editor-of-project-42 for every project. Which model fits per-object sharing better?"
-    options: ["More RBAC roles", "ReBAC: relations such as project:42#editor@user:ana", "No authorization", "API keys"]
+    options:
+      - "More RBAC roles, one per project"
+      - "ReBAC: project:42#editor@user:ana"
+      - "No authorization on project objects"
+      - "API keys scoped to each project"
     answer: 1
     explanation: "Per-object rights are relations; roles should stay few and organisation-wide."
   - id: abac
@@ -10,21 +14,37 @@ questions:
     explanation: "A rule over attributes: subject.tenant == resource.tenant."
   - id: rebac-check
     prompt: "folder:plans#viewer@group:eng#member and group:eng#member@user:bob exist; viewers of a folder view its documents, and document:roadmap#parent@folder:plans exists. Can bob view the roadmap?"
-    options: ["No, he has no direct relation", "Yes, through the group and the parent folder", "Only if he is an owner", "Only with an admin role"]
+    options:
+      - "No: there is no direct relation"
+      - "Yes, via the group and parent"
+      - "Only with the owner relation"
+      - "Only with a global admin role"
     answer: 1
     explanation: "ReBAC follows the relations: bob is a member of eng, eng views the folder, the folder is the roadmap's parent."
   - id: bopla
     prompt: "A user can PATCH their profile and sends {\"role\": \"admin\"}, which is saved. Which OWASP API risk is this?"
-    options: ["Broken authentication", "Broken object property level authorization (mass assignment)", "Rate limiting", "SSRF"]
+    options:
+      - "Broken authentication of the session"
+      - "Broken object property level authorization"
+      - "Unrestricted resource use (rate limits)"
+      - "Server-side request forgery (SSRF)"
     answer: 1
     explanation: "Accept only the properties the caller may change, with an explicit input model."
   - id: pii-url
     prompt: "Why is GET /customers?email=ana@example.com a poor design?"
-    options: ["GET cannot have query strings", "The email ends up in access logs, proxies and browser history", "Emails are not unique", "It is not RESTful"]
+    options:
+      - "GET requests cannot have query strings"
+      - "The email lands in logs, proxies and history"
+      - "Emails are not unique across customers"
+      - "It is not RESTful to filter collections"
     answer: 1
     explanation: "Keep personal data out of URLs; search with a POST body or by opaque id."
   - id: pseudonymised
     prompt: "Is pseudonymised data (names replaced by ids that can be mapped back) still personal data under the GDPR and LGPD?"
-    options: ["No", "Yes, because it can be re-identified", "Only if it contains emails", "Only in the EU"]
+    options:
+      - "No, ids are not personal"
+      - "Yes, it can be re-identified"
+      - "Only if it contains emails"
+      - "Only for EU residents"
     answer: 1
     explanation: "Only truly anonymised data falls outside these laws."

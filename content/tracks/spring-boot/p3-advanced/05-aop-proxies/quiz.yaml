@@ -1,7 +1,11 @@
 questions:
   - id: self-invocation
     prompt: "Method a() of a bean calls this.b(), and b() is @Transactional(propagation = REQUIRES_NEW). What happens?"
-    options: ["A new transaction starts for b()", "No new transaction: the call does not go through the proxy, so no advice runs", "Spring throws an exception at startup", "b() runs on another thread"]
+    options:
+      - "A new transaction starts for b()"
+      - "None: this.b() skips the proxy"
+      - "Spring fails at startup with an error"
+      - "b() runs on another thread"
     answer: 1
     explanation: "Only calls through the proxy are advised; a call on `this` goes straight to the bean."
   - id: around
@@ -11,12 +15,20 @@ questions:
     explanation: "The advice replaces the call; it must return proceed()'s result."
   - id: order
     prompt: "A retry aspect and @Transactional apply to the same method. Where must the retry run for every attempt to get a fresh transaction?"
-    options: ["Inside the transaction", "Outside it: give the aspect an @Order of higher precedence than the transaction advice", "It does not matter", "Only with AspectJ weaving"]
+    options:
+      - "Inside the transaction, per attempt"
+      - "Outside: give it higher @Order precedence"
+      - "It does not matter where it runs"
+      - "Only with AspectJ load-time weaving"
     answer: 1
     explanation: "Lower order values run first, on the outside; the transaction advice has the lowest precedence by default."
   - id: cglib
     prompt: "Why is a final method of a Spring bean never advised by Spring AOP's default proxies?"
-    options: ["Final methods are private", "CGLIB proxies are subclasses and cannot override final methods", "Spring ignores annotations on final methods", "It is advised"]
+    options:
+      - "Final methods are always private"
+      - "CGLIB subclasses can't override them"
+      - "Spring ignores annotations there"
+      - "It is advised like any other method"
     answer: 1
     explanation: "Subclass proxies override methods to add advice; final methods cannot be overridden."
   - id: pointcut
@@ -25,6 +37,10 @@ questions:
     explanation: "@annotation(com.shop.Audited) selects annotated methods; @within selects by the class's annotation."
   - id: not-aop
     prompt: "Which of these is NOT implemented with proxies and advice in Spring?"
-    options: ["@Transactional", "@Cacheable", "@Async", "@Autowired constructor injection"]
+    options:
+      - "@Transactional on a service method"
+      - "@Cacheable on a lookup method"
+      - "@Async on a fire-and-forget method"
+      - "@Autowired constructor injection"
     answer: 3
     explanation: "Injection is done by the container when it creates the bean; the others are advice around calls."

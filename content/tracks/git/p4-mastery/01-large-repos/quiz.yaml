@@ -7,8 +7,8 @@ questions:
   - id: blobless
     prompt: "What does git clone --filter=blob:none download?"
     options:
-      - "Only the latest commit"
-      - "Every commit and tree, but file contents only when they are first needed"
+      - "Only the latest commit and its files"
+      - "All commits and trees; blobs on demand"
       - "Only the files of one directory"
       - "Nothing until the first checkout"
     answer: 1
@@ -19,16 +19,20 @@ questions:
     explanation: "Cone mode checks out whole directories plus the files at the root."
   - id: lfs-pointer
     prompt: "What is committed to Git for a file tracked by Git LFS?"
-    options: ["The file, compressed", "A small pointer file with the content's SHA-256 and size", "Nothing", "A link to the file's folder"]
+    options:
+      - "The file itself, compressed"
+      - "A pointer with its SHA-256 and size"
+      - "Nothing: it is kept out of Git"
+      - "A link to the file's folder"
     answer: 1
     explanation: "The real content goes to the LFS server; Git stores and versions the pointer."
   - id: lfs-history
     prompt: "A 300 MB video was committed a year ago. You now run git lfs track '*.mp4'. Are clones smaller?"
     options:
-      - "Yes, LFS moves old versions automatically"
-      - "No: the old blob stays in history until you rewrite it (git lfs migrate or git filter-repo)"
-      - "Yes, after git gc"
-      - "Only on GitHub"
+      - "Yes: LFS moves old versions automatically"
+      - "No: history keeps it until rewritten"
+      - "Yes, once git gc has run on the server"
+      - "Only for clones made from GitHub"
     answer: 1
     explanation: "Tracking applies to new commits. Removing old blobs means rewriting history and re-cloning."
   - id: maintenance

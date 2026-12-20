@@ -1,22 +1,38 @@
 questions:
   - id: n-plus-one
     prompt: "books(first: 50) { author { name } } runs 51 SQL queries. What fixes it?"
-    options: ["A bigger connection pool", "Batching the author lookups per level with a DataLoader (one IN query)", "Removing the author field", "Caching the HTTP response"]
+    options:
+      - "A bigger database connection pool"
+      - "A DataLoader: one IN query per level"
+      - "Dropping the author field from it"
+      - "Caching the whole HTTP response"
     answer: 1
     explanation: "The loader collects every author id of the level and loads them in one call."
   - id: validation-first
     prompt: "A query asks for a field that does not exist. What does the server return?"
-    options: ["data with that field set to null", "No data, and an error with the field's path, before any resolver runs", "HTTP 404", "The other fields only"]
+    options:
+      - "data with that one field set to null"
+      - "No data, an error with the field's path"
+      - "HTTP 404 Not Found for the request"
+      - "Only the fields that do exist"
     answer: 1
     explanation: "Validation happens before execution; an invalid query does not run at all."
   - id: null-propagation
     prompt: "A non-null field's resolver fails. Where does the null end up?"
-    options: ["In that field", "In the nearest nullable parent, up to data itself", "Nowhere: the error is ignored", "In every sibling field"]
+    options:
+      - "In that field only"
+      - "In the nearest nullable parent"
+      - "Nowhere: the error is ignored"
+      - "In every sibling field too"
     answer: 1
     explanation: "A non-null field cannot be null, so the null propagates upward to the first nullable ancestor."
   - id: depth-limit
     prompt: "Why do GraphQL servers limit query depth or cost?"
-    options: ["To make queries shorter", "Because a client can write a nested query that multiplies the work and takes the server down", "Because the spec requires it", "To support aliases"]
+    options:
+      - "To keep queries short and readable"
+      - "Nested queries can multiply the work"
+      - "Because the GraphQL spec requires it"
+      - "So that aliases can be supported"
     answer: 1
     explanation: "The client decides the shape of the work; depth, cost limits and pagination bound it."
   - id: batch-mapping
@@ -25,6 +41,10 @@ questions:
     explanation: "@BatchMapping receives all the parents of a level and returns a map, which avoids N+1."
   - id: caching
     prompt: "Why is HTTP caching harder with GraphQL than with REST?"
-    options: ["GraphQL responses are binary", "All queries go to one POST endpoint, so URLs do not identify responses; persisted queries over GET help", "GraphQL forbids caching", "Because of introspection"]
+    options:
+      - "GraphQL responses are binary blobs"
+      - "One POST URL: URLs don't name data"
+      - "The GraphQL spec forbids any caching"
+      - "Introspection turns caching off"
     answer: 1
     explanation: "CDNs cache by URL; a hash of a persisted query in a GET URL restores that."
