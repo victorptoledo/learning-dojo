@@ -4,16 +4,20 @@ questions:
     skills: [data-engineer.etl-vs-elt]
     prompt: "A mart's logic was wrong for a year. In an ELT design with raw, staging and mart layers, how is it fixed?"
     options:
-      - "Extract a year of data from every source again"
-      - "Fix the SQL and rebuild staging and marts from the raw layer"
-      - "Edit the raw tables by hand"
-      - "It cannot be fixed"
+      - "Extract a whole year of data from every source again"
+      - "Fix the SQL and rebuild staging and marts from raw"
+      - "Edit the raw tables by hand to undo the wrong logic"
+      - "It cannot be fixed once a year of marts is published"
     answer: 1
     explanation: "Raw keeps the faithful history; derived layers are rebuilt from it."
   - id: elt-pii
     skills: [data-engineer.etl-vs-elt]
     prompt: "Which data must be transformed before it is loaded, even in an ELT pipeline?"
-    options: ["Timestamps in UTC", "Data that must never be stored, such as full card numbers", "Product categories", "Order totals"]
+    options:
+      - "Timestamps, which must be converted to UTC first"
+      - "Data that must never be stored, like card numbers"
+      - "Product categories, which must be mapped to codes"
+      - "Order totals, which must be rounded to two places"
     answer: 1
     explanation: "ELT keeps raw data, so what must not be stored is dropped or masked during extraction."
   - id: grain-check
@@ -31,7 +35,11 @@ questions:
   - id: json-big-int
     skills: [data-engineer.file-formats]
     prompt: "A partner sends ids like 9007199254740993 as JSON numbers, and a JavaScript service reads them. What happens?"
-    options: ["Nothing", "They lose precision: JSON numbers become doubles and integers above 2^53 are rounded", "They become strings", "The parser fails"]
+    options:
+      - "Nothing: JSON numbers keep every digit they were sent with"
+      - "They lose precision: numbers become doubles, rounded above 2^53"
+      - "They are turned into strings automatically by the parser"
+      - "The parser fails with an error on any number above 2^31"
     answer: 1
     explanation: "Send large ids as strings, or use a parser that keeps them exact."
   - id: parquet-vs-avro
@@ -39,28 +47,28 @@ questions:
     prompt: "Which pairing is right?"
     options:
       - "Avro for analytical tables, Parquet for Kafka messages"
-      - "Avro for messages written record by record, Parquet for analytical tables"
-      - "CSV for both"
-      - "Parquet for both"
+      - "Avro for record-by-record messages, Parquet for analytics"
+      - "CSV for both, since every tool reads it without a schema"
+      - "Parquet for both, since columnar is better for every use"
     answer: 1
     explanation: "Avro is row-oriented with a schema; Parquet is columnar."
   - id: watermark-store
     skills: [data-engineer.incremental-loads]
     prompt: "When should an incremental load store its new watermark?"
     options:
-      - "Before reading the batch"
-      - "After the batch is loaded successfully, ideally in the same transaction"
-      - "Every minute"
-      - "Only on Sundays"
+      - "Before reading the batch, so a crash cannot reread it"
+      - "After the batch loads, ideally in the same transaction"
+      - "Every minute, on a timer separate from the load itself"
+      - "Once a week, when the full reconciliation job has run"
     answer: 1
     explanation: "Storing it earlier loses the batch if the load fails."
   - id: partition-overwrite
     skills: [data-engineer.incremental-loads]
     prompt: "A daily job loads one day of events. Which write is idempotent?"
     options:
-      - "INSERT the day's rows"
-      - "Delete the day's partition and insert it again, in one transaction"
-      - "Append and deduplicate next month"
-      - "INSERT with a random id"
+      - "INSERT the day's rows into the table again"
+      - "Delete and reinsert the day's partition in one transaction"
+      - "Append the rows and deduplicate them next month"
+      - "INSERT the rows, each with a fresh random id"
     answer: 1
     explanation: "Overwriting the partition of the logical date gives the same result however often it runs."

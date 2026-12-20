@@ -14,49 +14,69 @@ questions:
     skills: [data-engineer.slowly-changing-dimensions]
     prompt: "What guarantees at most one current version per customer in PostgreSQL?"
     options:
-      - "A CHECK constraint on is_current"
-      - "A partial unique index: UNIQUE (customer_id) WHERE is_current"
-      - "A foreign key"
-      - "An index on valid_from"
+      - "A CHECK constraint that is_current is true or false"
+      - "A partial unique index on customer_id WHERE is_current"
+      - "A foreign key from the history to the customers table"
+      - "A plain index on valid_from to find the newest version"
     answer: 1
     explanation: "The partial index enforces uniqueness only among current rows."
   - id: cdc-deletes
     skills: [data-engineer.cdc]
     prompt: "Why does a replica built from Debezium events handle deletes while an updated_at extract does not?"
     options:
-      - "Debezium adds a deleted column to the source"
-      - "Log-based CDC reads delete operations from the transaction log and emits them as op = d events"
-      - "Deletes are not allowed in PostgreSQL"
-      - "The replica never deletes"
+      - "Debezium adds a deleted column to every source table"
+      - "Log-based CDC reads deletes from the log and emits op = d"
+      - "PostgreSQL does not allow deletes on replicated tables"
+      - "The replica never deletes, so there is nothing to handle"
     answer: 1
     explanation: "The log records every change, including deletes."
   - id: cdc-order
     skills: [data-engineer.cdc]
     prompt: "Two updates of the same row arrive out of order at the consumer. What lets it keep the newest?"
-    options: ["The consumer's arrival time", "The source log position (LSN) stored per row", "The message size", "The topic name"]
+    options:
+      - "The time each message arrived at the consumer"
+      - "The source log position (LSN) stored per row"
+      - "The message size, since newer rows are larger"
+      - "The topic name, which encodes the version number"
     answer: 1
     explanation: "The source position orders changes regardless of delivery order."
   - id: dq-volume
     skills: [data-engineer.data-quality]
     prompt: "Today's batch has 40% fewer rows than the 4-week median, and every row passes its checks. Which check flags it?"
-    options: ["not_null", "A volume (row count) check against history", "accepted_values", "unique"]
+    options:
+      - "not_null on the key columns"
+      - "A row-count check against history"
+      - "accepted_values on the status column"
+      - "unique on the primary key column"
     answer: 1
     explanation: "Row-level checks cannot see missing rows; volume checks can."
   - id: dq-gate
     skills: [data-engineer.data-quality]
     prompt: "A quality gate fails at 03:00. What should consumers see at 08:00?"
-    options: ["The new, failing data", "Yesterday's good data, plus a notice that today's is delayed", "An empty table", "Random data"]
+    options:
+      - "The new data, failing checks and all"
+      - "Yesterday's good data, plus a delay notice"
+      - "An empty table until the checks pass"
+      - "A random sample of the new rows only"
     answer: 1
     explanation: "The gate keeps bad data out; the previous publication stays."
   - id: orch-retry
     skills: [data-engineer.orchestration]
     prompt: "A task timed out after its insert had committed, and the orchestrator retries it. What keeps the data right?"
-    options: ["A longer timeout", "The task being idempotent, for example overwriting its partition", "Disabling retries for every task", "Running it at night"]
+    options:
+      - "A longer timeout, so the task never times out again"
+      - "An idempotent task, for example overwriting its partition"
+      - "Disabling retries for every task in the pipeline"
+      - "Running the task at night, when load is lower"
     answer: 1
     explanation: "Retries are only safe for idempotent tasks."
   - id: orch-backfill
     skills: [data-engineer.orchestration]
     prompt: "fct_sales was backfilled for the last year. What else must be backfilled?"
-    options: ["Nothing", "Every downstream task for the same dates, in dependency order", "Only the dashboard cache", "The source systems"]
+    options:
+      - "Nothing: downstream tasks pick it up on their next run"
+      - "Every downstream task for those dates, in dependency order"
+      - "Only the dashboard cache, so the charts show the new values"
+      - "The source systems, so they agree with the new fct_sales"
     answer: 1
     explanation: "Downstream tables were built from the old data; lineage tells you which ones."
