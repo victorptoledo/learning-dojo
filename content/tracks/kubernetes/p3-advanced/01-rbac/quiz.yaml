@@ -16,19 +16,19 @@ questions:
   - id: deny
     prompt: "How do you deny one user the right to delete Pods that another binding grants?"
     options:
-      - "Add a deny rule"
-      - "You cannot: RBAC is allow-only, so remove or narrow the binding that grants it"
-      - "Bind the view role"
-      - "Use a NetworkPolicy"
+      - "Add a deny rule to a new Role for the user"
+      - "You can't: narrow the allowing binding"
+      - "Bind the view ClusterRole to the user too"
+      - "Use a NetworkPolicy on the user's Pods"
     answer: 1
     explanation: "Permissions are the union of all bindings; there are no deny rules."
   - id: create-pods
     prompt: "Why is create on pods a sensitive permission even without access to secrets?"
     options:
-      - "Pods use CPU"
-      - "A Pod can mount any Secret and run as any ServiceAccount in its namespace"
-      - "It allows deleting nodes"
-      - "It is not sensitive"
+      - "Pods use CPU and memory on nodes"
+      - "A Pod can mount any Secret there"
+      - "It allows deleting the nodes"
+      - "It is not sensitive at all"
     answer: 1
     explanation: "The same holds for anything that creates Pods: Deployments, Jobs, CronJobs, StatefulSets."
   - id: can-i
@@ -41,9 +41,9 @@ questions:
   - id: automount
     prompt: "An application never calls the Kubernetes API. What should you set?"
     options:
-      - "A ClusterRoleBinding to view"
-      - "automountServiceAccountToken: false, so no token is mounted into its containers"
-      - "hostNetwork: true"
-      - "Nothing: tokens are harmless"
+      - "A ClusterRoleBinding to the view role"
+      - "automountServiceAccountToken: false"
+      - "hostNetwork: true on the Pod spec"
+      - "Nothing: mounted tokens are harmless"
     answer: 1
     explanation: "A token an attacker can read from the file system is a credential; do not hand it out."
