@@ -1,0 +1,44 @@
+id: computer-science.p0.napkin-math
+kind: kata
+status: draft
+title: "Napkin Math: Estimate Before You Measure"
+summary: "Turn the latency table into code: add up the cost of a plan, print it in human units and find the step that dominates."
+objectives:
+  - { id: o1, text: "Estimate the cost of an operation from the latency numbers every programmer should know", skills: [computer-science.memory-hierarchy] }
+  - { id: o2, text: "Find the step that dominates a cost and compare two plans by orders of magnitude", skills: [computer-science.foundations, computer-science.memory-hierarchy] }
+prerequisites: [computer-science.p0.layers-of-abstraction]
+difficulty: 1
+estimated_minutes: 30
+xp: 150
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      A plan is a list of `(operation, count)` pairs. Its cost is the sum of `count * LATENCY_NS[operation]`. What should happen when the operation is not in the table, or the count is negative? The same operation can appear more than once in a plan.
+    - |-
+      For `human`, round first, then pick the unit: `float(f"{ns:.3g}")` keeps three significant digits, so 999.7 ns becomes 1000 ns and must print as `1 µs`. Divide by 1, 1e3, 1e6 or 1e9 and stop at the first unit where the value is under 1000 (seconds have no limit). `f"{value:g}"` drops the trailing `.0`.
+    - |-
+      ```python
+      def bottleneck(plan):
+          totals = {}
+          for operation, count in plan:
+              totals[operation] = totals.get(operation, 0) + cost_ns([(operation, count)])
+          total = sum(totals.values())
+          # dicts keep insertion order, so max() returns the first of equal steps
+          worst = max(totals, key=totals.get)
+          ...
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

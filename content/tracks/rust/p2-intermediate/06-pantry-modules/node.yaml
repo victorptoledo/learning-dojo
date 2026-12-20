@@ -1,0 +1,67 @@
+id: rust.p2.pantry-modules
+kind: kata
+status: draft
+title: "Pantry Modules: Split a Crate and Test It"
+summary: "Take a library that lives in one file, split it into modules with a small public API, and prove it with unit, integration and doc tests."
+objectives:
+  - { id: o1, text: "Split a crate into module files and choose what is pub, pub(crate) or private", skills: [rust.modules-testing] }
+  - { id: o2, text: "Re-export the public API with pub use so callers do not depend on the layout", skills: [rust.modules-testing] }
+  - { id: o3, text: "Write a unit test module and a doc test next to the code they check", skills: [rust.modules-testing] }
+prerequisites: [rust.p2.modules-testing]
+difficulty: 2
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-rust, timeout_secs: 120 }
+  hints:
+    - |-
+      Start from the paths the tests use: `kata::units::parse_grams` means a module `units` declared in `lib.rs` (`pub mod units;`) whose code lives in `src/units.rs`. Which items must the caller see, and which are only helpers?
+    - |-
+      `pantry` holds two types, so it can be a folder: `src/pantry/mod.rs` declares `mod item;` and re-exports with `pub use item::Item;`. In `lib.rs`, `pub use pantry::{Item, Pantry};` and `pub use units::parse_grams;` keep the short paths working. A helper used by both modules but not by callers is `pub(crate)`.
+    - |-
+      ```rust
+      // src/units.rs
+      /// Parses a weight such as `500g` or `1.5kg` into grams.
+      ///
+      /// ```
+      /// assert_eq!(kata::units::parse_grams("1.5kg"), Ok(1500));
+      /// ```
+      pub fn parse_grams(text: &str) -> Result<u32, UnitError> { /* moved from lib.rs, plus kg */ }
+
+      #[cfg(test)]
+      mod tests {
+          use super::*;
+          #[test]
+          fn kilograms_with_decimals() { assert_eq!(parse_grams("0.25kg"), Ok(250)); }
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-rust runner image
+    image: dojo-rust
+    why: The container with Rust, clippy and rustfmt that runs the grading tests.
+  - kind: vscode-extension
+    name: CodeLLDB
+    id: vadimcn.vscode-lldb
+    required: false
+    why: Breakpoints and step-by-step debugging of your tests.
+remedial:
+  - id: thermometer-modules
+    title: "Thermometer Modules: Move Code and Keep the API"
+    summary: "Move temperature conversions into their own module, re-export them, and test them in place."
+    skills: [rust.modules-testing]
+    kata:
+      statement: remedial/thermometer-modules/README.md
+      starter: remedial/thermometer-modules/starter
+      tests: remedial/thermometer-modules/tests
+      reference: remedial/thermometer-modules/reference
+      runner: { image: dojo-rust, timeout_secs: 120 }
