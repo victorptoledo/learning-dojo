@@ -1975,8 +1975,8 @@ fn the_versions_section_lists_the_releases_of_a_language_track() {
     assert!(screen.contains("LTS · until 2028-04"), "{screen}");
     assert!(screen.contains("[Enter/→] Open version"), "{screen}");
     assert!(
-        screen.contains("This version has no nodes yet."),
-        "{screen}"
+        screen.contains("What Node.js 24 Added over 22"),
+        "the version's nodes: {screen}"
     );
     assert!(
         screen.contains("Node.js › Node.js 24"),

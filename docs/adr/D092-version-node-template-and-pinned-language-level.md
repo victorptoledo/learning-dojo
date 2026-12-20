@@ -28,6 +28,17 @@
 - Java 8 and 11 katas cannot pin their release the same way: JUnit 6 needs Java 17, and the tests compile with the solution. They will need the solution compiled with `--release` on its own first; decided when those versions are written.
 - `content verify-katas`, the check history and the quiz history now include version nodes, which they skipped while the folders were empty.
 
+## Update, 2026-12-19: how each language pins its release
+
+Written after all 18 folders were filled. The decision above stands; these are the pins as built:
+
+- **Java:** `dojo-java` reads `maven.compiler.release`. With a pin, it compiles `src/main` alone with `--release <n>`, then the visible and grading tests against it with the JDK's own release, so Java 8 and 11 katas pin like the others while their tests use JUnit 6. The kata's `pom.xml` sets `maven.compiler.testRelease` to 17 for the same reason locally.
+- **Rust:** `edition` in `Cargo.toml`.
+- **Python:** `junit2cargo.py` in `dojo-python` reads `requires-python = ">=3.N"` from the kata's `pyproject.toml` and runs ruff with `--target-version py3N`. This pins the syntax (a `class Stack[T]` fails on a 3.11 kata), not the standard library, so the kata tests also check the source with `ast` for the newer API.
+- **C++:** `dojo-cpp` reads `set(CMAKE_CXX_STANDARD NN)` from the kata's `CMakeLists.txt` (17, 20, 23 or 26) and compiles and runs clang-tidy with `-std=c++NN`. The standard library hides newer names in an older mode, so `std::expected` or `string::contains` fail on a C++20 kata.
+- **Node.js:** no pin; `dojo-node` runs one Node.js. Tests whose names contain `structure` read the source without comments and forbid the newer API (for example `using`, `RegExp.escape`, `Temporal`, `Map.getOrInsert`). The Node.js 22 and 24 katas also pass on the real `node:22-slim` and `node:24-slim` images.
+- **Modernize katas** (the release the track teaches): the starter is correct code from the previous folder, so behaviour tests pass at the start, and structure tests check that the newer features are used.
+
 ## Alternatives considered
 
 - A free shape per version: each folder would read differently, and the gaps would be hard to compare.
