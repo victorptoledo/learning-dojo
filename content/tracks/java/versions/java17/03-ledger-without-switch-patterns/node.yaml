@@ -1,0 +1,51 @@
+id: java.java17.ledger-without-switch-patterns
+kind: kata
+status: draft
+title: "Ledger Without Switch Patterns"
+summary: "Handle a sealed hierarchy of account events on Java 17, where switch cannot take patterns and lists have no getLast."
+objectives:
+  - { id: o1, text: "Handle every type of a sealed interface with instanceof patterns and a final throw", skills: [java.pattern-matching, java.records] }
+  - { id: o2, text: "Work with the ends of a list without sequenced collections", skills: [java.collections] }
+prerequisites: [java.java17.missing]
+difficulty: 3
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 120 }
+  hints:
+    - |-
+      Without patterns in `switch`, how do you ask "which of the three records is this?" and get its fields in the same step? What should happen after the last check, when none matched?
+    - |-
+      `if (event instanceof Deposit d) { ... } else if (event instanceof Withdrawal w) { ... }` gives you `d.account()` and `d.cents()` directly. For `balances`, a `LinkedHashMap` keeps accounts in the order they first appear, and `map.merge(account, delta, Long::sum)` adds to a balance. For `newest`, walk the indexes from `size() - 1` down.
+    - |-
+      ```java
+      public static Map<String, Long> balances(List<Event> events) {
+          Map<String, Long> balances = new LinkedHashMap<>();
+          for (Event event : events) {
+              if (event instanceof Deposit d) {
+                  balances.merge(d.account(), d.cents(), Long::sum);
+              } else if (event instanceof Withdrawal w) {
+                  // subtract
+              } else if (event instanceof Transfer t) {
+                  // subtract from t.from(), then add to t.to()
+              } else {
+                  throw new IllegalArgumentException("unknown event " + event);
+              }
+          }
+          return Collections.unmodifiableMap(balances);
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the grading tests, compiled here with --release 17.

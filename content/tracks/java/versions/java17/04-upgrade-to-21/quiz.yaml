@@ -1,0 +1,39 @@
+questions:
+  - id: utf8
+    prompt: "After moving from 17 to 21, a service on Windows shows wrong accented letters in uploaded files. What is the likely cause?"
+    options:
+      - "Java 18 made UTF-8 the default charset; the files are in windows-1252"
+      - "Java 21 removed support for windows-1252"
+      - "Virtual threads read files in parallel"
+    answer: 0
+    explanation: "JEP 400 made UTF-8 the default; name the charset where input is not UTF-8."
+  - id: class-version
+    prompt: "What is the class file major version of Java 21?"
+    options: ["61", "65", "69"]
+    answer: 1
+    explanation: "Java 17 is 61, Java 21 is 65 and Java 25 is 69."
+  - id: pool
+    prompt: "On Java 21, how should a service limit 10,000 concurrent requests to a database with 50 connections?"
+    options:
+      - "A fixed pool of 50 virtual threads"
+      - "One virtual thread per request, and the connection pool (or a Semaphore) limited to 50"
+      - "Platform threads only, since virtual threads cannot use JDBC"
+    answer: 1
+    explanation: "Virtual threads are cheap and never pooled; the connections are the scarce resource."
+  - id: url
+    prompt: "Since Java 20, what replaces new URL(text)?"
+    answers: ["URI.create(text).toURL()", "URI.create(text).toURL", "new URI(text).toURL()"]
+    explanation: "The URL constructors were deprecated in Java 20; build a URI and convert it."
+  - id: pinning
+    prompt: "On Java 21, which construct can pin a virtual thread to its carrier while it blocks?"
+    options: ["ReentrantLock", "synchronized", "Semaphore"]
+    answer: 1
+    explanation: "Blocking inside synchronized pins on 21; JEP 491 removed this in 24."
+  - id: first-step
+    prompt: "Why build on JDK 21 with --release 17 before raising the release?"
+    options:
+      - "It is faster to compile"
+      - "Tool and library problems show up while the bytecode, and production, stay on 17"
+      - "Java 21 cannot compile Java 21 code without it"
+    answer: 1
+    explanation: "It separates toolchain problems from language changes, and each step can be undone."

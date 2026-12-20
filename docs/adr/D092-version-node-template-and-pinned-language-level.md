@@ -1,6 +1,6 @@
 # D092 Version node template and pinned language level
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-19
 - **Area:** content
 

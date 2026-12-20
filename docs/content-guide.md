@@ -118,7 +118,7 @@ optional `support_until` (`YYYY-MM`), `summary` and `status`
   of the track; no phase node may need them.
 - Version nodes give track XP and enter the spaced review, but are not part of completion, the Belt
   Exam or the placement test. An empty version is valid while its content is planned.
-- Template ([D092](adr/D092-version-node-template-and-pinned-language-level.md), proposed): an older
+- Template ([D092](adr/D092-version-node-template-and-pinned-language-level.md)): an older
   release has `whats-new`, `missing`, one kata and `upgrade-to-<next>`; the release the track teaches
   has `whats-new` and a kata. Lessons have a quiz and an exercise but no bridges. `java/versions/java21`
   is the complete example.
