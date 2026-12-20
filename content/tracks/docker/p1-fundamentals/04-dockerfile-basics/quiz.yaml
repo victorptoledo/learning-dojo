@@ -2,15 +2,19 @@ questions:
   - id: context
     prompt: "In docker build -t app ., what is the final dot?"
     options:
-      - "The image name"
-      - "The build context: the folder whose files are sent to the builder"
-      - "The output folder"
-      - "The Dockerfile"
+      - "The image name, defaulting to the folder"
+      - "The build context sent to the builder"
+      - "The output folder for the built image"
+      - "The Dockerfile path, in short form"
     answer: 1
     explanation: "COPY and ADD can only read files from the build context."
   - id: run-cd
     prompt: "A Dockerfile has RUN cd /app and then RUN make. Where does make run?"
-    options: ["In /app", "In the previous WORKDIR (or /), because each RUN starts a new shell", "In the build context", "It fails"]
+    options:
+      - "In /app, where cd left it"
+      - "In the WORKDIR: each RUN is new"
+      - "In the root of the build context"
+      - "It fails: cd is not allowed"
     answer: 1
     explanation: "Each RUN is a new shell; use WORKDIR /app to change the directory for later steps."
   - id: entry-cmd
@@ -22,18 +26,18 @@ questions:
     prompt: "What does EXPOSE 8080 do?"
     options:
       - "Publishes port 8080 on the host"
-      - "Documents that the container listens on 8080; publishing needs -p"
-      - "Opens the firewall"
-      - "Makes the app listen on 8080"
+      - "Documents 8080; publishing needs -p"
+      - "Opens 8080 in the host firewall"
+      - "Makes the app listen on port 8080"
     answer: 1
     explanation: "EXPOSE is metadata; -p (or -P) publishes ports."
   - id: env-secret
     prompt: "Why must an API key never be set with ENV in a Dockerfile?"
     options:
-      - "ENV only works at build time"
-      - "ENV values are stored in the image config, readable by anyone who has the image"
+      - "ENV only works at build time, not run time"
+      - "It is stored in the image, readable by all"
       - "ENV values are limited to 64 characters"
-      - "ENV cannot be overridden"
+      - "ENV cannot be overridden when running"
     answer: 1
     explanation: "docker image inspect and docker history show ENV and ARG values."
   - id: exec-form
