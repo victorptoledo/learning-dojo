@@ -1,12 +1,20 @@
 questions:
   - id: first-wins
     prompt: "sshd_config has 'PasswordAuthentication yes' near the top and 'PasswordAuthentication no' further down. Which applies?"
-    options: ["no, the last line wins", "yes, the first value found wins for most keywords", "Both, per connection", "sshd refuses to start"]
+    options:
+      - "no: the last line always wins"
+      - "yes: the first value found wins"
+      - "Both, depending on connection"
+      - "sshd refuses to start at all"
     answer: 1
     explanation: "For most sshd keywords the first obtained value is used; check with sshd -T."
   - id: keys-only
     prompt: "Which single SSH change removes online password guessing completely?"
-    options: ["MaxAuthTries 3", "PasswordAuthentication no (and keyboard-interactive off): keys only", "Changing the port", "PermitRootLogin no"]
+    options:
+      - "MaxAuthTries 3 for each connection"
+      - "PasswordAuthentication no: keys only"
+      - "Changing the SSH port to 2222"
+      - "PermitRootLogin no for root"
     answer: 1
     explanation: "Moving the port only reduces noise; without password authentication there is nothing to guess."
   - id: kev
@@ -16,27 +24,27 @@ questions:
   - id: service-user
     prompt: "Why run each service as its own unprivileged user?"
     options:
-      - "It is faster"
-      - "A compromised service can then only touch its own files, not the whole system or other services"
-      - "systemd requires it"
-      - "To save memory"
+      - "It is faster to start services"
+      - "A breach is limited to its own files"
+      - "systemd requires it for every unit"
+      - "To save memory on the server"
     answer: 1
     explanation: "Least privilege limits the blast radius of a vulnerability."
   - id: egress
     prompt: "What does egress filtering on a web server stop?"
     options:
-      - "Users from reaching the site"
-      - "A compromised server from freely downloading tools or sending data to the attacker"
-      - "DNS from working"
-      - "SSH logins"
+      - "Users from reaching the website"
+      - "A breached server fetching tools or sending data"
+      - "DNS lookups from working on the server"
+      - "SSH logins by the administrators"
     answer: 1
     explanation: "Outbound restrictions make post-exploitation and exfiltration harder."
   - id: drift
     prompt: "How do you keep a hardened server from drifting back to unsafe settings?"
     options:
       - "Document the settings in a wiki"
-      - "Configuration as code plus automated audits that fail on risky settings"
-      - "Reboot it weekly"
-      - "Give fewer people the root password"
+      - "Config as code plus automated audits"
+      - "Reboot the server every week"
+      - "Fewer people with the root password"
     answer: 1
     explanation: "Code makes the desired state repeatable and audits detect changes."

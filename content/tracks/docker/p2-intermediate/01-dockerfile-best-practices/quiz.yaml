@@ -8,36 +8,36 @@ questions:
     prompt: "Which order rebuilds fastest after a change to src/main.ts?"
     options:
       - "COPY . . then RUN npm ci"
-      - "COPY package.json package-lock.json ./, RUN npm ci, then COPY . ."
-      - "RUN npm ci then COPY package.json ./"
-      - "The order does not matter with BuildKit"
+      - "COPY package*.json ./, RUN npm ci, COPY . ."
+      - "RUN npm ci, then COPY package*.json ./"
+      - "Any order: BuildKit reorders the steps"
     answer: 1
     explanation: "The install layer is keyed on the manifests only, so a code change reuses it."
   - id: apt-together
     prompt: "Why should apt-get update and apt-get install be in the same RUN?"
     options:
-      - "It is required by apt"
-      - "A cached update layer could make a later install use stale package lists"
-      - "It makes the image signed"
-      - "To run them in parallel"
+      - "apt requires both in one shell"
+      - "A cached update can leave lists stale"
+      - "It makes the resulting image signed"
+      - "So that the two run in parallel"
     answer: 1
     explanation: "The cache key of RUN is its text; a separate update step can stay cached for months."
   - id: run-cache-key
     prompt: "What does the builder compare to decide whether a RUN step is cached?"
     options:
       - "The files the command will download"
-      - "The instruction text and its parent layer (plus the build arguments it uses)"
-      - "The current date"
-      - "The size of the result"
+      - "The instruction text and parent layer"
+      - "The current date of the build"
+      - "The size of the step's result"
     answer: 1
     explanation: "RUN is cached by its text; COPY and ADD also by a checksum of the copied files."
   - id: pipefail
     prompt: "RUN curl -fsSL URL | tar xz succeeds even when curl fails. What fixes it?"
     options:
-      - "Adding && true"
-      - "SHELL [\"/bin/bash\", \"-o\", \"pipefail\", \"-c\"] before the RUN"
-      - "Using ADD"
-      - "Using the exec form for RUN"
+      - "Appending && true to the RUN line"
+      - "A SHELL with bash -o pipefail first"
+      - "Replacing curl and tar with ADD"
+      - "Writing the RUN in exec form"
     answer: 1
     explanation: "Without pipefail, a pipeline's status is the status of its last command."
   - id: hadolint-latest

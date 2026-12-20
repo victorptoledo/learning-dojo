@@ -15,7 +15,11 @@ questions:
     explanation: "B's snapshot does not include A's uncommitted change, so B reads the previous version without waiting."
   - id: long-transaction
     prompt: "A report runs for two hours inside one REPEATABLE READ transaction. What does it do to the rest of the database?"
-    options: ["Nothing", "It blocks all writers", "VACUUM cannot remove tuples that died after the report's snapshot, so dead tuples pile up", "It disables autovacuum"]
+    options:
+      - "Nothing: readers never affect anything"
+      - "It blocks all writers on the tables it reads"
+      - "VACUUM can't remove newer dead tuples"
+      - "It disables autovacuum for the cluster"
     answer: 2
     explanation: "Its snapshot may need old versions, so cleanup stops behind it everywhere. Idle-in-transaction sessions do the same."
   - id: hot-conditions
@@ -25,11 +29,19 @@ questions:
     explanation: "HOT needs no change to indexed columns (BRIN aside, from 16) and free space on the page; then no index entry is written."
   - id: fillfactor
     prompt: "Why lower a table's fillfactor to 80?"
-    options: ["To compress the table", "To leave free space on each page so updates can stay on the page (HOT)", "To limit the number of rows", "To make sequential scans faster"]
+    options:
+      - "To compress the table on disk"
+      - "Free space per page for HOT updates"
+      - "To limit the number of rows stored"
+      - "To make sequential scans faster"
     answer: 1
     explanation: "With fillfactor 100, inserts fill pages completely and new versions must go to another page, which forces index updates."
   - id: visibility-map
     prompt: "What lets an index-only scan skip visiting the table for a page?"
-    options: ["Hint bits", "The visibility map bit that says every tuple on the page is visible to all", "The primary key", "The free space map"]
+    options:
+      - "The hint bits on each tuple header"
+      - "The visibility map's all-visible bit"
+      - "The primary key of the table"
+      - "The free space map of the table"
     answer: 1
     explanation: "Indexes have no visibility information; VACUUM sets the all-visible bit, and any change on the page clears it."

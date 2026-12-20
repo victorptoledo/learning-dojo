@@ -12,23 +12,27 @@ questions:
     prompt: "What does docker stop do by default?"
     options:
       - "Sends SIGKILL immediately"
-      - "Sends SIGTERM, waits 10 seconds, then sends SIGKILL"
-      - "Pauses the container"
-      - "Removes the container"
+      - "SIGTERM, 10 s wait, then SIGKILL"
+      - "Pauses the container's processes"
+      - "Removes the container afterwards"
     answer: 1
     explanation: "SIGTERM (or STOPSIGNAL) first, then SIGKILL after the grace period set with -t."
   - id: shell-form
     prompt: "The image ends with CMD node server.js. Why does docker stop always take 10 seconds?"
     options:
-      - "Node.js needs 10 seconds to stop"
-      - "PID 1 is /bin/sh -c, which does not forward SIGTERM, so the server is killed when the grace period ends"
-      - "The restart policy restarts it"
-      - "The health check delays the stop"
+      - "Node.js needs 10 seconds to shut down"
+      - "PID 1 is sh, which won't forward SIGTERM"
+      - "The restart policy restarts it at once"
+      - "The health check delays the stop signal"
     answer: 1
     explanation: "The shell form wraps the command in sh; the exec form CMD [\"node\", \"server.js\"] makes node PID 1."
   - id: exit-143
     prompt: "A container exited with code 143. What ended it?"
-    options: ["An OOM kill", "SIGTERM that the program did not handle", "A missing command", "A docker run error"]
+    options:
+      - "An OOM kill by the kernel"
+      - "An unhandled SIGTERM"
+      - "A command that wasn't found"
+      - "An error from docker run"
     answer: 1
     explanation: "143 = 128 + 15, the number of SIGTERM."
   - id: restart-policy

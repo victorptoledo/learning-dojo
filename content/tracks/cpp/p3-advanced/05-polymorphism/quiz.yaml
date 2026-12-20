@@ -2,16 +2,16 @@ questions:
   - id: virtual-dtor
     prompt: "`Base* p = new Derived(); delete p;` and Base has a non-virtual destructor. What happens?"
     options:
-      - "Both destructors run"
-      - "Undefined behaviour: Derived's destructor is not called through the base pointer"
-      - "A compile error"
+      - "Both destructors run, base last"
+      - "Undefined: Derived's destructor is skipped"
+      - "A compile error at the delete line"
     answer: 1
     explanation: "A base class meant for polymorphic deletion needs a virtual destructor."
   - id: slicing
     prompt: "What is stored in `std::vector<Shape> v; v.push_back(Circle{2.0});`?"
     options:
-      - "A Circle"
-      - "Only the Shape part of the Circle: the object is sliced"
+      - "A full Circle object"
+      - "Only the Shape part: sliced"
       - "A pointer to the Circle"
     answer: 1
     explanation: "Containers of base values copy only the base subobject; store std::unique_ptr<Shape> instead."
@@ -19,8 +19,8 @@ questions:
     prompt: "What does `override` add to `double area() const override;`?"
     options:
       - "It makes the function virtual for the first time"
-      - "The compiler checks that it really overrides a base virtual function (a typo or const mismatch becomes an error)"
-      - "It prevents further overriding"
+      - "The compiler checks it truly overrides a base virtual"
+      - "It prevents any further overriding in subclasses"
     answer: 1
     explanation: "Without override, a mismatched signature silently declares a new function. final prevents further overriding."
   - id: visit
@@ -34,13 +34,16 @@ questions:
   - id: variant-heap
     prompt: "Does `std::variant<int, std::string>` allocate to store its value?"
     options:
-      - "Yes, always on the heap"
-      - "No: the active alternative lives inside the variant (the string may still allocate its own characters)"
-      - "Only for int"
+      - "Yes, it always stores the value on the heap"
+      - "No: the active value lives inside the variant"
+      - "Only for int, since it is stored as a pointer"
     answer: 1
     explanation: "A variant is as large as its largest alternative plus an index; there is no separate allocation."
   - id: which-tool
     prompt: "A plugin system loads shape types from shared libraries at run time. Which technique fits?"
-    options: ["std::variant of every shape", "Virtual functions (or type erasure): the set of types is open", "if constexpr"]
+    options:
+      - "A std::variant of every known shape"
+      - "Virtual functions: the set of types is open"
+      - "if constexpr over each shape type in turn"
     answer: 1
     explanation: "A variant needs every alternative at compile time; an open set needs run-time dispatch."

@@ -3,35 +3,35 @@ questions:
     prompt: "In which order do you upgrade a cluster's components to a new minor version?"
     options:
       - "Nodes first, then the control plane"
-      - "The control plane (API server first), then the kubelets on the nodes"
-      - "All at once"
-      - "Add-ons first"
+      - "Control plane first, then kubelets"
+      - "All components at the same time"
+      - "Add-ons first, then everything else"
     answer: 1
     explanation: "Kubelets may be older than the API server, never newer."
   - id: one-minor
     prompt: "A cluster is on 1.33 and the target is 1.36. How do you get there?"
     options:
-      - "Straight to 1.36"
-      - "One minor version at a time: 1.34, then 1.35, then 1.36"
-      - "Reinstall from scratch"
-      - "Upgrade only the nodes"
+      - "Straight to 1.36 in one step"
+      - "One minor at a time: 1.34, 1.35, 1.36"
+      - "Reinstall the cluster from scratch"
+      - "Upgrade only the worker nodes"
     answer: 1
     explanation: "The control plane supports single minor-version steps; check removed APIs before each one."
   - id: removed-api
     prompt: "What breaks most often when upgrading Kubernetes?"
     options:
-      - "Container images"
-      - "Manifests or charts still using API versions removed in the new release"
-      - "DNS names"
-      - "Node hardware"
+      - "Container images built for older versions"
+      - "Manifests using API versions now removed"
+      - "DNS names of the Services in the cluster"
+      - "Node hardware that is no longer supported"
     answer: 1
     explanation: "Find deprecated apiVersions before the upgrade with tools such as Pluto or kubent."
   - id: gitops
     prompt: "What is GitOps?"
     options:
       - "Storing kubeconfig files in Git"
-      - "Keeping the desired cluster state in Git, with an in-cluster agent that applies it continuously and reports drift"
-      - "Running kubectl from CI"
+      - "Desired state in Git, synced by an agent"
+      - "Running kubectl apply from CI"
       - "Using Git tags as image tags"
     answer: 1
     explanation: "Argo CD and Flux pull from Git; changes are pull requests and rollbacks are reverts."
@@ -43,7 +43,7 @@ questions:
     prompt: "What mostly decides the compute bill of a Kubernetes cluster?"
     options:
       - "The number of namespaces"
-      - "The resource requests, because nodes are added to fit what is requested"
+      - "Resource requests"
       - "The number of Services"
       - "The image sizes"
     answer: 1

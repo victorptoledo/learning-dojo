@@ -3,27 +3,27 @@ questions:
     prompt: "`await fetch(\"/missing\")` gets a 404. What happens?"
     options:
       - "fetch rejects with an Error"
-      - "fetch resolves; response.ok is false"
-      - "fetch returns null"
-      - "The page reloads"
+      - "fetch resolves; ok is false"
+      - "fetch resolves to null"
+      - "The page reloads itself"
     answer: 1
     explanation: "fetch only rejects for network failures and aborts; check response.ok yourself."
   - id: await-block
     prompt: "While `await fetch(url)` waits for the network, can the user scroll and click?"
     options:
-      - "No, await blocks the main thread"
-      - "Yes: await ends the current task and the page keeps handling events"
-      - "Only in workers"
-      - "Only if the request is cached"
+      - "No: await blocks the main thread"
+      - "Yes: the page keeps handling events"
+      - "Only inside a Web Worker"
+      - "Only if the response is cached"
     answer: 1
     explanation: "await suspends the function, not the thread; a long synchronous loop is what blocks."
   - id: parallel
     prompt: "Three independent requests run one after another in a `for` loop with `await`. How do you run them in parallel?"
     options:
-      - "Add async to the loop"
-      - "Start all three and await Promise.all([...])"
-      - "Use setTimeout"
-      - "Use await three times on one line"
+      - "Mark the loop itself async"
+      - "Start all, await Promise.all"
+      - "Wrap each in setTimeout"
+      - "Await three on one line"
     answer: 1
     explanation: "Promise.all waits for all of them while they run at the same time."
   - id: abort-error
@@ -38,10 +38,10 @@ questions:
   - id: stale
     prompt: "Request A (slow) starts before request B (fast). Without precautions, what can the screen end up showing?"
     options:
-      - "B, always"
-      - "A's result, because it arrives last"
-      - "Both merged"
-      - "An error"
+      - "B's result, always"
+      - "A's, arriving last"
+      - "Both, merged"
+      - "An error message"
     answer: 1
     explanation: "Responses come back in any order; abort A or ignore results that are not the latest."
   - id: debounce

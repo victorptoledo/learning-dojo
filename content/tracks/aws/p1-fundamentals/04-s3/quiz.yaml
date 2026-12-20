@@ -3,9 +3,9 @@ questions:
     prompt: "In S3, what is `invoices/2026/` in the key `invoices/2026/0042.pdf`?"
     options:
       - "A real directory that must be created first"
-      - "A prefix: part of the key, shown as a folder by the console"
-      - "A separate bucket"
-      - "A storage class"
+      - "A prefix: part of the key, shown as a folder"
+      - "A separate bucket inside the main bucket"
+      - "A storage class for the objects inside"
     answer: 1
     explanation: "S3 has a flat key space; prefixes are used for listing, IAM conditions and performance."
   - id: consistency
@@ -20,19 +20,19 @@ questions:
   - id: public-content
     prompt: "How should a team serve public images from a bucket?"
     options:
-      - "Turn off Block Public Access and add a public-read policy"
-      - "Keep the bucket private and serve it through CloudFront with origin access control"
-      - "Make every object public with ACLs"
-      - "Share the access key with the browser"
+      - "Turn off Block Public Access, add a public-read policy"
+      - "Keep it private and serve it via CloudFront with OAC"
+      - "Make every object public with object ACLs"
+      - "Share the access key with the browser in JavaScript"
     answer: 1
     explanation: "CloudFront reads the private bucket with its own identity, caches at the edge and keeps Block Public Access on."
   - id: versioning
     prompt: "With versioning enabled, what does a DELETE without a version id do?"
     options:
-      - "Deletes every version"
-      - "Adds a delete marker; earlier versions stay and can be restored"
-      - "Fails"
-      - "Moves the object to Glacier"
+      - "Deletes every version of the object"
+      - "Adds a delete marker; old versions stay"
+      - "Fails without the version id given"
+      - "Moves the object to Glacier storage"
     answer: 1
     explanation: "Removing the delete marker brings the object back; lifecycle rules can expire noncurrent versions."
   - id: presigned
@@ -51,9 +51,9 @@ questions:
   - id: sse-kms
     prompt: "What does SSE-KMS add over SSE-S3?"
     options:
-      - "Nothing, they are the same"
-      - "A KMS key you control: its key policy, a separate kms:Decrypt permission and CloudTrail records of every use"
+      - "Nothing: they are the same thing"
+      - "A key you control, with policy and audit"
       - "Client-side encryption in the browser"
-      - "Faster uploads"
+      - "Faster uploads through KMS endpoints"
     answer: 1
     explanation: "Readers need both S3 and KMS permissions, and every decrypt is auditable; Bucket Keys reduce the KMS calls."

@@ -16,7 +16,7 @@ questions:
     prompt: "Which label would cause a cardinality explosion?"
     options:
       - "route=\"/orders/{id}\""
-      - "user_id with a value per customer"
+      - "user_id per customer"
       - "code=\"500\""
       - "method=\"POST\""
     answer: 1
@@ -24,28 +24,28 @@ questions:
   - id: percentiles
     prompt: "Why alert on p99 latency rather than average latency?"
     options:
-      - "Averages are harder to compute"
-      - "An average hides the slow tail that a few percent of users experience"
-      - "p99 is always lower"
-      - "Prometheus has no average"
+      - "Averages are harder for Prometheus to compute"
+      - "An average hides the slow tail some users get"
+      - "p99 is always lower than the average value"
+      - "Prometheus has no way to compute an average"
     answer: 1
     explanation: "Compute it from a histogram with histogram_quantile, aggregated over instances by le."
   - id: trace-context
     prompt: "What joins spans from different services into one trace?"
     options:
-      - "Matching timestamps"
-      - "The trace context (trace ID and parent span ID) propagated on each call, for example in the W3C traceparent header"
-      - "The same host name"
-      - "Log levels"
+      - "Matching timestamps across the services"
+      - "Propagated trace context, e.g. traceparent"
+      - "The same host name on every span"
+      - "The log levels attached to each span"
     answer: 1
     explanation: "Every service must forward the context; OpenTelemetry instrumentation does it for common libraries."
   - id: tail-sampling
     prompt: "Which sampling can keep every failed or slow trace while dropping most normal ones?"
     options:
-      - "Head sampling at 1%"
-      - "Tail sampling, deciding after the trace is complete (for example in the OpenTelemetry Collector)"
-      - "No sampling is possible"
-      - "Log sampling"
+      - "Head sampling at 1% of all requests"
+      - "Tail sampling, after the trace is done"
+      - "None: no sampling can do that"
+      - "Log sampling in each service"
     answer: 1
     explanation: "Head sampling decides before anyone knows whether the request will be interesting."
   - id: log-correlation

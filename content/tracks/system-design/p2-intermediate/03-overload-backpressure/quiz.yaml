@@ -6,7 +6,11 @@ questions:
     explanation: "It is busy (throughput) but doing work nobody can use; goodput counts only useful, in-time responses."
   - id: jitter-why
     prompt: "Why add jitter to exponential backoff?"
-    options: ["To make retries faster", "So clients that failed together do not retry in synchronised waves", "To avoid idempotency keys", "To make timeouts shorter"]
+    options:
+      - "To make the retries faster"
+      - "So failed clients don't retry in waves"
+      - "To avoid needing idempotency keys"
+      - "To make the timeouts shorter"
     answer: 1
     explanation: "Without jitter, every client retries at the same instants and recreates the spike."
   - id: layers
@@ -15,16 +19,28 @@ questions:
     explanation: "3 × 3 × 3 = 27: retries multiply across layers, so retry in one place only."
   - id: unbounded
     prompt: "What does an unbounded queue in front of overloaded workers do?"
-    options: ["Prevents overload", "Turns overload into ever-growing latency and memory, serving requests nobody waits for", "Drops old requests automatically", "Applies back-pressure"]
+    options:
+      - "It prevents the overload"
+      - "Latency and memory grow without end"
+      - "It drops old requests by itself"
+      - "It applies back-pressure to clients"
     answer: 1
     explanation: "Nothing pushes back, so the backlog and the age of every item grow until the process fails."
   - id: shed-first
     prompt: "Under overload, which traffic should be shed first?"
-    options: ["Payments", "Logins", "Recommendation prefetches and batch jobs", "Order placement"]
+    options:
+      - "Payment authorisations"
+      - "Login and token refresh"
+      - "Prefetches, batch jobs"
+      - "Order placement calls"
     answer: 2
     explanation: "Best-effort work goes first so that critical requests keep their capacity."
   - id: expired-work
     prompt: "A request has waited in the queue longer than the client's timeout. What should the worker do?"
-    options: ["Process it anyway", "Drop it: the client has given up, and serving it steals capacity from fresh requests", "Move it to the front", "Retry it twice"]
+    options:
+      - "Process it anyway, in order"
+      - "Drop it: the client gave up"
+      - "Move it to the front of the queue"
+      - "Retry it twice, then drop it"
     answer: 1
     explanation: "Work past its deadline is already a failure; dropping it protects the requests that can still succeed."

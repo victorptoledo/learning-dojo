@@ -6,7 +6,11 @@ questions:
     explanation: "Sort by total_exec_time to find the server's cost; mean_exec_time shows what a single user waits for."
   - id: normalised
     prompt: "Why do WHERE id = 1 and WHERE id = 2 appear as one row in pg_stat_statements?"
-    options: ["A bug", "Queries are normalised: constants become parameters, so a query shape is counted once", "Only the first is tracked", "Because of the plan cache"]
+    options:
+      - "A bug in the extension's hashing"
+      - "Constants become parameters"
+      - "Only the first query is tracked"
+      - "Because of the plan cache reuse"
     answer: 1
     explanation: "The queryid identifies the normalised query text."
   - id: monitor-role
@@ -15,7 +19,11 @@ questions:
     explanation: "pg_monitor can read all statistics views and settings without the power to change data."
   - id: first-tuning
     prompt: "A server is slow. What usually gives the biggest gain?"
-    options: ["Doubling shared_buffers", "Fixing the queries at the top of pg_stat_statements", "Raising max_connections", "Turning off autovacuum"]
+    options:
+      - "Doubling shared_buffers"
+      - "Fixing the top queries"
+      - "Raising max_connections"
+      - "Turning off autovacuum"
     answer: 1
     explanation: "Configuration rarely beats a missing index or a bad query; measure first."
   - id: ssd-cost
@@ -25,7 +33,11 @@ questions:
     explanation: "The default random_page_cost of 4 models spinning disks; on SSDs random reads cost about the same as sequential ones."
   - id: sequence-limit
     prompt: "Inserts suddenly fail with 'nextval: reached maximum value of sequence'. What happened?"
-    options: ["The table is full", "An integer (int4) key reached 2,147,483,647", "The WAL is full", "Autovacuum stopped"]
+    options:
+      - "The table is full and needs a VACUUM"
+      - "An int4 key reached 2,147,483,647"
+      - "The WAL is full and refuses writes"
+      - "Autovacuum stopped on the sequence"
     answer: 1
     explanation: "Monitor pg_sequences against the type's maximum and use bigint keys."
   - id: incident-first
@@ -35,6 +47,10 @@ questions:
     explanation: "pg_stat_activity shows each session's state, wait event, transaction start and query."
   - id: os-tools
     prompt: "One backend sits at 100 % CPU and its query looks harmless. Which tool shows which C functions it is spending the time in?"
-    options: ["pg_stat_statements", "perf top -p <pid> (with debug symbols installed)", "VACUUM VERBOSE", "pg_dump"]
+    options:
+      - "pg_stat_statements"
+      - "perf top -p <pid>"
+      - "VACUUM VERBOSE"
+      - "pg_dump --schema"
     answer: 1
     explanation: "perf samples the process's stacks cheaply; strace shows system calls, and gdb pauses it to print a backtrace."

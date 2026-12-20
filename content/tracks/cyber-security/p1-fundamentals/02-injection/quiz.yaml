@@ -8,23 +8,27 @@ questions:
     prompt: "Why do bound parameters prevent SQL injection?"
     options:
       - "They escape quotes more carefully than you would"
-      - "The database parses the statement before the values arrive, so values can only ever be data"
-      - "They encrypt the values"
-      - "They reject values with quotes"
+      - "The statement is parsed first; values stay data"
+      - "They encrypt the values before they are sent"
+      - "They reject any value that contains a quote"
     answer: 1
     explanation: "Statement and values travel separately; no escaping is involved, which is why it cannot be bypassed."
   - id: order-by
     prompt: "The user chooses the sort column. How do you put it into ORDER BY safely?"
     options:
       - "As a bound parameter: ORDER BY ?"
-      - "Escape it with a quote function"
-      - "Map the input through an allow-list of known column names and reject anything else"
-      - "Remove spaces from it"
+      - "Escape it with a quote function first"
+      - "Map it through an allow-list of columns"
+      - "Remove spaces and semicolons from it"
     answer: 2
     explanation: "Identifiers cannot be bound; only your own fixed strings should reach that part of the SQL."
   - id: blind
     prompt: "The app shows a generic error page and never displays database errors. Is SQL injection still exploitable?"
-    options: ["No", "Yes: blind injection reads data through true/false differences or timing", "Only with UNION", "Only on MySQL"]
+    options:
+      - "No: without errors nothing can leak"
+      - "Yes: blind, via true/false or timing"
+      - "Only with a UNION-based injection"
+      - "Only on MySQL, never on others"
     answer: 1
     explanation: "Hiding errors makes exploitation slower, not impossible."
   - id: subprocess
@@ -39,10 +43,10 @@ questions:
   - id: traversal
     prompt: "What is the reliable check that a user-supplied file name stays inside /srv/uploads?"
     options:
-      - "Reject names containing '../'"
-      - "Resolve base / name to an absolute path and check that it is still inside the resolved base"
-      - "URL-decode the name"
-      - "Check the extension"
+      - "Reject any name containing '../'"
+      - "Resolve the path; check it stays in base"
+      - "URL-decode the name before using it"
+      - "Check the extension of the file name"
     answer: 1
     explanation: "String filters miss encodings, absolute paths and symlinks; check the resolved result."
   - id: like

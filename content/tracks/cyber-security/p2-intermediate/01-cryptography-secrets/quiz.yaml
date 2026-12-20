@@ -1,16 +1,20 @@
 questions:
   - id: fast-hash
     prompt: "Why is SHA-256 a bad choice for storing passwords, even with a salt?"
-    options: ["It is broken", "It is designed to be fast, so attackers can test billions of guesses per second", "It produces collisions", "It is too long"]
+    options:
+      - "It is broken and has known preimages"
+      - "It is fast: billions of guesses a second"
+      - "It produces collisions for passwords"
+      - "Its output is too long to store"
     answer: 1
     explanation: "SHA-256 is fine for fingerprints; passwords need a deliberately slow, memory-hard KDF."
   - id: salt
     prompt: "What does a per-user random salt achieve?"
     options:
-      - "It makes each guess slower"
-      - "Equal passwords get different hashes and precomputed tables become useless"
-      - "It encrypts the password"
-      - "It replaces the need for a KDF"
+      - "It makes each guess slower to compute"
+      - "Equal passwords hash differently; no tables"
+      - "It encrypts the password with a key"
+      - "It replaces the need for a slow KDF"
     answer: 1
     explanation: "The salt stops batch attacks across users; the cost parameter makes each guess slow."
   - id: first-choice
@@ -20,15 +24,19 @@ questions:
   - id: nonce-reuse
     prompt: "What happens if two messages are encrypted with AES-GCM using the same key and nonce?"
     options:
-      - "Nothing, the nonce is public"
-      - "Confidentiality and integrity break: plaintexts leak through XOR and forgeries become possible"
-      - "Decryption is slower"
-      - "The second message fails to encrypt"
+      - "Nothing: the nonce is public anyway"
+      - "Plaintexts leak via XOR; forgeries become possible"
+      - "Decryption becomes slower for both of them"
+      - "The second message fails to encrypt at all"
     answer: 1
     explanation: "A nonce must never repeat under one key; use a random 96-bit nonce per message or a counter."
   - id: aead
     prompt: "What does an AEAD mode like AES-GCM give that AES-CBC alone does not?"
-    options: ["Faster encryption", "Integrity: any change to the ciphertext is detected", "Shorter keys", "Compression"]
+    options:
+      - "Faster encryption on all CPUs"
+      - "Integrity: tampering is detected"
+      - "Shorter keys for the same strength"
+      - "Compression of the plaintext"
     answer: 1
     explanation: "Unauthenticated CBC can be modified by an attacker, which led to padding-oracle attacks."
   - id: csprng

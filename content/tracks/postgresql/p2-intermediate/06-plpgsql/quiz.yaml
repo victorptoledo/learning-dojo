@@ -10,17 +10,29 @@ questions:
     explanation: "The index stores the function's results, so they must never change for the same input."
   - id: lying-immutable
     prompt: "A function that reads the table exchange_rates is marked IMMUTABLE. What can go wrong?"
-    options: ["Nothing", "The planner may evaluate it once and reuse a stale result, and an index on it will disagree with the table", "It cannot be called from SQL", "It runs in parallel"]
+    options:
+      - "Nothing: the label is only a hint"
+      - "Results can be cached stale; indexes disagree"
+      - "It cannot be called from SQL at all any more"
+      - "It runs in parallel and returns rows twice"
     answer: 1
     explanation: "It reads data that can change, so it is at most STABLE."
   - id: security-definer
     prompt: "What must a SECURITY DEFINER function always set?"
-    options: ["STRICT", "A fixed search_path (SET search_path = ...)", "PARALLEL SAFE", "COST 1"]
+    options:
+      - "STRICT, to skip NULL inputs"
+      - "A fixed search_path setting"
+      - "PARALLEL SAFE on the function"
+      - "COST 1 so it is inlined"
     answer: 1
     explanation: "Otherwise a caller can shadow a table or function name in a schema earlier in their search_path and run code with the owner's privileges."
   - id: procedure-commit
     prompt: "Why write a batch purge as a PROCEDURE rather than a FUNCTION?"
-    options: ["Procedures are faster", "A procedure can COMMIT between batches, keeping each transaction short", "Functions cannot delete", "Procedures run in parallel"]
+    options:
+      - "Procedures are faster than functions"
+      - "It can COMMIT between the batches"
+      - "Functions cannot delete rows at all"
+      - "Procedures always run in parallel"
     answer: 1
     explanation: "Functions always run inside the caller's transaction; procedures called with CALL can control transactions."
   - id: exception-cost
@@ -30,11 +42,19 @@ questions:
     explanation: "The block must be able to roll back its own work, so it starts a subtransaction. Avoid it inside big loops."
   - id: when-clause
     prompt: "How do you make an AFTER UPDATE trigger run only when status changed?"
-    options: ["Check inside the function and return", "Add WHEN (OLD.status IS DISTINCT FROM NEW.status) to CREATE TRIGGER", "Use FOR EACH STATEMENT", "Use a BEFORE trigger"]
+    options:
+      - "Check inside the function and return early"
+      - "WHEN (OLD.status IS DISTINCT FROM NEW.status)"
+      - "Use FOR EACH STATEMENT instead of ROW"
+      - "Use a BEFORE trigger that cancels it"
     answer: 1
     explanation: "The WHEN clause is evaluated before calling the function, so the call is skipped entirely."
   - id: transition-tables
     prompt: "An UPDATE changes 200,000 rows and a row-level audit trigger makes it slow. What is the alternative?"
-    options: ["A BEFORE trigger", "A statement-level trigger with REFERENCING OLD TABLE ... NEW TABLE, which runs once and inserts all audit rows in one statement", "Disable the trigger", "An INSTEAD OF trigger"]
+    options:
+      - "A BEFORE trigger that writes each audit row"
+      - "A statement trigger with transition tables"
+      - "Disable the trigger for the big update"
+      - "An INSTEAD OF trigger on the table"
     answer: 1
     explanation: "Transition tables expose all changed rows to one call of a statement trigger."

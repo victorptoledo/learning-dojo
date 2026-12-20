@@ -2,15 +2,15 @@ questions:
   - id: lazy
     prompt: "When does `auto v = data | std::views::transform(expensive);` call `expensive`?"
     options:
-      - "Immediately, for every element"
-      - "Only when the view is iterated, once per element read"
-      - "Never: views cannot call functions"
+      - "Immediately, for every element of data"
+      - "Only when iterated, once per element read"
+      - "Never: views cannot call any functions"
     answer: 1
     explanation: "Views are lazy; the work happens as the loop pulls values."
   - id: projection
     prompt: "What does `std::ranges::sort(people, {}, &Person::age);` do?"
     options:
-      - "Sorts people by age, using the default less-than on the projected ages"
+      - "Sorts people by age with the default less-than"
       - "Sorts the ages and throws away the people"
       - "It does not compile: sort needs a lambda"
     answer: 0
@@ -19,24 +19,24 @@ questions:
     prompt: "What does C++23's `| std::ranges::to<std::vector>()` add to a pipeline?"
     options:
       - "It makes the pipeline run in parallel"
-      - "It collects the elements into a new std::vector, deducing the element type"
-      - "It converts the vector to a view"
+      - "It collects the elements into a new vector"
+      - "It converts the vector back into a view"
     answer: 1
     explanation: "ranges::to materialises a range into a container."
   - id: dangling
     prompt: "A function returns `local_vector | std::views::filter(pred)`. What is the problem?"
     options:
-      - "None: the view copies the vector"
-      - "The view refers to local_vector, which is destroyed when the function returns"
-      - "filter cannot be returned from functions"
+      - "None: the view copies the vector it filters"
+      - "The view refers to a vector destroyed on return"
+      - "filter views cannot be returned from functions"
     answer: 1
     explanation: "Views do not own the data they show (unless built from an rvalue as an owning_view)."
   - id: generator
     prompt: "In a function returning `std::generator<int>`, what does `co_yield x;` do?"
     options:
-      - "Returns x and ends the function"
-      - "Hands x to the caller's loop and pauses the function until the next value is requested"
-      - "Starts a new thread"
+      - "Returns x and ends the function for good"
+      - "Hands x to the loop and pauses until the next"
+      - "Starts a new thread that produces the values"
     answer: 1
     explanation: "A generator is a coroutine: it resumes after co_yield when the loop asks for the next element."
   - id: slide

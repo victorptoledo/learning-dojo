@@ -9,15 +9,15 @@ questions:
     options:
       - "assert parse(\"x\") == ValueError"
       - "with pytest.raises(ValueError): parse(\"x\")"
-      - "assert raises(parse(\"x\"))"
+      - "assert isinstance(parse(\"x\"), ValueError)"
     answer: 1
     explanation: "pytest.raises is a context manager that fails the test unless the block raises that exception; match= also checks the message."
   - id: yield-fixture
     prompt: "In a fixture, when does the code after `yield` run?"
     options:
-      - "Before the test"
+      - "Before the test body starts"
       - "After the test, even if it failed"
-      - "Only if the test passed"
+      - "Only if the test passed cleanly"
     answer: 1
     explanation: "The code after yield is the fixture's teardown and runs whatever the test's outcome."
   - id: tmp-path
@@ -32,8 +32,8 @@ questions:
   - id: approx
     prompt: "Why write `assert total == pytest.approx(0.3)` instead of `assert total == 0.3`?"
     options:
-      - "approx is faster"
-      - "Binary floats such as 0.1 + 0.2 are not exactly 0.3, so equality needs a tolerance"
-      - "== does not work in pytest"
+      - "approx is faster than =="
+      - "0.1 + 0.2 is not exactly 0.3"
+      - "== does not work inside pytest"
     answer: 1
     explanation: "pytest.approx compares with a relative tolerance; for money, use Decimal and exact equality instead."

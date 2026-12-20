@@ -7,19 +7,19 @@ questions:
   - id: dictionary
     prompt: "Why does a country column with 50 distinct values compress so well in Parquet?"
     options:
-      - "Parquet drops repeated values"
-      - "Dictionary encoding replaces values with small codes, and run-length encoding collapses repeats"
-      - "Countries are stored as images"
-      - "It is stored only once per file"
+      - "Parquet drops repeated values and keeps only the first one in each file"
+      - "Dictionary encoding uses small codes, and run-length encoding folds repeats"
+      - "Countries are stored as small images that compress well with PNG"
+      - "The country is stored only once per file, in the file footer"
     answer: 1
     explanation: "Low-cardinality columns become compact integer codes."
   - id: pushdown
     prompt: "Row groups have min/max statistics on event_id, but WHERE event_id = 42 still reads every row group. Most likely cause?"
     options:
-      - "Statistics are always ignored"
-      - "event_id values are randomly spread, so every row group's range contains 42; sort or cluster the data"
-      - "The file is compressed"
-      - "Parquet does not support integers"
+      - "Statistics are always ignored when the filter is on an integer column"
+      - "event_id is spread at random, so every range holds 42; sort or cluster"
+      - "The file is compressed, so the reader must decompress all row groups"
+      - "Parquet does not support integers in min/max statistics, only strings"
     answer: 1
     explanation: "Statistics prune only when values are clustered."
   - id: partition-key
@@ -30,18 +30,18 @@ questions:
   - id: small-files
     prompt: "A streaming job writes a new 50 KB file per partition every minute. What is the problem and the fix?"
     options:
-      - "No problem: smaller files are faster"
-      - "Millions of small files make listing and opening dominate query time; write larger batches and compact"
-      - "Parquet files must be exactly 1 MB"
-      - "Use CSV instead"
+      - "No problem: smaller files are always faster to read in parallel"
+      - "Listing and opening millions of files dominates; batch and compact"
+      - "Parquet files must be exactly 1 MB, so each write gets rejected"
+      - "Use CSV instead, since it handles small appends much better"
     answer: 1
     explanation: "Per-file overhead dominates; target files of hundreds of megabytes."
   - id: compaction-safe
     prompt: "How should compaction replace small files without readers seeing missing data?"
     options:
-      - "Delete the small files, then write the big one"
-      - "Write the merged file first, then swap it in (or commit it through the table format), then delete the old files"
-      - "Stop all readers for a day"
-      - "Rename each small file"
+      - "Delete the small files first, then write the big merged one"
+      - "Write the merged file, swap it in (or commit), then delete"
+      - "Stop all readers for a day while the files are rewritten"
+      - "Rename each small file so that readers skip it for a while"
     answer: 1
     explanation: "Writing before deleting (or an atomic commit) means data is never absent."

@@ -2,9 +2,9 @@ questions:
   - id: borrow-checker-in-unsafe
     prompt: "Inside an unsafe block, does the borrow checker still run?"
     options:
-      - "No, unsafe turns every check off"
-      - "Yes: unsafe only allows a few extra operations, such as dereferencing raw pointers"
-      - "Only in debug builds"
+      - "No: unsafe turns every check off"
+      - "Yes: unsafe only allows a few extra operations"
+      - "Only in debug builds, not in release builds"
     answer: 1
     explanation: "unsafe adds five abilities; references, types and slice bounds are still checked."
   - id: raw-pointer-safe-part
@@ -27,7 +27,10 @@ questions:
     explanation: "That is the meaning of a safe abstraction: the unsafe core must check (or make impossible) every input that would break its contract."
   - id: maybeuninit-drop
     prompt: "A container stores values in [MaybeUninit<T>; N]. What happens to the values if it has no Drop impl?"
-    options: ["They are dropped normally", "They are leaked: MaybeUninit never drops its contents", "The program does not compile"]
+    options:
+      - "They are dropped normally with the array"
+      - "They leak: MaybeUninit never drops them"
+      - "The program does not compile without Drop"
     answer: 1
     explanation: "MaybeUninit does not know whether it holds a value, so the container must drop the initialised slots itself."
   - id: miri
@@ -37,8 +40,8 @@ questions:
   - id: cstring
     prompt: "Why do you pass CString::new(\"dojo\").unwrap().as_ptr() to a C function and not \"dojo\".as_ptr()?"
     options:
-      - "A Rust &str is not NUL-terminated, and C reads until it finds a NUL"
-      - "C cannot read UTF-8"
-      - "as_ptr is not allowed on &str"
+      - "A &str has no NUL at the end, and C reads until one"
+      - "C cannot read UTF-8 text, only plain ASCII bytes"
+      - "as_ptr is not allowed on a &str outside unsafe code"
     answer: 0
     explanation: "CString adds the trailing NUL (and rejects inner NULs). Keep the CString alive while C uses the pointer."

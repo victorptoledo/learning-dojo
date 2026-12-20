@@ -1,17 +1,29 @@
 questions:
   - id: btree-depth
     prompt: "Why is a B+tree over a billion rows only about four levels deep?"
-    options: ["It stores only a sample of the rows", "Each node is a page with hundreds of keys, so the fan-out is very high", "It is a binary tree", "It uses hashing"]
+    options:
+      - "It stores only a sample of the rows"
+      - "Page-sized nodes: very high fan-out"
+      - "It is a balanced binary tree inside"
+      - "It uses hashing on top of the tree"
     answer: 1
     explanation: "With a fan-out of ~200, 200⁴ = 1.6 × 10⁹ keys fit in four levels."
   - id: lsm-writes
     prompt: "What makes LSM trees good at heavy write loads?"
-    options: ["They never store data on disk", "Writes go to memory and are flushed as sorted files sequentially; compaction happens in the background", "They lock the whole table", "They skip the log"]
+    options:
+      - "They never store the data on disk"
+      - "Memory, then sequential sorted files"
+      - "They lock the whole table on writes"
+      - "They skip the log to save time"
     answer: 1
     explanation: "Sequential writes are cheap; the cost moves to reads and compaction."
   - id: wal-rule
     prompt: "What does the write-ahead logging rule require?"
-    options: ["Data pages are written before the log", "A change's log record reaches stable storage before the modified page does, and the commit record before the commit returns", "The log is written once a day", "Every page is written at commit"]
+    options:
+      - "Data pages are written before the log"
+      - "Log records hit disk before their pages"
+      - "The log is written out once a day"
+      - "Every changed page is written at commit"
     answer: 1
     explanation: "Then recovery can always redo committed work and undo the rest."
   - id: redo-undo
@@ -26,11 +38,19 @@ questions:
     explanation: "Each read a snapshot and wrote a different row; only serializable isolation prevents it."
   - id: mvcc
     prompt: "What is the main benefit of MVCC?"
-    options: ["It uses less disk space", "Readers see a consistent snapshot and do not block writers, nor writers readers", "It makes deadlocks impossible", "It removes the need for a log"]
+    options:
+      - "It uses less disk space for each row"
+      - "Readers and writers never block"
+      - "It makes deadlocks impossible to hit"
+      - "It removes the need for a WAL log"
     answer: 1
     explanation: "Old versions serve old snapshots; the cost is cleaning them up (VACUUM)."
   - id: group-commit
     prompt: "How does a database commit thousands of transactions per second when each fsync takes about a millisecond?"
-    options: ["It skips fsync", "Group commit: one fsync of the log covers the commit records of many transactions", "It writes the data pages at commit", "It uses more threads"]
+    options:
+      - "It skips fsync for most commits"
+      - "One log fsync covers many commits"
+      - "It writes the data pages at commit"
+      - "It uses more threads to fsync faster"
     answer: 1
     explanation: "Transactions that commit together share one flush of the sequential log."

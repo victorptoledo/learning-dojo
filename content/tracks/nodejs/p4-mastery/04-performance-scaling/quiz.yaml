@@ -19,26 +19,33 @@ questions:
   - id: leak-reachable
     prompt: "Why does an ever-growing Map leak memory even though JavaScript has a garbage collector?"
     options:
-      - "The GC does not collect Maps"
-      - "Its entries are still reachable from the Map, so the GC must keep them"
-      - "Maps are stored outside the heap"
+      - "The GC does not collect Maps, only plain objects and arrays"
+      - "Its entries are still reachable, so the GC must keep them"
+      - "Maps are stored outside the heap, where the GC cannot reach"
     answer: 1
     explanation: "GC frees only unreachable objects. Bound caches with LRU or TTL limits."
   - id: heap-limit
     prompt: "A service runs in a container with a 1 GB memory limit. What is a sensible --max-old-space-size?"
-    options: ["4096", "1024", "About 700-800, leaving room for non-heap memory (buffers, code, stacks)", "0"]
+    options:
+      - "4096, so the heap never runs out of room"
+      - "1024, exactly the size of the container limit"
+      - "About 700-800, leaving room for non-heap memory"
+      - "0, which lets V8 pick the size from the container"
     answer: 2
     explanation: "RSS is more than the heap. A heap limit at the container limit gets the process OOM-killed instead of a clean error."
   - id: snapshots
     prompt: "How do you find what is leaking?"
     options:
-      - "Restart the service every night"
-      - "Take heap snapshots minutes apart under load and compare what grew and what retains it"
-      - "Increase the memory limit"
+      - "Restart the service every night so memory never grows too far"
+      - "Take heap snapshots minutes apart under load and compare them"
+      - "Increase the memory limit until the out-of-memory errors stop"
     answer: 1
     explanation: "Comparison views in DevTools show the objects that accumulate and the references that keep them."
   - id: scale-out
     prompt: "An I/O-bound API is at 100% of one core. What is the usual next step in a container platform?"
-    options: ["Raise UV_THREADPOOL_SIZE", "Run more replicas behind the load balancer, with shared state in Redis or a database", "Rewrite it with worker threads"]
+    options:
+      - "Raise UV_THREADPOOL_SIZE so libuv gets more threads to use"
+      - "Run more replicas behind the load balancer, state in Redis"
+      - "Rewrite the handlers with worker threads for each request"
     answer: 1
     explanation: "One process uses one core for JavaScript; scale horizontally and keep processes stateless."

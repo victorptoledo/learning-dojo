@@ -1,17 +1,26 @@
 questions:
   - id: rename
     prompt: "Why not simply rename a column in one migration and deploy the new code?"
-    options: ["SQL cannot rename columns", "Old instances, cached bundles and old mobile apps still use the old name during and after the deploy", "Renames are slow"]
+    options:
+      - "SQL cannot rename a column in place at all"
+      - "Old instances and apps still use old name"
+      - "Renames lock and slow down large tables"
     answer: 1
     explanation: "Several versions run at once; changes must be compatible."
   - id: expand-first
     prompt: "What is the first step of expand and contract?"
-    options: ["Drop the old column", "Add the new structure alongside the old one", "Update every client"]
+    options:
+      - "Drop the old column first"
+      - "Add the new beside the old"
+      - "Update every client first"
     answer: 1
     explanation: "Expand, migrate readers and writers, then contract."
   - id: backfill
     prompt: "How should a backfill of 50 million rows run?"
-    options: ["One UPDATE in one transaction", "In batches of limited size, with pauses, outside the deploy", "During a maintenance window only"]
+    options:
+      - "One UPDATE in a single transaction"
+      - "In small batches with pauses, apart"
+      - "During a maintenance window only"
     answer: 1
     explanation: "Small transactions avoid long locks and replication lag."
   - id: concurrently
@@ -20,17 +29,26 @@ questions:
     explanation: "Slower, but writes continue during the build."
   - id: kill-switch
     prompt: "A new recommendations widget overloads the database. What stops it fastest?"
-    options: ["A hotfix deploy", "Turning off its ops flag (kill switch)", "Restarting the database"]
+    options:
+      - "A hotfix deploy that removes it"
+      - "Turning off its ops flag"
+      - "Restarting the database"
     answer: 1
     explanation: "Flags change behaviour without a deploy."
   - id: mitigate
     prompt: "Errors spike right after a deploy. What comes first?"
-    options: ["Finding the root cause in the code", "Mitigating: roll back or turn off the flag, then investigate", "Writing the postmortem"]
+    options:
+      - "Find the root cause in the code"
+      - "Mitigate first, then investigate"
+      - "Write the postmortem straight away"
     answer: 1
     explanation: "Restore service first."
   - id: blameless
     prompt: "What makes a postmortem 'blameless'?"
-    options: ["Nobody writes it", "It looks at systems and contributing factors, not at punishing people, so people share what really happened", "It has no action items"]
+    options:
+      - "Nobody writes it, so nobody is blamed"
+      - "It looks at systems, not at punishing"
+      - "It has no action items for anyone"
     answer: 1
     explanation: "Honest timelines need safety; the output is owned action items."
   - id: flag-debt

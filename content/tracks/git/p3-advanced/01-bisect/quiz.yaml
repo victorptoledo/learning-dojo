@@ -10,7 +10,11 @@ questions:
     explanation: "125 means 'cannot test'. 0 is good, other codes from 1 to 127 are bad, 128 and above abort."
   - id: build-fails
     prompt: "In a bisect run script, what should happen when the commit does not even build?"
-    options: ["exit 1, it is bad", "exit 125, so the commit is skipped", "exit 0", "Stop the bisect"]
+    options:
+      - "exit 1, marking it bad"
+      - "exit 125, so it is skipped"
+      - "exit 0, marking it good"
+      - "exit 128, ending the bisect"
     answer: 1
     explanation: "A build failure says nothing about the bug you are hunting, so skip it."
   - id: reset
@@ -21,8 +25,8 @@ questions:
     prompt: "Why keep the bisect test script outside the tracked files?"
     options:
       - "Git refuses to run tracked scripts"
-      - "Checking out old commits would change or remove a tracked script during the search"
-      - "It runs faster"
+      - "Old checkouts would change the script"
+      - "Untracked scripts run faster"
       - "Bisect only accepts absolute paths"
     answer: 1
     explanation: "The script must stay the same while bisect moves through history."

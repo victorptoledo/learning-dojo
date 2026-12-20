@@ -6,26 +6,46 @@ questions:
     explanation: "The document describes the HTTP contract; storage is an implementation detail."
   - id: json-schema
     prompt: "What is the main schema change of OpenAPI 3.1 over 3.0?"
-    options: ["XML only", "Schemas are full JSON Schema 2020-12 (for example type: [string, \"null\"] instead of nullable)", "No more components", "Paths became optional"]
+    options:
+      - "Bodies are XML only, described by XSD files instead"
+      - "Schemas are full JSON Schema 2020-12 (no nullable)"
+      - "No more components: every schema is written inline"
+      - "Paths became optional, so webhooks can stand alone"
     answer: 1
     explanation: "3.1 aligned its schema object with JSON Schema, so standard validators and tools apply."
   - id: operation-id
     prompt: "Why keep operationId unique and stable?"
-    options: ["The spec forbids changing it", "SDK generators use it as the method name, so changing it breaks generated clients", "It sets the URL", "It is the cache key"]
+    options:
+      - "The spec forbids changing it after the first release"
+      - "Generators use it as the method name; changes break SDKs"
+      - "It sets the URL path of the operation on the server"
+      - "It is the cache key used by gateways for the responses"
     answer: 1
     explanation: "An operationId is part of the developer-facing contract once SDKs exist."
   - id: ref
     prompt: "Why define the problem response once under components and $ref it everywhere?"
-    options: ["It is required", "Every operation then documents errors the same way, and a change happens in one place", "It makes responses faster", "YAML cannot repeat keys"]
+    options:
+      - "It is required by the spec for every error response"
+      - "Errors are documented the same way and change in one place"
+      - "It makes the responses faster to serialise on the server"
+      - "YAML cannot repeat the same keys in two different places"
     answer: 1
     explanation: "Reuse in the contract produces consistency in the API."
   - id: design-first-ci
     prompt: "In a design-first workflow, what does oasdiff (or a similar tool) do in CI?"
-    options: ["Formats YAML", "Compares the new document with the released one and fails on breaking changes", "Deploys the API", "Generates load"]
+    options:
+      - "Formats the YAML file to match the team style"
+      - "Diffs with the release; fails on breaking changes"
+      - "Deploys the API to staging after each merge"
+      - "Generates load against the mock server in CI"
     answer: 1
     explanation: "Breaking-change detection turns versioning rules into a red build."
   - id: version-field
     prompt: "What does info.version in an OpenAPI document mean?"
-    options: ["The OpenAPI specification version", "The version of this API document, independent of any /v2 in URLs", "The server's build number", "The JSON Schema draft"]
+    options:
+      - "The OpenAPI specification version the file uses"
+      - "This document's version, apart from any /v2 in URLs"
+      - "The server's build number from the CI pipeline"
+      - "The JSON Schema draft used by the schemas"
     answer: 1
     explanation: "The spec version is the top-level openapi field; info.version versions your contract."

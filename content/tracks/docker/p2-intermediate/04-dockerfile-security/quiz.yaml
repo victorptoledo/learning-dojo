@@ -7,24 +7,28 @@ questions:
   - id: numeric-user
     prompt: "Why prefer USER 10001:10001 over USER app?"
     options:
-      - "Names are not allowed"
-      - "Orchestrators such as Kubernetes can verify a numeric user is not root, and it works without /etc/passwd"
-      - "Numbers are faster"
+      - "User names are not allowed in USER"
+      - "It can be checked as non-root without passwd"
+      - "Numeric IDs are faster to resolve"
       - "It makes the image smaller"
     answer: 1
     explanation: "runAsNonRoot checks the numeric UID; a name could map to 0."
   - id: chown-volume
     prompt: "The app runs as user app and writes to the volume at /data, but gets permission denied. What is the right fix?"
     options:
-      - "Run the container as root"
-      - "Create /data and chown it to app in the image before VOLUME"
-      - "chmod 777 everything"
-      - "Remove the volume"
+      - "Run the container as root instead"
+      - "chown /data to app before VOLUME"
+      - "chmod 777 everything in the image"
+      - "Remove the volume and write in place"
     answer: 1
     explanation: "An empty volume is seeded from the image directory, ownership included."
   - id: distroless-why
     prompt: "What does a distroless runtime image take away from an attacker who gets code execution?"
-    options: ["The network", "A shell, a package manager and tools like curl", "The kernel", "The application binary"]
+    options:
+      - "Access to the network"
+      - "A shell, apt and curl"
+      - "The host's kernel"
+      - "The application binary"
     answer: 1
     explanation: "With no shell or tools, post-exploitation is much harder."
   - id: healthcheck-states

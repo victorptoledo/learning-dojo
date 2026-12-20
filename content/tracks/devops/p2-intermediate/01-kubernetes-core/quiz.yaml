@@ -2,19 +2,19 @@ questions:
   - id: reconcile
     prompt: "A node with one of three replicas dies. What brings the Deployment back to three?"
     options:
-      - "An operator runs kubectl scale"
-      - "The ReplicaSet controller sees two Pods where three are desired and creates one"
-      - "The kubelet on the dead node"
-      - "etcd restarts the Pod"
+      - "An operator runs kubectl scale by hand"
+      - "The ReplicaSet controller creates a new Pod"
+      - "The kubelet on the node that died"
+      - "etcd restarts the Pod on another node"
     answer: 1
     explanation: "Controllers continuously compare spec and status and act on the difference."
   - id: readiness
     prompt: "What happens to a Pod whose readiness probe fails?"
     options:
-      - "It is restarted"
-      - "It is removed from its Services' endpoints until the probe passes again"
-      - "It is deleted"
-      - "Nothing"
+      - "It is restarted by the kubelet"
+      - "It leaves its Services' endpoints"
+      - "It is deleted and rescheduled"
+      - "Nothing happens to it at all"
     answer: 1
     explanation: "Readiness controls traffic; liveness controls restarts."
   - id: max-unavailable
@@ -46,8 +46,8 @@ questions:
   - id: secrets-encoding
     prompt: "Are Kubernetes Secrets encrypted by default?"
     options:
-      - "Yes, with AES"
-      - "No: they are base64-encoded; enable encryption at rest and restrict access, or sync them from a vault"
+      - "Yes, with AES-256 by the API server"
+      - "No: just base64; add encryption at rest"
       - "Only in the default namespace"
       - "Only if the Pod runs as root"
     answer: 1

@@ -2,17 +2,17 @@ questions:
   - id: port-vs-target
     prompt: "A Service has port: 80 and targetPort: 8080. Which statement is right?"
     options:
-      - "Clients connect to 8080, the container listens on 80"
-      - "Clients connect to the Service on 80, and traffic is forwarded to 8080 in the Pods"
-      - "Both ports are opened on every node"
-      - "The Service listens on both"
+      - "Clients use 8080; the container listens on 80"
+      - "Clients use 80; it forwards to 8080 in Pods"
+      - "Both ports are opened on every single node"
+      - "The Service listens on both ports at once"
     answer: 1
     explanation: "port is the Service's own port; targetPort is where the process in the container listens."
   - id: no-endpoints
     prompt: "kubectl describe svc web shows Endpoints: <none>. What is the most likely cause?"
     options:
-      - "CoreDNS is down"
-      - "The selector matches no ready Pod: a label typo or failing readiness probes"
+      - "CoreDNS is down in the cluster"
+      - "The selector matches no ready Pod"
       - "The Service type is ClusterIP"
       - "kube-proxy is not installed"
     answer: 1
@@ -25,19 +25,19 @@ questions:
   - id: headless
     prompt: "What does a headless Service (clusterIP: None) return for its DNS name?"
     options:
-      - "Nothing"
-      - "The IP addresses of the ready Pods themselves"
-      - "The node IPs"
+      - "Nothing at all"
+      - "The ready Pods' IPs"
+      - "The IPs of the nodes"
       - "A random virtual IP"
     answer: 1
     explanation: "With no virtual IP, DNS answers with the Pod IPs, and StatefulSet Pods get individual names."
   - id: kube-proxy
     prompt: "How does a connection to a ClusterIP reach a Pod?"
     options:
-      - "Through a proxy process running inside the Service"
-      - "kube-proxy on each node programs kernel rules that rewrite the virtual IP to a Pod IP"
-      - "CoreDNS forwards the packets"
-      - "The API server relays the traffic"
+      - "A proxy process runs inside the Service object"
+      - "kube-proxy programs node rules to a Pod IP"
+      - "CoreDNS forwards the packets to the Pods"
+      - "The API server relays all of the traffic"
     answer: 1
     explanation: "iptables, IPVS or nftables rules do the work; the virtual IP is not bound to any interface."
   - id: lb-type

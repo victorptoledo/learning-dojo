@@ -1,51 +1,55 @@
 questions:
   - id: green-but-wrong
     prompt: "Every task succeeded, but the dashboard shows 30% less revenue than usual. Which kind of monitoring catches this?"
-    options: ["Task failure alerts", "Data observability: volume and distribution checks against history", "CPU alerts", "Disk usage alerts"]
+    options:
+      - "Task failure alerts from the orchestrator"
+      - "Volume and distribution checks against history"
+      - "CPU alerts on the warehouse compute clusters"
+      - "Disk usage alerts on the storage buckets"
     answer: 1
     explanation: "Data can be wrong while jobs are green; check the data itself."
   - id: slo
     prompt: "Which is a well-formed data SLO?"
     options:
-      - "The data should be good"
-      - "Yesterday's revenue is published by 08:00 on 99% of days"
-      - "The pipeline never fails"
-      - "Queries are fast"
+      - "The data should be good and complete every day"
+      - "Yesterday's revenue is out by 08:00 on 99% of days"
+      - "The pipeline never fails, on any day of the year"
+      - "Queries against the revenue tables are always fast"
     answer: 1
     explanation: "An SLO names a measurable indicator, a threshold and a target over time."
   - id: communicate
     prompt: "At 07:00 you discover the revenue table is wrong; finance meets at 09:00. What comes first after confirming?"
     options:
-      - "Silently fix it and hope"
-      - "Tell the consumers which data is affected, then contain and fix"
-      - "Write the postmortem"
-      - "Delete the table"
+      - "Silently fix it and hope nobody noticed the numbers"
+      - "Tell consumers what is affected, then contain and fix"
+      - "Write the postmortem before touching anything else"
+      - "Delete the table so nobody can read wrong numbers"
     answer: 1
     explanation: "Early communication prevents decisions on wrong numbers."
   - id: compare
     prompt: "You rewrote a core model. What is the safest way to release it?"
     options:
-      - "Replace it in production and watch"
-      - "Build it next to the old one, compare outputs (counts, totals, samples), then switch"
-      - "Release on Friday evening"
-      - "Ask consumers to test"
+      - "Replace it in production and watch the dashboards"
+      - "Build it beside the old one, compare outputs, then switch"
+      - "Release it on Friday evening when traffic is lowest"
+      - "Ask the consumers to test it in production for a week"
     answer: 1
     explanation: "Diffing outputs before switching catches unintended changes."
   - id: cost
     prompt: "Warehouse costs doubled after a new dashboard. Which change usually helps most?"
     options:
-      - "Bigger warehouses"
-      - "Make its queries prune: filter on partition or cluster columns, and serve it from an incremental aggregate"
-      - "More dashboards"
-      - "Disable caching"
+      - "Bigger warehouses, so each query finishes sooner"
+      - "Prune on partition columns and use an incremental aggregate"
+      - "More dashboards, so the load is spread over more queries"
+      - "Disable caching, so results are always computed fresh"
     answer: 1
     explanation: "Cost follows data scanned; read less."
   - id: postmortem
     prompt: "What makes a postmortem useful?"
     options:
-      - "Finding who to blame"
-      - "A timeline, impact, root cause, why detection was slow, and owned follow-up actions"
-      - "A long document nobody reads"
-      - "Skipping it when the fix was quick"
+      - "Finding who to blame and making sure it is written down"
+      - "Timeline, impact, root cause, slow detection, owned actions"
+      - "A long document with every log line that nobody will read"
+      - "Skipping it whenever the fix was quick and easy to apply"
     answer: 1
     explanation: "Blameless postmortems turn incidents into concrete improvements."

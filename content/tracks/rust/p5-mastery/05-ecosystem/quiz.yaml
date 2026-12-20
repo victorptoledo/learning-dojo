@@ -1,17 +1,29 @@
 questions:
   - id: data-model
     prompt: "Why do serde_json, toml and serde_yaml all work with the same #[derive(Serialize)] struct?"
-    options: ["They share one parser", "The type serializes into serde's data model, and each format implements a Serializer for that model", "derive generates code for every format", "They convert through JSON"]
+    options:
+      - "They share one parser under the hood"
+      - "Each format implements serde's data model"
+      - "derive generates code for every format"
+      - "They all convert through JSON first"
     answer: 1
     explanation: "Types and formats meet in the middle: N types plus M formats instead of N times M impls."
   - id: semver
     prompt: "Cargo.toml says serde = \"1.0\". Which version can cargo update choose?"
-    options: ["Only 1.0.0", "Any 1.x.y at or above 1.0.0", "Any version", "2.0.0 if it exists"]
+    options:
+      - "Only exactly 1.0.0"
+      - "Any 1.x.y from 1.0.0 up"
+      - "Any version at all"
+      - "2.0.0 if it exists"
     answer: 1
     explanation: "A plain requirement is a caret requirement: compatible versions under the next major."
   - id: features
     prompt: "Why must Cargo features only add functionality, never remove it?"
-    options: ["crates.io rejects others", "Cargo unifies features across the graph, so another crate may turn yours on", "Features are compiled at run time", "It is only a style rule"]
+    options:
+      - "crates.io rejects any other kind"
+      - "Cargo unifies features across the graph"
+      - "Features are switched on at run time"
+      - "It is only a style rule, not enforced"
     answer: 1
     explanation: "If two dependents ask for different features, both are enabled for the single copy of the crate."
   - id: proptest
@@ -20,11 +32,19 @@ questions:
     explanation: "It shrinks the failing input to a minimal case and reports that."
   - id: doctest
     prompt: "A code example in a /// comment stops compiling after a refactor. When do you find out?"
-    options: ["Never", "At the next cargo test, because doc tests run", "Only when docs.rs builds", "Only with cargo doc"]
+    options:
+      - "Never: doc comments are not compiled"
+      - "At the next cargo test, which runs them"
+      - "Only when docs.rs builds the crate"
+      - "Only when you run cargo doc locally"
     answer: 1
     explanation: "cargo test compiles and runs doc examples, so they cannot rot silently."
   - id: yank
     prompt: "You published 1.4.0 with a serious bug. What does cargo yank do?"
-    options: ["Deletes it from crates.io", "Stops new lock files from choosing it, but existing ones still build", "Publishes 1.4.1", "Removes it from docs.rs"]
+    options:
+      - "Deletes it from crates.io for good"
+      - "New lock files skip it; old ones still build"
+      - "Publishes 1.4.1 with the bug fixed"
+      - "Removes its pages from docs.rs"
     answer: 1
     explanation: "Published versions are permanent; yank only hides them from new resolutions."
