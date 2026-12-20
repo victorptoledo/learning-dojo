@@ -32,7 +32,11 @@ items:
     skills: [computer-science.data-representation]
     difficulty: 2
     prompt: "Which is the right way to test whether two computed doubles a and b are equal for practical purposes?"
-    options: ["a == b", "Math.abs(a - b) <= a tolerance scaled to their magnitude", "Compare their string forms", "Cast both to int"]
+    options:
+      - "a == b, since doubles are exact"
+      - "|a - b| within a scaled tolerance"
+      - "Compare their string forms"
+      - "Cast both to long and compare"
     answer: 1
     explanation: "Rounding makes exact equality fragile; compare within a relative or absolute tolerance."
   - id: p1-utf8-length
@@ -55,7 +59,11 @@ items:
     skills: [computer-science.logic-circuits, computer-science.cpu-architecture]
     difficulty: 3
     prompt: "Why do compilers replace x / 16 on unsigned integers with x >> 4?"
-    options: ["They give different results", "A shift is a few wires or one cheap instruction, while division takes tens of cycles", "Shifts use less memory", "Division is not supported by CPUs"]
+    options:
+      - "They give different results anyway"
+      - "A shift costs a cycle; division tens"
+      - "Shifts use less memory than division"
+      - "CPUs have no division instruction"
     answer: 1
     explanation: "For signed values they add a small fix-up so negative numbers still round toward zero."
   - id: p1-pipeline-stall
@@ -63,7 +71,11 @@ items:
     skills: [computer-science.cpu-architecture]
     difficulty: 3
     prompt: "An instruction needs the result of a load issued just before it. What does a pipelined CPU typically do?"
-    options: ["Uses the old register value", "Stalls for a cycle or more (or forwards the value when it arrives)", "Raises an exception", "Skips the instruction"]
+    options:
+      - "Uses the old register value"
+      - "Stalls, or forwards the value"
+      - "Raises an exception for it"
+      - "Skips the dependent instruction"
     answer: 1
     explanation: "A load-use data hazard: forwarding cannot deliver data before the memory stage has it."
   - id: p1-cache-tag
@@ -78,7 +90,11 @@ items:
     skills: [computer-science.memory-hierarchy]
     difficulty: 2
     prompt: "Why is iterating over an array of 10 million ints usually much faster than over a linked list of the same ints?"
-    options: ["Arrays use fewer instructions per element", "The array is contiguous, so each cache line brings many elements and the prefetcher helps; list nodes are scattered", "Linked lists are stored on disk", "The compiler cannot optimise lists"]
+    options:
+      - "Arrays need fewer instructions per element"
+      - "Contiguous: one cache line holds many"
+      - "Linked lists are stored on disk"
+      - "The compiler cannot optimise lists"
     answer: 1
     explanation: "Spatial locality and prefetching versus pointer chasing with a miss per node."
   - id: p1-preemption
@@ -86,7 +102,11 @@ items:
     skills: [computer-science.processes-scheduling]
     difficulty: 2
     prompt: "What distinguishes a preemptive scheduler?"
-    options: ["It never switches threads", "It can take the CPU away from a running thread, for example when its time slice ends", "It runs jobs strictly in arrival order", "It only schedules processes, not threads"]
+    options:
+      - "It never switches threads on its own"
+      - "It can take the CPU from a running thread"
+      - "It runs jobs strictly in arrival order"
+      - "It schedules processes, never threads"
     answer: 1
     explanation: "A timer interrupt lets the kernel switch even if the thread never yields."
   - id: p1-rr-quantum
@@ -110,7 +130,11 @@ items:
     skills: [computer-science.virtual-memory, computer-science.memory-hierarchy]
     difficulty: 3
     prompt: "Why can 2 MiB huge pages speed up a database with a 64 GiB buffer pool?"
-    options: ["They compress memory", "Each TLB entry covers 512 times more memory, so far fewer TLB misses and page walks", "They avoid the page cache", "They make memory non-volatile"]
+    options:
+      - "They compress memory pages"
+      - "Each TLB entry covers far more"
+      - "They bypass the page cache"
+      - "They make memory non-volatile"
     answer: 1
     explanation: "TLB reach grows with page size."
   - id: p2-segfault
@@ -118,7 +142,11 @@ items:
     skills: [computer-science.virtual-memory]
     difficulty: 2
     prompt: "A C program writes to a string literal stored in a read-only page. What happens?"
-    options: ["The write succeeds", "The MMU raises a protection fault and the kernel sends SIGSEGV", "The page is copied silently", "The kernel swaps the page out"]
+    options:
+      - "The write simply succeeds"
+      - "A protection fault, then SIGSEGV"
+      - "The page is copied silently"
+      - "The kernel swaps the page out"
     answer: 1
     explanation: "The page table entry is not writable."
   - id: p2-hardlink
@@ -126,7 +154,11 @@ items:
     skills: [computer-science.file-systems]
     difficulty: 3
     prompt: "You create a hard link b to file a, then delete a. What happens to the data?"
-    options: ["It is deleted", "It remains reachable through b, because the inode's link count is still 1", "b becomes a dangling link", "b becomes empty"]
+    options:
+      - "It is deleted together with a"
+      - "It stays reachable through b"
+      - "b becomes a dangling link"
+      - "b becomes an empty file"
     answer: 1
     explanation: "Names are directory entries; the inode lives while it has links (or open descriptors)."
   - id: p2-group-commit
@@ -134,7 +166,11 @@ items:
     skills: [computer-science.file-systems]
     difficulty: 3
     prompt: "A logger calls fsync after every line and handles 500 lines per second. Which change raises throughput the most while keeping a bounded loss window?"
-    options: ["Use a bigger disk", "Buffer lines and fsync every few milliseconds or every N lines", "Remove fsync entirely", "Write each line to a new file"]
+    options:
+      - "Use a bigger, faster disk"
+      - "Batch lines; fsync every few ms"
+      - "Remove fsync calls entirely"
+      - "Write each line to a new file"
     answer: 1
     explanation: "One flush covers many lines: group commit."
   - id: p2-ttl
@@ -142,7 +178,11 @@ items:
     skills: [computer-science.networking]
     difficulty: 2
     prompt: "What does traceroute rely on to discover the routers on a path?"
-    options: ["DNS", "Packets with increasing IP TTL values, each router reporting when TTL reaches 0", "TCP retransmissions", "ARP"]
+    options:
+      - "DNS lookups of each hop"
+      - "Rising TTLs that expire hop by hop"
+      - "TCP retransmission timers"
+      - "ARP requests on each link"
     answer: 1
     explanation: "Each hop decrements TTL and sends back an ICMP Time Exceeded message."
   - id: p2-udp-dns
@@ -150,7 +190,11 @@ items:
     skills: [computer-science.networking]
     difficulty: 2
     prompt: "Why does DNS normally use UDP rather than TCP?"
-    options: ["UDP encrypts data", "Queries and answers are small, and avoiding a handshake saves a round trip", "TCP cannot carry text", "Routers block TCP"]
+    options:
+      - "UDP encrypts the data"
+      - "Small messages, no handshake"
+      - "TCP cannot carry text"
+      - "Routers often block TCP"
     answer: 1
     explanation: "It falls back to TCP for large responses and zone transfers."
   - id: p2-assoc
@@ -158,7 +202,11 @@ items:
     skills: [computer-science.compilers]
     difficulty: 3
     prompt: "In a recursive-descent parser, how is a left-associative operator such as - usually implemented?"
-    options: ["With a left-recursive rule", "With a loop that keeps combining the result so far with the next operand", "With a right-recursive rule", "In the lexer"]
+    options:
+      - "With a left-recursive grammar rule"
+      - "A loop folding each operand in"
+      - "With a right-recursive grammar rule"
+      - "In the lexer, before parsing"
     answer: 1
     explanation: "expr := term ('-' term)* builds ((a − b) − c)."
   - id: p2-semantic
@@ -166,7 +214,11 @@ items:
     skills: [computer-science.compilers]
     difficulty: 2
     prompt: "Which compiler phase reports \"undefined variable x\"?"
-    options: ["The lexer", "Semantic analysis (name resolution with a symbol table)", "Code generation", "The linker"]
+    options:
+      - "The lexer"
+      - "Semantic analysis"
+      - "Code generation"
+      - "The linker"
     answer: 1
     explanation: "The parser only knows the shape; names are resolved afterwards."
   # ---- P3 Advanced -------------------------------------------------------------
@@ -182,7 +234,11 @@ items:
     skills: [computer-science.automata, computer-science.compilers]
     difficulty: 3
     prompt: "Why can a lexer be implemented as a finite automaton but a parser for arithmetic expressions cannot?"
-    options: ["Lexers are older", "Tokens are regular languages, while nested parentheses need unbounded memory (a stack)", "Parsers must be written by hand", "Finite automata are too slow"]
+    options:
+      - "Lexers were invented earlier"
+      - "Nesting needs a stack; tokens don't"
+      - "Parsers must be written by hand"
+      - "Finite automata are too slow"
     answer: 1
     explanation: "Nesting is context free, not regular."
   - id: p3-turing-complete
@@ -198,7 +254,11 @@ items:
     skills: [computer-science.computability]
     difficulty: 4
     prompt: "Why can no tool decide, for every pair of Java methods, whether they compute the same function?"
-    options: ["Java is too slow", "Program equivalence is a non-trivial semantic property, undecidable by Rice's theorem (it would solve halting)", "It requires a quantum computer", "Methods may have side effects"]
+    options:
+      - "Java runs too slowly to compare"
+      - "It is undecidable (Rice's theorem)"
+      - "It requires a quantum computer"
+      - "Methods may have side effects"
     answer: 1
     explanation: "Compare P with a method that loops forever: equivalence would decide whether P halts."
   - id: p3-np-check
@@ -206,7 +266,11 @@ items:
     skills: [computer-science.complexity-classes]
     difficulty: 3
     prompt: "Why is Sudoku (generalised to n² × n² grids) in NP?"
-    options: ["It needs exponential time", "A filled grid can be checked against the rules in polynomial time", "It has no solution", "It is a decision about halting"]
+    options:
+      - "It needs exponential time"
+      - "A grid is checked in poly time"
+      - "Some grids have no solution"
+      - "It is a question about halting"
     answer: 1
     explanation: "Generalised Sudoku is in fact NP-complete."
   - id: p3-2sat
@@ -222,7 +286,11 @@ items:
     skills: [computer-science.concurrency]
     difficulty: 3
     prompt: "Which change makes a shared counter incremented by many threads correct?"
-    options: ["Declaring it volatile", "Using an atomic fetch-and-add (or a CAS loop, or a lock)", "Incrementing it twice", "Reading it before writing"]
+    options:
+      - "Declaring it volatile"
+      - "An atomic fetch-and-add"
+      - "Incrementing it twice"
+      - "Reading it before writing"
     answer: 1
     explanation: "volatile gives visibility, not atomic read-modify-write."
   - id: p3-lock-order
@@ -230,7 +298,11 @@ items:
     skills: [computer-science.concurrency]
     difficulty: 3
     prompt: "Thread 1 locks A then B; thread 2 locks B then A. What is the simplest fix for the resulting deadlock risk?"
-    options: ["Add sleeps", "Make both threads acquire A before B", "Use more threads", "Use volatile variables"]
+    options:
+      - "Add short sleeps between locks"
+      - "Lock A before B in both threads"
+      - "Use more threads for the work"
+      - "Make the variables volatile"
     answer: 1
     explanation: "A consistent lock order removes circular wait."
   # ---- P4 Mastery --------------------------------------------------------------
@@ -239,7 +311,11 @@ items:
     skills: [computer-science.database-internals]
     difficulty: 3
     prompt: "A database writes a modified data page to disk before the log record describing the change. What can go wrong?"
-    options: ["Nothing", "After a crash, recovery may find a change it cannot undo, breaking atomicity", "The page is compressed", "The query planner gets confused"]
+    options:
+      - "Nothing: order does not matter"
+      - "A change recovery cannot undo"
+      - "The page ends up compressed"
+      - "The query planner is confused"
     answer: 1
     explanation: "That violates the write-ahead rule."
   - id: p4-crc-tail
@@ -247,7 +323,11 @@ items:
     skills: [computer-science.database-internals, computer-science.file-systems]
     difficulty: 3
     prompt: "Why do write-ahead logs put a length and a checksum in front of every record?"
-    options: ["To compress the log", "So recovery can detect a record torn by a crash and stop replaying there", "To encrypt the data", "To sort the records"]
+    options:
+      - "To compress the log"
+      - "To spot torn records"
+      - "To encrypt the data"
+      - "To sort the records"
     answer: 1
     explanation: "A partially written tail fails the checksum and is discarded."
   - id: p4-lsm-reads
@@ -255,7 +335,11 @@ items:
     skills: [computer-science.database-internals]
     difficulty: 3
     prompt: "What helps an LSM tree avoid reading every SSTable for a key that does not exist?"
-    options: ["A B+tree root", "A Bloom filter per SSTable", "A larger memtable", "Two-phase locking"]
+    options:
+      - "A B+tree root"
+      - "A Bloom filter per SSTable"
+      - "A larger memtable"
+      - "Two-phase locking"
     answer: 1
     explanation: "A Bloom filter answers \"definitely not here\" without I/O."
   - id: p4-snapshot-isolation
@@ -278,6 +362,10 @@ items:
     skills: [computer-science.systems-thinking]
     difficulty: 3
     prompt: "p50 latency is steady but p99 doubles once a minute for about a second. Which cause fits best?"
-    options: ["A slow network link for every request", "A periodic event such as a GC pause, a checkpoint or a cron job competing for resources", "A wrong index for every query", "DNS being slow for every request"]
+    options:
+      - "A slow network link for all requests"
+      - "A periodic GC pause or checkpoint"
+      - "A wrong index used by every query"
+      - "DNS being slow for every request"
     answer: 1
     explanation: "Periodic tails point to periodic work; a constant cause would move p50 too."
