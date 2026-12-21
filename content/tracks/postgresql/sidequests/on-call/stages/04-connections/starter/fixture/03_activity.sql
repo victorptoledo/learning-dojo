@@ -16,7 +16,8 @@ CREATE TABLE activity_samples (
 );
 
 CREATE TABLE server_settings (name text PRIMARY KEY, setting integer NOT NULL);
-INSERT INTO server_settings VALUES ('max_connections', 100), ('superuser_reserved_connections', 3);
+INSERT INTO server_settings VALUES ('max_connections', 100), ('superuser_reserved_connections', 3),
+    ('reserved_connections', 0);
 
 -- 61 samples. The web app holds 60 connections, a few active at a time; the worker 20, busy at
 -- the top of each minute; reports 5, mostly idle. Two sessions of the admin tool and one of

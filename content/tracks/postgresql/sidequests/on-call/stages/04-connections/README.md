@@ -1,6 +1,6 @@
 The server is at 87 of its 97 client connections, and the web team wants to double its
 instances. `fixture/03_activity.sql` holds `pg_stat_activity` sampled every 10 seconds for ten
-minutes (`activity_samples`) and two settings (`server_settings`). Most of those connections do
+minutes (`activity_samples`) and three settings (`server_settings`). Most of those connections do
 nothing: a pool such as PgBouncer in transaction mode could serve them with far fewer.
 
 `idle_in_transaction.sql`: at the last sample, the sessions `idle in transaction` for more than a
@@ -17,5 +17,7 @@ application had no session at all counts as 0, so build the full grid of applica
 samples before counting.
 
 `connection_budget.sql`: one row: `available` (`max_connections` minus
-`superuser_reserved_connections`), `peak_today` (the most sessions at one sample), `with_pools`
-(the sum of the pool sizes) and `fits` (whether the pools fit in what is available).
+`superuser_reserved_connections` and `reserved_connections`, the slots kept since PostgreSQL 16
+for roles with `pg_use_reserved_connections`, such as a monitoring agent), `peak_today` (the
+most sessions at one sample), `with_pools` (the sum of the pool sizes) and `fits` (whether the
+pools fit in what is available).

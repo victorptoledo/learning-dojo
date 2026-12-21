@@ -46,6 +46,15 @@ SELECT dojo.query_eq(
 );
 
 SELECT dojo.script_eq(
+    'connections reserved for monitoring are not available to the pools',
+    NULL,
+    $$SELECT available, fits FROM budget$$,
+    $$VALUES (92, true)$$,
+    setup => $$UPDATE server_settings SET setting = 5 WHERE name = 'reserved_connections';
+               SELECT oncall_test.as_view('connection_budget.sql', 'budget')$$
+);
+
+SELECT dojo.script_eq(
     'a smaller server shows when the pools no longer fit',
     NULL,
     $$SELECT available, fits FROM budget$$,

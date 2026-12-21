@@ -17,9 +17,11 @@ peak AS (
     SELECT max(n) AS n FROM (SELECT count(*) AS n FROM activity_samples GROUP BY captured_at) AS per_sample
 )
 SELECT (SELECT setting FROM server_settings WHERE name = 'max_connections')
-         - (SELECT setting FROM server_settings WHERE name = 'superuser_reserved_connections') AS available,
+         - (SELECT setting FROM server_settings WHERE name = 'superuser_reserved_connections')
+         - (SELECT setting FROM server_settings WHERE name = 'reserved_connections') AS available,
        peak.n AS peak_today,
        pools.total AS with_pools,
        pools.total <= (SELECT setting FROM server_settings WHERE name = 'max_connections')
-                      - (SELECT setting FROM server_settings WHERE name = 'superuser_reserved_connections') AS fits
+                      - (SELECT setting FROM server_settings WHERE name = 'superuser_reserved_connections')
+                      - (SELECT setting FROM server_settings WHERE name = 'reserved_connections') AS fits
 FROM pools, peak
