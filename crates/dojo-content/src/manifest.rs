@@ -351,6 +351,18 @@ pub struct SidequestManifest {
     pub skills: Vec<String>,
     pub runner: RunnerManifest,
     pub stages: Vec<SidequestStageManifest>,
+    /// D093: a good portfolio project, with what its published README needs.
+    #[serde(default)]
+    pub portfolio: Option<PortfolioManifest>,
+}
+
+/// `portfolio:` in a sidequest manifest (D093).
+#[derive(Debug, Deserialize)]
+pub struct PortfolioManifest {
+    pub pitch: String,
+    pub run: String,
+    #[serde(default)]
+    pub ideas: Vec<String>,
 }
 
 /// A stage, laid out in `stages/NN-<id>/` (README.md, tests/, reference/, starter/).

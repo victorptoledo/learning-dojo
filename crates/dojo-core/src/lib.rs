@@ -44,7 +44,8 @@ pub use requirement::{
 };
 pub use review::{Card, ReviewItem};
 pub use sidequest::{
-    CheckPart, Milestone, SIDEQUEST_STAGE_XP, Sidequest, SidequestRequirement, SidequestStage,
+    CheckPart, Milestone, Portfolio, SIDEQUEST_STAGE_XP, Sidequest, SidequestRequirement,
+    SidequestStage,
 };
 pub use track::{
     Archetype, Belt, Bridge, ContentStatus, Exercise, GENERIC_BRIDGE, KATA_LANGUAGES, Kata,
