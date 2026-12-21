@@ -525,6 +525,7 @@ pub fn footer_text(app: &App) -> String {
         }) => {
             keys.push("[Enter] Start or open".into());
             keys.push("[C] Check the stage".into());
+            keys.push("[A] AI review".into());
         }
         Some(TreeRow::Item { .. }) => keys.push("[Enter] Open the exam".into()),
         Some(TreeRow::Divider) | None => {}
@@ -848,7 +849,7 @@ const HELP: &[(&str, &[(&str, &str)])] = &[
             ("L", "kata language"),
             (
                 "A",
-                "lesson exercise: write and self-check · kata: AI review prompt",
+                "lesson exercise: write and self-check · kata or sidequest: AI review prompt",
             ),
             ("PgUp/PgDn", "scroll the right panel"),
         ],

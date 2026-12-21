@@ -599,6 +599,57 @@ fn a_locked_sidequest_says_what_is_missing_and_ignores_saves() {
 }
 
 #[test]
+fn a_on_a_sidequest_writes_a_design_review_prompt_with_its_files() {
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    init_repo(h.workspace.path());
+    select(&mut h.app, "rust.p0.setup");
+    h.app
+        .profile
+        .apply(&dojo_core::ProgressEvent::NodeCompleted {
+            track_id: "rust".into(),
+            node_id: "rust.p1.checkpoint".into(),
+            xp: 0,
+            on: App::today(),
+        });
+    h.app.open_sidequests();
+    assert_eq!(h.app.selected_sidequest().unwrap().id, CALCULATOR);
+
+    h.app.review_selected_sidequest();
+    assert!(
+        status(&h.app).contains("Start the sidequest first"),
+        "{}",
+        status(&h.app)
+    );
+
+    h.app.start_sidequest();
+    h.app.review_selected_sidequest();
+    assert!(
+        status(&h.app).contains("Review prompt"),
+        "{}",
+        status(&h.app)
+    );
+    assert!(
+        status(&h.app).contains("Attach: src/main.rs"),
+        "{}",
+        status(&h.app)
+    );
+    let prompt = std::fs::read_to_string(h.app.prompt_path(CALCULATOR)).unwrap();
+    assert!(
+        prompt.contains("Sidequest N1: Terminal calculator"),
+        "{prompt}"
+    );
+    assert!(
+        prompt.contains("1. Numbers and the four operators (open)"),
+        "{prompt}"
+    );
+    assert!(
+        !prompt.contains("2. Parentheses"),
+        "later stages stay hidden: {prompt}"
+    );
+    assert!(prompt.contains("- `src/main.rs`"), "{prompt}");
+}
+
+#[test]
 fn a_sidequest_opens_its_stages_one_at_a_time_and_earns_its_badge() {
     let mut h = harness(
         memory_store(),

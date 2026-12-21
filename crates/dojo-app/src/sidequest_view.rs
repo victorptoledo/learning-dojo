@@ -23,7 +23,7 @@ pub fn render_sidequests(frame: &mut Frame, app: &App, area: Rect) {
         let mut lines = detail_lines(app, quest);
         lines.push(Line::from(""));
         lines.push(Line::from(
-            "[↑/↓] Move · [Enter] start or open in the editor · [C] check the open stage · [Esc] back"
+            "[↑/↓] Move · [Enter] start or open in the editor · [C] check the open stage · [A] AI review prompt · [Esc] back"
                 .dark_gray(),
         ));
         frame.render_widget(
