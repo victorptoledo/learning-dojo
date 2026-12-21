@@ -33,6 +33,13 @@ Ingress named by the fullname helper, with the chart labels, the class, one rule
 whose path `/` (`Prefix`) goes to the release's Service on the port named `http`, and, when
 `ingress.tls.enabled` is true, TLS for that host with that Secret.
 
+> [!NOTE]
+> The Ingress API is stable and still served, so charts keep shipping it, and `nginx` is a
+> class name that several controllers answer to (F5's NGINX Ingress Controller among them).
+> The community ingress-nginx controller was retired in March 2026, and new setups usually
+> expose services with the Gateway API instead (an `HTTPRoute` attached to a platform
+> `Gateway`). A chart that serves both often offers a `route` value next to `ingress`.
+
 A host is not optional for an enabled Ingress, and a TLS entry is not optional without its
 Secret. Use `required` so the render fails with exactly these messages:
 

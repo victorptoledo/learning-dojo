@@ -65,8 +65,8 @@ def endpoint($name):
       | {ns: $ns, nsLabels: ($all | ns_labels($ns)), labels: ($w | pod_labels), ip: $ips[$name],
          ports: [$w | app_containers | (.ports // [])[] | {name, containerPort, protocol: (.protocol // "TCP")}]}
     elif $name == "ingress" then
-      {ns: "ingress-nginx", nsLabels: {"kubernetes.io/metadata.name": "ingress-nginx"},
-       labels: {"app.kubernetes.io/name": "ingress-nginx"}, ip: "10.244.2.5", ports: []}
+      {ns: "envoy-gateway-system", nsLabels: {"kubernetes.io/metadata.name": "envoy-gateway-system"},
+       labels: {"app.kubernetes.io/name": "envoy"}, ip: "10.244.2.5", ports: []}
     elif $name == "dns" then
       {ns: "kube-system", nsLabels: {"kubernetes.io/metadata.name": "kube-system"},
        labels: {"k8s-app": "kube-dns"}, ip: "10.244.3.3",
@@ -82,7 +82,7 @@ def endpoint($name):
 '
 
 # reach SRC DST PROTOCOL PORT: "allowed" or "denied". Endpoints: web, api, db (the shop's
-# Pods), ingress (the ingress-nginx controller), dns (CoreDNS in kube-system), stranger (a
+# Pods), ingress (an Envoy Gateway proxy), dns (CoreDNS in kube-system), stranger (a
 # Pod with web's labels in another namespace), internet (203.0.113.10), metadata
 # (169.254.169.254, the cloud metadata service) and node (192.168.10.5).
 reach() {

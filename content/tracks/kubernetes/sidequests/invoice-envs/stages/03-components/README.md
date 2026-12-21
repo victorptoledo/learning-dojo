@@ -26,6 +26,13 @@ no PodDisruptionBudget.
 
 The dojo builds the three overlays and checks them with kubeconform.
 
+> [!NOTE]
+> The Ingress API is stable and still served; `nginx` is a class name that several
+> controllers answer to (F5's NGINX Ingress Controller among them). The community
+> ingress-nginx controller was retired in March 2026, and new setups usually use the Gateway
+> API (an `HTTPRoute` per team attached to a shared `Gateway`): in this component the
+> HTTPRoute would simply take the Ingress's place.
+
 > [!TIP]
 > A base cannot be "switched off" in an overlay, but a component can be left out. Anything
 > optional across environments (an Ingress, a sidecar, debug settings) belongs in one.

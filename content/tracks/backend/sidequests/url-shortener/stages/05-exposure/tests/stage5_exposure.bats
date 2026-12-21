@@ -31,16 +31,28 @@ reaches() {
         end' --arg ns "$1" --argjson src "$2" --argjson port "$3"
 }
 
-@test "the Ingress serves sho.rt over TLS through the nginx class" {
-    run get manifests Ingress shortener '"\(.metadata.namespace) \(.spec.ingressClassName)"'
-    assert_output "links nginx"
-    run get manifests Ingress shortener '.spec.tls // [] | map("\(.hosts | join(","))=\(.secretName)") | join(" ")'
-    assert_output "sho.rt=sho-rt-tls"
+@test "the Gateway terminates TLS for sho.rt on the eg class" {
+    run get manifests Gateway shortener '"\(.metadata.namespace) \(.spec.gatewayClassName)"'
+    assert_output "links eg"
+    run get manifests Gateway shortener '[.spec.listeners[] | "\(.name) \(.protocol) \(.port) \(.hostname) \(.tls.mode // "Terminate") \([.tls.certificateRefs[]? | "\(.kind // "Secret")/\(.name)"] | join(","))"] | join(";")'
+    assert_output "https HTTPS 443 sho.rt Terminate Secret/sho-rt-tls"
 }
 
-@test "the Ingress sends / to the shortener Service on port 80" {
-    run get manifests Ingress shortener '[.spec.rules[] | select(.host == "sho.rt") | .http.paths[] | "\(.path) \(.pathType) \(.backend.service.name) \(.backend.service.port.number // .backend.service.port.name)"] | join(";")'
-    assert_output --regexp '^/ Prefix shortener (80|http)$'
+@test "the Gateway takes routes from its own namespace only" {
+    run get manifests Gateway shortener '[.spec.listeners[] | .allowedRoutes.namespaces.from // "Same"] | join(",")'
+    assert_output "Same"
+}
+
+@test "the HTTPRoute attaches to the https listener for sho.rt" {
+    run get manifests HTTPRoute shortener '"\(.metadata.namespace) \(.spec.hostnames // [] | join(","))"'
+    assert_output "links sho.rt"
+    run get manifests HTTPRoute shortener '[.spec.parentRefs[] | "\(.kind // "Gateway") \(.namespace // "links") \(.name) \(.sectionName // "-")"] | join(";")'
+    assert_output "Gateway links shortener https"
+}
+
+@test "the HTTPRoute sends / to the shortener Service on port 80" {
+    run get manifests HTTPRoute shortener '[.spec.rules[] | ((.matches // [{}]) | map((.path.type // "PathPrefix") + " " + (.path.value // "/"))) as $m | .backendRefs[]? | "\($m | join(",")) \(.kind // "Service") \(.name) \(.port)"] | join(";")'
+    assert_output "PathPrefix / Service shortener 80"
 }
 
 @test "a default deny closes the namespace to incoming traffic" {
@@ -49,15 +61,15 @@ reaches() {
 }
 
 @test "the shortener policy selects the shortener Pods" {
-    run get manifests NetworkPolicy shortener-from-ingress '.metadata.namespace'
+    run get manifests NetworkPolicy shortener-from-gateway '.metadata.namespace'
     assert_output "links"
     labels=$(get manifests Deployment shortener '.spec.template.metadata.labels // {} | tojson')
-    run get manifests NetworkPolicy shortener-from-ingress '(.spec.podSelector.matchLabels // {}) as $s | ($s | length > 0) and ($s | to_entries | all(. as $e | $labels[$e.key] == $e.value))' --argjson labels "$labels"
+    run get manifests NetworkPolicy shortener-from-gateway '(.spec.podSelector.matchLabels // {}) as $s | ($s | length > 0) and ($s | to_entries | all(. as $e | $labels[$e.key] == $e.value))' --argjson labels "$labels"
     assert_output "true"
 }
 
-@test "the ingress controller reaches the service port" {
-    run reaches ingress-nginx '{"app.kubernetes.io/name": "ingress-nginx"}' 8080
+@test "the Envoy proxies reach the service port" {
+    run reaches envoy-gateway-system '{"app.kubernetes.io/name": "envoy"}' 8080
     assert_output "true"
 }
 
@@ -66,11 +78,11 @@ reaches() {
     assert_output "false"
     run reaches default '{"app": "curl"}' 8080
     assert_output "false"
-    run reaches default '{"app.kubernetes.io/name": "ingress-nginx"}' 8080
+    run reaches default '{"app.kubernetes.io/name": "envoy"}' 8080
     assert_output "false"
 }
 
-@test "the ingress controller reaches only the service port" {
-    run get manifests NetworkPolicy shortener-from-ingress '[.spec.ingress[]? | (.ports // [{}])[] | .port // "any"] | map(tostring) | unique | join(",")'
+@test "the Envoy proxies reach only the service port" {
+    run get manifests NetworkPolicy shortener-from-gateway '[.spec.ingress[]? | (.ports // [{}])[] | .port // "any"] | map(tostring) | unique | join(",")'
     assert_output --regexp '^(8080|http)$'
 }
