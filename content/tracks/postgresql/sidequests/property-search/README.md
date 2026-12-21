@@ -33,6 +33,8 @@ How it is checked:
 - Try things with `docker run -it --rm --network none -v "${PWD}:/work" dojo-sql play` from
   this folder: `\i indexes.sql`, `VACUUM ANALYZE;`, then `EXPLAIN (ANALYZE, BUFFERS)` your
   query.
+  Since PostgreSQL 18, `EXPLAIN ANALYZE` shows the buffers by itself; `BUFFERS` still
+  works and keeps the command valid on older servers.
 
 When you are done, `[A]` copies a review prompt: ask an AI what each index costs on every
 insert, and which one you could do without.

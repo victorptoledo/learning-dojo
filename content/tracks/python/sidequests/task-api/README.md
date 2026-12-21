@@ -15,6 +15,6 @@ client sees: status codes, JSON bodies, and (from stage 3) what is in the databa
 routers, a repository class, dependency injection with `Depends`... the structure is yours.
 
 FastAPI, Pydantic and httpx are installed in the dojo's image. To run the app yourself,
-install them in a virtual environment (`uv add fastapi uvicorn`) and start
-`uvicorn app:app --factory` after adding a module-level factory call, or simply write your
-own tests with `TestClient` in `tests/`.
+install them in a virtual environment (`uv add fastapi uvicorn`), add a module-level
+`app = create_app("tasks.db")` at the end of `app.py` and start `uvicorn app:app`, or simply
+write your own tests with `TestClient` in `tests/`.
