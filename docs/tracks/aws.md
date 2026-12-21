@@ -31,13 +31,13 @@ Amazon Web Services without an AWS bill: the shared responsibility model, IAM an
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Private static site | 3 | `aws:P1` | dojo-aws |
 | N2 | Three-tier network | 4 | `aws:P2` | dojo-aws |
-| N3 | Event sign-ups | 4 | `aws:P3` | dojo-aws |
+| N3 | Event sign-ups (portfolio) | 4 | `aws:P3` | dojo-aws |
 | N4 | Production web app | 5 | `aws:P4` | dojo-aws |
 
 ## Design decisions

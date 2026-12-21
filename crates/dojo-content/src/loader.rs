@@ -700,6 +700,11 @@ impl ContentReader<'_> {
             skills: manifest.skills,
             requires,
             stages,
+            portfolio: manifest.portfolio.map(|p| dojo_core::Portfolio {
+                pitch: p.pitch,
+                run: p.run,
+                ideas: p.ideas,
+            }),
         })
     }
 

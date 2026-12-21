@@ -44,14 +44,14 @@ Python 3.15 as it is written today: uv, the data model, type hints and protocols
 
 ## Sidequests
 
-5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Downloads organizer | 3 | `python:P1` | dojo-python |
 | N2 | Async feed reader | 4 | `python:P2` | dojo-python |
 | N3 | Task API | 4 | `python:P3, sql:P1` | dojo-python |
-| N4 | Feature flag service | 5 | `python:P5` | dojo-python |
+| N4 | Feature flag service (portfolio) | 5 | `python:P5` | dojo-python |
 | N4 | The slow pipeline made fast | 5 | `python:P4` | dojo-python |
 
 ## Design decisions

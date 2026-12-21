@@ -73,6 +73,7 @@ Statuses: **accepted**, **superseded** (by a later record), **discarded** (dropp
 | [D086](D086-reviewed-means-human-reviewed.md) | `reviewed` means a person reviewed it | accepted | 2026-12-18 |
 | [D088](D088-which-certifications-get-a-mock-exam.md) | Which certifications get a mock exam | accepted | 2026-12-18 |
 | [D089](D089-sidequests-follow-the-track-content.md) | Sidequests follow the track's content: at least one per phase, levels are not a quota | accepted | 2026-12-19 |
+| [D093](D093-portfolio-sidequests.md) | Portfolio sidequests: one per track, with an optional publish step | accepted | 2026-12-21 |
 
 ## Decisions about one track
 

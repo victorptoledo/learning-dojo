@@ -149,6 +149,10 @@ optional `support_until` (`YYYY-MM`), `summary` and `status`
 - Level N asks for P<N> of the main track or a later phase; other tracks for an equal or lower phase ([D030](adr/D030-sidequests-unlock-by-requirements.md)).
 - Every phase from P1 on has at least one sidequest whose first requirement is that phase, and a central block of the track that no sidequest integrates may get an extra one. Levels say difficulty and stage count (3, 4, 4, 5), not a quota: a track may have two sidequests of one level ([D089](adr/D089-sidequests-follow-the-track-content.md)). `content validate` warns about an uncovered phase.
 - A theme must not repeat an existing kata or checkpoint of the track ([D083](adr/D083-sidequests-never-repeat-a-kata.md)).
+- One N3 or N4 sidequest per track may carry a `portfolio` block (`pitch` of at most 120
+  characters, `run`, optional `ideas`): code the learner writes, explained in one sentence and
+  runnable outside the dojo with one command. It unlocks the optional publish step after the
+  last stage ([D093](adr/D093-portfolio-sidequests.md), [portfolio-guide.md](portfolio-guide.md)).
 
 ## Certification mock exam
 

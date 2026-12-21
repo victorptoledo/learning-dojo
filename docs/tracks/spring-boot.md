@@ -31,14 +31,14 @@ Spring Boot 4 on Java 25: dependency injection, REST APIs, validation, JPA, test
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Room booking API | 3 | `spring-boot:P1` | dojo-java |
 | N2 | Wallet with transfers | 4 | `spring-boot:P2, sql:P1` | dojo-java |
 | N3 | Secure API | 4 | `spring-boot:P3, cyber-security:P1` | dojo-java |
-| N4 | Ticket sales without overbooking | 5 | `spring-boot:P4, sql:P3` | dojo-java |
+| N4 | Ticket sales without overbooking (portfolio) | 5 | `spring-boot:P4, sql:P3` | dojo-java |
 
 ## Design decisions
 

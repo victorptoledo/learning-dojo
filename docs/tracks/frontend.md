@@ -31,14 +31,14 @@ The web platform without a framework: semantic HTML and accessibility, the CSS c
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Printable resume | 3 | `frontend:P1` | dojo-web |
 | N2 | Trip expenses | 4 | `frontend:P2` | dojo-web |
 | N3 | Review wall | 4 | `frontend:P3` | dojo-web |
-| N4 | Feedback widget | 5 | `frontend:P4` | dojo-web |
+| N4 | Feedback widget (portfolio) | 5 | `frontend:P4` | dojo-web |
 
 ## Design decisions
 

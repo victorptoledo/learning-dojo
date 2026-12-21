@@ -178,9 +178,41 @@ fn check_sidequests(catalog: &Catalog, report: &mut Report) {
             );
         }
         check_stage_test_names(quest, &location, report);
+        check_portfolio(quest, &location, report);
     }
     check_phase_coverage(catalog, report);
 }
+
+/// D093: only N3 and N4 sidequests are portfolio projects, and the pitch is one short sentence.
+fn check_portfolio(quest: &dojo_core::Sidequest, location: &str, report: &mut Report) {
+    let Some(portfolio) = &quest.portfolio else {
+        return;
+    };
+    if quest.level < 3 {
+        report.error(
+            location,
+            format!(
+                "a level {} sidequest cannot be a portfolio project (D093: N3 and N4 only)",
+                quest.level
+            ),
+        );
+    }
+    let pitch = portfolio.pitch.trim();
+    if pitch.is_empty() || pitch.chars().count() > PORTFOLIO_PITCH_MAX {
+        report.error(
+            location,
+            format!(
+                "the portfolio pitch must be one sentence of 1 to {PORTFOLIO_PITCH_MAX} characters"
+            ),
+        );
+    }
+    if portfolio.run.trim().is_empty() {
+        report.error(location, "the portfolio needs a `run` command");
+    }
+}
+
+/// The longest portfolio pitch, in characters (D093).
+const PORTFOLIO_PITCH_MAX: usize = 120;
 
 /// D089: every phase from P1 on has at least one sidequest whose main requirement is that
 /// phase, so each stretch of the track ends in a project.

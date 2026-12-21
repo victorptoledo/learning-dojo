@@ -1040,3 +1040,36 @@ fn short_code_answers_are_not_reported_for_length() {
             .any(|issue| issue.message.contains("longer than every wrong one"))
     );
 }
+
+#[test]
+fn a_portfolio_block_loads_and_is_refused_below_level_three() {
+    let fixture = Fixture::new();
+    track_with_p1(&fixture);
+    let yaml = sidequest_yaml(
+        "demo.sidequest.showcase",
+        1,
+        "demo:P1",
+        &["one", "two", "three"],
+    ) + "portfolio:\n  pitch: \"A calculator worth showing\"\n  run: \"cargo run\"\n  ideas: [\"A web front end\"]\n";
+    write_sidequest(
+        &fixture,
+        "showcase",
+        &yaml,
+        ["one.rs", "two.rs", "three.rs"],
+    );
+
+    let content = fixture.load();
+    let quest = content
+        .catalog
+        .sidequest("demo.sidequest.showcase")
+        .unwrap();
+    let portfolio = quest.portfolio.as_ref().unwrap();
+    assert_eq!(portfolio.pitch, "A calculator worth showing");
+    assert_eq!(portfolio.run, "cargo run");
+    assert_eq!(portfolio.ideas, ["A web front end"]);
+    let errors = errors(&content).join("\n");
+    assert!(
+        errors.contains("a level 1 sidequest cannot be a portfolio project"),
+        "{errors}"
+    );
+}

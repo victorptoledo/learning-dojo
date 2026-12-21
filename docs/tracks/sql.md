@@ -31,14 +31,14 @@ The language of data, in standard SQL with PostgreSQL 19 as the reference engine
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Football league | 3 | `sql:P1` | dojo-sql |
 | N2 | Bill of materials | 4 | `sql:P2` | dojo-sql |
 | N3 | Fast catalog | 4 | `sql:P3` | dojo-sql |
-| N4 | Seat booking | 5 | `sql:P4` | dojo-sql |
+| N4 | Seat booking (portfolio) | 5 | `sql:P4` | dojo-sql |
 
 ## Design decisions
 

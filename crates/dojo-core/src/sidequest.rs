@@ -166,6 +166,20 @@ pub struct Sidequest {
     pub skills: Vec<String>,
     pub requires: Vec<SidequestRequirement>,
     pub stages: Vec<SidequestStage>,
+    /// Set when the sidequest is a good portfolio project (D093): the learner may publish
+    /// it on their own GitHub after the last stage. Optional and never graded.
+    pub portfolio: Option<Portfolio>,
+}
+
+/// What a portfolio sidequest offers for publishing (D093).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Portfolio {
+    /// One sentence that opens the published README.
+    pub pitch: String,
+    /// The one command a visitor runs to see it work.
+    pub run: String,
+    /// Optional extensions beyond the dojo, without tests.
+    pub ideas: Vec<String>,
 }
 
 /// One run of a stage check: an image and the contract tests it runs. `kata` carries
@@ -318,6 +332,7 @@ pub(crate) mod fixtures {
                 .iter()
                 .map(|text| SidequestRequirement::parse(text).unwrap())
                 .collect(),
+            portfolio: None,
         }
     }
 }

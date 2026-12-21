@@ -31,13 +31,13 @@ The decisions above the code: quality attributes and trade-offs, decision record
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Dependency analyzer | 3 | `software-architect:P1` | dojo-java |
 | N2 | Service split | 4 | `software-architect:P2` | dojo-java |
-| N3 | Order events | 4 | `software-architect:P3` | dojo-java |
+| N3 | Order events (portfolio) | 4 | `software-architect:P3` | dojo-java |
 | N4 | Architecture guard | 5 | `software-architect:P4` | dojo-java |
 
 ## Design decisions

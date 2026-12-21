@@ -41,14 +41,14 @@ Node.js 26 backends written in TypeScript: V8 and libuv, the event loop, modules
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Folder mirror | 3 | `nodejs:P1` | dojo-node |
 | N2 | Polls API | 4 | `nodejs:P2, api-design:P1` | dojo-node |
 | N3 | Durable job queue | 4 | `nodejs:P3` | dojo-node |
-| N4 | Event ingestion service | 5 | `nodejs:P4` | dojo-node |
+| N4 | Event ingestion service (portfolio) | 5 | `nodejs:P4` | dojo-node |
 
 ## Design decisions
 

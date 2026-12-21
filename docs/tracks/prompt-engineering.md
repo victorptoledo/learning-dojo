@@ -32,7 +32,7 @@ Writing prompts that work and keep working: how models read text, clear instruct
 
 ## Sidequests
 
-5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
@@ -40,7 +40,7 @@ Writing prompts that work and keep working: how models read text, clear instruct
 | N2 | Router and votes | 4 | `prompt-engineering:P2` | dojo-python |
 | N3 | Document digest | 4 | `prompt-engineering:P3` | dojo-python |
 | N3 | Long-term memory for an assistant | 4 | `prompt-engineering:P4` | dojo-python |
-| N4 | Agent harness | 5 | `prompt-engineering:P5` | dojo-python |
+| N4 | Agent harness (portfolio) | 5 | `prompt-engineering:P5` | dojo-python |
 
 ## Design decisions
 

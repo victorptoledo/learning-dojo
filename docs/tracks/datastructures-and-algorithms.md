@@ -32,7 +32,7 @@ The data structures and algorithmic techniques behind every library and every co
 
 ## Sidequests
 
-5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
@@ -40,7 +40,7 @@ The data structures and algorithmic techniques behind every library and every co
 | N2 | Room scheduler | 4 | `datastructures-and-algorithms:P2` | dojo-java |
 | N3 | Chat moderation | 4 | `datastructures-and-algorithms:P4` | dojo-java |
 | N3 | Spell checker | 4 | `datastructures-and-algorithms:P3` | dojo-java |
-| N4 | In-memory database | 5 | `datastructures-and-algorithms:P5` | dojo-java |
+| N4 | In-memory database (portfolio) | 5 | `datastructures-and-algorithms:P5` | dojo-java |
 
 ## Design decisions
 
