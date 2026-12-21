@@ -3,7 +3,8 @@
 //! `exercise_review`); katas get their code reviewed (the learner attaches the files). The dojo saves the prompt and copies it to the clipboard; it never calls an AI.
 
 use crate::app::App;
-use crate::review_prompt::{self, KataContext};
+use crate::review_prompt::{self, KataContext, SidequestContext};
+use dojo_core::Sidequest;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -11,6 +12,10 @@ pub const ANSWER_FILE: &str = "ANSWER.md";
 
 impl App {
     pub fn ai_review_prompt(&mut self) {
+        if let Some(quest) = self.tree_sidequest().cloned() {
+            self.sidequest_review_prompt(&quest);
+            return;
+        }
         let track = self.active_track();
         let Some((phase, node)) = self.tree.selected(track) else {
             return;
@@ -88,6 +93,61 @@ impl App {
             "✍ Write your answer below the line in {} and save. {opened} Then press [A] again to compare it with what a good answer covers.",
             answer_file.display()
         )
+    }
+
+    /// A on a sidequest (its screen or its row in the tree): a design review of the project
+    /// folder, with the brief and the stage reached (D028).
+    pub fn sidequest_review_prompt(&mut self, quest: &Sidequest) {
+        let dir = self.workspace.sidequest_dir(quest);
+        if !dir.exists() {
+            self.status_message = Some(
+                "Start the sidequest first ([Enter]), write some code, then press [A] for a review prompt."
+                    .to_string(),
+            );
+            return;
+        }
+        let Some(last) = quest.stages.len().checked_sub(1) else {
+            return;
+        };
+        let open = quest.current_stage(&self.profile);
+        let stage = open.unwrap_or(last);
+        let last_check = self
+            .check_history
+            .get(&(quest.track_id.clone(), quest.stages[stage].id.clone()))
+            .map(|(record, _)| {
+                format!(
+                    "stage {}: {}/{} tests passed ({})",
+                    stage + 1,
+                    record.passed_tests,
+                    record.total_tests,
+                    record.outcome.as_str().replace('_', " ")
+                )
+            });
+        let files = review_prompt::sidequest_files(quest, &dir);
+        let track = self
+            .catalog
+            .track(&quest.track_id)
+            .map_or(quest.track_id.as_str(), |track| track.name.as_str());
+        let prompt = review_prompt::sidequest_prompt(&SidequestContext {
+            quest,
+            track,
+            stage,
+            done: open.is_none(),
+            kata_dir: &dir,
+            files: &files,
+            last_check,
+        });
+        let attach = files
+            .iter()
+            .map(|file| file.display().to_string().replace('\\', "/"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let extra = if attach.is_empty() {
+            String::new()
+        } else {
+            format!(" Attach: {attach}.")
+        };
+        self.status_message = Some(self.deliver_prompt(&quest.id, &prompt, &extra));
     }
 
     /// Saves the prompt under <workspace>/.dojo/prompts and copies it to the clipboard.

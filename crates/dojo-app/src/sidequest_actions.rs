@@ -112,6 +112,13 @@ impl App {
         self.check_sidequest(&quest);
     }
 
+    /// A on the sidequest screen: the AI review prompt of the selected sidequest.
+    pub fn review_selected_sidequest(&mut self) {
+        if let Some(quest) = self.selected_sidequest().cloned() {
+            self.sidequest_review_prompt(&quest);
+        }
+    }
+
     /// A file saved in `<track>/sidequests/<slug>`: checks that sidequest's open stage.
     pub(crate) fn check_sidequest_folder(&mut self, track_id: &str, slug: &str) {
         let Some(quest) = self

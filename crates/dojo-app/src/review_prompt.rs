@@ -1,9 +1,9 @@
 //! Review prompts for an AI of the learner's choice. The dojo does not call any AI: it writes
 //! a prompt the learner pastes into a chat, with the written answer (lessons) or a list of
-//! files to attach (katas). The review is feedback only and never changes progress.
+//! files to attach (katas and sidequests). The review is feedback only and never changes progress.
 
 use crate::interview_sim::Rating;
-use dojo_core::{Exercise, KataLanguage, Node, Phase, Track};
+use dojo_core::{Exercise, KataLanguage, Node, Phase, Sidequest, Track};
 use std::path::{Path, PathBuf};
 
 /// The marker in ANSWER.md; everything after it is the learner's answer.
@@ -243,23 +243,7 @@ pub struct KataContext<'a> {
 }
 
 pub fn kata_prompt(kata: &KataContext) -> String {
-    let language = match kata.language {
-        KataLanguage::Rust => "Rust",
-        KataLanguage::Java => "Java",
-        KataLanguage::Bash => "Bash and Linux",
-        KataLanguage::Docker => "Dockerfile and Docker Compose",
-        KataLanguage::Sql => "SQL (PostgreSQL 19)",
-        KataLanguage::Python => "Python",
-        KataLanguage::Kubernetes => "Kubernetes manifests, Kustomize and Helm",
-        KataLanguage::DevOps => "GitHub Actions, Terraform and Prometheus rules",
-        KataLanguage::Go => "Go",
-        KataLanguage::TypeScript => "TypeScript",
-        KataLanguage::Cpp => "modern C++ (C++23)",
-        KataLanguage::Aws => "AWS (CloudFormation, IAM policies, cfn-guard rules and boto3)",
-        KataLanguage::Web => "HTML, CSS and JavaScript in the browser",
-        KataLanguage::React => "React with TypeScript",
-        KataLanguage::CSharp => "C# (.NET 10)",
-    };
+    let language = language_name(kata.language);
     let files = kata
         .files
         .iter()
@@ -309,6 +293,145 @@ Reply in the language I write to you in, in under 500 words.
         statement = kata.statement.trim(),
         dir = kata.kata_dir.display(),
     )
+}
+
+pub struct SidequestContext<'a> {
+    pub quest: &'a Sidequest,
+    /// The name of the sidequest's own track.
+    pub track: &'a str,
+    /// 0-based: the open stage, or the last one once every stage passed.
+    pub stage: usize,
+    pub done: bool,
+    pub kata_dir: &'a Path,
+    pub files: &'a [PathBuf],
+    pub last_check: Option<String>,
+}
+
+/// The languages a sidequest is written in, in stage order, each once.
+pub fn sidequest_languages(quest: &Sidequest) -> Vec<KataLanguage> {
+    let mut languages = Vec::new();
+    for stage in &quest.stages {
+        let language = stage.kata.language();
+        if !languages.contains(&language) {
+            languages.push(language);
+        }
+    }
+    languages
+}
+
+/// The learner's files of a sidequest: those of every language its stages use.
+pub fn sidequest_files(quest: &Sidequest, dir: &Path) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    for language in sidequest_languages(quest) {
+        for file in kata_files(dir, language) {
+            if !files.contains(&file) {
+                files.push(file);
+            }
+        }
+    }
+    files.sort();
+    files
+}
+
+/// The design review of a sidequest (D028): the brief, the stages reached and the files.
+pub fn sidequest_prompt(context: &SidequestContext) -> String {
+    let quest = context.quest;
+    let languages = sidequest_languages(quest)
+        .into_iter()
+        .map(language_name)
+        .collect::<Vec<_>>()
+        .join(", ");
+    let stages = quest
+        .stages
+        .iter()
+        .enumerate()
+        .take(context.stage + 1)
+        .map(|(index, stage)| {
+            let mark = if context.done || index < context.stage {
+                "passed"
+            } else {
+                "open"
+            };
+            format!("  {}. {} ({mark})", index + 1, stage.title)
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let stage_statement = quest
+        .stages
+        .get(context.stage)
+        .map(|stage| stage.kata.statement.trim())
+        .unwrap_or_default();
+    let files = context
+        .files
+        .iter()
+        .map(|file| format!("- `{}`", file.display().to_string().replace('\\', "/")))
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!(
+        r#"You are a senior engineer ({languages}) reviewing a learner's project in the Learning Dojo, a self-study course.
+It is a sidequest: an optional project built in stages, each graded by contract tests that check visible behaviour only. The tests already check what it does; review how it is built.
+
+## Context
+- Track: {track} · Sidequest N{level}: {title}
+- {summary}
+- Stages reached, of {total}:
+{stages}
+- Last automated check: {last_check}
+
+## The brief
+{brief}
+
+## The {stage_label} stage
+{stage_statement}
+
+## The code
+I am attaching these files from the project folder (`{dir}`):
+{files}
+If the files are not attached, ask me for them before reviewing.
+
+## Review criteria
+1. Design: how responsibilities are split, how easy the next stage or a new requirement would be, duplication, nothing speculative.
+2. Correctness beyond the tests: edge cases, failures, concurrency and resources where they apply.
+3. Readability and idiomatic code for the languages above.
+4. The question the brief asks at its end ("When you are done..."), if it has one: answer it about this code.
+
+## How to reply
+- Start with what is done well (two or three points).
+- Then the issues, each with `file:line`, the quoted code, why it matters, and its weight: must fix, should fix or nice to have.
+- Never paste a full solution; a short snippet to illustrate one point is fine.
+- End with the three changes that matter most and a score from 0 to 10.
+Reply in the language I write to you in, in under 600 words.
+"#,
+        track = context.track,
+        level = quest.level,
+        total = quest.stages.len(),
+        title = quest.title,
+        summary = quest.summary.trim(),
+        last_check = context.last_check.as_deref().unwrap_or("not run yet"),
+        brief = quest.statement.trim(),
+        stage_label = if context.done { "last" } else { "open" },
+        dir = context.kata_dir.display(),
+    )
+}
+
+fn language_name(language: KataLanguage) -> &'static str {
+    match language {
+        KataLanguage::Rust => "Rust",
+        KataLanguage::Java => "Java",
+        KataLanguage::Bash => "Bash and Linux",
+        KataLanguage::Docker => "Dockerfile and Docker Compose",
+        KataLanguage::Sql => "SQL (PostgreSQL 19)",
+        KataLanguage::Python => "Python",
+        KataLanguage::Kubernetes => "Kubernetes manifests, Kustomize and Helm",
+        KataLanguage::DevOps => "GitHub Actions, Terraform and Prometheus rules",
+        KataLanguage::Go => "Go",
+        KataLanguage::TypeScript => "TypeScript",
+        KataLanguage::Cpp => "modern C++ (C++23)",
+        KataLanguage::Aws => "AWS (CloudFormation, IAM policies, cfn-guard rules and boto3)",
+        KataLanguage::Web => "HTML, CSS and JavaScript in the browser",
+        KataLanguage::React => "React with TypeScript",
+        KataLanguage::CSharp => "C# (.NET 10)",
+    }
 }
 
 fn objectives(node: &Node) -> String {

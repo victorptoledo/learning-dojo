@@ -185,6 +185,7 @@ fn handle_sidequest_key(app: &mut App, code: KeyCode) {
         KeyCode::Up | KeyCode::Char('k') => app.sidequest_up(),
         KeyCode::Enter => app.start_sidequest(),
         KeyCode::Char('c' | 'C') => app.check_selected_sidequest(),
+        KeyCode::Char('a' | 'A') => app.review_selected_sidequest(),
         KeyCode::PageDown => app.scroll_detail_down(),
         KeyCode::PageUp => app.scroll_detail_up(),
         _ => {}
