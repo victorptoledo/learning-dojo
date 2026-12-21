@@ -1,0 +1,22 @@
+id: java.java17.upgrade-to-21
+kind: lesson
+status: draft
+title: "Moving Java 17 Code to Java 21"
+summary: "A step-by-step upgrade from 17 to 21: the build, UTF-8 by default, what was removed or now warns, and how to bring in virtual threads safely."
+objectives:
+  - { id: o1, text: "Plan an upgrade from Java 17 to 21 in small, testable steps", skills: [java.build-testing, java.production] }
+  - { id: o2, text: "Find the changes between 17 and 21 that alter behaviour, starting with UTF-8 by default", skills: [java.production, java.io] }
+  - { id: o3, text: "Adopt virtual threads on 21 without pinning or pooling them", skills: [java.virtual-threads] }
+prerequisites: [java.java17.missing, java.p2.build-testing]
+difficulty: 3
+estimated_minutes: 35
+xp: 150
+lesson: lesson.md
+quiz: quiz.yaml
+exercise:
+  task: 'A Java 17 service with a fixed pool of 200 threads reads CSV files uploaded by Windows users and calls two slow APIs per request. Write the plan to move it to Java 21: the order of the steps, what you would test before production, and how you would introduce virtual threads.'
+  criteria:
+    - 'Builds and tests on JDK 21 with --release 17 first, updating tools that read bytecode, then raises the release'
+    - 'Checks file and text reading for the UTF-8 default (JEP 400) and names the charset explicitly where input is not UTF-8'
+    - 'Replaces the fixed pool with a virtual-thread-per-task executor and limits the scarce resource (connections) with a Semaphore or the client pool'
+    - 'Replaces synchronized around blocking I/O with ReentrantLock on 21 to avoid pinning'

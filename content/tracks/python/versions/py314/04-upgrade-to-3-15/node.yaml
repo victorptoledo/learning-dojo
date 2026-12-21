@@ -1,0 +1,23 @@
+id: python.py314.upgrade-to-3-15
+kind: lesson
+status: draft
+title: "Moving Python 3.14 Code to 3.15"
+summary: "A step-by-step upgrade from 3.14 to 3.15: UTF-8 by default, sqlite3 and argparse changes, strptime without a year, the removed modules and methods, and what to adopt after."
+objectives:
+  - { id: o1, text: "Plan an upgrade from Python 3.14 to 3.15 in small, testable steps", skills: [python.tooling-uv, python.production] }
+  - { id: o2, text: "Find the 3.15 changes that break 3.14 code, starting with the UTF-8 default", skills: [python.files-io, python.testing] }
+  - { id: o3, text: "Adopt lazy imports, frozendict and sentinel after raising the floor", skills: [python.performance, python.collections] }
+prerequisites: [python.py314.missing, python.p2.testing-pytest]
+difficulty: 3
+estimated_minutes: 35
+xp: 150
+lesson: lesson.md
+quiz: quiz.yaml
+exercise:
+  task: 'A Python 3.14 report tool runs on Windows servers and reads CSV files exported in windows-1252 with open(path), opens its database with sqlite3.connect("app.db", 10), parses dates with datetime.strptime(text, "%d/%m"), and has a CLI option add_argument("-o", "-output"). Write the plan to move it to 3.15, with each fix.'
+  criteria:
+    - 'Names encoding="cp1252" (or "locale") for the CSV files, since 3.15 reads them as UTF-8 by default, and mentions PYTHONUTF8=0 only as a stopgap'
+    - 'Passes timeout=10 as a keyword to sqlite3.connect'
+    - 'Adds a year to the strptime format (or parses with a fixed year), since %d without a year raises ValueError'
+    - 'Sets dest explicitly (or adapts to dest now being "output")'
+    - 'Runs the tests on 3.15 first and raises requires-python and ruff target-version last'

@@ -1,0 +1,23 @@
+id: nodejs.node22.upgrade-to-24
+kind: lesson
+status: draft
+title: "Moving Node.js 22 Code to 24"
+summary: "A step-by-step upgrade from Node.js 22 to 24: native addons and npm 11, the test runner that waits for subtests, url.parse and other new deprecations, the permission flag, and what to adopt after."
+objectives:
+  - { id: o1, text: "Plan an upgrade from Node.js 22 to 24 in small, testable steps", skills: [nodejs.production, nodejs.modules-npm] }
+  - { id: o2, text: "Find the 24 changes that break or warn in 22 code", skills: [nodejs.errors-testing, nodejs.security] }
+  - { id: o3, text: "Adopt using, URLPattern and the stable permission flag after the move", skills: [nodejs.async-patterns, nodejs.security] }
+prerequisites: [nodejs.node22.missing, nodejs.p2.errors-testing]
+difficulty: 3
+estimated_minutes: 35
+xp: 150
+lesson: lesson.md
+quiz: quiz.yaml
+exercise:
+  task: 'A Node.js 22 API uses a native image library, parses incoming URLs with url.parse(req.url, true), runs a shell command with spawn("convert", args, { shell: true }), uses fs.F_OK in fs.access, and its tests call t.test() without await. Its production start script passes --experimental-permission. Write the plan to move it to 24, with each fix.'
+  criteria:
+    - 'Runs CI on 24 first and reinstalls dependencies so native addons are rebuilt for the new ABI'
+    - 'Replaces url.parse with new URL(req.url, base) and URLSearchParams'
+    - 'Stops passing args with shell: true (passes them without a shell, or escapes them) because of the new deprecation'
+    - 'Uses fs.constants.F_OK'
+    - 'Changes --experimental-permission to --permission, and notes that subtests are now awaited automatically'

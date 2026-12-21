@@ -1,0 +1,36 @@
+questions:
+  - id: gatherers-release
+    prompt: "In which release did stream gatherers (Stream.gather and Gatherers) become final?"
+    options: ["Java 22", "Java 23", "Java 24", "Java 25"]
+    answer: 2
+    explanation: "JEP 485 made stream gatherers final in Java 24, so Java 21 code must write windows and scans by hand."
+  - id: release-flag
+    prompt: "You build with JDK 25 but must stay compatible with Java 21. Which javac option rejects both Java 25 syntax and Java 25 API?"
+    answers: ["--release 21", "release 21", "--release=21"]
+    explanation: "--release checks the language level and the API of the target release; -source alone does not check the API."
+  - id: unnamed
+    prompt: "On Java 21, how do you write a catch block whose exception you do not use?"
+    options:
+      - "catch (IOException _)"
+      - "catch (IOException ignored)"
+      - "catch (IOException)"
+    answer: 1
+    explanation: "The unnamed variable _ is final only from Java 22 (JEP 456); on 21 name the variable."
+  - id: super-check
+    prompt: "On Java 21, where does a constructor validate an argument that must be checked before super(...) runs?"
+    options:
+      - "In a static helper called inside the super(...) argument list"
+      - "In an if statement placed before super(...)"
+      - "In an instance initializer block"
+    answer: 0
+    explanation: "Statements before super(...) are final only in Java 25 (JEP 513); on 21 call a static method in the argument."
+  - id: lock-choice
+    prompt: "On Java 21, a virtual thread writes to a database inside a critical section. Which lock avoids pinning the carrier?"
+    options: ["A synchronized block", "A ReentrantLock", "A volatile field"]
+    answer: 1
+    explanation: "On 21 blocking inside synchronized pins the carrier; ReentrantLock lets the virtual thread unmount. JEP 491 fixed synchronized in 24."
+  - id: scoped
+    prompt: "What do you use on Java 21 instead of ScopedValue, final in Java 25?"
+    options: ["A static field guarded by synchronized", "A static volatile field", "ThreadLocal, removed in a finally block"]
+    answer: 2
+    explanation: "ThreadLocal is the Java 21 tool; removing the value matters because pooled threads keep it."

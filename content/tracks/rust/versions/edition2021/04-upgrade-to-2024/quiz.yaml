@@ -1,0 +1,39 @@
+questions:
+  - id: order
+    prompt: "When should cargo fix --edition run?"
+    options:
+      - "Before changing edition in Cargo.toml, while the crate is still on 2021"
+      - "After setting edition = \"2024\""
+      - "Only on nightly"
+    answer: 0
+    explanation: "The migration lints run on the old edition and rewrite the code so it means the same on the new one."
+  - id: extern
+    prompt: "How is a block of C declarations written in the 2024 edition?"
+    answers: ["unsafe extern \"C\"", "unsafe extern \"C\" { }", "unsafe extern"]
+    explanation: "2024 requires the unsafe keyword on extern blocks; items may be marked safe fn."
+  - id: set-var
+    prompt: "Why did std::env::set_var become unsafe in 2024?"
+    options:
+      - "It is slow"
+      - "Changing the environment while other threads read it is undefined behaviour on many platforms"
+      - "It was deprecated"
+    answer: 1
+    explanation: "Setting the environment is not thread-safe on many platforms, so callers must guarantee no other thread reads it."
+  - id: static-mut
+    prompt: "A 2021 crate takes &COUNTER on a static mut COUNTER: u64. What is the best fix for 2024?"
+    options:
+      - "Silence the static_mut_refs lint"
+      - "Make it a static AtomicU64"
+      - "Clone the value"
+    answer: 1
+    explanation: "An atomic (or a Mutex) makes the shared state safe instead of hiding the error."
+  - id: workspace
+    prompt: "A workspace has five crates. Must they all move to 2024 in the same change?"
+    options: ["Yes", "No: each crate has its own edition and they link together", "Only library crates can move"]
+    answer: 1
+    explanation: "Editions are per crate, so a workspace can move one crate at a time."
+  - id: no-mangle
+    prompt: "How is #[no_mangle] written in the 2024 edition?"
+    options: ["#[unsafe(no_mangle)]", "#[no_mangle(unsafe)]", "unsafe #[no_mangle]"]
+    answer: 0
+    explanation: "Attributes that can cause undefined behaviour must be wrapped in unsafe(...) from 2024 on."

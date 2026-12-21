@@ -1,0 +1,35 @@
+id: python.py315.modernize-from-3-14
+kind: kata
+status: draft
+title: "Modernize Python 3.14 Code"
+summary: "Code written for Python 3.14 already works on 3.15: rewrite its workarounds with lazy imports, frozendict, sentinel and unpacking in comprehensions, without changing what it does."
+objectives:
+  - { id: o1, text: "Replace function-level imports and hand-made immutable maps and sentinels with lazy import, frozendict and sentinel", skills: [python.performance, python.collections] }
+  - { id: o2, text: "Flatten and merge with unpacking in comprehensions", skills: [python.collections] }
+prerequisites: [python.py315.whats-new]
+difficulty: 3
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      The behaviour tests already pass: the starter is correct Python 3.14 code. Read the names of the failing tests. Which five workarounds do they look for in `report.py`, and which 3.15 feature replaces each?
+    - |-
+      Move `import json` out of `to_json` to the top as `lazy import json`. `DEFAULTS` and the result of `options` become `frozendict(...)`, and `MappingProxyType` goes away. `_MISSING = object()` becomes `MISSING = sentinel("MISSING")` (keep using it with `is`). The loop with `update` becomes `{**layer for layer in (DEFAULTS, *layers)}`, and the nested comprehension in `all_rows` becomes `[*batch for batch in batches]`.
+    - |-
+      ```python
+      lazy import json
+
+      DEFAULTS = frozendict(currency="EUR", decimals=2, title="Sales")
+      MISSING = sentinel("MISSING")
+
+
+      def options(*layers: Mapping[str, object]) -> frozendict[str, object]:
+          return frozendict({**layer for layer in (DEFAULTS, *layers)})
+      ```

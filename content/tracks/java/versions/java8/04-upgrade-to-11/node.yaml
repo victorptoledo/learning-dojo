@@ -1,0 +1,23 @@
+id: java.java8.upgrade-to-11
+kind: lesson
+status: draft
+title: "Moving Java 8 Code to Java 11"
+summary: "The hardest Java upgrade: the module system hides JDK internals, Java EE and CORBA modules are gone, the version string changed, locale data and GC flags changed. A step-by-step plan, and what to adopt after."
+objectives:
+  - { id: o1, text: "Plan an upgrade from Java 8 to 11 in small, testable steps", skills: [java.build-testing, java.production] }
+  - { id: o2, text: "Fix what breaks: removed Java EE modules, JDK internals, version parsing, locale formats and JVM flags", skills: [java.production, java.jvm] }
+  - { id: o3, text: "Adopt var, List.of, the new String methods and the HttpClient after the move", skills: [java.modern-syntax, java.collections] }
+prerequisites: [java.java8.missing, java.p2.build-testing]
+difficulty: 3
+estimated_minutes: 35
+xp: 150
+lesson: lesson.md
+quiz: quiz.yaml
+exercise:
+  task: 'A Java 8 service uses JAXB to read XML, encodes with sun.misc.BASE64Encoder, parses System.getProperty("java.version") with substring(2, 3) to check the major version, formats dates with the default locale, and starts with -XX:MaxPermSize=256m -XX:+PrintGCDetails. Write the plan to move it to Java 11, with each fix.'
+  criteria:
+    - 'Builds and tests on JDK 11 with --release 8 first, and updates build plugins and bytecode libraries'
+    - 'Adds jakarta.xml.bind (JAXB) as a dependency, since Java 11 removed the Java EE modules'
+    - 'Replaces sun.misc.BASE64Encoder with java.util.Base64'
+    - 'Reads the version with Runtime.version().feature() (or parses "11.0.2" correctly), since the 1.x scheme ended in Java 9'
+    - 'Checks date formats for the CLDR locale data change, drops MaxPermSize and moves the GC flags to -Xlog:gc*'

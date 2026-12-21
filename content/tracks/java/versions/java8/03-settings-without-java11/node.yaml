@@ -1,0 +1,53 @@
+id: java.java8.settings-without-java11
+kind: kata
+status: draft
+title: "Settings Without Java 11"
+summary: "Parse a settings file, look values up with Optional, list keys and draw a banner on Java 8, without var, List.of, String.isBlank, String.lines, String.repeat or Collectors.toUnmodifiableList."
+objectives:
+  - { id: o1, text: "Parse text line by line and build unmodifiable collections with the Java 8 API", skills: [java.collections, java.streams] }
+  - { id: o2, text: "Return Optional values and report bad input with exceptions on Java 8", skills: [java.errors] }
+prerequisites: [java.java8.missing]
+difficulty: 3
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-java, timeout_secs: 120 }
+  hints:
+    - |-
+      The dojo compiles `Settings.java` with `--release 8`, so `var`, `String.lines()`, `isBlank()`, `strip()`, `repeat()`, `List.of` and `Collectors.toUnmodifiableList()` do not exist here. Which Java 8 tools replace each: `BufferedReader.lines()` or `split`, `trim().isEmpty()`, a `StringBuilder`, `Collections.unmodifiable...`?
+    - |-
+      `parse`: split with `text.split("\\r?\\n", -1)` and keep a line number; skip a line when `line.trim().isEmpty()` or it starts with `#` after trimming; find the first `=` with `indexOf`; keys and values are trimmed; an empty key or a missing `=` throws `IllegalArgumentException` with `"line " + number`. Fill a `LinkedHashMap` and return `Collections.unmodifiableMap(...)`. `intValue`: `get(...).map(Integer::valueOf).orElse(defaultValue)`, catching `NumberFormatException`. `keysWithPrefix`: `collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList))` after `sorted()`.
+    - |-
+      ```java
+      public static String banner(String title, int width) {
+          String middle = " " + title + " ";
+          if (width < middle.length() + 2) {
+              throw new IllegalArgumentException("too narrow");
+          }
+          int left = (width - middle.length()) / 2;
+          int right = width - middle.length() - left;
+          return equalsSigns(left) + middle + equalsSigns(right);
+      }
+
+      private static String equalsSigns(int count) {
+          StringBuilder builder = new StringBuilder(count);
+          for (int i = 0; i < count; i++) {
+              builder.append('=');
+          }
+          return builder.toString();
+      }
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the grading tests, compiling your code with --release 8.

@@ -1,0 +1,23 @@
+id: nodejs.node24.upgrade-to-26
+kind: lesson
+status: draft
+title: "Moving Node.js 24 Code to 26"
+summary: "A step-by-step upgrade from Node.js 24 to 26, through what 25 removed: fs constants, SlowBuffer, writeHeader, the _stream_* modules, module.register(), localStorage without a file, and what to adopt after."
+objectives:
+  - { id: o1, text: "Plan an upgrade from Node.js 24 to 26 in small, testable steps", skills: [nodejs.production, nodejs.modules-npm] }
+  - { id: o2, text: "Find the 25 and 26 removals that break 24 code", skills: [nodejs.errors-testing, nodejs.streams-buffers] }
+  - { id: o3, text: "Adopt Temporal, Map.getOrInsert, Uint8Array base64 and --allow-net after the move", skills: [nodejs.security, nodejs.async-patterns] }
+prerequisites: [nodejs.node24.missing, nodejs.p2.errors-testing]
+difficulty: 3
+estimated_minutes: 35
+xp: 150
+lesson: lesson.md
+quiz: quiz.yaml
+exercise:
+  task: 'A Node.js 24 service checks files with fs.access(path, fs.R_OK), allocates with SlowBuffer, answers with res.writeHeader(200), imports a transform from "_stream_transform", registers a TypeScript loader with module.register() and runs with --experimental-transform-types for its enums. Write the plan to move it to 26, with each fix.'
+  criteria:
+    - 'Runs CI on 26 with deprecations as errors while 24 is still the target, and rebuilds native addons'
+    - 'Uses fs.constants.R_OK, Buffer.allocUnsafeSlow and res.writeHead'
+    - 'Imports Transform from node:stream'
+    - 'Replaces the module.register() loader with module.registerHooks() or drops it, and rewrites the enums as objects since --experimental-transform-types is gone'
+    - 'Raises engines last and then adopts Temporal, getOrInsertComputed and --allow-net'

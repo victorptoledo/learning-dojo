@@ -1,0 +1,23 @@
+id: python.py312.upgrade-to-3-13
+kind: lesson
+status: draft
+title: "Moving Python 3.12 Code to 3.13"
+summary: "A step-by-step upgrade from 3.12 to 3.13: the 19 dead batteries and lib2to3 removed, locals() and glob changes, partial as a method, and the optional free-threaded build."
+objectives:
+  - { id: o1, text: "Plan an upgrade from Python 3.12 to 3.13 in small, testable steps", skills: [python.tooling-uv, python.production] }
+  - { id: o2, text: "Find the 3.13 removals and behaviour changes that break 3.12 code", skills: [python.packaging, python.testing] }
+  - { id: o3, text: "Decide whether to try the free-threaded build, and what to check first", skills: [python.asyncio-gil] }
+prerequisites: [python.py312.missing, python.p2.testing-pytest]
+difficulty: 3
+estimated_minutes: 35
+xp: 150
+lesson: lesson.md
+quiz: quiz.yaml
+exercise:
+  task: 'A Python 3.12 tool uploads files with the cgi module, checks image types with imghdr, sends alerts with telnetlib, finds data folders with Path.glob("**") and stores a functools.partial as a class attribute it calls as a method. Write the plan to move it to 3.13, with each fix.'
+  criteria:
+    - 'Runs the tests on 3.13 with warnings as errors before raising requires-python'
+    - 'Replaces cgi, imghdr and telnetlib (removed by PEP 594) with maintained alternatives or PyPI packages'
+    - 'Changes the glob to "**/" to keep matching folders only'
+    - 'Wraps the partial in staticmethod (or makes it a method) because of the new FutureWarning'
+    - 'Raises requires-python and ruff target-version last'

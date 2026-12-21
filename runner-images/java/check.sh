@@ -24,6 +24,18 @@ if [ -f "$pom" ]; then
 fi
 lib="/opt/dojo/lib-$set_name"
 
+# A kata of an older version folder (D091) pins its release in the pom, for example
+# <maven.compiler.release>21</maven.compiler.release>: compile with --release so newer
+# syntax and API fail here as on that JDK. No pin, or the JDK's own release, adds nothing.
+release_flag=""
+if [ -f "$pom" ]; then
+    release=$(sed -n 's#.*<maven.compiler.release>\([0-9][0-9]*\)</maven.compiler.release>.*#\1#p' "$pom" | head -n 1)
+    jdk=$(javac -version 2>&1 | sed -n 's#^javac \([0-9][0-9]*\).*#\1#p')
+    if [ -n "$release" ] && [ "$release" != "$jdk" ]; then
+        release_flag="--release $release"
+    fi
+fi
+
 sources=$(find /work/src /work/tests -name '*.java' 2>/dev/null)
 if [ -z "$sources" ]; then
     echo "error: no Java sources found in src/ or tests/"
@@ -32,10 +44,27 @@ fi
 
 # javac prints "File.java:12: error: ..."; the dojo shows everything after "error: ".
 # -parameters keeps parameter names, which Spring uses to bind @PathVariable and @RequestParam.
-if ! javac -encoding UTF-8 -Xlint:none -parameters -d "$out/classes" -cp "$lib/*" $sources > "$out/javac.log" 2>&1; then
-    echo "error: the code does not compile"
-    sed 's#^/work/##' "$out/javac.log"
-    exit 1
+compile() {
+    if ! javac "$@" -encoding UTF-8 -Xlint:none -parameters -d "$out/classes" > "$out/javac.log" 2>&1; then
+        echo "error: the code does not compile"
+        sed 's#^/work/##' "$out/javac.log"
+        exit 1
+    fi
+}
+
+if [ -n "$release_flag" ]; then
+    # The solution compiles alone with --release; the tests then compile against it with the
+    # JDK's own release, since JUnit 6 needs Java 17 and could not be read by --release 8 or 11.
+    main_sources=$(find /work/src/main -name '*.java' 2>/dev/null)
+    test_sources=$(find /work/src /work/tests -name '*.java' ! -path '/work/src/main/*' 2>/dev/null)
+    if [ -n "$main_sources" ]; then
+        compile $release_flag -cp "$lib/*" $main_sources
+    fi
+    if [ -n "$test_sources" ]; then
+        compile -cp "$out/classes:$lib/*" $test_sources
+    fi
+else
+    compile -cp "$lib/*" $sources
 fi
 
 # Resources (application.properties, data.sql, ...) go next to the classes.

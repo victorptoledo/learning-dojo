@@ -1,0 +1,42 @@
+id: python.py313.safe-queries-without-t-strings
+kind: kata
+status: draft
+title: "Safe Queries Without Template Strings"
+summary: "Build SQL queries from templates on Python 3.13 with string.Formatter: placeholders for values, checked identifiers, and no way to inject text."
+objectives:
+  - { id: o1, text: "Parse a format template with string.Formatter and build the query and its parameters apart", skills: [python.text-regex] }
+  - { id: o2, text: "Keep user input out of SQL text and validate the identifiers that cannot be parameters", skills: [python.services, python.errors] }
+prerequisites: [python.py313.missing]
+difficulty: 3
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      `string.Formatter().parse(template)` yields `(literal_text, field_name, format_spec, conversion)` for each piece, with `field_name` set to `None` after the last field. Keep the literal text as it is; what goes in the query in place of each field, and where does its value go?
+    - |-
+      Loop over the pieces, appending `literal_text` to a list of parts. For a field, check the name with `str.isidentifier()`, take `values[name]` (a missing name raises `KeyError` by itself), then: spec `ident` → validate with a regex and append `'"' + value + '"'`; a list or tuple → `", ".join("?" * len(value))` and extend the parameters; anything else → `"?"` and append the value. Reject any other spec and any conversion.
+    - |-
+      ```python
+      IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+      def build_query(template: str, /, **values: object) -> tuple[str, tuple[object, ...]]:
+          parts: list[str] = []
+          params: list[object] = []
+          for literal, name, spec, conversion in Formatter().parse(template):
+              parts.append(literal)
+              if name is None:
+                  continue
+              if conversion or not name.isidentifier():
+                  raise ValueError(f"unsupported field {{{name}}}")
+              value = values[name]
+              # ...ident, list and single value
+          return "".join(parts), tuple(params)
+      ```

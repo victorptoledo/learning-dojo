@@ -1,0 +1,23 @@
+id: python.py313.upgrade-to-3-14
+kind: lesson
+status: draft
+title: "Moving Python 3.13 Code to 3.14"
+summary: "A step-by-step upgrade from 3.13 to 3.14: forkserver by default, get_event_loop no longer creating a loop, deferred annotations, pickling and removal changes, and the new warnings."
+objectives:
+  - { id: o1, text: "Plan an upgrade from Python 3.13 to 3.14 in small, testable steps", skills: [python.tooling-uv, python.production] }
+  - { id: o2, text: "Find the 3.14 changes that break 3.13 code, starting with multiprocessing and asyncio", skills: [python.asyncio-gil, python.testing] }
+  - { id: o3, text: "Check libraries that read annotations before relying on deferred evaluation", skills: [python.modern-typing-pydantic] }
+prerequisites: [python.py313.missing, python.p2.testing-pytest]
+difficulty: 3
+estimated_minutes: 35
+xp: 150
+lesson: lesson.md
+quiz: quiz.yaml
+exercise:
+  task: 'A Python 3.13 job runner on Linux starts workers with a ProcessPoolExecutor that use a module-level dict filled at startup, gets its loop with asyncio.get_event_loop() at import time, walks the AST of plugins with visit_Str, and has a cleanup helper with return inside finally. Write the plan to move it to 3.14, with each fix.'
+  criteria:
+    - 'Notes that forkserver is now the default on Linux, so workers do not inherit the parent''s state: passes it explicitly, uses an initializer, or asks for fork on purpose'
+    - 'Replaces get_event_loop() at import with asyncio.run() or asyncio.Runner'
+    - 'Replaces visit_Str with visit_Constant'
+    - 'Removes the return from finally (now a SyntaxWarning, and it hides exceptions)'
+    - 'Runs the tests on 3.14 first and raises requires-python and ruff target-version last'

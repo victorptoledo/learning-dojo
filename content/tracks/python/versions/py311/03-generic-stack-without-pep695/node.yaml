@@ -1,0 +1,47 @@
+id: python.py311.generic-stack-without-pep695
+kind: kata
+status: draft
+title: "Generic Stack Without PEP 695"
+summary: "Write a generic stack, a generic helper and fixed-size chunks for Python 3.11, without type parameter lists or itertools.batched."
+objectives:
+  - { id: o1, text: "Declare generic classes and functions with TypeVar and Generic", skills: [python.modern-typing-pydantic] }
+  - { id: o2, text: "Write batched by hand and return Self from a classmethod", skills: [python.generators-memory, python.classes] }
+prerequisites: [python.py311.missing]
+difficulty: 3
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      On 3.11 a type variable is an object you create before the class: what do you pass to `TypeVar`, and which base class makes `Stack` generic over it? Which end of a `list` is cheap to push to and pop from?
+    - |-
+      `T = TypeVar("T")`, `D = TypeVar("D")`, `class Stack(Generic[T])` with a `list[T]` inside; `pop` and `peek` raise `IndexError` when it is empty, and `__iter__` walks `reversed(self._items)`. `from_items` is a `@classmethod` returning `Self` that creates `cls()` and pushes each item. For `chunks`, slice: `items[i:i + size]` for `i` in `range(0, len(items), size)`.
+    - |-
+      ```python
+      T = TypeVar("T")
+
+
+      class Stack(Generic[T]):
+          def __init__(self) -> None:
+              self._items: list[T] = []
+
+          def push(self, item: T) -> None:
+              self._items.append(item)
+
+          def pop(self) -> T:
+              if not self._items:
+                  raise IndexError("pop from an empty stack")
+              return self._items.pop()
+
+          @classmethod
+          def from_items(cls, items: Iterable[T]) -> Self:
+              stack = cls()
+              # push every item, in order
+              return stack
+      ```

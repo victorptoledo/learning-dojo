@@ -51,7 +51,7 @@ fn requirements_with_users(track: &Track) -> Vec<(&Requirement, Vec<String>)> {
             (requirement, vec!["all nodes".to_string()]),
         );
     }
-    for node in track.nodes() {
+    for node in track.all_nodes() {
         for requirement in &node.requirements {
             let entry = by_key
                 .entry(requirement.key())

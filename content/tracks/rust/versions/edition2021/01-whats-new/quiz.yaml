@@ -1,0 +1,36 @@
+questions:
+  - id: per-crate
+    prompt: "Where is the edition of a Rust crate chosen?"
+    options:
+      - "In rust-toolchain.toml, for the whole machine"
+      - "In the crate's Cargo.toml, under [package]"
+      - "With a #![edition] attribute in main.rs"
+    answer: 1
+    explanation: "edition = \"2021\" in [package]; each crate picks its own and they link together."
+  - id: mixed
+    prompt: "Can a crate on the 2021 edition depend on a crate on the 2024 edition?"
+    options: ["No, all crates must share an edition", "Yes, editions link together", "Only with a feature flag"]
+    answer: 1
+    explanation: "Editions are per crate; the compiler handles each with its own rules and links them."
+  - id: arrays
+    prompt: "In the 2021 edition, what does array.into_iter() yield for an array of String?"
+    options: ["&String", "String", "&str"]
+    answer: 1
+    explanation: "2021 added IntoIterator for arrays by value; 2018 resolved the call to the slice's into_iter, yielding references."
+  - id: prelude
+    prompt: "Which trait is in the prelude from the 2021 edition on?"
+    options: ["TryFrom", "Future", "Display"]
+    answer: 0
+    explanation: "2021 added TryFrom, TryInto and FromIterator; Future came with 2024; Display was never in the prelude."
+  - id: toolchain
+    prompt: "A crate on the 2021 edition uses Rust 1.85. Can it write async closures?"
+    options:
+      - "No, they need the 2024 edition"
+      - "Yes: async closures arrived with the 1.85 compiler for every edition"
+      - "Only on nightly"
+    answer: 1
+    explanation: "Most features come with compiler releases; only the changes in the edition guide need a newer edition."
+  - id: dyn
+    prompt: "In the 2021 edition, how must a parameter that takes any Shape trait object be written?"
+    answers: ["&dyn Shape", "& dyn Shape"]
+    explanation: "Bare trait objects (&Shape) are an error from 2021 on; write dyn."

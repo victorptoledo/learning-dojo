@@ -1,0 +1,22 @@
+id: rust.edition2021.upgrade-to-2024
+kind: lesson
+status: draft
+title: "Moving a Crate from 2021 to 2024"
+summary: "cargo fix --edition, then the changes it cannot make alone: unsafe extern blocks and attributes, newly unsafe functions, static mut, drop order and the Cargo.toml details."
+objectives:
+  - { id: o1, text: "Move a crate or a workspace to the 2024 edition with cargo fix --edition, one crate at a time", skills: [rust.setup, rust.modules-testing] }
+  - { id: o2, text: "Fix the 2024 errors that need a decision: unsafe extern blocks, unsafe attributes, set_var and static mut", skills: [rust.unsafe-ffi] }
+  - { id: o3, text: "Recognise where the new temporary rules change drop order", skills: [rust.smart-pointers, rust.lifetimes] }
+prerequisites: [rust.edition2021.missing, rust.p4.unsafe-ffi]
+difficulty: 3
+estimated_minutes: 35
+xp: 150
+lesson: lesson.md
+quiz: quiz.yaml
+exercise:
+  task: 'Your workspace has three crates on the 2021 edition: a library that wraps a C library with extern "C" blocks and #[no_mangle] functions, a CLI that calls std::env::set_var at startup, and a web service with a global static mut counter. Write the plan to move them to 2024 and what you would change in each crate.'
+  criteria:
+    - 'Moves one crate at a time: cargo fix --edition, then edition = "2024", then build, test and clippy'
+    - 'Marks the extern blocks unsafe extern and the attributes #[unsafe(no_mangle)], keeping a SAFETY comment'
+    - 'Wraps set_var in unsafe and calls it before any other thread starts (or replaces it with configuration passed explicitly)'
+    - 'Replaces the static mut with an atomic or a Mutex instead of silencing the static_mut_refs error'

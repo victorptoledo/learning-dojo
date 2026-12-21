@@ -1,0 +1,39 @@
+id: rust.edition2021.endpoints-without-let-chains
+kind: kata
+status: draft
+title: "Endpoints Without Let Chains"
+summary: "Validate host:port endpoints in a 2021-edition crate, where several conditions with patterns cannot be chained in one if."
+objectives:
+  - { id: o1, text: "Write chains of fallible steps with let-else, nested if let or Option combinators", skills: [rust.option-result, rust.structs-enums] }
+  - { id: o2, text: "Keep a crate compiling on the 2021 edition", skills: [rust.setup] }
+prerequisites: [rust.edition2021.missing]
+difficulty: 3
+estimated_minutes: 40
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-rust, timeout_secs: 120 }
+  hints:
+    - |-
+      List the checks `parse_endpoint` makes, in order. Each one either gives you a value for the next step or ends with `None`. In 2024 you would chain them in one `if`; what 2021 construct ends a function early when a pattern does not match?
+    - |-
+      `let Some((host, port)) = text.trim().split_once(':') else { return None };` then `let Ok(port) = port.parse::<u16>() else { return None };`. A host is valid when it is not empty and `host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')`. For `first_open`, `lines.iter().filter_map(|line| parse_endpoint(line)).find(...)`.
+    - |-
+      ```rust
+      pub fn parse_endpoint(text: &str) -> Option<Endpoint> {
+          let Some((host, port)) = text.trim().split_once(':') else {
+              return None;
+          };
+          let Ok(port) = port.parse::<u16>() else {
+              return None;
+          };
+          if port == 0 || !valid_host(host) {
+              return None;
+          }
+          Some(Endpoint { host: host.to_string(), port })
+      }
+      ```

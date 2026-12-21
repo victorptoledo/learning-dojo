@@ -25,15 +25,15 @@ the Prepare screen builds a missing one on demand. Why Docker: [D009](adr/D009-k
 | Image | Base | What it runs | Used by |
 |---|---|---|---|
 | `dojo-rust` | `rust:1.100-slim` | `cargo test`; clippy and rustfmt installed | Rust, Computer Science |
-| `dojo-java` | `eclipse-temurin:25-jdk` | `javac`, JUnit 6 console launcher, `DojoReport.java`; five library sets picked from the kata's `pom.xml` ([D021](adr/D021-dojo-java-library-sets-by-pom.md)) | Java, Spring Boot, Backend, System Design, DSA, Design Patterns, API Design, Software Architecture, Computer Science, Cyber Security, Full-Stack |
-| `dojo-python` | `python:3.15-slim-trixie` | pytest, ruff (one ruff test per module); FastAPI, Pydantic and httpx for sidequests | Python, Prompt Engineering, AI Engineer, Computer Science, Cyber Security, Data Engineer, Design Patterns |
+| `dojo-java` | `eclipse-temurin:25-jdk` | `javac`, JUnit 6 console launcher, `DojoReport.java`; five library sets picked from the kata's `pom.xml` ([D021](adr/D021-dojo-java-library-sets-by-pom.md)); `--release <n>` for `src/main` when the `pom.xml` pins an older `maven.compiler.release`, with the tests compiled after it on the JDK's release ([D092](adr/D092-version-node-template-and-pinned-language-level.md)) | Java, Spring Boot, Backend, System Design, DSA, Design Patterns, API Design, Software Architecture, Computer Science, Cyber Security, Full-Stack |
+| `dojo-python` | `python:3.15-slim-trixie` | pytest, ruff (one ruff test per module, with the target version from `requires-python`); FastAPI, Pydantic and httpx for sidequests | Python, Prompt Engineering, AI Engineer, Computer Science, Cyber Security, Data Engineer, Design Patterns |
 | `dojo-data` | `python:3.15-slim-trixie` | `dojo-python` plus pyarrow and DuckDB | Data Engineer |
 | `dojo-go` | `golang:1.27-trixie` | `go build`, `go test -race` through `test2json`, `go vet`, `gofmt` on every package | Go, Design Patterns, Backend |
 | `dojo-node` | `node:26-trixie-slim` | TypeScript 7 `tsc` in strict mode, then `node:test`; links npm workspaces for monorepos | TypeScript, Node.js, Full-Stack, Design Patterns |
 | `dojo-react` | `node:26-trixie-slim` | `tsc` with React 19 types, Testing Library and `user-event` in jsdom | React |
 | `dojo-web` | `node:26-trixie-slim` | headless Chromium (playwright-core), axe-core, html-validate, `node:test` | Frontend, Full-Stack |
 | `dojo-dotnet` | `mcr.microsoft.com/dotnet/sdk:10.0` | .NET 10 build and xUnit v3, NuGet restored at build time, all feeds cleared | Design Patterns ([D079](adr/D079-katas-in-several-languages.md)) |
-| `dojo-cpp` | `gcc:16` | C++23 with warnings on, GoogleTest under AddressSanitizer and UBSan (ThreadSanitizer for concurrency), clang-tidy, clang-format | C++ |
+| `dojo-cpp` | `gcc:16` | C++23 (or the standard the kata's `CMakeLists.txt` pins) with warnings on, GoogleTest under AddressSanitizer and UBSan (ThreadSanitizer for concurrency), clang-tidy, clang-format | C++ |
 | `dojo-linux` | `debian:trixie-slim` | `bash -n`, bats (assert, support, file), ShellCheck, git ([D023](adr/D023-bash-katas-tested-with-bats.md)) | Linux, Git, Cyber Security, DevOps |
 | `dojo-sql` | `debian:trixie-slim` | a throwaway PostgreSQL 19 per check, fixtures loaded, every test rolled back; `play` opens psql | SQL, PostgreSQL, Data Engineer, Full-Stack, Java sidequest |
 | `dojo-docker` | `debian:trixie-slim` (+ hadolint) | hadolint and bats over an image built on the host engine ([D026](adr/D026-images-for-docker-sql-python.md)) | Docker, Full-Stack, Backend |

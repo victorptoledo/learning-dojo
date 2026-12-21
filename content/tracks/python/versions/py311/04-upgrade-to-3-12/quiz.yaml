@@ -1,0 +1,42 @@
+questions:
+  - id: setuptools
+    prompt: "After moving to 3.12, a project's build fails in a fresh venv with \"No module named 'setuptools'\". What changed?"
+    options:
+      - "3.12 removed setuptools from PyPI"
+      - "venv no longer pre-installs setuptools, and distutils was removed"
+      - "pip was removed from venv"
+    answer: 1
+    explanation: "Declare setuptools in [build-system] requires instead of relying on the venv."
+  - id: removed-module
+    prompt: "Which of these modules does Python 3.12 remove?"
+    options: ["asyncio", "imp", "importlib"]
+    answer: 1
+    explanation: "imp, asynchat, asyncore, smtpd and distutils are gone; use importlib."
+  - id: escape
+    prompt: "What does re.compile(\"\\d+\") give on 3.12?"
+    options:
+      - "A SyntaxError"
+      - "A SyntaxWarning for the invalid escape sequence"
+      - "Nothing; the escape is valid"
+    answer: 1
+    explanation: "Use a raw string, r\"\\d+\"; a future release will make it an error."
+  - id: utcnow
+    prompt: "Which call replaces the deprecated datetime.utcnow()?"
+    answers: ["datetime.now(UTC)", "datetime.now(tz=UTC)", "datetime.now(timezone.utc)", "datetime.datetime.now(datetime.UTC)"]
+    explanation: "It returns an aware datetime in UTC instead of a naive one."
+  - id: alias
+    prompt: "A 3.11 test suite uses self.assertEquals. What happens on 3.12?"
+    options:
+      - "It still works with a warning"
+      - "AttributeError: the alias was removed"
+      - "It runs assertIs instead"
+    answer: 1
+    explanation: "3.12 removed the old unittest aliases; use assertEqual."
+  - id: order
+    prompt: "Why raise requires-python and ruff's target-version only at the end?"
+    options:
+      - "ruff refuses to run on 3.11 projects"
+      - "Until then the code must still run on 3.11, so 3.12 syntax would break it"
+      - "uv cannot install 3.12 otherwise"
+    answer: 1
+    explanation: "Each step stays undoable; the PEP 695 rewrite comes after the floor is raised."

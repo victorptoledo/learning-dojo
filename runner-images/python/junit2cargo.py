@@ -9,6 +9,7 @@ failure. Exits 0 when everything passed, 1 when something failed, 2 when no test
 import re
 import subprocess
 import sys
+import tomllib
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
@@ -60,13 +61,26 @@ def pytest_results(report: Path) -> list[tuple[str, bool, str]]:
     return results
 
 
+def target_version() -> str:
+    """The ruff target from the kata's `requires-python = ">=3.N"`, so a version kata (D092)
+    fails on syntax newer than its release; py315, the track's release, otherwise."""
+    try:
+        with open("pyproject.toml", "rb") as manifest:
+            requires = tomllib.load(manifest).get("project", {}).get("requires-python", "")
+    except (OSError, tomllib.TOMLDecodeError):
+        return "py315"
+    found = re.fullmatch(r"\s*>=\s*3\.(\d+)\s*", requires)
+    return f"py3{found.group(1)}" if found else "py315"
+
+
 def ruff_results(modules: list[str]) -> list[tuple[str, bool, str]]:
+    target = target_version()
     results = []
     for module in modules:
         name = "ruff::" + re.sub(r"[^A-Za-z0-9_]+", "_", module).strip("_")
         found = subprocess.run(
             ["ruff", "check", "--isolated", "--no-cache", "--quiet", "--select", RUFF_RULES,
-             "--target-version", "py315", "--output-format", "concise", module],
+             "--target-version", target, "--output-format", "concise", module],
             capture_output=True,
             text=True,
             check=False,

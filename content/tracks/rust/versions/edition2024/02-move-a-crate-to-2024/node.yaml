@@ -1,0 +1,38 @@
+id: rust.edition2024.move-a-crate-to-2024
+kind: kata
+status: draft
+title: "Move a Crate to 2024"
+summary: "A 2021 crate has a RefCell cache that panics and FFI written the old way: move it to the 2024 edition and fix what the new edition asks for."
+objectives:
+  - { id: o1, text: "Change a crate's edition and fix the errors the 2024 edition raises", skills: [rust.setup, rust.unsafe-ffi] }
+  - { id: o2, text: "Use the 2024 if let temporary scope to end a RefCell borrow before else", skills: [rust.smart-pointers] }
+prerequisites: [rust.edition2024.whats-new, rust.p4.unsafe-ffi]
+difficulty: 3
+estimated_minutes: 40
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-rust, timeout_secs: 120 }
+  hints:
+    - |-
+      Run the visible test first: why does `lookup` panic with "already borrowed" when the key is missing? Which edition rule decides how long the `Ref` from `borrow()` lives, and where in `Cargo.toml` is the edition set?
+    - |-
+      With `edition = "2024"`, the `Ref` in the `if let` condition is dropped before `else`, so `lookup` works unchanged. The build then stops at two places: an `extern "C"` block must be `unsafe extern "C"` (mark `abs` as `safe fn` if you want to call it without `unsafe`), and `#[no_mangle]` must be `#[unsafe(no_mangle)]`.
+    - |-
+      ```rust
+      // Cargo.toml: edition = "2024"
+
+      unsafe extern "C" {
+          // SAFETY: abs from the C library has no preconditions for these inputs.
+          safe fn abs(x: i32) -> i32;
+      }
+
+      #[unsafe(no_mangle)]
+      pub extern "C" fn dojo_double(x: i32) -> i32 {
+          x.wrapping_mul(2)
+      }
+      ```

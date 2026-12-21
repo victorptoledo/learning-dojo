@@ -1,0 +1,38 @@
+id: python.py314.frozen-settings-without-frozendict
+kind: kata
+status: draft
+title: "Frozen Settings Without frozendict"
+summary: "Write an immutable, hashable mapping, layer merging and a sentinel default on Python 3.14, without frozendict, sentinel or unpacking in comprehensions."
+objectives:
+  - { id: o1, text: "Implement an immutable, hashable Mapping with the collections.abc protocol", skills: [python.protocols, python.collections] }
+  - { id: o2, text: "Merge layered settings and tell a missing value from None with a sentinel", skills: [python.collections, python.data-model] }
+prerequisites: [python.py314.missing]
+difficulty: 3
+estimated_minutes: 45
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      `collections.abc.Mapping` gives you `get`, `keys`, `items`, `__contains__` and `__eq__` if you write `__getitem__`, `__iter__` and `__len__`. Where do you keep the data so nobody can change it after `__init__`? What makes two mappings with the same items in another order hash the same?
+    - |-
+      Copy the input into a private `dict` in `__init__`. `__hash__` is `hash(frozenset(self._data.items()))` (it raises `TypeError` by itself when a value is unhashable). `__or__` builds `{**self._data, **dict(other)}`. Without a `__setitem__`, assignment already raises `TypeError`; also set `__slots__` so no new attribute can be added. `merge` loops over the layers with `update`. The sentinel is `MISSING = object()`, compared with `is`.
+    - |-
+      ```python
+      class FrozenMap(Mapping[K, V]):
+          __slots__ = ("_data",)
+
+          def __init__(self, data: Mapping[K, V] | Iterable[tuple[K, V]] = (), /, **kwargs: V) -> None:
+              self._data = dict(data, **kwargs)
+
+          def __getitem__(self, key: K) -> V:
+              return self._data[key]
+
+          def __hash__(self) -> int:
+              return hash(frozenset(self._data.items()))
+      ```

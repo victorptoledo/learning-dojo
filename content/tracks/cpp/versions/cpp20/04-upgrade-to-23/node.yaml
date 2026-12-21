@@ -1,0 +1,23 @@
+id: cpp.cpp20.upgrade-to-23
+kind: lesson
+status: draft
+title: "Moving C++20 Code to C++23"
+summary: "A step-by-step move from C++20 to C++23: compiler versions, the few changes that break old code (simpler implicit move, std::string from nullptr, a comma inside []), and what to adopt after."
+objectives:
+  - { id: o1, text: "Plan a move from C++20 to C++23 in small, testable steps", skills: [cpp.toolchain, cpp.production] }
+  - { id: o2, text: "Fix the code that C++23 rejects or changes", skills: [cpp.move-semantics, cpp.types-values] }
+  - { id: o3, text: "Adopt std::expected, std::print and the new views after the switch", skills: [cpp.error-handling, cpp.ranges] }
+prerequisites: [cpp.cpp20.missing, cpp.p3.ranges-views]
+difficulty: 3
+estimated_minutes: 35
+xp: 150
+lesson: lesson.md
+quiz: quiz.yaml
+exercise:
+  task: 'A C++20 project builds with GCC 12 and Clang 15. One function returns int& from an int&& parameter, a test builds std::string(nullptr) to check an error path, and a matrix class has operator[] called as m[i, j] with the comma operator. Write the plan to move it to C++23, with each fix.'
+  criteria:
+    - 'Upgrades the compilers first (GCC 14 or later for std::print, GCC 15 for std::flat_map) and runs CI with -std=c++23'
+    - 'Fixes the int&& to int& return, which simpler implicit move makes ill-formed'
+    - 'Removes std::string(nullptr), whose constructor is deleted'
+    - 'Turns operator[] into a multidimensional subscript or calls it with one argument'
+    - 'Switches CMAKE_CXX_STANDARD to 23 and then adopts std::expected, std::print and the new views'

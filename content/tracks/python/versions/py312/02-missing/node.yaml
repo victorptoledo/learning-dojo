@@ -1,0 +1,23 @@
+id: python.py312.missing
+kind: lesson
+status: draft
+title: "What Python 3.12 Lacks Next to 3.15"
+summary: "warnings.deprecated, TypeIs, deferred annotations, template strings, bare except lists, frozendict, lazy imports and the rest of 3.13 to 3.15, and how 3.12 code does without them."
+objectives:
+  - { id: o1, text: "Recognise code that needs Python 3.13 to 3.15 and the release of each feature", skills: [python.data-model, python.modern-typing-pydantic] }
+  - { id: o2, text: "Write deprecations, narrowing functions and forward references the Python 3.12 way", skills: [python.modern-typing-pydantic, python.decorators-context] }
+  - { id: o3, text: "Keep a 3.12 codebase honest with requires-python, ruff's target-version and tests on 3.12", skills: [python.tooling-uv] }
+prerequisites: [python.py312.whats-new, python.p1.modern-typing-pydantic]
+difficulty: 3
+estimated_minutes: 35
+xp: 150
+lesson: lesson.md
+quiz: quiz.yaml
+exercise:
+  task: 'A patch for a 3.12 library uses @warnings.deprecated on an old function, def is_str(x: object) -> TypeIs[str], a class that names itself in an annotation without quotes, except KeyError, IndexError: and t"SELECT ... {user_id}". Explain what fails on 3.12, and when (import, call or parse), and rewrite each part.'
+  criteria:
+    - 'Replaces warnings.deprecated with a decorator that calls warnings.warn(..., DeprecationWarning, stacklevel=2), or typing_extensions.deprecated'
+    - 'Takes TypeIs from typing_extensions (or uses TypeGuard, noting it narrows only the True branch)'
+    - 'Quotes the self-reference or adds from __future__ import annotations (deferred evaluation is 3.14)'
+    - 'Parenthesises the exception types and replaces the t-string with a query and separate parameters'
+    - 'Notes that ruff with target-version py312 catches the syntax, while missing functions need tests run on 3.12'
