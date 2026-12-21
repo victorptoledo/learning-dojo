@@ -114,6 +114,7 @@ open dojo never blocks the next build.
 | Practice katas | `F` | [D029](adr/D029-practice-katas-on-request.md) | `dojo-app` |
 | Version folders | Versions section of the tree | [D091](adr/D091-version-folders-in-language-tracks.md) | `dojo-core::track` (`TrackVersion`), `dojo-app::tree` |
 | Sidequests | `S` | [D028](adr/D028-sidequests-are-optional-projects.md), [D030](adr/D030-sidequests-unlock-by-requirements.md), [D031](adr/D031-sidequest-engine.md) | `dojo-core::sidequest`, `dojo-runner::stages` |
+| Portfolio publish kit | `U` | [D093](adr/D093-portfolio-sidequests.md) | `dojo-app::portfolio_kit` |
 | AI review prompt, exercise self-check | `A` | [D022](adr/D022-review-prompt-for-the-learners-ai.md) | `dojo-app::ai_prompt_actions`, `dojo-app::exercise_review` |
 | Bridge language | `B` | [D010](adr/D010-rosetta-bridge-chosen-by-learner.md), [D024](adr/D024-bridges-in-five-languages.md) | `dojo-app` |
 | Kata language | `L` | [D079](adr/D079-katas-in-several-languages.md) | `dojo-app` |

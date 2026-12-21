@@ -56,6 +56,24 @@ what it is, whether it works, and how you think.
    Dojo; the brief is the dojo's, the code is mine." Nobody minds a course project; everybody
    minds finding out later.
 
+## With the dojo's kit
+
+On a finished portfolio sidequest (★), press `U`, in the tree or on the sidequest screen. The
+dojo writes `<workspace>/portfolio/<slug>/`, once, and never touches it again:
+
+- a copy of your solution, without the dojo's brief and build output;
+- `README.md`, filled with the pitch, how to run it, the stages as features and the skills,
+  with "Design decisions" left for you;
+- `.dojo-checks/<image>/`, the contract tests of every stage, grouped by runner image;
+- `.github/workflows/ci.yml`, one job per image: it builds the dojo's runner image from this
+  repository and runs the tests in it, as the dojo does. Stages that build a Docker image are
+  checked only in the dojo, and `PUBLISH.md` says which;
+- `.gitignore` with the usual build folders and `.env`;
+- `PUBLISH.md`, the steps below as a checklist with the commands.
+
+It also copies a prompt that asks an AI to read the README the way a reviewer would. Then follow
+`PUBLISH.md`. The steps below are the same, by hand.
+
 ## Steps
 
 1. **Make a new folder outside the dojo's workspace** and copy your solution into it, without

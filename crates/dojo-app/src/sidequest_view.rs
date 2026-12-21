@@ -22,8 +22,13 @@ pub fn render_sidequests(frame: &mut Frame, app: &App, area: Rect) {
     if let Some(quest) = app.selected_sidequest() {
         let mut lines = detail_lines(app, quest);
         lines.push(Line::from(""));
+        let publish = if quest.portfolio.is_some() && quest.is_done(&app.profile) {
+            " · [U] publish kit"
+        } else {
+            ""
+        };
         lines.push(Line::from(
-            "[↑/↓] Move · [Enter] start or open in the editor · [C] check the open stage · [A] AI review prompt · [Esc] back"
+            format!("[↑/↓] Move · [Enter] start or open in the editor · [C] check the open stage · [A] AI review prompt{publish} · [Esc] back")
                 .dark_gray(),
         ));
         frame.render_widget(
@@ -63,7 +68,18 @@ fn render_list(frame: &mut Frame, app: &App, area: Rect) {
                     format!("N{} ", quest.level).dark_gray(),
                     quest.title.clone().bold(),
                 ]),
-                Line::from(format!("    {} stages", quest.stages.len()).dark_gray()),
+                Line::from(
+                    format!(
+                        "    {} stages{}",
+                        quest.stages.len(),
+                        if quest.portfolio.is_some() {
+                            " · ★ portfolio"
+                        } else {
+                            ""
+                        }
+                    )
+                    .dark_gray(),
+                ),
             ])
         })
         .collect();
@@ -93,6 +109,19 @@ pub(crate) fn detail_lines(app: &App, quest: &Sidequest) -> Vec<Line<'static>> {
         Line::from(""),
         Line::from("Unlocks with".bold()),
     ];
+    if let Some(portfolio) = &quest.portfolio {
+        lines.insert(
+            2,
+            Line::from(format!("★ Portfolio project: \"{}\"", portfolio.pitch).cyan()),
+        );
+        lines.insert(
+            3,
+            Line::from(
+                "  After the last stage you may publish it on your own GitHub (optional, not graded)."
+                    .dark_gray(),
+            ),
+        );
+    }
     for requirement in &quest.requires {
         let met = requirement.is_met(&app.catalog, &app.profile);
         let mark = if met { "✓".green() } else { "✗".red() };
@@ -162,15 +191,24 @@ pub(crate) fn detail_lines(app: &App, quest: &Sidequest) -> Vec<Line<'static>> {
                     .map(|line| Line::from(line.to_string())),
             );
         }
-        None => lines.push(Line::from(
-            format!(
-                "🏅 Badge earned: {}. Folder: {}",
-                quest.title,
-                dir.display()
-            )
-            .bold()
-            .green(),
-        )),
+        None => {
+            lines.push(Line::from(
+                format!(
+                    "🏅 Badge earned: {}. Folder: {}",
+                    quest.title,
+                    dir.display()
+                )
+                .bold()
+                .green(),
+            ));
+            if quest.portfolio.is_some() {
+                lines.push(Line::from(""));
+                lines.push(Line::from(
+                    "Optional: publish it on your own GitHub. [U] writes a kit (README, CI, tests, checklist) to the portfolio folder of your workspace."
+                        .cyan(),
+                ));
+            }
+        }
     }
     lines
 }

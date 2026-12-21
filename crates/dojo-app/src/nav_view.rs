@@ -277,6 +277,9 @@ fn section_entry<'a>(app: &App, section: Section, index: usize) -> ListItem<'a> 
                 format!("N{} ", quest.level).dark_gray(),
                 Span::raw(quest.title.clone()),
             ];
+            if quest.portfolio.is_some() {
+                spans.push(" ★".cyan());
+            }
             if quest.track_id != track.id {
                 let owner = app
                     .catalog
@@ -526,6 +529,12 @@ pub fn footer_text(app: &App) -> String {
             keys.push("[Enter] Start or open".into());
             keys.push("[C] Check the stage".into());
             keys.push("[A] AI review".into());
+            if app
+                .tree_sidequest()
+                .is_some_and(|quest| quest.portfolio.is_some() && quest.is_done(&app.profile))
+            {
+                keys.push("[U] Publish kit".into());
+            }
         }
         Some(TreeRow::Item { .. }) => keys.push("[Enter] Open the exam".into()),
         Some(TreeRow::Divider) | None => {}
@@ -850,6 +859,10 @@ const HELP: &[(&str, &[(&str, &str)])] = &[
             (
                 "A",
                 "lesson exercise: write and self-check · kata or sidequest: AI review prompt",
+            ),
+            (
+                "U",
+                "finished portfolio sidequest (★): write the kit to publish it on GitHub",
             ),
             ("PgUp/PgDn", "scroll the right panel"),
         ],

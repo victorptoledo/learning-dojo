@@ -24,6 +24,7 @@ mod nav_actions;
 mod nav_view;
 mod placement_flow;
 mod placement_view;
+mod portfolio_kit;
 mod practice_actions;
 mod quiz_session;
 mod review_prompt;

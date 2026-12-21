@@ -175,7 +175,11 @@ To update later, run `git pull` and start the dojo again; it rebuilds itself.
    `<workspace>/<track>/sidequests/` and opens it. Saving a file checks the open stage, and the
    tests of the stages you already passed keep running. A pass gives 30 sidequest XP, commits
    the folder and adds the next stage to its `README.md`. `A` copies a prompt that asks an AI of
-   your choice for a design review of the project, with the files to attach.
+   your choice for a design review of the project, with the files to attach. One sidequest per
+   track is marked ★ *portfolio*: once all its stages pass, `U` writes a kit to
+   `<workspace>/portfolio/<slug>/` (README to finish, a GitHub Actions workflow that runs the
+   contract tests, a checklist) so you can publish it on your own GitHub. It is optional and
+   never graded ([guide](docs/portfolio-guide.md)).
 
 Nothing is ticked by hand: a lesson is completed by its quiz and a kata by its tests.
 
@@ -221,7 +225,7 @@ Practice exams, Interview prep and Placement test of the track. The tabs at the 
 | `C` | Check the kata now |
 | `H` | Reveal the next kata hint |
 | `F` | Open the next practice kata of a kata or checkpoint |
-| `S` | Sidequests of the track (`Enter` starts or opens one, `C` checks its open stage, `A` copies an AI design review prompt) |
+| `S` | Sidequests of the track (`Enter` starts or opens one, `C` checks its open stage, `A` copies an AI design review prompt, `U` writes the publish kit of a finished ★ portfolio sidequest) |
 | `A` | Lesson exercise: write `ANSWER.md`, then check it against what a good answer covers. Kata: copy an AI review prompt |
 | `R` | Spaced review of the track's due questions (`2` lists every track) |
 | `X` or `3` | Certification practice exams |
