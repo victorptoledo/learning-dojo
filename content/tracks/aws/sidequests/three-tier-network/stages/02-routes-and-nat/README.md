@@ -25,3 +25,10 @@ would in CloudFormation.
 > A resource with `Condition: IsProd` simply does not exist in `dev`, so nothing may refer
 > to it there. `!If [IsProd, !Ref NatGatewayB, !Ref NatGatewayA]` is fine: CloudFormation
 > only resolves the branch it picks.
+
+> [!NOTE]
+> Since November 2025 a NAT gateway can also be **regional** (its availability mode set to
+> regional instead of zonal): one gateway that AWS spreads over the zones where your workloads
+> run, which does not sit in a public subnet and is the target of every app route table. It is
+> often the simpler choice for a new VPC. This stage keeps the zonal design, which is still the
+> default and what most existing networks run, because it shows why the routes are per zone.
