@@ -30,9 +30,12 @@ std::expected<Stats, std::error_code> convert(const std::filesystem::path& dir,
 
 - Records go out in the order `merge_dir` gives, one per line ending in `\n`, in the chosen
   style. A record outside `levels`, before `from` or at or after `to` is filtered.
-- With `dedupe`, a record whose logfmt line was already written is skipped. Keep the
-  `crc32` of each written line, not the lines: a log can be large (a real tool would then
-  compare the lines whose checksums collide).
+- With `dedupe`, a record whose logfmt line was already written is skipped. Use your `crc32`
+  as the hash of a set of the written lines (`std::unordered_set<std::string, LineHash>`,
+  with a `LineHash` that calls it). A set of checksums alone is not enough: two different
+  lines share a CRC-32 far sooner than you would think (even odds after about 77,000
+  distinct lines), and one record would vanish. The set compares the lines when their
+  hashes collide.
 - `out` is replaced **atomically**: write `out` plus `.tmp`, flush and check the stream, then
   `std::filesystem::rename` it over `out`. On any error the old `out` is untouched and no
   temporary file stays behind.

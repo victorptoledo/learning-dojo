@@ -107,3 +107,19 @@ TEST(Stage5Convert, ErrorsLeaveTheOutputAlone) {
     EXPECT_FALSE(no_folder.has_value());
     EXPECT_EQ(folder.read("out.log"), "keep me\n");
 }
+
+TEST(Stage5Convert, TwoLinesWithTheSameChecksumAreNotDuplicates) {
+    // These two lines have the same CRC-32 (0xaee812d1) and are different records.
+    const Folder folder;
+    folder.write("api.log",
+                 "2026-05-01T10:00:05Z INFO \"request\" id=af899a\n"
+                 "2026-05-01T10:00:05Z INFO \"request\" id=1180229\n");
+    ASSERT_EQ(dojo::crc32("2026-05-01T10:00:05.000Z INFO \"request\" id=af899a"),
+              dojo::crc32("2026-05-01T10:00:05.000Z INFO \"request\" id=1180229"));
+    const auto stats = convert(folder.path(), "api", folder.path() / "out.log", Options{});
+    ASSERT_TRUE(stats.has_value());
+    EXPECT_EQ(*stats, (Stats{.read = 2, .bad = 0, .filtered = 0, .duplicates = 0, .written = 2}));
+    EXPECT_EQ(folder.read("out.log"),
+              "2026-05-01T10:00:05.000Z INFO \"request\" id=af899a\n"
+              "2026-05-01T10:00:05.000Z INFO \"request\" id=1180229\n");
+}

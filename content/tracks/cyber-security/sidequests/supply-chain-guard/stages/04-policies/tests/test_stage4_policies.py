@@ -32,7 +32,7 @@ def test_tags_and_branches_are_not_pins():
         "jobs": {
             "build": {
                 "steps": [
-                    {"uses": "actions/checkout@v4"},
+                    {"uses": "actions/checkout@v7"},
                     {"uses": "org/tool@main"},
                     {"uses": "docker://alpine:3"},
                     {"uses": PINNED.upper()},

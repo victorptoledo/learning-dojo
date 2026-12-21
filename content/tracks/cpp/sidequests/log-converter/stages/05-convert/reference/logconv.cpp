@@ -248,6 +248,16 @@ std::expected<Merged, std::error_code> merge_dir(const std::filesystem::path& di
     return merged;
 }
 
+namespace {
+
+// The written lines hashed by their CRC-32: the set compares the lines themselves when two
+// checksums collide, so a collision never drops a record.
+struct LineHash {
+    std::size_t operator()(const std::string& line) const noexcept { return crc32(line); }
+};
+
+}  // namespace
+
 std::expected<Stats, std::error_code> convert(const std::filesystem::path& dir,
                                               std::string_view stem,
                                               const std::filesystem::path& out,
@@ -267,7 +277,7 @@ std::expected<Stats, std::error_code> convert(const std::filesystem::path& dir,
         if (!file) {
             return std::unexpected(std::make_error_code(std::errc::no_such_file_or_directory));
         }
-        std::unordered_set<std::uint32_t> seen;
+        std::unordered_set<std::string, LineHash> seen;
         for (const auto& record : merged->records) {
             if (!options.levels.contains(record.level) ||
                 (options.from && record.at < *options.from) ||
@@ -276,7 +286,7 @@ std::expected<Stats, std::error_code> convert(const std::filesystem::path& dir,
                 continue;
             }
             const std::string line = std::format("{}", record);
-            if (options.dedupe && !seen.insert(crc32(line)).second) {
+            if (options.dedupe && !seen.insert(line).second) {
                 ++stats.duplicates;
                 continue;
             }
