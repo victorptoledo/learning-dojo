@@ -23,3 +23,13 @@ The starter gives you the contract types:
 Time comes from the `java.time.Clock` given to the constructor; the tests move it by hand.
 
 Use the JDK only.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. A weighted ring with read-through
+2. Adding a node to a warm cluster
+3. Hot keys and coalesced misses
+4. Failing nodes and a protected database
+
+When you are done, `[A]` copies a review prompt: ask an AI what your client does when two
+application servers disagree about which nodes exist.

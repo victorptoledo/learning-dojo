@@ -33,3 +33,14 @@ General rules:
 
 Each stage README says which endpoints and rules it adds. The tests of earlier stages keep
 running, so a new rule must not break an old one.
+
+It grows in five stages; each one opens when the one before passes:
+
+1. Events, seats and who may create them
+2. Seat holds, all or nothing, under load
+3. Holds that expire
+4. Purchases with idempotency keys
+5. Cancellation with purchases in flight, and a report
+
+When you are done, `[A]` copies a review prompt: ask an AI which of your locks or constraints
+actually prevents overbooking, and what happens under ten times the load.

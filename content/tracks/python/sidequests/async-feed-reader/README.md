@@ -23,3 +23,13 @@ it downloads: worth asking the AI review about.
 
 New to `asyncio`? You need `async def`/`await`, `asyncio.gather` (or a `TaskGroup`),
 `asyncio.Semaphore` and `asyncio.timeout`. The tests call `asyncio.run(...)` themselves.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. Parse an RSS feed
+2. Many feeds at once, failures apart
+3. Timeouts and retries
+4. Atom feeds and a digest
+
+When you are done, `[A]` copies a review prompt: ask an AI how your reader would behave with a
+thousand feeds and one very slow server, and what you would measure.

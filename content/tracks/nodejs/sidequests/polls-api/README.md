@@ -21,3 +21,13 @@ app on a random port for each test, call it with `fetch` (and raw `node:http` re
 races), and move the app's clock through `options.now`. Read the clock only through `now()`.
 The routes, status codes and JSON shapes are fixed; how you route, validate and store is
 yours. No libraries. `tests/` is yours too.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. Create and read polls, with problem details
+2. One vote per voter, and safe retries
+3. Lists with cursor pagination
+4. ETags and edits that cannot collide
+
+When you are done, `[A]` copies a review prompt: ask an AI what changes when the polls move
+from memory to a database shared by three instances of the API.

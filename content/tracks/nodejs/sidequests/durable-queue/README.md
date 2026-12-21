@@ -24,3 +24,13 @@ restarted process would, kill a child process with `SIGKILL` in the middle of it
 the journal's last line, and run CPU-bound, failing, crashing and never-ending handlers from
 `tests/handlers.ts` on your workers. The exported names are fixed; the journal's line format
 and everything else is yours. Only Node.js itself. `tests/` is yours too.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. A queue that survives a crash
+2. Jobs on worker threads
+3. Retries, backoff and dead letters
+4. Cancelling, and stopping with a deadline
+
+When you are done, `[A]` copies a review prompt: ask an AI how long your journal can grow
+before reopening the queue gets slow, and how compaction would work.

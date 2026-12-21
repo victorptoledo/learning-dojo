@@ -23,3 +23,12 @@ contacts --file book.txt list
 ```
 
 Use the JDK only (no libraries besides JUnit for your own tests).
+
+It grows in three stages; each one opens when the one before passes:
+
+1. Add and list, saved in a file
+2. Validation, search and removal
+3. Tags and a CSV export
+
+When you are done, `[A]` copies a review prompt: ask an AI what happens to the data file if two
+terminals run the command at the same moment, and how to prevent it.

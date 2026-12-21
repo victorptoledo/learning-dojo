@@ -28,3 +28,14 @@ Five stages, each one about a thing large apps get wrong:
 5. **Optimistic updates**: replies and status changes that show at once and roll back.
 
 `npm test` compiles the project and runs the tests in `tests/`, which are yours too.
+
+It grows in five stages; each one opens when the one before passes:
+
+1. Routes on the History API
+2. Navigation that screen readers follow
+3. A long list within a render budget
+4. Ticket pages with use, Suspense and transitions
+5. Optimistic replies and status changes
+
+When you are done, `[A]` copies a review prompt: ask an AI which parts of your router and data
+loading you would replace first with React Router or TanStack Query, and what you would lose.

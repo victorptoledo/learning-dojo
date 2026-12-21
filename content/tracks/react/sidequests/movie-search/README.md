@@ -29,3 +29,13 @@ createRoot(document.getElementById("root")!).render(<MovieSearch api={api} genre
 Plain React 19 and TypeScript, no data or router library: TanStack Query and React Router
 solve these problems for you, and this sidequest is about knowing which problems they solve.
 `npm test` compiles the project and runs the tests in `tests/`, which are yours too.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. Loading, empty and error states
+2. Search and filters without races
+3. Load more
+4. A cache per search and the search in the URL
+
+When you are done, `[A]` copies a review prompt: ask an AI which of the race conditions you
+handled TanStack Query would handle for you, and which it would not.

@@ -27,3 +27,14 @@ simulator gives each node a different one, so elections are deterministic), and 
 sends every entry a follower is missing in one message.
 
 Use the JDK only.
+
+It grows in five stages; each one opens when the one before passes:
+
+1. Terms, votes and one leader
+2. Replicating and committing the log
+3. Durable state and safe elections after crashes
+4. A key-value store, duplicate commands and safe reads
+5. Snapshots and followers that fall far behind
+
+When you are done, `[A]` copies a review prompt: ask an AI what pre-vote and membership changes
+would add to your node, and which bug each one prevents.

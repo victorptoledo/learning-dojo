@@ -23,3 +23,12 @@ if (!result.ok) console.log(result.errors); // [{ field: "age", messages: ["must
 
 No `any`, no libraries (zod would do the job for you): plain TypeScript 7 in strict mode.
 `npm test` type-checks and runs the tests in `tests/`, which are yours too: add your own.
+
+It grows in three stages; each one opens when the one before passes:
+
+1. Rules and messages for one field
+2. A typed schema for the whole form
+3. Rules that compare fields, and your own rules
+
+When you are done, `[A]` copies a review prompt: ask an AI what zod or Valibot give that your
+library does not, and which of your types you would keep.

@@ -26,3 +26,13 @@ General rules:
 
 Each stage README says which endpoints and rules it adds. The tests of earlier stages keep
 running, so a new rule must not break an old one.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. Sign-up and passwords that are never stored
+2. Session login, logout and CSRF tokens
+3. Roles, owners and members
+4. Lockout, audit, password change and headers
+
+When you are done, `[A]` copies a review prompt: ask an AI which attack your API still lets
+through, and which Spring Security default you would now change.

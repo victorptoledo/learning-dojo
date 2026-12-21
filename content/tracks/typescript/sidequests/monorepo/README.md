@@ -27,3 +27,14 @@ TypeScript directly), and imports between files of one package use `.ts` extensi
 
 The names, files and exports each stage asks for are fixed; everything inside the packages
 is yours. Run `npm install` once to link the workspaces locally, then `npm test`.
+
+It grows in five stages; each one opens when the one before passes:
+
+1. A workspace and its core package
+2. A CLI that only sees the public API
+3. Project references and tsc -b
+4. A second consumer and a test kit subpath
+5. Versions that follow the dependency graph
+
+When you are done, `[A]` copies a review prompt: ask an AI what a real workspace tool
+(Changesets, Nx or Turborepo) adds to your release planner, and when it is worth it.

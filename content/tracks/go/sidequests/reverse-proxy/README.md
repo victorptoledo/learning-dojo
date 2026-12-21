@@ -24,3 +24,13 @@ application/problem+json`, and a body such as
 ```
 
 where `title` is the standard text of the status (`http.StatusText`).
+
+It grows in four stages; each one opens when the one before passes:
+
+1. Forward requests faithfully
+2. A token bucket per client
+3. Timeouts and cancellation
+4. Routes and a health check
+
+When you are done, `[A]` copies a review prompt: ask an AI which headers your proxy should add,
+strip or trust, and what breaks when there are two proxies in a row.

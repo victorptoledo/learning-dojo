@@ -22,3 +22,13 @@ ask hundreds of thousands of questions under a time limit, so a linear scan per 
 Times are `long` minutes and every interval is **half-open**, `[start, end)`: a meeting from 600
 to 660 and one from 660 to 720 do not overlap. Use the JDK only: `TreeMap`, `PriorityQueue` and the
 other collections are welcome. JUnit is there for your own tests.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. Bookings kept in order
+2. Planning a day with the fewest rooms
+3. The first slot free in every room
+4. Series that repeat forever
+
+When you are done, `[A]` copies a review prompt: ask an AI where your scheduler would break
+with time zones and daylight saving, and how a real calendar stores series.

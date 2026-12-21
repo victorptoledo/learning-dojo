@@ -23,3 +23,13 @@ The contract tests start a real HTTP server on `127.0.0.1` inside the container 
 functions each stage asks you to export; type-level tests check what compiles and what must
 not. The exported names are fixed, everything behind them is yours. No `any` and no
 libraries: `fetch`, `AbortSignal` and `URL` are all you need. `tests/` is yours too.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. A request that never throws
+2. Endpoints checked by the compiler
+3. Timeouts and retries
+4. Headers, auth, Retry-After and cancelling
+
+When you are done, `[A]` copies a review prompt: ask an AI how your client would generate its
+endpoints from an OpenAPI document instead of by hand.

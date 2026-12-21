@@ -17,3 +17,13 @@ consumer that stops calling it. Time comes from the `java.time.Clock` given to t
 constructor; the tests move it by hand, so retention and session timeouts are exact.
 
 Use the JDK only.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. A partitioned log with retention
+2. Consumer groups, commits and rebalancing
+3. An idempotent producer and exactly-once effects
+4. Poison messages, dead letters and lag
+
+When you are done, `[A]` copies a review prompt: ask an AI which guarantee of your broker a
+consumer could still break by mistake, and how Kafka protects against it.

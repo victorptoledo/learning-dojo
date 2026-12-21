@@ -11,3 +11,12 @@ Build `units`, a small command-line converter. The module is `dojo/units`:
 The contract tests call `Run` with arguments and read what it wrote, exactly what a user would
 see. Types for units and categories, a table of factors, errors as values: the design is
 yours. The dojo also runs `go vet` and `gofmt` on your files.
+
+It grows in three stages; each one opens when the one before passes:
+
+1. Lengths
+2. Errors, exit codes and mass
+3. Temperature, flags and a list
+
+When you are done, `[A]` copies a review prompt: ask an AI how your table of units would grow
+to cover currencies, whose rates change every day.

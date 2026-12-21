@@ -22,3 +22,14 @@ A few reflection tools you will need: `Class.getConstructors()`,
 `ParameterizedType`, `InvocationTargetException.getCause()`.
 
 Failures are a `ContainerException` (unchecked) with a message a person can act on.
+
+It grows in five stages; each one opens when the one before passes:
+
+1. Constructor injection
+2. Singletons and bindings
+3. Cycles and errors that explain themselves
+4. Qualifiers and providers
+5. Lifecycle and classpath scanning
+
+When you are done, `[A]` copies a review prompt: ask an AI what your container does at run time
+that Dagger does at compile time, and what each choice costs.
