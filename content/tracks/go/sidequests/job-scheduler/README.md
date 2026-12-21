@@ -11,3 +11,14 @@ what `Wait` reports. Mutexes, condition variables, channels, a dispatcher gorout
 design is yours. Every check runs under the race detector, so shared state must be guarded.
 
 A job's `Run` receives a `context.Context`; good jobs return soon after it is done.
+
+It grows in five stages; each one opens when the one before passes:
+
+1. A pool of workers
+2. Retries and timeouts
+3. Jobs that wait for others
+4. Priorities
+5. A clean shutdown
+
+When you are done, `[A]` copies a review prompt: ask an AI where a job could run twice or never
+in your scheduler, and what would change if it had to survive a restart.

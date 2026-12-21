@@ -27,3 +27,12 @@ with `utimes` and use `chmod` to make files unreadable (the check runs as a norm
 as root). The exported names and the output lines are fixed; everything behind them is yours.
 Only Node.js itself: `node:fs`, `node:path`, `node:crypto`, `node:stream` and `node:util`.
 `tests/` is yours too.
+
+It grows in three stages; each one opens when the one before passes:
+
+1. Scan both folders and plan
+2. Copy safely
+3. Excludes, an ignore file and checksums
+
+When you are done, `[A]` copies a review prompt: ask an AI what happens if the source changes
+while the mirror runs, and which of your safety rules rsync also has.

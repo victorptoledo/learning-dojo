@@ -20,3 +20,13 @@ a time limit, inside a 256 MB heap.
 
 Words are letters `a`-`z`; the dictionary ignores case and stores them in lower case. Use the
 JDK only. JUnit is there for your own tests.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. A dictionary and the edit distance
+2. Suggestions by walking the trie
+3. Swapped letters and a correction
+4. Splitting run-together text
+
+When you are done, `[A]` copies a review prompt: ask an AI how your suggestions would change
+with a word-frequency list, and what a BK-tree or SymSpell would do instead of the trie walk.

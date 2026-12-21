@@ -23,3 +23,14 @@ start services on random ports, upload with raw `node:http` requests whose chunk
 they choose, read `/metrics`, and in the last stage run `main.ts` as a real process and send it
 signals. Routes, JSON shapes and metric names are fixed; the rest is yours. Only Node.js
 itself. `tests/` is yours too.
+
+It grows in five stages; each one opens when the one before passes:
+
+1. Stream NDJSON into batches
+2. Backpressure and load shedding
+3. Metrics in the Prometheus format
+4. Health checks and a sink that fails
+5. A graceful shutdown that loses nothing
+
+When you are done, `[A]` copies a review prompt: ask an AI which of your limits you would tune
+first under real traffic, and what your metrics would tell you about it.

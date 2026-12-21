@@ -27,3 +27,12 @@ Two rules make this sidequest worth doing:
 
 No libraries beyond React: plain React 19 and TypeScript in strict mode. `npm test` compiles
 the project and runs the tests in `tests/`, which are yours too: add your own.
+
+It grows in three stages; each one opens when the one before passes:
+
+1. People, items and accessible errors
+2. Who had what, and what each person owes
+3. A tip, and totals that add up to the cent
+
+When you are done, `[A]` copies a review prompt: ask an AI which state you could still derive
+instead of storing, and how the component would change with a currency per item.

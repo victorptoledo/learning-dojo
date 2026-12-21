@@ -17,3 +17,13 @@ claim query, checked in the `dojo-sql` image. It is the shape a real queue takes
 tasks must survive the process.
 
 Use the JDK only.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. Leases and at-least-once delivery
+2. Backoff and dead letters
+3. Idempotent enqueue and many workers
+4. A PostgreSQL schema for the queue
+
+When you are done, `[A]` copies a review prompt: ask an AI where a task could still run twice
+in your design, and how a handler should be written so that it does not matter.

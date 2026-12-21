@@ -21,3 +21,13 @@ The contract is the HTTP API, checked with MockMvc:
 
 Each stage README says which endpoints and rules it adds. The tests of earlier stages keep
 running, so a new rule must not break an old one.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. Accounts in the database
+2. Transfers, all or nothing, under load
+3. A paged ledger and a report in few queries
+4. Monthly statements and reversals
+
+When you are done, `[A]` copies a review prompt: ask an AI how your transfers would stay
+correct if the two accounts lived in different databases.

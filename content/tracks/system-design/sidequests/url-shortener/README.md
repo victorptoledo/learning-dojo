@@ -25,3 +25,12 @@ There is no real network or database: the parts talk through the interfaces abov
 what makes every behaviour testable and every round trip countable.
 
 Use the JDK only.
+
+It grows in three stages; each one opens when the one before passes:
+
+1. Codes from id blocks, and custom aliases
+2. A read cache with negative entries
+3. Rate limits per client behind a gateway
+
+When you are done, `[A]` copies a review prompt: ask an AI which part of your design would fail
+first at a hundred times the traffic, and how you would know.

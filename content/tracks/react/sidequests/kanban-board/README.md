@@ -28,3 +28,13 @@ a clear message when it is used outside the provider.
 The contract tests only use the page as a user would: regions, buttons and fields found by
 their names, the keyboard, and what a screen reader would announce. `npm test` compiles the
 project and runs the tests in `tests/`, which are yours too: test your reducer there.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. A board in a reducer behind a context
+2. Moving cards with the keyboard
+3. Undo and redo
+4. Optimistic saving and rollback
+
+When you are done, `[A]` copies a review prompt: ask an AI how your reducer would change if two
+people edited the same board at once.

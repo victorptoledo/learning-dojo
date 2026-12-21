@@ -23,3 +23,14 @@ limits on hundreds of thousands of rows inside a 256 MB heap. Use the JDK only, 
 sorted collections (`TreeMap`, `TreeSet`, `ConcurrentSkipListMap`, `ConcurrentSkipListSet`,
 `PriorityQueue` inside the index) nor `java.util.BitSet`: the tests look inside your objects for
 them. JUnit is there for your own tests.
+
+It grows in five stages; each one opens when the one before passes:
+
+1. A skip list on a comparison budget
+2. Ranges, rank and select
+3. A table with secondary indexes
+4. Bitmap indexes
+5. A planner and top-k
+
+When you are done, `[A]` copies a review prompt: ask an AI which of your structures would
+change first if the table had to live on disk, and why B-trees win there.

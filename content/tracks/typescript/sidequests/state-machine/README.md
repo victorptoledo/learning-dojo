@@ -34,3 +34,13 @@ actor.send("PAY", { amount: 30 });
 The contract tests call what each stage asks you to export, and type-level tests check what
 compiles and what must not. The exported names are fixed; everything behind them is yours.
 No `any`; zod (preinstalled in the image) is the only library. `tests/` is yours too.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. Transitions the compiler checks
+2. An actor with context, payloads, guards and updates
+3. Events from outside, history and saved state
+4. Async effects, subscribers and stopping
+
+When you are done, `[A]` copies a review prompt: ask an AI which bugs your typed transitions
+rule out, and what XState adds on top of them.

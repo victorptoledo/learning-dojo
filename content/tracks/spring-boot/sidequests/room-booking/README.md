@@ -22,3 +22,12 @@ The contract is the HTTP API, checked with MockMvc:
 
 Each stage README says which endpoints and rules it adds. The tests of earlier stages keep
 running, so a new rule must not break an old one.
+
+It grows in three stages; each one opens when the one before passes:
+
+1. Rooms, validation and Problem Details
+2. Bookings that never overlap
+3. Opening hours, limits and free slots from configuration
+
+When you are done, `[A]` copies a review prompt: ask an AI what your in-memory services would
+need to keep the same guarantees with two instances of the API.

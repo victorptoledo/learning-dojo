@@ -11,3 +11,13 @@ and the exit code. Paths in the output are **relative to the folder searched** a
 
 - Keep the package name `findex`; use the standard library only (the checks run offline).
 - Try it with `cargo run -- search . fn`.
+
+It grows in four stages; each one opens when the one before passes:
+
+1. Search a folder
+2. Errors with exit codes
+3. An index file you can query
+4. Filters and multi-word queries
+
+When you are done, `[A]` copies a review prompt: ask an AI how your index would stay correct
+when files change between runs, and what a real search tool stores to know.

@@ -20,3 +20,12 @@ code review.
 Positions are `char` indexes from `0` to `length()`; the cursor sits *between* characters.
 Use the JDK only, without `StringBuilder.insert`/`delete` in the middle of the text or any
 other structure that shifts the whole tail on each edit. JUnit is there for your own tests.
+
+It grows in three stages; each one opens when the one before passes:
+
+1. A gap buffer with a cursor
+2. Undo and redo, grouped like an editor
+3. Find, replace all and a line index
+
+When you are done, `[A]` copies a review prompt: ask an AI what a piece table or a rope would
+do better than your gap buffer, and for which edits.

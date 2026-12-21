@@ -14,3 +14,12 @@ python organizer.py sort ~/Downloads
 ```
 
 Use the standard library only. `tests/` is yours too: add your own pytest tests there.
+
+It grows in three stages; each one opens when the one before passes:
+
+1. One folder per kind of file
+2. Name clashes, dry runs and errors
+3. Your own rules and a report
+
+When you are done, `[A]` copies a review prompt: ask an AI what could go wrong if the organizer
+runs while a browser is still downloading into the folder.
