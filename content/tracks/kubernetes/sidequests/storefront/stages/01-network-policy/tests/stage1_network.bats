@@ -18,7 +18,7 @@ source "$BATS_TEST_DIRNAME/helpers.sh"
     assert_output "true"
 }
 
-@test "the ingress controller reaches web and nothing else" {
+@test "the gateway proxies reach web and nothing else" {
     expect_reach ingress web TCP 8080 allowed
     expect_reach ingress api TCP 8080 denied
     expect_reach ingress db TCP 5432 denied

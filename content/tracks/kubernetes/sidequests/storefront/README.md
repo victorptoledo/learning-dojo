@@ -6,7 +6,7 @@ one compromised Pod away from a leaked database, one node drain away from an out
 busy afternoon away from running out of Pods. You take it to production, in five stages:
 
 1. a **network** that denies everything by default and allows each flow on purpose (the
-   ingress controller to `web`, `web` to `api`, `api` to `db` and to the payment provider,
+   gateway's proxies to `web`, `web` to `api`, `api` to `db` and to the payment provider,
    everyone to DNS);
 2. **availability**: disruption budgets that let drains proceed, Pods spread across zones and
    nodes, and a priority for what must keep running;

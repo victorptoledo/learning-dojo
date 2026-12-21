@@ -15,8 +15,8 @@ folder to manifests a cluster would accept, with a different tool at each stage:
 4. **The deployment, on Kubernetes** (checked on `dojo-k8s`, with no cluster): a Deployment,
    a Service and a PersistentVolumeClaim, with probes, resources, a locked-down container and
    the right rollout strategy for a single writer.
-5. **The front door, on Kubernetes** (checked on `dojo-k8s`): an Ingress with TLS, a default
-   deny and one policy that lets only the ingress controller in.
+5. **The front door, on Kubernetes** (checked on `dojo-k8s`): a Gateway and an HTTPRoute
+   (Gateway API) with TLS, a default deny and one policy that lets only the gateway's proxies in.
 
 How it is checked:
 

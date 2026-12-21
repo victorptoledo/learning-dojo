@@ -12,7 +12,7 @@ beyond:
 
 - `hard` limits for `requests.cpu`, `requests.memory`, `limits.memory`, `pods`,
   `persistentvolumeclaims` and `requests.storage`, and `services.loadbalancers: "0"` and
-  `services.nodeports: "0"` (the shop is reached through the Ingress only);
+  `services.nodeports: "0"` (the shop is reached through the gateway only);
 - **sized for the peak**: every workload at its HPA maximum (`db` at 1), plus one rolling
   update in flight (the default `maxSurge` of 25 %, rounded up, of those maximums) must fit in
   the CPU, memory and Pod limits, and the database's claim in the storage limits;

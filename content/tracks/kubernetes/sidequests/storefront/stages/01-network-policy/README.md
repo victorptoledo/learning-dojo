@@ -5,7 +5,7 @@ service and steal the node's credentials. Write the NetworkPolicies of `shop` (f
 
 | From | To | Port |
 | --- | --- | --- |
-| the ingress controller (Pods in the namespace `ingress-nginx`) | `web` | TCP 8080 |
+| the gateway's proxies (Pods in the namespace `envoy-gateway-system`) | `web` | TCP 8080 |
 | `web` | `api` | TCP 8080 |
 | `api` | `db` | TCP 5432 |
 | `api` | the payment provider: any **public** address | TCP 443 |
@@ -13,7 +13,7 @@ service and steal the node's credentials. Write the NetworkPolicies of `shop` (f
 
 Everything else is denied, in both directions, including:
 
-- the ingress controller reaching `api` or `db`; `web` reaching `db`; `db` or `api` calling
+- the gateway's proxies reaching `api` or `db`; `web` reaching `db`; `db` or `api` calling
   back to `web`; any port other than the one in the table;
 - a Pod in another namespace that copies `web`'s labels (a `podSelector` alone only matches
   Pods in the policy's own namespace, which is what you want here);
@@ -22,6 +22,9 @@ Everything else is denied, in both directions, including:
   provider is an `ipBlock` for `0.0.0.0/0` **except** `10.0.0.0/8`, `172.16.0.0/12`,
   `192.168.0.0/16` and `169.254.0.0/16` (the link-local range of the cloud metadata service,
   `169.254.169.254`).
+
+Traffic from outside comes in through the Gateway API: the cluster runs Envoy Gateway, whose
+Envoy proxies run as Pods in `envoy-gateway-system` and forward to `web`.
 
 Start with a **default deny**: one policy whose empty `podSelector` selects every Pod of the
 namespace, with `policyTypes: [Ingress, Egress]` and no rules. Then add one policy per flow
