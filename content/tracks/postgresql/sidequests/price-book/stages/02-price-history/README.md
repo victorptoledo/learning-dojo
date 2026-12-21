@@ -52,3 +52,9 @@ cost 76.25 (15% off 89.70, rounded).
 > extension adds that (`CREATE EXTENSION IF NOT EXISTS btree_gist`). The functions
 > `lower`, `upper`, `lower_inc`, `upper_inc`, `lower_inf` and `isempty`, and the operator
 > `@>` (the range contains a moment), are all you need for the rest.
+>
+> Since PostgreSQL 18 the same rule can be a **temporal key**:
+> `PRIMARY KEY (product_id, currency, valid WITHOUT OVERLAPS)`. It is backed by the same kind
+> of GiST index (so it needs `btree_gist` too), fails with the same `23P01`, also refuses empty
+> ranges, and lets other tables point at a price period with a temporal foreign key
+> (`FOREIGN KEY (..., PERIOD valid) REFERENCES ...`). Either form passes the tests.
