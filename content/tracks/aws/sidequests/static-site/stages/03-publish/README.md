@@ -26,6 +26,7 @@ The tests run your function against moto's in-memory S3 and record every request
 so they see the order, the headers, the batch sizes and the listings.
 
 > [!TIP]
-> For objects uploaded in one `put_object` (not multipart), S3's `ETag` is the MD5 of the
-> body in hex, between double quotes: `'"5d41402abc4b2a76b9719d911017c592"'`.
+> For objects uploaded in one `put_object` (not multipart) and not encrypted with SSE-KMS
+> or SSE-C (the default SSE-S3 is fine), S3's `ETag` is the MD5 of the body in hex, between
+> double quotes: `'"5d41402abc4b2a76b9719d911017c592"'`.
 > `hashlib.md5(data, usedforsecurity=False).hexdigest()` gives the same text without them.
