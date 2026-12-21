@@ -74,6 +74,13 @@ impl App {
             .collect()
     }
 
+    /// U on a sidequest row: the optional publish kit of a finished portfolio sidequest.
+    pub fn publish_tree_sidequest(&mut self) {
+        if let Some(quest) = self.tree_sidequest().cloned() {
+            self.publish_sidequest(&quest);
+        }
+    }
+
     /// The sidequest under the cursor, when the cursor is on one.
     pub fn tree_sidequest(&self) -> Option<&Sidequest> {
         match self.tree.current()? {

@@ -186,6 +186,7 @@ fn handle_sidequest_key(app: &mut App, code: KeyCode) {
         KeyCode::Enter => app.start_sidequest(),
         KeyCode::Char('c' | 'C') => app.check_selected_sidequest(),
         KeyCode::Char('a' | 'A') => app.review_selected_sidequest(),
+        KeyCode::Char('u' | 'U') => app.publish_selected_sidequest(),
         KeyCode::PageDown => app.scroll_detail_down(),
         KeyCode::PageUp => app.scroll_detail_up(),
         _ => {}
@@ -359,6 +360,7 @@ fn handle_track_key(app: &mut App, code: KeyCode) -> Flow {
         KeyCode::Char('r' | 'R') => app.start_review(),
         KeyCode::Char('g' | 'G') => app.open_careers(),
         KeyCode::Char('a' | 'A') => app.ai_review_prompt(),
+        KeyCode::Char('u' | 'U') => app.publish_tree_sidequest(),
         KeyCode::Char('?') => app.open_help(),
         KeyCode::Char(',') => app.open_tab(Tab::Settings),
         KeyCode::Char('1') => app.open_tab(Tab::Track),

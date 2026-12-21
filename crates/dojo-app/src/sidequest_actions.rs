@@ -6,6 +6,7 @@
 
 use crate::app::{App, Screen};
 use crate::checks::{CheckTarget, TargetKind};
+use crate::portfolio_kit;
 use crate::workspace::{CommitOutcome, Prepared};
 use dojo_core::{CheckReport, SIDEQUEST_STAGE_XP, Sidequest};
 
@@ -116,6 +117,59 @@ impl App {
     pub fn review_selected_sidequest(&mut self) {
         if let Some(quest) = self.selected_sidequest().cloned() {
             self.sidequest_review_prompt(&quest);
+        }
+    }
+
+    /// U on the sidequest screen: the optional publish kit of a finished portfolio sidequest.
+    pub fn publish_selected_sidequest(&mut self) {
+        if let Some(quest) = self.selected_sidequest().cloned() {
+            self.publish_sidequest(&quest);
+        }
+    }
+
+    /// D093: writes the publish kit to `<workspace>/portfolio/<slug>` and copies a prompt
+    /// that reviews its README. Optional, after the last stage; progress does not change.
+    pub(crate) fn publish_sidequest(&mut self, quest: &Sidequest) {
+        if quest.portfolio.is_none() {
+            self.status_message = Some(format!(
+                "{} is not a portfolio sidequest; each track marks one.",
+                quest.title
+            ));
+            return;
+        }
+        if !quest.is_done(&self.profile) {
+            self.status_message = Some(format!(
+                "Pass all {} stages first: publishing is an optional step after the last one.",
+                quest.stages.len()
+            ));
+            return;
+        }
+        let solution = self.workspace.sidequest_dir(quest);
+        let out = self
+            .workspace
+            .root()
+            .join(portfolio_kit::PORTFOLIO_FOLDER)
+            .join(&quest.slug);
+        match portfolio_kit::write_kit(&self.catalog, quest, &solution, &out) {
+            Ok(kit) => {
+                let prompt = portfolio_kit::readme_review_prompt(quest);
+                let readme = kit
+                    .dir
+                    .join("README.md")
+                    .display()
+                    .to_string()
+                    .replace('\\', "/");
+                let delivered = self.deliver_prompt(
+                    &format!("{}.portfolio", quest.id),
+                    &prompt,
+                    &format!(" Attach: {readme}."),
+                );
+                self.status_message = Some(format!(
+                    "📦 Publish kit written to {}. Follow PUBLISH.md there (optional, not graded). {delivered}",
+                    kit.dir.display()
+                ));
+            }
+            Err(error) => self.status_message = Some(format!("⚠ {error}")),
         }
     }
 

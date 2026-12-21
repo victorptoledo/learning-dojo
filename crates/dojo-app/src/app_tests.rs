@@ -2117,3 +2117,61 @@ fn the_versions_section_lists_the_releases_of_a_language_track() {
         }
     }
 }
+
+#[test]
+fn u_writes_the_publish_kit_of_a_finished_portfolio_sidequest() {
+    const KV: &str = "rust.sidequest.kv-server";
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    let calculator = h.app.catalog.sidequest(CALCULATOR).unwrap().clone();
+    h.app.publish_sidequest(&calculator);
+    assert!(
+        status(&h.app).contains("not a portfolio sidequest"),
+        "{}",
+        status(&h.app)
+    );
+
+    let quest = h.app.catalog.sidequest(KV).unwrap().clone();
+    assert!(quest.portfolio.is_some());
+    h.app.publish_sidequest(&quest);
+    assert!(
+        status(&h.app).contains("Pass all 5 stages first"),
+        "{}",
+        status(&h.app)
+    );
+
+    for stage in &quest.stages {
+        h.app
+            .profile
+            .apply(&dojo_core::ProgressEvent::SidequestStagePassed {
+                track_id: "rust".into(),
+                stage_id: stage.id.clone(),
+                xp: 30,
+                on: App::today(),
+            });
+    }
+    let solution = h.workspace.path().join("rust/sidequests/kv-server");
+    std::fs::create_dir_all(solution.join("src")).unwrap();
+    std::fs::write(solution.join("src/main.rs"), "fn main() {}").unwrap();
+    let xp = h.app.profile.sidequest_xp;
+
+    h.app.publish_sidequest(&quest);
+    assert!(
+        status(&h.app).contains("Publish kit written"),
+        "{}",
+        status(&h.app)
+    );
+    let kit = h.workspace.path().join("portfolio/kv-server");
+    assert!(kit.join("src/main.rs").is_file());
+    assert!(kit.join("PUBLISH.md").is_file());
+    assert!(kit.join(".github/workflows/ci.yml").is_file());
+    assert!(
+        std::fs::read_to_string(kit.join("README.md"))
+            .unwrap()
+            .contains("crash-safe key-value server")
+    );
+    assert!(kit.join(".dojo-checks/dojo-rust").is_dir());
+    assert_eq!(h.app.profile.sidequest_xp, xp, "publishing gives nothing");
+
+    h.app.publish_sidequest(&quest);
+    assert!(status(&h.app).contains("already"), "{}", status(&h.app));
+}
