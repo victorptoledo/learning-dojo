@@ -1,5 +1,5 @@
 Write the manifests in `k8s/` (any number of `.yaml` files there). The dojo renders the
-folder, validates it with kubeconform against the Kubernetes 1.36 schemas and reads the
+folder, validates it with kubeconform against the Kubernetes 1.38 schemas and reads the
 objects, with no cluster.
 
 | Object | Contract |

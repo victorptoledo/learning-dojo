@@ -12,8 +12,8 @@ fitness functions and the strangler migration. You build the rest of the toolkit
 4. **ADRs:** decision records parsed, checked for a consistent lifecycle and indexed.
 5. **Evaluation:** a utility tree, risks, tradeoff points and sensitivity points.
 
-How it is checked: JUnit tests
-call what each stage README names. Build locally with `mvn test`.
+How it is checked: JUnit tests call what each stage README names. Build locally with
+`mvn test`.
 
 When you are done, `[A]` copies a review prompt: describe a system you know and ask an AI which
 of these five would have caught its last architectural surprise first.
