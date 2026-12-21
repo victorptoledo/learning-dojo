@@ -31,14 +31,14 @@ React 19 with TypeScript as it is written today: components and JSX, props and s
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Bill splitter | 3 | `react:P1` | dojo-react |
 | N2 | Movie search | 4 | `react:P2, api-design:P1` | dojo-react |
 | N3 | Accessible kanban board | 4 | `react:P3, frontend:P2` | dojo-react |
-| N4 | Help desk | 5 | `react:P4, frontend:P3` | dojo-react |
+| N4 | Help desk (portfolio) | 5 | `react:P4, frontend:P3` | dojo-react |
 
 ## Design decisions
 

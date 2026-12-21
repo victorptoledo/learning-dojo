@@ -127,7 +127,8 @@ for tdir in sorted((ROOT / "content" / "tracks").iterdir()):
         req = ", ".join(r.strip().strip('"') for r in reqs.group(1).split(",")) if reqs else ""
         imgs = sorted(set(re.findall(r"image:\s*(dojo-[\w-]+)", st)))
         stages = len(re.findall(r"^\s+- \{ id:", st, re.M))
-        sq_rows.append((int(scalar(st, "level") or 0), f"| N{scalar(st, 'level')} | {scalar(st, 'title')} | {stages} | `{req}` | {', '.join(imgs)} |"))
+        mark = " (portfolio)" if re.search(r"^portfolio:", st, re.M) else ""
+        sq_rows.append((int(scalar(st, "level") or 0), f"| N{scalar(st, 'level')} | {scalar(st, 'title')}{mark} | {stages} | `{req}` | {', '.join(imgs)} |"))
     sq_rows.sort()
 
     ver_rows = []
@@ -151,7 +152,7 @@ for tdir in sorted((ROOT / "content" / "tracks").iterdir()):
         md += ["## Versions", "", f"{len(ver_rows)} version folders under `versions/`, oldest first. The phases teach the newest release; each folder covers what its release added and how to move on from it ([D091](../adr/D091-version-folders-in-language-tracks.md)).", "", "| Version | Id | Support | Released | Supported until | Nodes |", "|---|---|---|---|---|---|"] + [r for _, r in ver_rows] + [""]
     md += ["## Sidequests", ""]
     if sq_rows:
-        md += [f"{len(sq_rows)}: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).", "", "| Level | Title | Stages | Requires | Images |", "|---|---|---|---|---|"] + [r for _, r in sq_rows] + [""]
+        md += [f"{len(sq_rows)}: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md))." + (" The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md))." if any("(portfolio)" in r for _, r in sq_rows) else ""), "", "| Level | Title | Stages | Requires | Images |", "|---|---|---|---|---|"] + [r for _, r in sq_rows] + [""]
     else:
         md += ["None yet.", ""]
     md += ["## Design decisions", ""]

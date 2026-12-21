@@ -31,14 +31,14 @@ The data engineer role from the ground up: batch pipelines, dimensional modellin
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Daily sales pipeline | 3 | `data-engineer:P1, python:P1, sql:P1` | dojo-python, dojo-sql |
 | N2 | CDC replica | 4 | `data-engineer:P2` | dojo-python |
 | N3 | Mini Spark | 4 | `data-engineer:P3` | dojo-python |
-| N4 | Asset platform | 5 | `data-engineer:P4` | dojo-python |
+| N4 | Asset platform (portfolio) | 5 | `data-engineer:P4` | dojo-python |
 
 ## Design decisions
 

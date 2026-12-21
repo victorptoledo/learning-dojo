@@ -31,13 +31,13 @@ Design systems that scale and survive failure: requirements and estimates, DNS a
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | URL shortener | 3 | `system-design:P1` | dojo-java |
 | N2 | Sharded cache with live resharding | 4 | `system-design:P2` | dojo-java |
-| N3 | Event broker | 4 | `system-design:P3` | dojo-java |
+| N3 | Event broker (portfolio) | 4 | `system-design:P3` | dojo-java |
 | N4 | Replicated log with Raft | 5 | `system-design:P4` | dojo-java |
 
 ## Design decisions

@@ -31,7 +31,7 @@ PostgreSQL 19 from the inside, after the SQL track: the catalog and psql, its ow
 
 ## Sidequests
 
-5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+5: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
@@ -39,7 +39,7 @@ PostgreSQL 19 from the inside, after the SQL track: the catalog and psql, its ow
 | N2 | Job queue | 4 | `postgresql:P2` | dojo-sql |
 | N3 | Database on call | 4 | `postgresql:P4` | dojo-sql |
 | N3 | Property search | 4 | `postgresql:P3` | dojo-sql |
-| N4 | Ledger | 5 | `postgresql:P4` | dojo-sql |
+| N4 | Ledger (portfolio) | 5 | `postgresql:P4` | dojo-sql |
 
 ## Design decisions
 

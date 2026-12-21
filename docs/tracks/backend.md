@@ -31,14 +31,14 @@ The backend role from the ground up: HTTP, API design, SQL, authentication, cach
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Login sessions | 3 | `backend:P1` | dojo-java |
 | N2 | Catalogue cache | 4 | `backend:P2` | dojo-java |
 | N3 | Overload protection | 4 | `backend:P3` | dojo-java |
-| N4 | URL shortener in production | 5 | `backend:P4, go:P2, docker:P2, kubernetes:P2` | dojo-docker, dojo-go, dojo-k8s |
+| N4 | URL shortener in production (portfolio) | 5 | `backend:P4, go:P2, docker:P2, kubernetes:P2` | dojo-docker, dojo-go, dojo-k8s |
 
 ## Design decisions
 

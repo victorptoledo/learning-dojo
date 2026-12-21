@@ -31,13 +31,13 @@ Design HTTP APIs that clients can trust: HTTP semantics and status codes, resour
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Route linter | 3 | `api-design:P1` | dojo-java |
 | N2 | Polite client | 4 | `api-design:P2` | dojo-java |
-| N3 | Webhook relay | 4 | `api-design:P3` | dojo-java |
+| N3 | Webhook relay (portfolio) | 4 | `api-design:P3` | dojo-java |
 | N4 | API lifecycle | 5 | `api-design:P4` | dojo-java |
 
 ## Design decisions

@@ -31,13 +31,13 @@ Build products on top of language models: how LLMs work, calling model APIs, str
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Ticket classifier | 3 | `ai-engineer:P1` | dojo-python |
 | N2 | Hybrid search | 4 | `ai-engineer:P2` | dojo-python |
-| N3 | Assistant in production | 4 | `ai-engineer:P3` | dojo-python |
+| N3 | Assistant in production (portfolio) | 4 | `ai-engineer:P3` | dojo-python |
 | N4 | Model migration | 5 | `ai-engineer:P4` | dojo-python |
 
 ## Design decisions

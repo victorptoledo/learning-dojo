@@ -31,14 +31,14 @@ Design principles first (SOLID, composition, coupling and cohesion), then the Ga
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Thumbnail service | 3 | `design-patterns:P1` | dojo-java |
 | N2 | Document tree | 4 | `design-patterns:P2` | dojo-java |
 | N3 | Library loans | 4 | `design-patterns:P3` | dojo-java |
-| N4 | Smell radar | 5 | `design-patterns:P4` | dojo-java |
+| N4 | Smell radar (portfolio) | 5 | `design-patterns:P4` | dojo-java |
 
 ## Design decisions
 

@@ -31,14 +31,14 @@ The operating system of the cloud, on Debian 13: the shell, files and permission
 
 ## Sidequests
 
-4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)).
+4: at least one per phase from P1, plus extras for central blocks ([D089](../adr/D089-sidequests-follow-the-track-content.md)). Each unlocks when its requirements are met ([D030](../adr/D030-sidequests-unlock-by-requirements.md)). The one marked *portfolio* can be published on your own GitHub when finished ([D093](../adr/D093-portfolio-sidequests.md), [guide](../portfolio-guide.md)).
 
 | Level | Title | Stages | Requires | Images |
 |---|---|---|---|---|
 | N1 | Duplicate finder | 3 | `linux:P1` | dojo-linux |
 | N2 | Parallel job runner | 4 | `linux:P2` | dojo-linux |
 | N3 | Offline account manager | 4 | `linux:P3, cyber-security:P1` | dojo-linux |
-| N4 | Service supervisor | 5 | `linux:P4, devops:P2` | dojo-linux |
+| N4 | Service supervisor (portfolio) | 5 | `linux:P4, devops:P2` | dojo-linux |
 
 ## Design decisions
 
