@@ -30,3 +30,11 @@ a refresh token).
 > [!TIP]
 > Keep the failure times per username in a `Deque<Instant>` and drop the old ones from the front
 > on every attempt: the window then slides by itself.
+
+> [!WARNING]
+> A lockout per username is also a weapon: anyone who knows Ana's username can lock her out
+> with five wrong passwords, as often as they like. Real services soften it: they count
+> failures per username **and** per client address, slow down (growing delays, a CAPTCHA)
+> before they block, let a correct second factor through, and alert on many usernames
+> failing from one address (password spraying). The contract here keeps the simple rule;
+> ask the AI review how you would change it.
