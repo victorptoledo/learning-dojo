@@ -81,9 +81,17 @@ SELECT dojo.script_fails(
     'a ticket must be for an existing event', after => :'base'
 );
 
+-- PostgreSQL 19 reports a delete rejected by ON DELETE RESTRICT as 23001 and one rejected by
+-- NO ACTION as 23503. Both designs are right, so the block turns the first into the second.
 SELECT dojo.script_fails(
     'keeps a customer who holds tickets', 'schema.sql',
-    $$DELETE FROM customers WHERE id = 100$$, '23503',
+    $$DO $test$
+        BEGIN
+            DELETE FROM customers WHERE id = 100;
+        EXCEPTION WHEN restrict_violation THEN
+            RAISE foreign_key_violation USING MESSAGE = SQLERRM;
+        END $test$
+    $$, '23503',
     'a customer with tickets cannot be deleted', after => :'base'
 );
 

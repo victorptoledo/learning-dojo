@@ -69,6 +69,9 @@ What happens to `invoices` when its account is deleted or its key changes?
 | `SET NULL` | set the child's column to NULL | an optional link (an assignee who left) |
 | `SET DEFAULT` | set it to its default | rare |
 
+A delete rejected by `NO ACTION` fails with `23503`; PostgreSQL 19 reports one rejected by
+`RESTRICT` as `23001` restrict_violation. Handle both, or the class `23`.
+
 `ON UPDATE CASCADE` is the same idea for key changes. `CASCADE` can delete far more than you
 expect through chains of tables; be deliberate. Index the referencing column
 (`invoices.account_id`): PostgreSQL does not do it for you, and without the index every delete
