@@ -110,7 +110,7 @@ impl App {
             SettingsRow::Bridge => self.open_bridge_picker(),
             SettingsRow::Editor | SettingsRow::Workspace => {
                 self.status_message =
-                    Some("Change it in config.toml next to the dojo, then restart it.".to_string());
+                    Some("Change it in ~/.dojo/config.toml, then restart the dojo.".to_string());
             }
         }
     }

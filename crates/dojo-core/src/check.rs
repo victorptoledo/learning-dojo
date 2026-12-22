@@ -63,6 +63,7 @@ impl CheckReport {
         match self.outcome {
             CheckOutcome::CompileError => "does not compile".to_string(),
             CheckOutcome::TimedOut => "timed out".to_string(),
+            CheckOutcome::TestsFailed if self.tests.is_empty() => "no tests ran".to_string(),
             CheckOutcome::Passed | CheckOutcome::TestsFailed => {
                 format!("{}/{} tests passed", self.passed_count(), self.tests.len())
             }

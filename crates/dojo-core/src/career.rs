@@ -77,7 +77,8 @@ impl CareerRequirement {
     }
 }
 
-/// Share of the nodes of phases up to `phase` that no longer block (done or placed out).
+/// Share of the nodes of phases up to `phase` that are completed. Nodes skipped by the
+/// placement test count only once the Belt Exam confirms them.
 fn phase_progress(track: &Track, phase: &str, profile: &Profile) -> f64 {
     let Some(limit) = track.phases.iter().find(|p| p.id == phase).map(|p| p.order) else {
         return 0.0;

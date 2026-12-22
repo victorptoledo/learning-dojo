@@ -317,6 +317,64 @@ fn leaving_a_quiz_with_esc_records_nothing() {
 }
 
 #[test]
+fn leaving_a_quiz_after_an_answer_counts_as_a_failed_attempt() {
+    let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));
+    select(&mut h.app, "rust.p0.setup");
+    h.app.start_lesson_quiz();
+    // One answer: its explanation is on screen, so leaving now is an attempt.
+    let session = h.app.quiz.as_mut().unwrap();
+    match session.question().kind.clone() {
+        QuestionKind::SingleChoice { answer, .. } => session.choose(answer + 1),
+        QuestionKind::Text { answers } => {
+            answers[0].chars().for_each(|c| session.type_char(c));
+            session.confirm();
+        }
+    }
+
+    h.app.abandon_quiz();
+
+    let key = ("rust".to_string(), "rust.p0.setup".to_string());
+    let attempt = h.app.quiz_history.get(&key).expect("the attempt is stored");
+    assert!(!attempt.score.passed);
+    assert_eq!(attempt.score.correct, 1);
+    assert!(
+        status(&h.app).contains("counts as an attempt"),
+        "{}",
+        status(&h.app)
+    );
+    assert!(!h.app.profile.is_completed("rust", "rust.p0.setup"));
+    h.app.start_lesson_quiz();
+    assert!(h.app.quiz.is_none(), "the retry pause applies");
+}
+
+#[test]
+fn a_save_during_a_check_is_checked_when_that_check_finishes() {
+    let mut h = harness(
+        memory_store(),
+        Mode::Learner,
+        FakeRunner::returning(&[CheckOutcome::TestsFailed, CheckOutcome::TestsFailed]),
+    );
+    let changed = h
+        .workspace
+        .path()
+        .join("rust/p1/control-flow-workout/src/lib.rs");
+
+    h.app.on_workspace_change(&changed);
+    h.app.on_workspace_change(&changed);
+    h.app.on_workspace_change(&changed);
+    assert_eq!(h.app.checks.pending(), 1, "the folder waits once");
+
+    let first = h.app.checks.wait().unwrap();
+    h.app.finish_check(first);
+    assert_eq!(
+        h.app.checks.start_pending().map(|target| target.node_id),
+        Some("rust.p1.control-flow-workout".to_string())
+    );
+    assert!(h.app.checks.wait().is_some());
+    assert_eq!(h.app.checks.pending(), 0);
+}
+
+#[test]
 fn a_lesson_without_document_and_quiz_is_under_construction() {
     // Every track in the catalogue is complete, so take a real lesson's quiz away.
     let mut h = harness(memory_store(), Mode::Learner, FakeRunner::returning(&[]));

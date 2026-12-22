@@ -7,10 +7,12 @@ use std::path::Path;
 use std::time::SystemTime;
 use tempfile::TempDir;
 
-/// Folders never copied: build output, dependencies, caches and version control.
-const SKIPPED: [&str; 9] = [
-    "target",
-    "build",
+/// Build output folders, skipped only at the top of the copied folder: deeper down, a
+/// folder with one of these names is the learner's own code (a `build` package, say).
+const SKIPPED_AT_TOP: [&str; 2] = ["target", "build"];
+
+/// Folders never copied at any depth: dependencies, caches and version control.
+const SKIPPED: [&str; 7] = [
     ".git",
     "node_modules",
     ".idea",
@@ -22,16 +24,22 @@ const SKIPPED: [&str; 9] = [
 
 /// Copies `from` into `to` recursively, skipping build and VCS folders.
 pub fn copy_dir(from: &Path, to: &Path) -> io::Result<()> {
+    copy_level(from, to, true)
+}
+
+fn copy_level(from: &Path, to: &Path, top: bool) -> io::Result<()> {
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;
         let name = entry.file_name();
-        if SKIPPED.iter().any(|skipped| name == *skipped) {
+        let skipped = SKIPPED.iter().any(|skipped| name == *skipped)
+            || (top && SKIPPED_AT_TOP.iter().any(|skipped| name == *skipped));
+        if skipped {
             continue;
         }
         let target = to.join(&name);
         if entry.file_type()?.is_dir() {
-            copy_dir(&entry.path(), &target)?;
+            copy_level(&entry.path(), &target, false)?;
         } else {
             fs::copy(entry.path(), target)?;
         }
@@ -97,6 +105,7 @@ mod tests {
         write(&solution.join("src/lib.rs"), "mine");
         write(&solution.join("tests/visible.rs"), "visible");
         write(&solution.join("target/debug/junk"), "junk");
+        write(&solution.join("src/build/plan.rs"), "a package named build");
         write(&root.path().join("grading/grading.rs"), "hidden");
         let kata = Kata {
             variant: None,
@@ -127,6 +136,7 @@ mod tests {
             "hidden"
         );
         assert!(!staged.path().join("target").exists());
+        assert!(staged.path().join("src/build/plan.rs").is_file());
     }
 
     #[test]

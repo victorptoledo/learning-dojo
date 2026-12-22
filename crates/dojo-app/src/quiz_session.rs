@@ -147,6 +147,11 @@ impl QuizSession {
         }
     }
 
+    /// Questions answered so far.
+    pub fn answered(&self) -> usize {
+        self.correct as usize + self.missed.len()
+    }
+
     /// Skills of the questions answered wrong.
     pub fn missed_skills(&self) -> std::collections::HashSet<String> {
         self.missed

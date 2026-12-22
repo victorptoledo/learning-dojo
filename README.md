@@ -241,7 +241,8 @@ Practice exams, Interview prep and Placement test of the track. The tabs at the 
 | `Esc` | Quit (progress is saved) |
 
 **In a quiz:** `1`–`9` picks an option, typing answers a text question, `Enter` confirms, and `Esc`
-leaves without recording anything.
+leaves. Before your first answer nothing is recorded; after it, leaving counts as an attempt,
+because the explanations were already shown.
 
 **In a mock interview:** `Space` reveals what a strong answer covers, and `1`/`2`/`3` rates your
 answer (covered, partly, missed). `W` opens the answers file and `E` copies a prompt that asks an
@@ -254,6 +255,7 @@ AI to evaluate your written answers. `P` copies the interview for an AI intervie
 .\dojo vscode                   # write dojo.code-workspace (lessons + solutions) and open it in VS Code
 .\dojo doctor rust              # check that this machine has everything the Rust track needs
 .\dojo runner build             # build the kata images in runner-images/
+.\dojo runner prune             # free disk space: remove the katas' build caches (Docker volumes)
 .\dojo content validate         # check every track against the schemas and rules (--strict: warnings fail)
 .\dojo content verify-katas     # every kata and sidequest stage: the reference must pass and the starter must fail (--track <id>, --only <text>); every language of a kata, with its naive version caught only by structure tests
 .\dojo --dev                    # dev mode: tick or undo any node, ignoring the rules

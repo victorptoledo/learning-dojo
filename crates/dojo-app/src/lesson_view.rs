@@ -315,15 +315,19 @@ fn feedback_or_hint(session: &QuizSession) -> Vec<Line<'static>> {
             Line::from(""),
             Line::from("[Enter] next question".dark_gray()),
         ],
-        Stage::Asking if session.is_text_question() => {
-            vec![Line::from(
-                "Type your answer and press [Enter] · [Esc] leave the quiz".dark_gray(),
-            )]
-        }
         Stage::Asking | Stage::Finished(_) => {
-            vec![Line::from(
-                "Press the number of your answer · [Esc] leave the quiz".dark_gray(),
-            )]
+            let how = if session.is_text_question() {
+                "Type your answer and press [Enter]"
+            } else {
+                "Press the number of your answer"
+            };
+            let recorded = !session.practice && !session.is_review() && session.answered() > 0;
+            let leave = if recorded {
+                "[Esc] leave (counts as an attempt)"
+            } else {
+                "[Esc] leave the quiz"
+            };
+            vec![Line::from(format!("{how} · {leave}").dark_gray())]
         }
     }
 }

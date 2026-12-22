@@ -159,11 +159,58 @@ pub(crate) fn unique_container_name() -> String {
     format!("dojo-check-{}-{nanos}", std::process::id())
 }
 
-/// One build cache per kata, so re-checks only recompile the learner's crate.
+/// Prefix of the build cache volumes, one per kata.
+const CACHE_VOLUME_PREFIX: &str = "dojo-target-";
+
+/// One build cache per kata, so re-checks only recompile the learner's crate. The name
+/// comes from the starter's path, so a moved repository starts new caches; `prune_caches`
+/// removes the old ones.
 fn cache_volume(kata: &Kata) -> String {
     let mut hasher = DefaultHasher::new();
     kata.starter_dir.hash(&mut hasher);
-    format!("dojo-target-{:016x}", hasher.finish())
+    format!("{CACHE_VOLUME_PREFIX}{:016x}", hasher.finish())
+}
+
+/// The cache volumes among the lines of `docker volume ls --quiet`. Docker's name filter
+/// matches anywhere in the name, so the prefix is checked again here.
+fn cache_volumes(listing: &str) -> Vec<String> {
+    listing
+        .lines()
+        .map(str::trim)
+        .filter(|name| name.starts_with(CACHE_VOLUME_PREFIX))
+        .map(str::to_string)
+        .collect()
+}
+
+/// Removes every build cache volume (`dojo runner prune`). Nothing else is kept in them:
+/// the next check of a kata rebuilds its cache. Returns how many were removed and how many
+/// are in use by a running check.
+pub fn prune_caches() -> Result<(usize, usize), RunnerError> {
+    let listing = Command::new("docker")
+        .args(["volume", "ls", "--quiet", "--filter"])
+        .arg(format!("name={CACHE_VOLUME_PREFIX}"))
+        .output()
+        .map_err(|error| format!("cannot start docker: {error}"))?;
+    if !listing.status.success() {
+        return Err(format!(
+            "cannot list the Docker volumes: {}",
+            String::from_utf8_lossy(&listing.stderr).trim()
+        )
+        .into());
+    }
+    let (mut removed, mut in_use) = (0, 0);
+    for volume in cache_volumes(&String::from_utf8_lossy(&listing.stdout)) {
+        let gone = Command::new("docker")
+            .args(["volume", "rm", &volume])
+            .output()
+            .is_ok_and(|output| output.status.success());
+        if gone {
+            removed += 1;
+        } else {
+            in_use += 1;
+        }
+    }
+    Ok((removed, in_use))
 }
 
 /// Builds every image under `images_dir/<name>/Dockerfile` as `dojo-<name>`.
@@ -197,6 +244,15 @@ pub fn build_images(images_dir: &Path) -> Result<Vec<String>, RunnerError> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_volumes_with_the_cache_prefix_are_pruned() {
+        let listing = "dojo-target-00ff\nmy-dojo-target-1\n  dojo-target-ab12  \npgdata\n";
+        assert_eq!(
+            super::cache_volumes(listing),
+            ["dojo-target-00ff", "dojo-target-ab12"]
+        );
+    }
+
     use super::*;
 
     /// A command that prints the file at `path` to stdout.
