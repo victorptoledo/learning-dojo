@@ -77,7 +77,8 @@ On first run a v1 `profile.json` is imported and renamed `profile.v1.json`.
 ## Checking a kata
 
 1. The learner saves a file in the kata folder of the workspace. The TUI watches the workspace
-   (`notify`) and waits for a 3-second quiet period.
+   (`notify`) and waits until it has been quiet for 700 ms. A save made while a check runs
+   is checked when that check finishes.
 2. `dojo-runner` stages a copy: the learner's files plus the hidden tests, all with fresh
    modification times so build caches cannot reuse stale output.
 3. The kata's image runs the copy offline, with limits (see [runner-images.md](runner-images.md)),
@@ -126,7 +127,8 @@ open dojo never blocks the next build.
 
 ## Known limits
 
-- No CI: `cargo test`, `content validate` and `verify-katas` run only locally.
+- CI runs the formatter, clippy, the tests and `content validate` (`.github/workflows/ci.yml`).
+  `verify-katas` needs the runner images and runs only locally.
 - `status: reviewed` is set only after a person reviews content ([D086](adr/D086-reviewed-means-human-reviewed.md)).
 - Track archetypes are labels; `role` tracks do not compose nodes from other tracks ([D003](adr/D003-four-track-archetypes.md)).
 - A compile error caused by the learner's code can name the hidden test file.

@@ -770,7 +770,7 @@ pub fn render_settings(frame: &mut Frame, app: &App, area: Rect) {
             Line::from("[Enter] picks another language (also [B]).".green()),
         ],
         SettingsRow::Editor | SettingsRow::Workspace => vec![Line::from(
-            "Set in config.toml next to the dojo; restart the dojo after changing it.",
+            "Set in ~/.dojo/config.toml; restart the dojo after changing it.",
         )],
     };
     let mut lines = lines;

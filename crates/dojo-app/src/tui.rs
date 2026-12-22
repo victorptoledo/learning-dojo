@@ -17,9 +17,11 @@ use ratatui::DefaultTerminal;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const POLL_INTERVAL: Duration = Duration::from_millis(100);
+/// How often an idle screen is drawn again (the date or a retry pause may have moved on).
+const IDLE_REDRAW: Duration = Duration::from_secs(1);
 
 pub struct Options {
     pub content_dir: PathBuf,
@@ -65,8 +67,16 @@ pub fn run(options: &Options) -> Result<()> {
         code_workspace: code_workspace_for_app,
         clipboard: Some(crate::clipboard::copy),
     };
+    let repository = Workspace::new(&options.workspace).ensure_repository();
     let mut app = App::new(loaded.catalog, services, mode)?;
-    app.status_message = startup_message(loaded.report.count(Severity::Error), &import);
+    app.status_message =
+        startup_message(loaded.report.count(Severity::Error), &import).or_else(|| {
+            let reason = repository.err()?;
+            Some(format!(
+                "⚠ Your solutions will not be committed: {} is not a git repository ({reason}).",
+                options.workspace.display()
+            ))
+        });
     let mut watcher = WorkspaceWatcher::start(&options.workspace)
         .map_err(|error| anyhow!("cannot watch {}: {error}", options.workspace.display()))?;
 
@@ -102,17 +112,29 @@ fn event_loop(
     app: &mut App,
     watcher: &mut WorkspaceWatcher,
 ) -> Result<()> {
+    // The screen is drawn when something may have changed: a key, a resize, a save, or
+    // background work (a check, a setup job, the exam clock). An idle dojo only refreshes
+    // now and then, instead of rebuilding every frame ten times a second.
+    let mut redraw = true;
+    let mut drawn_at = Instant::now();
     loop {
+        let busy = app.has_background_work();
         app.poll_checks();
         app.poll_setup();
         app.poll_exam();
-        if let Some(changed) = watcher.settled_change() {
+        for changed in watcher.settled_changes() {
             app.on_workspace_change(&changed);
+            redraw = true;
         }
-        terminal.draw(|frame| ui::render(frame, app))?;
+        if redraw || busy || drawn_at.elapsed() >= IDLE_REDRAW {
+            terminal.draw(|frame| ui::render(frame, app))?;
+            redraw = false;
+            drawn_at = Instant::now();
+        }
         if !event::poll(POLL_INTERVAL)? {
             continue;
         }
+        redraw = true;
         if let Event::Key(key) = event::read()?
             && key.kind == KeyEventKind::Press
             && handle_key(app, key) == Flow::Quit

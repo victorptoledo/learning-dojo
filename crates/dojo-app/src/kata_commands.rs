@@ -3,7 +3,8 @@
 use anyhow::{Result, anyhow};
 use dojo_core::{CheckOutcome, CheckReport, Kata, KataRunner, Sidequest, Track};
 use dojo_runner::{
-    DockerRunner, build_images, check_parts, stage_reference, stage_sidequest, stage_solution,
+    DockerRunner, build_images, check_parts, prune_caches, stage_reference, stage_sidequest,
+    stage_solution,
 };
 use std::path::Path;
 use std::process::ExitCode;
@@ -12,6 +13,16 @@ use std::process::ExitCode;
 pub fn build_runner_images(images_dir: &Path) -> Result<ExitCode> {
     let built = build_images(images_dir).map_err(|error| anyhow!(error))?;
     println!("\nBuilt: {}", built.join(", "));
+    Ok(ExitCode::SUCCESS)
+}
+
+/// Removes the build cache volumes the checks leave behind.
+pub fn prune_runner_caches() -> Result<ExitCode> {
+    let (removed, in_use) = prune_caches().map_err(|error| anyhow!(error))?;
+    println!("Removed {removed} build cache volumes.");
+    if in_use > 0 {
+        println!("{in_use} could not be removed (in use by a running check).");
+    }
     Ok(ExitCode::SUCCESS)
 }
 

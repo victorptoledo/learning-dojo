@@ -4,7 +4,7 @@
 
 use crate::app::App;
 use crate::checks::{CheckTarget, TargetKind};
-use crate::workspace::{CommitOutcome, Prepared};
+use crate::workspace::Prepared;
 use dojo_core::{CheckReport, Kata, REMEDIAL_XP, Remedial};
 
 impl App {
@@ -95,13 +95,10 @@ impl App {
                 }
                 None => " Already passed before: no more XP.".to_string(),
             };
-        let commit = match self.workspace.commit_pass(&target.kata_dir, report) {
-            CommitOutcome::Committed => " Solution committed.",
-            CommitOutcome::NothingToCommit => "",
-            CommitOutcome::GitUnavailable(_) => {
-                " (Not committed: the workspace is not a git repository.)"
-            }
-        };
+        let commit = self
+            .workspace
+            .commit_pass(&target.kata_dir, report)
+            .note("Solution committed.");
         format!(
             "✅ Practice {} — {}.{reward}{commit}",
             target.node_id,

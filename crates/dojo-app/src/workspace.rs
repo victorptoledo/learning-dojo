@@ -23,8 +23,27 @@ pub enum Prepared {
 pub enum CommitOutcome {
     Committed,
     NothingToCommit,
-    /// The workspace is not a git repository, or git is not installed.
+    /// The commit could not be made; the text is git's own reason (not a repository, no
+    /// `user.name`, a failing hook) or that git is not installed.
     GitUnavailable(String),
+}
+
+impl CommitOutcome {
+    /// What the status line says after a pass; `committed` is the text for a commit.
+    pub fn note(&self, committed: &str) -> String {
+        match self {
+            Self::Committed => format!(" {committed}"),
+            Self::NothingToCommit => String::new(),
+            Self::GitUnavailable(reason) => {
+                let reason = reason
+                    .lines()
+                    .map(str::trim)
+                    .find(|line| !line.is_empty())
+                    .unwrap_or("git gave no reason");
+                format!(" (Not committed: {reason})")
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -41,6 +60,15 @@ impl Workspace {
 
     pub fn root(&self) -> &Path {
         &self.root
+    }
+
+    /// Makes the workspace a git repository when it is not inside one yet, so the first
+    /// passing kata can be committed. `Err` carries git's reason (or that it is missing).
+    pub fn ensure_repository(&self) -> Result<(), String> {
+        if self.git(&["rev-parse", "--is-inside-work-tree"]).is_ok() {
+            return Ok(());
+        }
+        self.git(&["init", "--quiet", "--initial-branch", "main"])
     }
 
     /// `<root>/<track>/<phase>/<slug>`, e.g. `rust/p1/control-flow-workout`.
@@ -150,7 +178,7 @@ impl Workspace {
             .arg(&self.root)
             .args(args)
             .output()
-            .map_err(|_| "git is not installed".to_string())?;
+            .map_err(|_| "git is not installed or not on the PATH".to_string())?;
         if output.status.success() {
             Ok(())
         } else {
@@ -294,6 +322,31 @@ mod tests {
             workspace.commit_pass(&kata_dir, &passing_report()),
             CommitOutcome::NothingToCommit
         );
+    }
+
+    #[test]
+    fn a_new_workspace_becomes_a_repository_and_one_inside_a_repository_is_left_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let workspace = Workspace::new(dir.path());
+
+        workspace.ensure_repository().unwrap();
+        assert!(dir.path().join(".git").is_dir());
+
+        let nested = dir.path().join("nested");
+        fs::create_dir_all(&nested).unwrap();
+        Workspace::new(&nested).ensure_repository().unwrap();
+        assert!(!nested.join(".git").exists());
+    }
+
+    #[test]
+    fn the_status_note_gives_the_reason_git_gave() {
+        let failed = CommitOutcome::GitUnavailable("\nfatal: empty ident name\nhint".into());
+        assert_eq!(
+            failed.note("x"),
+            " (Not committed: fatal: empty ident name)"
+        );
+        assert_eq!(CommitOutcome::Committed.note("Committed."), " Committed.");
+        assert_eq!(CommitOutcome::NothingToCommit.note("x"), "");
     }
 
     #[test]

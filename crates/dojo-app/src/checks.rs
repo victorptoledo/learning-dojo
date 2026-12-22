@@ -38,6 +38,10 @@ pub struct CheckQueue {
     sender: Sender<FinishedCheck>,
     receiver: Receiver<FinishedCheck>,
     running: Option<CheckTarget>,
+    /// Checks asked for while another one ran, oldest first: each starts when the one
+    /// before it finishes, so a save made during a check is never lost. A folder waits
+    /// once: a newer request for it replaces the older one.
+    pending: Vec<(CheckTarget, Vec<CheckPart>)>,
 }
 
 impl CheckQueue {
@@ -48,6 +52,7 @@ impl CheckQueue {
             sender,
             receiver,
             running: None,
+            pending: Vec::new(),
         }
     }
 
@@ -55,31 +60,60 @@ impl CheckQueue {
         self.running.as_ref()
     }
 
-    /// Starts a check unless one is already running. Returns whether it started.
+    /// Starts a check, or queues it when one is already running. Returns whether it started.
     pub fn start(&mut self, target: CheckTarget, kata: Kata) -> bool {
         let tests_dirs = vec![kata.tests_dir.clone()];
         self.start_parts(target, vec![CheckPart { kata, tests_dirs }])
     }
 
-    /// Starts a check made of several runs (a sidequest stage) unless one is running.
+    /// Starts a check made of several runs (a sidequest stage). While another check runs
+    /// it is queued instead and starts when that one finishes; returns whether it started now.
     pub fn start_parts(&mut self, target: CheckTarget, parts: Vec<CheckPart>) -> bool {
         if self.running.is_some() {
+            self.pending
+                .retain(|(waiting, _)| waiting.kata_dir != target.kata_dir);
+            self.pending.push((target, parts));
             return false;
         }
         self.running = Some(target.clone());
         let runner = Arc::clone(&self.runner);
         let sender = self.sender.clone();
         thread::spawn(move || {
-            let result = match parts.as_slice() {
-                [single] if single.tests_dirs == [single.kata.tests_dir.clone()] => {
-                    runner.check(&single.kata, &target.kata_dir)
+            // A panic in the runner must still report back, or `running` would stay set
+            // and no check could start again until the app restarts.
+            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                match parts.as_slice() {
+                    [single] if single.tests_dirs == [single.kata.tests_dir.clone()] => {
+                        runner.check(&single.kata, &target.kata_dir)
+                    }
+                    _ => dojo_runner::check_parts(runner.as_ref(), &parts, &target.kata_dir),
                 }
-                _ => dojo_runner::check_parts(runner.as_ref(), &parts, &target.kata_dir),
-            }
-            .map_err(|error| error.to_string());
+                .map_err(|error| error.to_string())
+            }));
+            let result = outcome
+                .unwrap_or_else(|_| Err("the check stopped unexpectedly; try again".to_string()));
             let _ = sender.send(FinishedCheck { target, result });
         });
         true
+    }
+
+    /// How many checks wait for the running one to finish.
+    #[cfg(test)]
+    pub fn pending(&self) -> usize {
+        self.pending.len()
+    }
+
+    /// Starts the queued check once nothing is running. Returns its target when it started.
+    pub fn start_pending(&mut self) -> Option<CheckTarget> {
+        if self.running.is_some() {
+            return None;
+        }
+        if self.pending.is_empty() {
+            return None;
+        }
+        let (target, parts) = self.pending.remove(0);
+        self.start_parts(target.clone(), parts);
+        Some(target)
     }
 
     /// The finished check, if the background run completed since the last call.

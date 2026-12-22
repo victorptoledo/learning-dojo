@@ -35,6 +35,7 @@ pub fn check_catalog(catalog: &Catalog, report: &mut Report) {
         check_placement(track, catalog, report);
         check_interview(track, catalog, report);
         check_checkpoint_question_skills(track, catalog, report);
+        check_unique_question_ids(track, report);
         check_kata_hints(track, report);
         check_lesson_exercises(track, report);
         check_answer_length_bias(track, report);
@@ -647,7 +648,7 @@ fn check_placement(track: &Track, catalog: &Catalog, report: &mut Report) {
         let asked: BTreeSet<&str> = config
             .items
             .iter()
-            .filter(|item| item.phase.as_str() <= phase.as_str())
+            .filter(|item| phase_number(&item.phase) <= phase_number(phase))
             .flat_map(|item| item.question.skills.iter().map(String::as_str))
             .collect();
         let phase_nodes = track
@@ -660,6 +661,32 @@ fn check_placement(track: &Track, catalog: &Catalog, report: &mut Report) {
                 report.warning(
                     &location,
                     format!("phase `{phase}`: no question tests a skill of `{}`, so it is only skipped with the whole phase", node.id),
+                );
+            }
+        }
+    }
+}
+
+/// `p10` → 10, so phases compare by number and not as text (`p10` sorts before `p2`).
+fn phase_number(phase_id: &str) -> u32 {
+    phase_id
+        .strip_prefix('p')
+        .and_then(|number| number.parse().ok())
+        .unwrap_or(u32::MAX)
+}
+
+/// Review cards are kept per question id, so two questions of a quiz may not share one.
+fn check_unique_question_ids(track: &Track, report: &mut Report) {
+    for node in track.all_nodes() {
+        let Some(quiz) = &node.quiz else {
+            continue;
+        };
+        let mut seen = BTreeSet::new();
+        for question in &quiz.questions {
+            if !seen.insert(question.id.as_str()) {
+                report.error(
+                    node_location(track, &node.id),
+                    format!("duplicate question id `{}` in the quiz", question.id),
                 );
             }
         }
@@ -908,6 +935,17 @@ fn check_exams(catalog: &Catalog, report: &mut Report) {
                     format!(
                         "question `{}` is in an unknown domain `{}`",
                         question.id, question.domain
+                    ),
+                );
+            }
+            if question.answer >= question.options.len() {
+                report.error(
+                    &location,
+                    format!(
+                        "question `{}`: answer {} is out of range ({} options, counted from 0)",
+                        question.id,
+                        question.answer,
+                        question.options.len()
                     ),
                 );
             }

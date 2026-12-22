@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 const MAX_DETAIL_LINES: usize = 40;
+const NO_TESTS_RAN: &str = "The check ran but reported no tests. Check that the kata folder still has its project files, then save again.";
 
 /// `#[should_panic]` tests get ` - should panic` (older toolchains: ` - should
 /// panic with message`) after the name; the name is kept without it, as in the
@@ -29,10 +30,14 @@ pub fn parse_cargo_test(output: &str, exit_ok: bool, duration_ms: u64) -> CheckR
         CheckOutcome::TestsFailed
     } else if exit_ok && !tests.is_empty() {
         CheckOutcome::Passed
+    } else if exit_ok {
+        // It built and ran, but reported no test: that is not a compile error.
+        CheckOutcome::TestsFailed
     } else {
         CheckOutcome::CompileError
     };
     let details = match outcome {
+        CheckOutcome::TestsFailed if tests.is_empty() => NO_TESTS_RAN.to_string(),
         CheckOutcome::TestsFailed => failure_details(output),
         CheckOutcome::CompileError => compile_details(output),
         CheckOutcome::Passed | CheckOutcome::TimedOut => String::new(),
@@ -151,6 +156,18 @@ fn cap_lines(lines: &[&str]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_run_that_reports_no_tests_is_not_a_compile_error() {
+        let report = parse_cargo_test("running 0 tests\n", true, 5);
+        assert_eq!(report.outcome, CheckOutcome::TestsFailed);
+        assert_eq!(report.summary(), "no tests ran");
+        assert!(report.details.contains("reported no tests"));
+        assert_eq!(
+            parse_cargo_test("", false, 5).outcome,
+            CheckOutcome::CompileError
+        );
+    }
 
     /// What the dojo-java image prints (`runner-images/java/DojoReport.java`).
     const JAVA_FAILING: &str = "
@@ -676,7 +693,8 @@ failures:
     #[test]
     fn zero_tests_with_success_is_not_a_pass() {
         let report = parse_cargo_test("running 0 tests\n\ntest result: ok. 0 passed", true, 10);
-        assert_eq!(report.outcome, CheckOutcome::CompileError);
+        assert!(!report.is_pass());
+        assert_eq!(report.outcome, CheckOutcome::TestsFailed);
     }
 
     #[test]

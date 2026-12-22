@@ -3,9 +3,7 @@
 
 use crate::app::{App, NodeKey, checkpoint_missing_part, refusal_message};
 use crate::checks::{CheckTarget, FinishedCheck, TargetKind};
-use crate::workspace::{
-    CommitOutcome, PRACTICE_FOLDER, Prepared, SIDEQUESTS_FOLDER, STATEMENT_FILE,
-};
+use crate::workspace::{PRACTICE_FOLDER, Prepared, SIDEQUESTS_FOLDER, STATEMENT_FILE};
 use chrono::Utc;
 use dojo_core::{CheckRecord, CheckReport, Evidence, Kata, Node, Refusal, Track};
 use std::path::{Component, Path, PathBuf};
@@ -206,9 +204,11 @@ impl App {
 
     pub(crate) fn start_check(&mut self, target: CheckTarget, kata: Kata) {
         let label = target.node_id.clone();
-        if self.checks.start(target, kata) {
-            self.status_message = Some(format!("⏳ Checking {label} in Docker…"));
-        }
+        self.status_message = Some(if self.checks.start(target, kata) {
+            format!("⏳ Checking {label} in Docker…")
+        } else {
+            format!("⏳ A check is running; {label} is checked again as soon as it finishes.")
+        });
     }
 
     /// O: opens the selected kata folder in the configured editor.
@@ -296,7 +296,27 @@ impl App {
     pub fn poll_checks(&mut self) {
         if let Some(finished) = self.checks.poll() {
             self.finish_check(finished);
+            // A save made while that check ran: check the newer files now.
+            if let Some(target) = self.checks.start_pending()
+                && let Some(message) = &mut self.status_message
+            {
+                message.push_str(&format!(" ⏳ Checking {} again…", target.node_id));
+            }
         }
+    }
+
+    /// True while something runs behind the screen and changes it without a key press: a
+    /// check, a setup job or the clock of a mock exam.
+    pub fn has_background_work(&self) -> bool {
+        self.checks.running().is_some()
+            || self
+                .setup
+                .as_ref()
+                .is_some_and(|setup| setup.busy.is_some())
+            || self
+                .exam
+                .as_ref()
+                .is_some_and(|exam| exam.stage == crate::exam_sim::ExamStage::Running)
     }
 
     pub fn is_checking(&self, track_id: &str, node_id: &str) -> bool {
@@ -370,13 +390,10 @@ impl App {
             }
             Some(Err(refusal)) => format!(" {}", refusal_message(refusal)),
         };
-        let commit = match self.workspace.commit_pass(&target.kata_dir, report) {
-            CommitOutcome::Committed => " Solution committed.",
-            CommitOutcome::NothingToCommit => "",
-            CommitOutcome::GitUnavailable(_) => {
-                " (Not committed: the workspace is not a git repository.)"
-            }
-        };
+        let commit = self
+            .workspace
+            .commit_pass(&target.kata_dir, report)
+            .note("Solution committed.");
         format!(
             "✅ {} — {}.{progress}{commit}",
             target.node_id,

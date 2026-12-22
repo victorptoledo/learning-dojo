@@ -65,11 +65,38 @@ impl App {
         self.status_message = None;
     }
 
-    /// Esc during a quiz: leaves without recording anything.
+    /// Esc during a quiz. Before the first answer, and in a practice quiz or a review,
+    /// nothing is recorded. After it, the explanations already shown would let a retry
+    /// pass by memory, so leaving counts as an attempt: failed, unless every question
+    /// was answered and the score passes.
     pub fn abandon_quiz(&mut self) {
-        self.quiz = None;
+        let Some(session) = self.quiz.take() else {
+            return;
+        };
         self.screen = Screen::TrackView;
-        self.status_message = Some("Quiz closed. Nothing was recorded.".to_string());
+        let answered = session.answered();
+        if session.practice || session.is_review() || answered == 0 {
+            self.status_message = Some("Quiz closed. Nothing was recorded.".to_string());
+            return;
+        }
+        let total = session.quiz.questions.len();
+        let score = if answered == total {
+            session.quiz.score(session.correct)
+        } else {
+            QuizScore {
+                correct: session.correct,
+                total: total as u32,
+                passed: false,
+            }
+        };
+        let outcome = self.record_attempt(&session, score);
+        self.status_message = Some(if score.passed {
+            outcome
+        } else {
+            format!(
+                "Quiz left after {answered} of {total} answers: it counts as an attempt. {outcome}"
+            )
+        });
     }
 
     /// Enter on the score screen: records the attempt and completes the lesson on a pass.
@@ -92,6 +119,12 @@ impl App {
             self.status_message = Some(self.close_review(&session));
             return;
         }
+        self.status_message = Some(self.record_attempt(&session, score));
+    }
+
+    /// Stores an attempt at a lesson or checkpoint quiz and applies what follows from it.
+    /// Returns the text for the status line.
+    fn record_attempt(&mut self, session: &QuizSession, score: QuizScore) -> String {
         let key: NodeKey = (session.track_id.clone(), session.node_id.clone());
         let attempt = QuizAttempt {
             track_id: session.track_id.clone(),
@@ -100,11 +133,10 @@ impl App {
             taken_at: Utc::now(),
         };
         if let Err(error) = self.store.append_quiz_attempt(&attempt) {
-            self.status_message = Some(format!("⚠ Could not save the quiz: {error}"));
-            return;
+            return format!("⚠ Could not save the quiz: {error}");
         }
         self.quiz_history.insert(key, attempt);
-        self.status_message = Some(self.quiz_outcome(&session, score));
+        self.quiz_outcome(session, score)
     }
 
     fn quiz_outcome(&mut self, session: &QuizSession, score: QuizScore) -> String {

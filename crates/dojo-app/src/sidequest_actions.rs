@@ -7,7 +7,7 @@
 use crate::app::{App, Screen};
 use crate::checks::{CheckTarget, TargetKind};
 use crate::portfolio_kit;
-use crate::workspace::{CommitOutcome, Prepared};
+use crate::workspace::Prepared;
 use dojo_core::{CheckReport, SIDEQUEST_STAGE_XP, Sidequest};
 
 impl App {
@@ -207,8 +207,9 @@ impl App {
         if self.checks.start_parts(target, quest.check_plan(index)) {
             self.status_message = Some(format!("⏳ Checking {label} in Docker…"));
         } else {
-            self.status_message =
-                Some("A check is already running; save again when it finishes.".to_string());
+            self.status_message = Some(format!(
+                "⏳ A check is running; {label} is checked again as soon as it finishes."
+            ));
         }
     }
 
@@ -247,13 +248,10 @@ impl App {
             }
             None => " Already passed before: no more XP.".to_string(),
         };
-        let commit = match self.workspace.commit_pass(&target.kata_dir, report) {
-            CommitOutcome::Committed => " Committed.",
-            CommitOutcome::NothingToCommit => "",
-            CommitOutcome::GitUnavailable(_) => {
-                " (Not committed: the workspace is not a git repository.)"
-            }
-        };
+        let commit = self
+            .workspace
+            .commit_pass(&target.kata_dir, report)
+            .note("Committed.");
         let next = match quest.current_stage(&self.profile) {
             Some(open) if open > index => {
                 let opened = self

@@ -127,6 +127,9 @@ enum RunnerAction {
         #[arg(long, default_value = "runner-images")]
         images: PathBuf,
     },
+    /// Remove the build caches of the katas (Docker volumes `dojo-target-*`) to free disk
+    /// space. The next check of each kata rebuilds its cache.
+    Prune,
 }
 
 fn main() -> Result<ExitCode> {
@@ -159,6 +162,9 @@ fn main() -> Result<ExitCode> {
         Some(Command::Runner {
             action: RunnerAction::Build { images },
         }) => kata_commands::build_runner_images(&images),
+        Some(Command::Runner {
+            action: RunnerAction::Prune,
+        }) => kata_commands::prune_runner_caches(),
         Some(Command::Doctor { track }) => {
             let config = Config::load(&dojo_home().join("config.toml"))?;
             let environment = environment::Environment::new(
