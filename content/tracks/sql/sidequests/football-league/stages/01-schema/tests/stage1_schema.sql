@@ -257,10 +257,18 @@ SELECT dojo.script_ok(
                DELETE FROM matches$$
 );
 
+-- PostgreSQL 19 reports a delete rejected by ON DELETE RESTRICT as 23001 and one rejected by
+-- NO ACTION as 23503. Both designs are right, so the block turns the first into the second.
 SELECT dojo.script_fails(
     'a team with players cannot be deleted',
     'schema.sql',
-    $$DELETE FROM teams WHERE name = 'Red'$$,
+    $$DO $test$
+        BEGIN
+            DELETE FROM teams WHERE name = 'Red';
+        EXCEPTION WHEN restrict_violation THEN
+            RAISE foreign_key_violation USING MESSAGE = SQLERRM;
+        END $test$
+    $$,
     '23503',
     'deleting a team must not leave its players without a team',
     after => $$INSERT INTO teams (name, city) VALUES ('Red', 'Rome');

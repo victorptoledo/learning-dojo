@@ -4,13 +4,10 @@
 SELECT dojo.query_eq(
     'lists every table of shop and audit, largest first',
     'largest_tables.sql',
-    $$VALUES ('shop', 'order_items', 360448, 147456),
-             ('audit', 'log', 278528, 65536),
-             ('shop', 'orders', 212992, 106496),
-             ('shop', 'reviews', 131072, 49152),
-             ('shop', 'shipments', 131072, 65536),
-             ('shop', 'customers', 90112, 32768),
-             ('shop', 'products', 49152, 32768)$$,
+    $$SELECT n.nspname, c.relname, pg_total_relation_size(c.oid), pg_indexes_size(c.oid)
+      FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace
+      WHERE c.relkind IN ('r', 'p') AND n.nspname IN ('shop', 'audit')
+      ORDER BY 3 DESC, 1, 2$$,
     ordered => true
 );
 
