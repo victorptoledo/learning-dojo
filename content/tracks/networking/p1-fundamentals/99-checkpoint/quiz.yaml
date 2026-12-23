@@ -1,0 +1,76 @@
+questions:
+  - id: unknown-unicast
+    skills: [networking.ethernet-switching]
+    prompt: "A switch receives a frame for a MAC address that is not in its table. What does it do?"
+    options:
+      - "Drops it and logs an error"
+      - "Asks the router with ARP"
+      - "Sends it to every other port of the VLAN"
+      - "Holds it until the MAC shows up"
+    answer: 2
+    explanation: "Unknown unicast is flooded inside the VLAN; the reply teaches the switch where the MAC is."
+  - id: two-vlans
+    skills: [networking.ethernet-switching]
+    prompt: "Two PCs on the same switch are in VLAN 10 and VLAN 20. What do they need to talk to each other?"
+    options:
+      - "A router or layer 3 switch between the VLANs"
+      - "A crossover cable between their ports"
+      - "The same MAC address prefix"
+      - "Nothing: they share a switch"
+    answer: 0
+    explanation: "A VLAN is a separate broadcast domain, so traffic between VLANs is routed."
+  - id: usable-27
+    skills: [networking.ipv4-addressing]
+    prompt: "How many hosts fit in a /27 subnet?"
+    answers: ["30", "thirty"]
+    explanation: "32 addresses minus the network and the broadcast address."
+  - id: wrong-mask
+    skills: [networking.ipv4-addressing]
+    prompt: "A server is configured as 10.0.5.10/16 but its network is 10.0.5.0/24. It cannot reach 10.0.9.4. Why?"
+    options:
+      - "The gateway rejects /16 packets"
+      - "10.0.9.4 is a broadcast address for it"
+      - "Its MAC address is no longer valid"
+      - "It asks with ARP on its own link, not the gateway"
+    answer: 3
+    explanation: "With /16 the server believes 10.0.9.4 is a neighbour, so it never uses the gateway."
+  - id: lan-prefix-v6
+    skills: [networking.ipv6]
+    prompt: "What prefix length does a normal IPv6 LAN use, so that SLAAC works?"
+    options:
+      - "/48"
+      - "/64"
+      - "/96"
+      - "/126"
+    answer: 1
+    explanation: "SLAAC builds a 64-bit interface identifier, so a LAN is a /64 whatever its size."
+  - id: icmpv6-blocked
+    skills: [networking.ipv6]
+    prompt: "A firewall drops all ICMPv6 on a LAN. What breaks first?"
+    options:
+      - "Only the ping command"
+      - "Neighbour discovery, so nobody finds anybody"
+      - "Only DNS lookups for AAAA records"
+      - "Nothing: ICMPv6 is just for diagnostics"
+    answer: 1
+    explanation: "IPv6 uses ICMPv6 for neighbour discovery, router advertisements and path MTU discovery."
+  - id: three-matches
+    skills: [networking.routing]
+    prompt: "A router has routes for 0.0.0.0/0, 10.0.0.0/8 and 10.20.0.0/16. Which one carries a packet to 10.20.30.40?"
+    options:
+      - "10.20.0.0/16"
+      - "10.0.0.0/8"
+      - "0.0.0.0/0"
+      - "All three, in turn"
+    answer: 0
+    explanation: "The longest matching prefix wins, whatever the order of the table."
+  - id: return-path
+    skills: [networking.routing]
+    prompt: "A ping from A reaches B (tcpdump on B shows it and the reply leaving), but A sees no answer. Where do you look?"
+    options:
+      - "At A's route to B"
+      - "At B's network card"
+      - "At A's DNS configuration"
+      - "At the way from B back to A"
+    answer: 3
+    explanation: "Routing is decided separately in each direction; the forward path is already proven."

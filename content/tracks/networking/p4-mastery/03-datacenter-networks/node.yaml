@@ -1,0 +1,24 @@
+id: networking.p4.datacenter-networks
+kind: lesson
+status: draft
+title: "Data Centre, Cloud and Kubernetes Networks"
+summary: "The networks your code runs on: leaf and spine with ECMP, underlay and overlay with VXLAN, what a VPC really is, connecting VPCs and private endpoints, Kubernetes pods, services and policies, eBPF, and where latency and money go."
+objectives:
+  - { id: o1, text: "Explain leaf-spine, ECMP and overlays, and their consequences for one flow", skills: [networking.datacenter-networks] }
+  - { id: o2, text: "Map VPC and Kubernetes concepts to the routing, NAT and filtering you know", skills: [networking.datacenter-networks, networking.nat-firewalls] }
+  - { id: o3, text: "Choose how to connect networks with latency and cost in mind", skills: [networking.datacenter-networks] }
+prerequisites: [networking.p4.bgp-best-path]
+difficulty: 4
+estimated_minutes: 50
+xp: 250
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: "Follow a request from a pod in a Kubernetes cluster, in a private subnet of a cloud VPC, to an external payments API, and its reply. List every step where the packet is routed, translated, encapsulated or filtered, with the addresses before and after each one. Mark the steps that cost money or that can run out of something, and propose one change that would make the path simpler or cheaper."
+  criteria:
+    - "Starts with the pod's address and DNS (search domains, CoreDNS)"
+    - "Shows translation at the node (depending on the CNI) and at the NAT gateway, with the source address after each"
+    - "Names the filters: network policy, security group, ACL, and that replies depend on state"
+    - "Marks NAT ports, conntrack and pod addresses as things that run out, and NAT or cross-zone traffic as costs"
+    - "Proposes something concrete: a private endpoint, NAT per zone, fewer cross-zone calls, connection reuse"

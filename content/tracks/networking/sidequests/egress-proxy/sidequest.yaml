@@ -1,0 +1,20 @@
+id: networking.sidequest.egress-proxy
+level: 3
+title: "Egress proxy"
+summary: "The only door from a private network to the internet: a SOCKS5 proxy for curl, browsers and ssh, built with asyncio, that relays with half-close and backpressure, decides by user, name, network and port, refuses names that point at internal addresses and resists DNS rebinding, and runs as a service with limits, idle timeouts, a JSON access log and a graceful shutdown."
+statement: README.md
+requires: ["networking:P3"]
+skills: [networking.nat-firewalls, networking.http-edge, networking.transport, networking.tls]
+runner: { image: dojo-python, timeout_secs: 120 }
+stages:
+  - { id: protocol, title: "SOCKS5 without sockets" }
+  - { id: relay, title: "A relay that keeps up" }
+  - { id: policy, title: "Who may go where" }
+  - { id: service, title: "Leave it running" }
+portfolio:
+  pitch: "A SOCKS5 egress proxy with allow-lists, DNS rebinding protection and a JSON access log"
+  run: "uv run python egress.py rules.txt"
+  ideas:
+    - "Export metrics for Prometheus and draw a dashboard of who goes where"
+    - "Reload the rules without cutting the connections"
+    - "Run it in Docker Compose as the only way out of a network of containers"

@@ -59,6 +59,7 @@ DECISIONS = {
     "D080": (["data-engineer"], "First cross-track sidequest: the daily sales pipeline (N1; Python and PostgreSQL)."),
     "D081": (["backend"], "The URL shortener in production is Backend N4, across three images (Go service, Docker image, Kubernetes manifests)."),
     "D082": (["cyber-security"], "The secrets scanner is Cyber Security N2, across two images (Python scanner, bash Git hook)."),
+    "D095": (["networking"], "Networking is a concept track with every kata in Python on `dojo-python`: protocols and tables are modelled in memory, and only sidequests open sockets, on the loopback interface. It leaves packet paths to Computer Science and attacks to Cyber Security."),
     "D083": (["prompt-engineering", "ai-engineer", "computer-science", "frontend", "api-design", "software-architect", "full-stack", "design-patterns"], "First sidequest (N1) of the eight tracks that had none; themes that repeated a kata were swapped ([rule](../adr/D083-sidequests-never-repeat-a-kata.md))."),
     "D084": (["backend", "data-engineer", "prompt-engineering", "computer-science", "design-patterns", "api-design", "software-architect", "ai-engineer", "full-stack"], "Backend completed and one N2 per track; themes that repeated katas were swapped."),
     "D079": (["design-patterns"], "Pilot of katas in five languages: all 12 katas and checkpoints ([ADR](../adr/D079-katas-in-several-languages.md))."),

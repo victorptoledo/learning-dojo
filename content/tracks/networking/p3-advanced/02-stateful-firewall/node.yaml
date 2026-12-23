@@ -1,0 +1,51 @@
+id: networking.p3.stateful-firewall
+kind: kata
+status: draft
+title: "Stateful Firewall: Track Conversations, Not Packets"
+summary: "Write the connection tracker behind netfilter and cloud security groups: classify packets as new, established, related or invalid, follow TCP from SYN to FIN or RST, forget idle conversations by protocol and phase, and keep working when the table is full."
+objectives:
+  - { id: o1, text: "Classify packets as new, established, related or invalid", skills: [networking.nat-firewalls] }
+  - { id: o2, text: "Follow the life of a TCP connection and give each phase its timeout", skills: [networking.nat-firewalls, networking.transport] }
+  - { id: o3, text: "Explain what happens when idle timers expire or the table fills up", skills: [networking.nat-firewalls, networking.troubleshooting] }
+prerequisites: [networking.p3.nat-firewalls]
+difficulty: 3
+estimated_minutes: 75
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      What is the smallest thing you need to remember about each conversation? Write it as a dataclass before any logic. Then ask, for a packet that arrives: which two keys could find its entry? Handle the cases in this order: ICMP error, tracked, untracked.
+    - |-
+      Use the tuple `(proto, src, sport, dst, dport)` as the key and look up the packet's own key first, then the swapped one; which of the two matched tells you the direction. Store the time of the last packet, whether a reply was seen and one FIN flag per direction, and compute the timeout from those. Removing expired entries when you look at them is enough: you do not need a background task.
+    - |-
+      ```python
+      def handle(self, packet, now):
+          if packet.about is not None:
+              ...                                   # related or invalid
+          key = self._find(key_of(packet), now)     # either direction, not expired
+          if key is not None:
+              entry = self._table[key]
+              # a pure SYN from the original side of a closed connection starts again:
+              # otherwise update the entry and accept as established
+              ...
+          if packet.proto == "tcp" and packet.flags != "S":
+              return Verdict("drop", "invalid")
+          if not self._allow_new(packet) or self.entries(now) >= self._max_entries:
+              return Verdict("drop", "new")
+          ...
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

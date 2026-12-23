@@ -27,6 +27,7 @@ This guide says what turns a finished exercise into a repository someone wants t
 | go | [Reverse proxy with rate limiting](../content/tracks/go/sidequests/reverse-proxy/README.md) | N3 | An HTTP reverse proxy with per-client rate limiting, path routing and timeouts |
 | java | [Time-series store](../content/tracks/java/sidequests/metrics-store/README.md) | N4 | An in-memory time-series store with Gorilla compression, safe under virtual threads |
 | linux | [Service supervisor](../content/tracks/linux/sidequests/service-supervisor/README.md) | N4 | A process supervisor in bash with restart policies, readiness and log rotation |
+| networking | [Egress proxy](../content/tracks/networking/sidequests/egress-proxy/README.md) | N3 | A SOCKS5 egress proxy with allow-lists, DNS rebinding protection and a JSON access log |
 | nodejs | [Event ingestion service](../content/tracks/nodejs/sidequests/ingest-service/README.md) | N4 | An NDJSON ingestion service with real backpressure and Prometheus metrics |
 | postgresql | [Ledger](../content/tracks/postgresql/sidequests/ledger/README.md) | N4 | A double-entry ledger that PostgreSQL itself keeps balanced under concurrency |
 | prompt-engineering | [Agent harness](../content/tracks/prompt-engineering/sidequests/agent-harness/README.md) | N4 | An agent harness with file tools, budgets and an offline evaluation loop |

@@ -1,0 +1,53 @@
+id: networking.p3.sni-router
+kind: kata
+status: draft
+title: "SNI Router: Read a ClientHello and Pick a Backend"
+summary: "Do what a TLS passthrough load balancer does: join the records of a ClientHello that may arrive in pieces, read the server name, ALPN and versions, refuse what is not TLS as early as possible, and route by exact name, wildcard or default."
+objectives:
+  - { id: o1, text: "Parse the layers of a TLS ClientHello: record, handshake and extensions", skills: [networking.tls] }
+  - { id: o2, text: "Tell incomplete data from wrong data in a stream protocol", skills: [networking.tls, networking.transport] }
+  - { id: o3, text: "Route a connection by its server name without decrypting it", skills: [networking.tls, networking.http-edge] }
+prerequisites: [networking.p3.tls-on-the-wire]
+difficulty: 4
+estimated_minutes: 80
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      There are two kinds of "ran out of bytes": in the outer layer it means *wait*, inside a complete message it means *wrong*. How can one small reader class serve both? Write it first, with `take(size)`, `number(size)` and "a block with its length in front".
+    - |-
+      Give the reader the exception it must raise when it runs out: `Incomplete` for the records, `ValueError` for everything inside. A block with a length in front becomes a new reader over just those bytes, so a length pointing outside its container fails by itself. To answer early, check each field as soon as you read it, and check the handshake type even when the first record has not fully arrived.
+    - |-
+      ```python
+      class Reader:
+          def __init__(self, data, error):
+              self._data, self._at, self._error = data, 0, error
+
+          def take(self, size):
+              data = self._data[self._at:self._at + size]
+              if len(data) < size:
+                  raise self._error("the data ends too early")
+              self._at += size
+              return data
+
+          def block(self, length_size):
+              return Reader(self.take(self.number(length_size)), ValueError)
+
+
+      # parse: version(2), random(32), block(1), block(2), block(1), then the extensions block(2)
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

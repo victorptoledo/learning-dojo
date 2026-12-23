@@ -1,0 +1,55 @@
+questions:
+  - id: apex-cname
+    prompt: "Why can you not put a CNAME at example.com itself?"
+    options:
+      - "CNAME targets must be inside the zone"
+      - "Browsers do not follow it there"
+      - "The apex already has NS and SOA records"
+      - "It would need a TTL of zero"
+    answer: 2
+    explanation: "A name with a CNAME cannot have other records, and every zone's apex must have NS and SOA."
+  - id: servfail-cd
+    prompt: "dig returns SERVFAIL, but 'dig +cd' returns the right address. Where is the problem?"
+    options:
+      - "In the DNSSEC signatures or DS record"
+      - "In the web server behind the name"
+      - "In your computer's hosts file"
+      - "In the TTL, which is too low"
+    answer: 0
+    explanation: "+cd turns off the DNSSEC check at the resolver; if that helps, the validation was failing."
+  - id: propagation
+    prompt: "You changed a record an hour ago, its old TTL was 4 hours, and some users still get the old address. What is happening?"
+    options:
+      - "The new record is still being sent to them"
+      - "Your name servers are not synchronised"
+      - "The registrar must approve the change"
+      - "Their resolvers may still use the cached answer"
+    answer: 3
+    explanation: "Nothing is propagating: caches keep the old answer until its TTL ends."
+  - id: truncated
+    prompt: "A firewall allows DNS only over UDP. Which lookups fail?"
+    options:
+      - "All lookups of AAAA records"
+      - "Those with large answers"
+      - "Those for names with a CNAME"
+      - "Only reverse lookups"
+    answer: 1
+    explanation: "A truncated answer makes the client repeat the question over TCP port 53, which is blocked."
+  - id: ask-owner
+    prompt: "Which dig command shows whether the zone itself has the new value, whatever the caches say?"
+    options:
+      - "dig name"
+      - "dig +short +noall name"
+      - "dig name @ns1.example.com"
+      - "dig -x address"
+    answer: 2
+    explanation: "Asking an authoritative server of the zone goes to the source and skips every cache."
+  - id: pre-query
+    prompt: "You look up new.example.com, get NXDOMAIN, then create the record. It still fails for a while. Why?"
+    options:
+      - "The negative answer is cached too"
+      - "New names need a new certificate"
+      - "The root servers must learn the name"
+      - "NXDOMAIN blocks the name forever"
+    answer: 0
+    explanation: "Resolvers keep 'does not exist' for the time given in the zone's SOA record."

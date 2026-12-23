@@ -1,0 +1,47 @@
+id: networking.p4.flow-doctor
+kind: kata
+status: draft
+title: "Flow Doctor: Read a Capture, Name the Problem"
+summary: "Turn the lines of a tcpdump capture into a diagnosis: dropped or refused connections, path MTU black holes, stalled transfers, full receivers, resets, loss, or a network that is fine and a server that is slow."
+objectives:
+  - { id: o1, text: "Read tcpdump output and measure round-trip time, retransmissions and bytes", skills: [networking.troubleshooting, networking.tcp-performance] }
+  - { id: o2, text: "Recognise the signature of common TCP problems in a capture", skills: [networking.troubleshooting, networking.transport] }
+  - { id: o3, text: "Tell a network problem from an application problem with evidence", skills: [networking.troubleshooting] }
+prerequisites: [networking.p4.troubleshooting]
+difficulty: 4
+estimated_minutes: 80
+xp: 350
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Split the capture into two lists first, what the client sent and what the server sent: almost every row of the table is a question about one of them. Which three facts do you need for each data segment: how many copies, whether it was acknowledged, how big it is?
+    - |-
+      One regular expression with named groups reads the line; make `seq`, `ack` and `options` optional groups. Count copies in a dictionary by `(seq, length)`. A segment counts as acknowledged if any later segment from the other side has `ack >= seq + length`, and one acknowledged copy is enough for all copies. Then write `diagnose` as a series of early returns in the order of the table.
+    - |-
+      ```python
+      def stuck(side, other):
+          copies = count_copies(side)
+          data = [s for s in side if s.length > 0]
+          acked = [s for s in data if any(a.ack is not None and a.time >= s.time and a.ack >= s.seq + s.length
+                                          for a in other)]
+          largest = max((s.length for s in acked), default=0)
+          for s in data:
+              if copies[(s.seq, s.length)] >= 3 and ...:       # no copy of it in acked
+                  return s, s.length > largest                 # True: a black hole
+          return None
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

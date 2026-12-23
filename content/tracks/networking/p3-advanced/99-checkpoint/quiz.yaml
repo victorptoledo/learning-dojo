@@ -1,0 +1,76 @@
+questions:
+  - id: stateless-replies
+    skills: [networking.nat-firewalls]
+    prompt: "A stateless ACL allows inbound 443 and denies the rest; outbound is only open to port 443. Clients time out. What is missing?"
+    options:
+      - "Inbound rule for port 80"
+      - "Outbound rule for ICMP"
+      - "Outbound rule for ports 1024-65535"
+      - "A second inbound rule for 443"
+    answer: 2
+    explanation: "Replies go to the client's high port, and a stateless filter does not remember who started."
+  - id: idle-drop
+    skills: [networking.nat-firewalls]
+    prompt: "A database connection works, sits idle for an hour, then the next query hangs. The firewall logs show 'invalid'. What fits?"
+    options:
+      - "Its tracking entry had expired"
+      - "The DNS record had expired"
+      - "The TLS certificate had expired"
+      - "The route had a lower metric"
+    answer: 0
+    explanation: "The firewall forgot the idle conversation; keepalives shorter than its timer prevent it."
+  - id: missing-intermediate
+    skills: [networking.tls]
+    prompt: "A new certificate works in browsers, but a Java service and curl reject it. What is the usual cause?"
+    options:
+      - "The key is too long for them"
+      - "They do not support SNI"
+      - "The certificate uses a wildcard"
+      - "The intermediate is missing"
+    answer: 3
+    explanation: "Browsers often find a missing intermediate by themselves; most other clients only use what the server sends."
+  - id: tls13-visible
+    skills: [networking.tls]
+    prompt: "A client uses TLS 1.3 without Encrypted Client Hello. What can someone on the path still read?"
+    options:
+      - "The URL path"
+      - "The server name"
+      - "The cookies"
+      - "The response size and body"
+    answer: 1
+    explanation: "The SNI is in the ClientHello, in the clear. Paths, headers and bodies are encrypted."
+  - id: xff-trust
+    skills: [networking.http-edge]
+    prompt: "One trusted proxy appends to X-Forwarded-For. The app receives '1.1.1.1, 203.0.113.7'. Which is the client address it can trust?"
+    options:
+      - "1.1.1.1"
+      - "Both of them"
+      - "203.0.113.7"
+      - "Neither of them"
+    answer: 2
+    explanation: "The trusted proxy added the last value, from the connection it saw. Anything before it came from the client."
+  - id: bad-gateway
+    skills: [networking.http-edge]
+    prompt: "A reverse proxy answers 504 Gateway Timeout. What happened?"
+    options:
+      - "The backend took too long to answer"
+      - "The backend refused the connection"
+      - "The client sent a bad request"
+      - "The proxy has no certificate"
+    answer: 0
+    explanation: "504 means that the proxy waited and gave up; a refused or broken connection to the backend is a 502."
+  - id: tunnel-mtu
+    skills: [networking.vpn-tunnels]
+    prompt: "Over a new VPN, ssh logs in but hangs on 'ls' of a big directory. What do you suspect?"
+    options:
+      - "A wrong DNS server"
+      - "Packets too big for the tunnel"
+      - "An expired user password"
+      - "Too many routes in the table"
+    answer: 1
+    explanation: "Small packets fit and big ones do not: the tunnel header lowers the MTU and the ICMP message about it is lost."
+  - id: wireguard-allowed
+    skills: [networking.vpn-tunnels]
+    prompt: "In WireGuard, which peer setting decides both which addresses are routed to it and which sources are accepted from it?"
+    answers: ["AllowedIPs", "allowed ips"]
+    explanation: "AllowedIPs is a routing table on the way out and a filter on the way in (cryptokey routing)."

@@ -1,0 +1,41 @@
+questions:
+  - id: allowed-missing
+    prompt: "A WireGuard handshake succeeds and the gateways ping each other, but hosts of 10.20.0.0/16 are unreachable. What do you check first?"
+    options:
+      - "The public keys of the peers"
+      - "AllowedIPs and the routes"
+      - "The UDP port in the firewall"
+      - "The version of WireGuard"
+    answer: 1
+    explanation: "The handshake proves keys and port. What is missing is that network, in AllowedIPs or in the route tables."
+  - id: hang-large
+    prompt: "Through a new tunnel, ping works and SSH logs in, but printing a large file hangs. What is the cause?"
+    options:
+      - "The SSH key is too short"
+      - "DNS is slow inside the tunnel"
+      - "The user has no permission"
+      - "Large packets exceed the tunnel's MTU"
+    answer: 3
+    explanation: "Small packets fit in the tunnel and full-size ones do not, and the ICMP message that would say so is being lost."
+  - id: vxlan-inner
+    prompt: "VXLAN adds 50 bytes. What inner MTU fits a 1500-byte network?"
+    answers: ["1450"]
+    explanation: "1500 - 50 = 1450. Otherwise raise the MTU of the physical network."
+  - id: clamping
+    prompt: "What does MSS clamping do?"
+    options:
+      - "Makes both ends send smaller segments"
+      - "Splits large packets in the tunnel"
+      - "Compresses the TCP header"
+      - "Blocks packets above the MTU"
+    answer: 0
+    explanation: "The gateway lowers the MSS option in the SYNs, so the two ends never build a segment that does not fit."
+  - id: split
+    prompt: "In a split tunnel, where does a laptop's traffic to a public video site go?"
+    options:
+      - "Through the company's gateway"
+      - "It is blocked"
+      - "Straight to the internet"
+      - "Through the company's DNS server"
+    answer: 2
+    explanation: "Only the company's prefixes are routed into the tunnel; everything else uses the normal default route."

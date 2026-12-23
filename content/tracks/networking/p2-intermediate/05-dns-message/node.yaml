@@ -1,0 +1,51 @@
+id: networking.p2.dns-message
+kind: kata
+status: draft
+title: "DNS Message: Write Your Own dig"
+summary: "Build a DNS query and decode the response byte by byte: length-prefixed labels, compression pointers that must not loop, flags and response codes, and the data of A, AAAA, CNAME, NS, MX and TXT records."
+objectives:
+  - { id: o1, text: "Encode and decode a binary protocol message with struct", skills: [networking.dns] }
+  - { id: o2, text: "Follow DNS name compression safely, refusing loops and truncated data", skills: [networking.dns] }
+  - { id: o3, text: "Read the flags, response code and records of a DNS answer", skills: [networking.dns] }
+prerequisites: [networking.p2.dns-in-depth]
+difficulty: 3
+estimated_minutes: 75
+xp: 250
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Start with the names: encoding is a loop over labels. For decoding, what do you need to remember the first time you follow a pointer, and why only the first time? Write one tiny helper that returns `size` bytes at an offset or raises `ValueError`, and use it everywhere: the "cut short" cases then take care of themselves.
+    - |-
+      A length byte says everything: `0` ends the name, `1`–`63` is a label, `>= 0xC0` is a pointer (`(length & 0x3F) << 8 | next_byte`), the rest is invalid. If every pointer must go to a lower offset than its own, a loop is impossible. For records, `struct.unpack("!HHIH", ...)` reads type, class, TTL and data length; decode names inside the data from the whole `message` at the data's offset, not from a slice, or the pointers will be wrong.
+    - |-
+      ```python
+      def decode_name(message, offset):
+          labels, after = [], None
+          while True:
+              length = take(message, offset, 1)[0]
+              if length >= 0xC0:
+                  target = ...
+                  if target >= offset:
+                      raise ValueError("a compression pointer must go backwards")
+                  if after is None:
+                      after = offset + 2
+                  offset = target
+              elif length == 0:
+                  return ".".join(labels) or ".", ...
+              # a normal label, or an invalid length
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

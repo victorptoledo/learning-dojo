@@ -41,7 +41,7 @@ of your choice.
   when you want more drill (Rust for now), spaced review of past quiz questions, and career paths
   that recommend your next step.
 - **Sidequests.** Optional projects built from an almost empty folder, at least one for every
-  phase of each of the 30 tracks, from N1 to N4 in difficulty, plus extras where a central block
+  phase of each of the 31 tracks, from N1 to N4 in difficulty, plus extras where a central block
   of a track needs a project of its own (PostgreSQL operations, web application security, Git
   team work, an internal platform with disaster recovery). Three of them are cross-track, and their stages run on different images: the Data Engineer daily sales
   pipeline (cleaned in Python, loaded and reported in PostgreSQL), the Backend URL shortener
@@ -63,11 +63,11 @@ of your choice.
 
 ### Tracks
 
-All 30 tracks are complete, with 885 lessons and checkpoints and 374 katas between them:
+All 31 tracks are complete, with 916 nodes (lessons, katas and checkpoints) and 389 katas between them:
 
 | Track | Teaches | Nodes | Katas | Katas run in |
 | :--- | :--- | ---: | ---: | :--- |
-| Rust | Rust 2024 edition | 33 | 13 | `dojo-rust` (cargo test) |
+| Rust | Rust 2024 edition | 34 | 14 | `dojo-rust` (cargo test) |
 | Java | Java 25 | 32 | 13 | `dojo-java` (JUnit 6) |
 | Python | Python 3.15 | 32 | 12 | `dojo-python` (pytest, ruff; FastAPI for a sidequest and the final exam) |
 | Go | Go 1.27 | 32 | 13 | `dojo-go` (go test -race, go vet, gofmt) |
@@ -88,13 +88,14 @@ All 30 tracks are complete, with 885 lessons and checkpoints and 374 katas betwe
 | Design Patterns | principles and patterns, with katas in Java, Python, TypeScript, C# and Go | 28 | 13 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet` (.NET 10, xUnit), `dojo-go` (refactoring katas in five languages) |
 | API Design | HTTP, REST, errors, evolution, contracts | 30 | 12 | `dojo-java` (Spring Boot and MockMvc, plus an OpenAPI linter) |
 | Software Architecture | modularity, hexagonal, DDD, events, fitness functions | 27 | 12 | `dojo-java` (fitness functions over compiled classes) |
-| Computer Science | from bits and caches to compilers, computability and database internals | 29 | 12 | `dojo-python`, `dojo-rust` and `dojo-java` |
+| Computer Science | from bits and caches to compilers, computability and database internals | 30 | 13 | `dojo-python`, `dojo-rust` and `dojo-java` |
+| Computer Networking | Ethernet, IP, routing, TCP, DNS, TLS, firewalls, VPNs, BGP, cloud networks and troubleshooting | 28 | 12 | `dojo-python` (subnet planners, DNS and TLS parsers, firewalls, BGP and capture analysis in memory; sidequests over loopback) |
 | Cyber Security | defensive application and infrastructure security | 29 | 13 | `dojo-python`, `dojo-java` (JCA) and `dojo-linux` (bash, awk); defensive and offline |
 | Prompt Engineering | prompts for LLMs, from instructions to evals | 31 | 15 | `dojo-python` (prompt builders, parsers and eval harnesses; no model calls) |
 | Backend Developer | HTTP, auth, data, reliability | 31 | 14 | `dojo-java` |
 | Frontend Developer | HTML, CSS, the DOM and browser APIs, no framework | 29 | 12 | `dojo-web` (headless Chromium, axe-core, html-validate) |
 | Full Stack Developer | browser to database: contracts, auth, caching, deploys, observability | 28 | 12 | `dojo-node`, `dojo-java`, `dojo-sql`, `dojo-docker` |
-| DevOps & Cloud | CI/CD, Terraform, GitOps, releases, SLOs, DevSecOps | 29 | 11 | `dojo-devops` (actionlint, Terraform 1.17, promtool, bats), `dojo-linux`, `dojo-k8s` |
+| DevOps & Cloud | CI/CD, Terraform, GitOps, releases, SLOs, DevSecOps | 30 | 12 | `dojo-devops` (actionlint, Terraform 1.17, promtool, bats), `dojo-linux`, `dojo-k8s` |
 | AI Engineer | LLM features: APIs, RAG, tools, evals, guardrails | 28 | 13 | `dojo-python` (pytest against a fake, offline model) |
 | Data Engineer | pipelines, modelling, lakes, streaming | 31 | 13 | `dojo-sql`, `dojo-python` and `dojo-data` (pyarrow, DuckDB) |
 

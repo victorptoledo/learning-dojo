@@ -1,0 +1,24 @@
+id: networking.p2.dns-in-depth
+kind: lesson
+status: draft
+title: "DNS in Depth"
+summary: "The distributed database behind every name: zones and delegation, stub, recursive and authoritative servers, the records you will use, caching with TTLs and negative answers, safe changes, DNSSEC and encrypted DNS, and debugging with dig."
+objectives:
+  - { id: o1, text: "Explain delegation, glue and the path of a lookup from the root", skills: [networking.dns] }
+  - { id: o2, text: "Choose records and TTLs, and plan a change that nobody notices", skills: [networking.dns] }
+  - { id: o3, text: "Debug names with dig, telling NXDOMAIN, empty answers and SERVFAIL apart", skills: [networking.dns, networking.troubleshooting] }
+prerequisites: [networking.p2.congestion-window]
+difficulty: 3
+estimated_minutes: 55
+xp: 200
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: "Your company moves shop.example.com to a new provider next Tuesday at 02:00. The A record has a TTL of 86400 and the domain's name servers will change too. Write the plan day by day: what you change in advance, how you check each step with dig, how long the old servers must stay on, and how you go back if it fails."
+  criteria:
+    - "Lowers the TTL at least 24 hours before the move, and raises it afterwards"
+    - "Moves the web address and the name servers in separate steps"
+    - "Copies the whole zone to the new name servers and compares answers with dig @server before the delegation changes"
+    - "Keeps the old web server and name servers working while old answers and NS records may be cached (a day or two)"
+    - "Has a way back: the old address still works and the low TTL makes the return fast"

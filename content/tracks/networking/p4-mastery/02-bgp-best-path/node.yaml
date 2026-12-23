@@ -1,0 +1,51 @@
+id: networking.p4.bgp-best-path
+kind: kata
+status: draft
+title: "BGP Best Path: Policy Before Distance"
+summary: "Make the decisions of a BGP router: validate origins with RPKI, choose the best path by local preference, path length, MED and nearest exit, prefer customers over peers over providers, and announce routes without leaking them."
+objectives:
+  - { id: o1, text: "Choose the best BGP path and explain why the shortest one often loses", skills: [networking.dynamic-routing] }
+  - { id: o2, text: "Reject loops and hijacks with the AS path and RPKI origin validation", skills: [networking.dynamic-routing] }
+  - { id: o3, text: "Decide which routes to announce to customers, peers and providers", skills: [networking.dynamic-routing] }
+prerequisites: [networking.p4.dynamic-routing]
+difficulty: 4
+estimated_minutes: 80
+xp: 350
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Each step of `best` takes a list and returns a shorter list. Which step cannot be written as part of one sort key, and why? For `Speaker`, what is the key of a stored route, so that a new announcement replaces only the old one from the same neighbour?
+    - |-
+      MED is compared only inside a group: build a dictionary from neighbour AS (`as_path[0]`) to the lowest `med` among the routes **still in the race**, then keep the routes that equal it. The last two steps fit in one `min` with a tuple key. Store routes in a dictionary by `(neighbour, prefix)` and compute the table from it each time: withdrawals and failover then need no extra code.
+    - |-
+      ```python
+      def best(routes):
+          # 1. highest local_pref, 2. shortest path: filter the list twice
+          lowest = {}
+          for route in left:
+              via = route.as_path[0]
+              lowest[via] = min(route.med, lowest.get(via, route.med))
+          left = [route for route in left if ...]
+          return min(left, key=lambda route: (route.igp_cost, int(ipaddress.ip_address(route.neighbour))))
+
+
+      def announce(self, neighbour):
+          everything = self._relations[neighbour] == "customer"
+          return [... for _, route in sorted(self.table().items())
+                  if route.neighbour != neighbour and (everything or ...)]
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

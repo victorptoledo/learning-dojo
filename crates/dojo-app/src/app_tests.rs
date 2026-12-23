@@ -230,7 +230,8 @@ fn renders_real_content_after_importing_a_v1_profile() {
     );
 
     h.app.open_selector();
-    assert!(screen_text(&h.app).contains("30 available"));
+    let available = format!("{} available", h.app.catalog.tracks.len());
+    assert!(screen_text(&h.app).contains(&available));
 }
 
 #[test]
