@@ -1,0 +1,17 @@
+# RED recording rules for the shop (see README.md).
+groups:
+  - name: shop-red
+    interval: 30s
+    rules:
+      - record: job_route:http_requests:rate5m
+        expr: vector(0) # todo: requests per second by job and route, without /healthz
+      - record: job_route:http_errors:rate5m
+        expr: vector(0) # todo: 5xx per second, with 0 for a route that never failed
+      - record: job_route:http_errors_per_request:ratio_rate5m
+        expr: vector(0) # todo: the share of requests that failed, by route
+      - record: job:http_errors_per_request:ratio_rate5m
+        expr: vector(0) # todo: the same for the whole job
+      - record: job:up:avg
+        expr: vector(0) # todo: the share of targets that are up
+      - record: job_version:http_requests:rate5m
+        expr: vector(0) # todo: requests per second by job and version

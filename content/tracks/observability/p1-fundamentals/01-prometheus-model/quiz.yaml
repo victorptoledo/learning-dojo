@@ -1,0 +1,49 @@
+questions:
+  - id: counter-or-gauge
+    prompt: "You want to know how many emails a worker sent. Why is a counter better than a gauge of \"sent in the last minute\"?"
+    options:
+      - "Counters use less disk per sample"
+      - "Gauges cannot have any labels"
+      - "Counters survive process restarts"
+      - "A missed scrape loses nothing"
+    answer: 3
+    explanation: "The next scrape of a counter still includes everything sent. Restarts do reset it, and rate() handles that."
+  - id: up-metric
+    prompt: "A target crashed and no longer answers. Which metric, written by Prometheus itself, becomes 0 for it?"
+    answers: ["up"]
+    explanation: "Prometheus records up for each scrape: 1 when it worked, 0 when it failed."
+  - id: cumulative
+    prompt: "In a classic histogram, le=\"0.1\" has 900 and le=\"0.5\" has 980. How many observations were above 0.1 and at most 0.5?"
+    answers: ["80"]
+    explanation: "Buckets are cumulative, so subtract: 980 - 900."
+  - id: cardinality-product
+    prompt: "A counter has 4 methods, 25 routes, 5 status codes and runs on 10 instances. How many series can it have at most?"
+    answers: ["5000", "5,000"]
+    explanation: "4 × 25 × 5 × 10 = 5,000. Multiply before you add a label."
+  - id: bad-label
+    prompt: "Which of these labels is safe on a request counter?"
+    options:
+      - "path=\"/orders/81723\""
+      - "session=\"9f2c61d0\""
+      - "route=\"/orders/{id}\""
+      - "error=\"no row for id 81723\""
+    answer: 2
+    explanation: "The template has as many values as there are routes. The others grow with traffic."
+  - id: absent-zero
+    prompt: "payments_failed_total has not been incremented since the process started, and the query returns nothing. How do you make it show 0?"
+    options:
+      - "Lower the scrape interval to one second"
+      - "Create the known label sets at start-up"
+      - "Use a summary in place of the counter"
+      - "Restart Prometheus so that it reloads it"
+    answer: 1
+    explanation: "A series appears on first use, so initialise the combinations you expect."
+  - id: base-unit
+    prompt: "Following Prometheus conventions, which name suits a histogram of how long a request takes?"
+    options:
+      - "request_duration_ms_total"
+      - "request_duration_seconds"
+      - "request_time_milliseconds"
+      - "requests_slow_percentage"
+    answer: 1
+    explanation: "Base unit in the name, and no _total, which is for counters."

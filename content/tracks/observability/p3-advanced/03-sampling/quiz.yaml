@@ -1,0 +1,54 @@
+questions:
+  - id: head-blind
+    prompt: "With head sampling at 1%, a rare error happened 40 times today. How many of its traces do you expect to have?"
+    options:
+      - "Exactly 40, as errors are kept"
+      - "At least 20, by random chance"
+      - "All of the ones that were slow"
+      - "Around zero or one of them"
+    answer: 3
+    explanation: "The decision was made before anyone knew about the error: 40 × 0.01 = 0.4."
+  - id: dice
+    prompt: "Three services each keep 50% of requests, deciding on their own. What share of the traces is complete, in percent?"
+    answers: ["12.5", "12.5%"]
+    explanation: "0.5 × 0.5 × 0.5 = 0.125. Decide once per trace instead."
+  - id: subset
+    prompt: "Service A keeps 20% and service B 5%, both computed from the trace ID in the same way. What do you know about B's traces?"
+    options:
+      - "A has kept one in five of them"
+      - "None of them exist in service A"
+      - "A has kept all of them too"
+      - "They are the slowest ones in A"
+    answer: 2
+    explanation: "Below 0.05 is also below 0.20, so B's set is inside A's."
+  - id: weight
+    prompt: "A normal trace was kept with a probability of 2%. How many requests does it stand for?"
+    answers: ["50"]
+    explanation: "1 / 0.02 = 50."
+  - id: why-baseline
+    prompt: "Why keep 5% of the normal traces when tail sampling already keeps errors and slow ones?"
+    options:
+      - "To keep the trace IDs in a random order"
+      - "To reduce the memory of the Collector"
+      - "To compare the bad ones with normal ones"
+      - "To test that the exporter still works"
+    answer: 2
+    explanation: "Without a baseline you cannot tell what is unusual about a bad trace."
+  - id: tail-memory
+    prompt: "80,000 spans per second arrive, each about 1 KB, and decision_wait is 30 s. About how much memory do the waiting spans need?"
+    options:
+      - "About 80 MB"
+      - "About 2.4 GB"
+      - "About 240 MB"
+      - "About 24 GB"
+    answer: 1
+    explanation: "80,000 × 30 × 1 KB = 2.4 GB. Halve the wait and you halve it."
+  - id: before-sampling
+    prompt: "Where should the request count on the dashboard come from?"
+    options:
+      - "Metrics produced before sampling"
+      - "The number of traces in the store"
+      - "The traces kept by the baseline"
+      - "The count of sampled log lines"
+    answer: 0
+    explanation: "They are exact. Counting what is left needs weights and is noisy."

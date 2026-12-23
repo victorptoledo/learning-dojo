@@ -1,0 +1,54 @@
+questions:
+  - id: defined-unused
+    prompt: "You added a redaction processor under processors:, but the data is not redacted. What is the likely cause?"
+    options:
+      - "Processors only apply to metrics"
+      - "It needs a restart of the backend"
+      - "Its name contains a slash and label"
+      - "No pipeline under service lists it"
+    answer: 3
+    explanation: "Defining is not enabling: the pipeline has to use it."
+  - id: limiter-first
+    prompt: "Why is memory_limiter the first processor?"
+    options:
+      - "To count the data before any of it is removed"
+      - "To give the exporters priority over receivers"
+      - "To refuse data before others hold it in memory"
+      - "To make sure that batches have an equal size"
+    answer: 2
+    explanation: "It can only protect what comes after it."
+  - id: batch-moved
+    prompt: "Where should a new configuration set up batching?"
+    options:
+      - "In a batch processor, placed first"
+      - "In the exporter's sending_queue"
+      - "In the receiver's protocol settings"
+      - "In a connector between pipelines"
+    answer: 1
+    explanation: "The batch processor was deprecated in November 2026. In the queue, batching no longer hides losses."
+  - id: queue-math
+    prompt: "The queue holds 9,000 requests and 50 arrive per second. How many seconds of backend outage can it absorb?"
+    answers: ["180", "180 s", "180 seconds"]
+    explanation: "9000 / 50 = 180 s. After that new data is dropped."
+  - id: one-gateway
+    prompt: "Three gateways run tail sampling behind an ordinary load balancer. What goes wrong?"
+    options:
+      - "Each one exports every trace twice"
+      - "Each one sees only part of a trace"
+      - "The trace IDs change at each gateway"
+      - "The memory limiter is disabled by it"
+    answer: 1
+    explanation: "Decisions need the whole trace, so route by trace ID in a layer before."
+  - id: connector
+    prompt: "Which kind of component ends one pipeline and starts another?"
+    answers: ["connector", "a connector", "connectors"]
+    explanation: "Such as span_metrics: spans go in, metrics come out."
+  - id: refused
+    prompt: "otelcol_receiver_refused_spans is rising. What does it mean?"
+    options:
+      - "The Collector is turning data away"
+      - "The backend answers with an error"
+      - "Clients send spans without a parent"
+      - "Spans are dropped by a filter rule"
+    answer: 0
+    explanation: "Refused at the entrance, usually by the memory limiter. Backend errors show up as send_failed."

@@ -1,0 +1,59 @@
+questions:
+  - id: traffic-doubles
+    prompt: "Traffic doubles on the same number of instances. Which part of the bill stays about the same?"
+    options:
+      - "Logs"
+      - "Traces"
+      - "All of it"
+      - "Metrics"
+    answer: 3
+    explanation: "The number of series does not depend on traffic. Log lines and spans do."
+  - id: labeldrop
+    prompt: "You drop the user_id label with labeldrop to merge the series of a counter. What happens?"
+    options:
+      - "The series are added up into a single one"
+      - "Old series are rewritten without the label"
+      - "Duplicate series clash and samples are lost"
+      - "The counter turns into a gauge by itself"
+    answer: 2
+    explanation: "Relabelling renames; it does not add. Merging needs an aggregation."
+  - id: loki-label
+    prompt: "Where should trace_id go in Loki?"
+    options:
+      - "In a label, so that the search is quicker"
+      - "In the line or in structured metadata"
+      - "In the tenant name of the application"
+      - "In the name of the object storage bucket"
+    answer: 1
+    explanation: "As a label it would create one stream per request."
+  - id: find-big
+    prompt: "Prometheus grew by 2 million series overnight. Where do you look first?"
+    options:
+      - "The retention time that is set on the server"
+      - "TSDB status: metrics and labels with most values"
+      - "The list of alerts that fired during the night"
+      - "The size of the dashboards that people have open"
+    answer: 1
+    explanation: "It shows the metric names with most series and the labels with most values."
+  - id: count-lines
+    prompt: "A log line is only ever used to count retries. What should replace it?"
+    answers: ["a counter", "counter", "a metric", "metric", "a counter metric"]
+    explanation: "A counter costs the same whatever the traffic."
+  - id: scrape-interval
+    prompt: "You go from a 15 s to a 60 s scrape interval. What changes?"
+    options:
+      - "A quarter of the samples, the same series"
+      - "A quarter of the series, the same samples"
+      - "A quarter of both the samples and series"
+      - "Neither: only the network traffic changes"
+    answer: 0
+    explanation: "Series depend on labels. Samples depend on how often you read them."
+  - id: best-cut
+    prompt: "Which cut in metrics is the best when it is possible?"
+    options:
+      - "Dropping it when Prometheus scrapes"
+      - "Deleting it later from the storage"
+      - "Keeping it for a shorter retention"
+      - "Not creating the series at the source"
+    answer: 3
+    explanation: "What is never created costs nothing in the app, on the network or on the server."

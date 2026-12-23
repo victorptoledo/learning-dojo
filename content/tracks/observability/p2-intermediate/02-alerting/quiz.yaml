@@ -1,0 +1,59 @@
+questions:
+  - id: value-label
+    prompt: "Someone puts the current value in an alert's labels. What happens?"
+    options:
+      - "The value is rounded to a whole number"
+      - "The alert can no longer be silenced"
+      - "Prometheus refuses to load the rule"
+      - "Each evaluation makes a different alert"
+    answer: 3
+    explanation: "Labels are the alert's identity. As it keeps changing, `for` never completes."
+  - id: silent-outage
+    prompt: "All shop instances died and were removed from discovery. The alert \"error ratio > 5%\" is quiet. Which companion alert would fire?"
+    options:
+      - "up{job=\"shop\"} == 0"
+      - "shop error ratio > 1%"
+      - "absent(up{job=\"shop\"})"
+      - "shop error ratio == 0"
+    answer: 2
+    explanation: "With no series left, a comparison returns nothing. Only absent speaks."
+  - id: first-child
+    prompt: "An alert has severity=page and team=payments. The page route comes first and has a child for team=payments. Who gets it?"
+    options:
+      - "The receiver at the top of the tree"
+      - "The receivers of all three of the routes"
+      - "The receiver of the payments child"
+      - "The receiver of the page route itself"
+    answer: 2
+    explanation: "The alert goes down the first matching branch, and the deepest match wins."
+  - id: inhibit-equal
+    prompt: "An inhibition rule has no equal list. What is the danger?"
+    options:
+      - "The rule applies only once per day"
+      - "One broken cluster mutes the others"
+      - "The source alert mutes itself forever"
+      - "Muted alerts are deleted from history"
+    answer: 1
+    explanation: "equal limits the muting to alerts that share those labels."
+  - id: dead-man
+    prompt: "How do you find out that Prometheus or Alertmanager has stopped working?"
+    options:
+      - "An always-firing alert, watched from outside"
+      - "A rule with a threshold on Prometheus's CPU"
+      - "A second dashboard on the same Prometheus"
+      - "A silence that expires at midnight each day"
+    answer: 0
+    explanation: "Something external has to notice the absence of the signal."
+  - id: group-by
+    prompt: "80 instances lose the same database. Which grouping gives a single useful notification?"
+    options:
+      - "By instance and alertname"
+      - "By every label of the alert"
+      - "By the summary annotation"
+      - "By alertname and cluster"
+    answer: 3
+    explanation: "Group by what is fixed together. With instance in the list you get 80 messages."
+  - id: flapping
+    prompt: "An alert fires and resolves every two minutes around its threshold. Which rule field keeps it firing for a while after it clears?"
+    answers: ["keep_firing_for"]
+    explanation: "It avoids a stream of firing and resolved notifications."

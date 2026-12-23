@@ -1,0 +1,91 @@
+# The telemetry gateway (see README.md).
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  file_storage/queue:
+    directory: /var/lib/otelcol/queue
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
+  filter/health:
+    error_mode: ignore
+    trace_conditions:
+      - span.attributes["url.path"] == "/healthz"
+  tail_sampling:
+    decision_wait: 10s
+    policies:
+      - name: errors
+        type: status_code
+        status_code: { status_codes: [ERROR] }
+      - name: slow
+        type: latency
+        latency: { threshold_ms: 2000 }
+      - name: baseline
+        type: probabilistic
+        probabilistic: { sampling_percentage: 5 }
+  attributes/privacy:
+    actions:
+      - { key: http.request.header.authorization, action: delete }
+      - { key: user.email, action: delete }
+
+connectors:
+  span_metrics:
+    exclude_dimensions: [collector.instance.id]
+    dimensions:
+      - name: http.route
+  forward: {}
+
+exporters:
+  otlp_http/traces:
+    endpoint: https://tempo.internal:4318
+    headers:
+      authorization: ${env:TRACES_TOKEN}
+    sending_queue:
+      storage: file_storage/queue
+      batch: {}
+    retry_on_failure:
+      max_elapsed_time: 0
+  otlp_http/logs:
+    endpoint: https://loki.internal:3100/otlp
+    headers:
+      authorization: ${env:LOGS_TOKEN}
+    sending_queue:
+      storage: file_storage/queue
+      batch: {}
+    retry_on_failure:
+      max_elapsed_time: 0
+  otlp_http/metrics:
+    endpoint: https://prometheus.internal:9090/api/v1/otlp
+    sending_queue:
+      batch: {}
+
+service:
+  extensions: [health_check, file_storage/queue]
+  pipelines:
+    traces/in:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/health]
+      exporters: [span_metrics, forward]
+    traces/sampled:
+      receivers: [forward]
+      processors: [tail_sampling, attributes/privacy]
+      exporters: [otlp_http/traces]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/privacy]
+      exporters: [otlp_http/logs]
+    metrics:
+      receivers: [otlp, span_metrics]
+      processors: [memory_limiter]
+      exporters: [otlp_http/metrics]

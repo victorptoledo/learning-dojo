@@ -1,0 +1,50 @@
+id: observability.p3.checkpoint
+kind: checkpoint
+status: draft
+title: "📋 Checkpoint 3: Advanced"
+summary: "Prove the advanced phase: a quiz on the Collector, sampling and cost, and an integration kata that builds a telemetry pipeline which counts first, then cuts, and shows what each step saved."
+objectives:
+  - { id: o1, text: "Explain pipeline order, sampling weights and cost drivers in your own words", skills: [observability.collector, observability.sampling, observability.telemetry-cost] }
+  - { id: o2, text: "Build a pipeline that derives metrics before dropping data, aggregates labels safely, collapses repeats and reports its savings", skills: [observability.collector, observability.telemetry-cost, observability.sampling, observability.histograms, observability.structured-logging] }
+prerequisites: [observability.p3.telemetry-cost]
+difficulty: 4
+estimated_minutes: 100
+xp: 400
+closes_phase: p3
+covers_skills: [observability.collector, observability.sampling, observability.telemetry-cost]
+lesson: lesson.md
+quiz: quiz.yaml
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      The parts are independent, so write and test them one by one: metrics from spans, aggregation of series, collapsing logs, the bill. Only then write `run`, and think about what must happen before the traces are cut.
+    - |-
+      `aggregate` groups by the labels that are left, and what it does to the values depends on the type: counters add up, and for gauges the caller chooses. A repeat in `collapse` belongs to a group with a first time, so keep a dict from key to the output line that is open, and compare the time with that line's `ts`.
+    - |-
+      ```python
+      def collapse(logs, window, keys=("service", "level", "msg")):
+          out, open_lines = [], {}
+          for event in logs:
+              key = tuple(event.get(name) for name in keys)
+              line = open_lines.get(key)
+              if line is not None and event["ts"] - line["ts"] < window:
+                  line["count"] += 1
+                  line["last_ts"] = event["ts"]
+              else:
+                  ...  # copy the event, start its count, remember and append it
+          return out
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your work is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

@@ -1,0 +1,54 @@
+questions:
+  - id: self-time
+    prompt: "A span lasts 900 ms. Its two children run one after the other, for 500 ms and 300 ms. What is its self time in ms?"
+    answers: ["100", "100 ms"]
+    explanation: "900 - 500 - 300 = 100 ms in the service's own code."
+  - id: broken-trace
+    prompt: "Traces stop at the queue: the consumer's spans form separate traces. What is missing?"
+    options:
+      - "The context in the message headers"
+      - "A higher sampling rate in the consumer"
+      - "A longer retention in the tracing store"
+      - "The same clock in producer and consumer"
+    answer: 0
+    explanation: "HTTP libraries inject headers on their own; for messages somebody has to carry the context."
+  - id: batch-links
+    prompt: "A consumer processes 100 messages, from 100 traces, in one operation. How should its span relate to them?"
+    options:
+      - "With the first message's span as its parent"
+      - "With 100 parents, one for each message"
+      - "With no relation, as traces cannot meet"
+      - "With links to the 100 producer spans"
+    answer: 3
+    explanation: "A span has at most one parent. Links express the many-to-one relation."
+  - id: span-name
+    prompt: "Which span name follows the conventions?"
+    options:
+      - "GET /orders/8812"
+      - "Handle order 8812"
+      - "GET /orders/{id}"
+      - "OrderController-3"
+    answer: 2
+    explanation: "Low cardinality lets the tool group the same operation. The id is an attribute."
+  - id: client-server-gap
+    prompt: "The client span shows 900 ms and the matching server span 40 ms. Where did the time go?"
+    options:
+      - "In the database that the server span calls"
+      - "In the exporter that sends spans to the backend"
+      - "Between them: network, connecting or queueing"
+      - "In the children of the server span that failed"
+    answer: 2
+    explanation: "The server only starts its span when it begins to handle the request."
+  - id: baggage
+    prompt: "Why should you not put an e-mail address in baggage?"
+    options:
+      - "It is limited to numbers and booleans"
+      - "It is sent to every service you call"
+      - "It is deleted after the first request"
+      - "It makes the trace ID easy to guess"
+    answer: 1
+    explanation: "Baggage travels in a header on every outgoing call, third parties included."
+  - id: unknown-service
+    prompt: "All services show up as unknown_service. Which resource attribute was never set?"
+    answers: ["service.name", "OTEL_SERVICE_NAME"]
+    explanation: "Set it with OTEL_SERVICE_NAME or in the configuration file."

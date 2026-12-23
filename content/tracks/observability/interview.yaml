@@ -1,0 +1,276 @@
+# Technical interview questions for the observability track, written for the dojo.
+# The topics follow what public guides and the documentation of the projects describe as common
+# (see sources); the wording, key points and follow-ups are our own.
+sources:
+  - "https://sre.google/sre-book/monitoring-distributed-systems/"
+  - "https://sre.google/workbook/alerting-on-slos/"
+  - "https://prometheus.io/docs/practices/instrumentation/"
+  - "https://prometheus.io/docs/practices/histograms/"
+  - "https://prometheus.io/docs/alerting/latest/alertmanager/"
+  - "https://opentelemetry.io/docs/concepts/signals/"
+  - "https://opentelemetry.io/docs/concepts/sampling/"
+  - "https://roadmap.sh/devops"
+questions:
+  - id: three-signals
+    level: junior
+    skills: [observability.signals]
+    question: "What are metrics, logs and traces, and what question does each of them answer best?"
+    key_points:
+      - "Metrics: numbers over time, cheap and complete, good for trends and alerts"
+      - "Logs: single events with details, good for one case"
+      - "Traces: the path of one request through services, with times"
+      - "They work together: shared names and a trace ID lead from one to the next"
+      - "Cost grows with series for metrics, and with traffic for logs and traces"
+    follow_up: "Which would you add first to a service that has none of them?"
+  - id: monitoring-vs-observability
+    level: junior
+    skills: [observability.signals, observability.debugging]
+    question: "People say that monitoring is for known problems and observability for unknown ones. What does that mean in practice?"
+    key_points:
+      - "Monitoring checks conditions that you chose in advance"
+      - "Observability lets you ask new questions without deploying new code"
+      - "It needs detailed data with context, such as customer, version or region"
+      - "Alerts still matter: observability explains, and does not replace them"
+    follow_up: "Give an example of a question that your current telemetry could not answer."
+  - id: red-use
+    level: junior
+    skills: [observability.what-to-measure]
+    question: "How do you decide what to measure for a new service?"
+    key_points:
+      - "RED for requests: rate, errors, duration"
+      - "USE for resources: utilisation, saturation, errors"
+      - "For queues and jobs: the age of the oldest item and the last success"
+      - "Begin with what users notice, and then look at causes"
+      - "Separate failed from successful requests in the duration"
+    follow_up: "What would you measure for a worker that reads from a queue?"
+  - id: metric-types
+    level: junior
+    skills: [observability.prometheus-model]
+    question: "Explain the metric types of Prometheus and give an example of each."
+    key_points:
+      - "Counter: only grows, resets on restart, used with rate"
+      - "Gauge: goes up and down, such as queue length or memory"
+      - "Histogram: counts observations in buckets, with sum and count"
+      - "Summary: quantiles calculated in the process, which cannot be aggregated"
+    follow_up: "Why is a counter better than a gauge for requests, even if you only look at the last minute?"
+  - id: cardinality
+    level: junior
+    skills: [observability.prometheus-model, observability.telemetry-cost]
+    question: "What is cardinality, and why can one label bring down a Prometheus server?"
+    key_points:
+      - "Every combination of label values is its own series"
+      - "Active series are held in memory"
+      - "User IDs, raw paths and error texts have no limit"
+      - "Use route templates and small fixed sets, and put details in logs or traces"
+      - "Limits per scrape protect the server"
+    follow_up: "How do you find the label that caused an explosion?"
+  - id: rate-explained
+    level: junior
+    skills: [observability.promql]
+    question: "What does rate() do, and which mistakes do people make with it?"
+    key_points:
+      - "Average growth per second of a counter in a window"
+      - "It handles restarts of the counter"
+      - "It needs at least two samples, so the window should be about four scrape intervals"
+      - "rate first, then sum"
+      - "Only for counters, never for gauges"
+    follow_up: "Why can increase() return a number that is not whole?"
+  - id: good-logs
+    level: junior
+    skills: [observability.structured-logging]
+    question: "What makes a log useful during an incident?"
+    key_points:
+      - "Structured fields with consistent names"
+      - "A constant message, with the values in fields"
+      - "Trace ID, version and the identifiers of the business"
+      - "Levels with a clear meaning"
+      - "No secrets or personal data"
+    follow_up: "Would you write one line per step or one event per request?"
+  - id: percentiles
+    level: mid
+    skills: [observability.histograms]
+    question: "Why do we use percentiles for latency, and what goes wrong when people average them?"
+    key_points:
+      - "Latency is skewed, and the mean hides the slow requests"
+      - "p99 means that 1% of requests are slower, which may touch many users with several calls per page"
+      - "The average of percentiles from instances has no meaning"
+      - "Add up the histogram buckets and calculate the quantile from the sum"
+      - "Precision depends on the width of the buckets"
+    follow_up: "What changes with native histograms?"
+  - id: alert-design
+    level: mid
+    skills: [observability.alerting]
+    question: "What makes an alert worth waking somebody up for?"
+    key_points:
+      - "A symptom that users feel, not a cause that may be harmless"
+      - "It is urgent, and a person can do something"
+      - "It has an owner, the impact and a first step or a runbook"
+      - "for, and thresholds based on an objective, avoid noise"
+      - "Everything else becomes a ticket or a dashboard"
+    follow_up: "A team gets 40 pages a week. How do you begin?"
+  - id: alertmanager
+    level: mid
+    skills: [observability.alerting]
+    question: "Prometheus evaluates the alert rules. What does Alertmanager add?"
+    key_points:
+      - "Removes duplicates from several Prometheus servers"
+      - "Groups many alerts into one notification"
+      - "Routes by labels to the right team and channel"
+      - "Silences with an end, and inhibition of symptoms by causes"
+      - "It must be watched itself, with an alert that always fires"
+    follow_up: "When would inhibition hide a real problem?"
+  - id: missing-data
+    level: mid
+    skills: [observability.promql, observability.alerting]
+    question: "An alert on the error ratio stayed quiet during a complete outage. How is that possible, and what do you change?"
+    key_points:
+      - "Without requests there are no series, and an empty result does not fire"
+      - "A crashed target gives up == 0, but only while it is still discovered"
+      - "absent() for a job that disappeared"
+      - "An alert on low traffic, or a synthetic probe from outside"
+      - "Initialise counters with 0"
+    follow_up: "How do you test that such an alert works?"
+  - id: dashboards
+    level: mid
+    skills: [observability.dashboards, observability.what-to-measure]
+    question: "How would you design the first dashboard for a service that you are on call for?"
+    key_points:
+      - "Name the reader and the question first"
+      - "Users' symptoms at the top: traffic, errors, latency against the objective"
+      - "Then dependencies and saturation, with links to details"
+      - "Clear units, axes that start at zero where it matters, and markers for deployments"
+      - "Keep it as code and remove what nobody uses"
+    follow_up: "What would you remove from a dashboard with 60 panels?"
+  - id: trace-propagation
+    level: mid
+    skills: [observability.tracing]
+    question: "How does one trace get from a web page through three services and a queue to a worker?"
+    key_points:
+      - "Trace ID, span ID and flags in the traceparent header"
+      - "Client and server libraries inject and extract it"
+      - "For messages, the context goes in the message's headers"
+      - "Consumers of batches use links to several traces"
+      - "Context gets lost in thread pools and in proxies that drop headers"
+    follow_up: "You see many traces with one span. Where do you look?"
+  - id: read-a-trace
+    level: mid
+    skills: [observability.tracing, observability.debugging]
+    question: "You open the trace of a slow request. How do you find what to improve?"
+    key_points:
+      - "Look for the critical path, not the longest list of spans"
+      - "Self time shows who worked and who waited"
+      - "Patterns: many small queries in a row, serial calls that could be parallel, retries, gaps"
+      - "Compare it with a normal trace of the same operation"
+      - "One trace is an example: check with metrics how common it is"
+    follow_up: "The client span is long and the server span is short. What does that tell you?"
+  - id: collector-why
+    level: mid
+    skills: [observability.collector]
+    question: "Would you let services send telemetry directly to the vendor, or through an OpenTelemetry Collector? Why?"
+    key_points:
+      - "The Collector separates the services from the vendor"
+      - "Central redaction, enrichment, filtering and sampling"
+      - "Queues and retries take the load off the services"
+      - "It is one more system to run, scale and watch"
+      - "Agents near the services for host data, and gateways for central rules"
+    follow_up: "What happens to the data when the backend is down for ten minutes?"
+  - id: sampling-choice
+    level: mid
+    skills: [observability.sampling]
+    question: "Compare head and tail sampling. When would you choose each?"
+    key_points:
+      - "Head decides at the start: cheap, simple, blind to the result"
+      - "Tail decides after the trace is complete: keeps errors and slow ones"
+      - "Tail needs memory, and all spans of a trace in one instance"
+      - "Request metrics must be calculated before sampling"
+      - "Weights make counts from sampled data correct again"
+    follow_up: "How do you get an error rate from sampled traces?"
+  - id: otel-role
+    level: mid
+    skills: [observability.collector, observability.tracing]
+    question: "What is OpenTelemetry, and what is it not?"
+    key_points:
+      - "An open standard with an API, SDKs, a protocol and semantic conventions"
+      - "Automatic instrumentation for common libraries, plus manual spans for the business"
+      - "It does not store data or draw it: a backend does"
+      - "It avoids the lock-in of instrumentation to one vendor"
+      - "Parts have different maturity, so check the status of each signal and language"
+    follow_up: "How would you introduce it in a company with 40 services that use a vendor's agent?"
+  - id: cost-control
+    level: senior
+    skills: [observability.telemetry-cost]
+    question: "Your company spends more on observability than on the databases, and you must halve it. How do you proceed?"
+    key_points:
+      - "Measure who sends what, and which of it is ever used"
+      - "The levers: volume, cardinality, retention, resolution, and a cheaper tier"
+      - "Remove unused metrics and debug logs, and replace counting logs with metrics"
+      - "Sample normal traces, and keep errors"
+      - "Teams see their own cost and have a budget"
+      - "Check alerts, dashboards and recording rules before removing something"
+    follow_up: "What would you refuse to cut?"
+  - id: prometheus-at-scale
+    level: senior
+    skills: [observability.prometheus-scale]
+    question: "One Prometheus server no longer holds all your metrics. What are the options?"
+    key_points:
+      - "First reduce: unused series, labels, intervals"
+      - "Divide by team, site or purpose, with alerts evaluated locally"
+      - "Pairs of servers for availability"
+      - "Remote write to a central store such as Thanos, Mimir or VictoriaMetrics for global queries and long retention"
+      - "Think about the failure of the central part, and about tenants and limits"
+    follow_up: "Where do you evaluate a rule that needs data from all sites?"
+  - id: slo-introduction
+    level: senior
+    skills: [observability.slo-practice]
+    question: "A product team has never had SLOs. How do you introduce the first one?"
+    key_points:
+      - "Begin with a user journey and what makes users unhappy"
+      - "Choose an SLI that is measured close to the user"
+      - "Set the target from past data and from needs, not 100%"
+      - "Agree in advance on what happens when the budget is spent"
+      - "Review it: complaints without a missed SLO mean that the SLI is wrong"
+    follow_up: "The product manager wants 99.99%. How do you discuss that?"
+  - id: burn-rate
+    level: senior
+    skills: [observability.slo-practice, observability.alerting]
+    question: "Explain burn-rate alerts with several windows. What problem do they solve, and where do they fail?"
+    key_points:
+      - "Burn rate: how much faster than allowed the budget is spent"
+      - "Fast burn pages, slow burn becomes a ticket"
+      - "The short window ends the alert soon after the recovery"
+      - "With little traffic, single errors page: minimum counts, longer windows or probes"
+      - "The factors depend on the window of the SLO"
+    follow_up: "How do you alert on a service with 20 requests an hour?"
+  - id: profiling-production
+    level: senior
+    skills: [observability.profiling]
+    question: "When do you use continuous profiling, and what does it tell you that traces do not?"
+    key_points:
+      - "Which code uses CPU, memory or locks, across all instances"
+      - "Low overhead through sampling, often with eBPF"
+      - "Comparing versions shows regressions"
+      - "A trace shows where a request waited, and a profile which function worked"
+      - "CPU profiles do not show waiting"
+    follow_up: "A release costs 20% more CPU. Walk me through how you find the reason."
+  - id: incident-method
+    level: senior
+    skills: [observability.debugging]
+    question: "A service has become slow, and nobody knows why. Describe how you work in the first 30 minutes."
+    key_points:
+      - "Impact and start time first, and limit the damage before the explanation"
+      - "What changed: releases, flags, configuration, traffic, dependencies"
+      - "Compare bad with good requests by their attributes"
+      - "Form a hypothesis and look for what would prove it wrong"
+      - "One change at a time, and write down times and results"
+      - "Somebody coordinates and informs the others"
+    follow_up: "When do you undo a release without having proof?"
+  - id: metastable
+    level: senior
+    skills: [observability.debugging]
+    question: "A dependency recovered an hour ago, but your service is still overloaded. What could keep it down, and how do you get out?"
+    key_points:
+      - "Retries multiply the traffic and keep the overload alive"
+      - "Cold caches and long queues with requests that nobody waits for any more"
+      - "Reduce the load: shed traffic, stop retries, empty the queues, and let it back in slowly"
+      - "Prevent it with retry budgets, backoff with jitter, deadlines and circuit breakers"
+    follow_up: "Which graph would show that retries are the cause?"

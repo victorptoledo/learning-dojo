@@ -1,0 +1,59 @@
+questions:
+  - id: rate-then-sum
+    prompt: "Which expression gives the request rate of a service that runs on many instances?"
+    options:
+      - "sum(rate(http_requests_total[5m]))"
+      - "rate(sum(http_requests_total)[5m])"
+      - "sum(http_requests_total) / 300"
+      - "avg(http_requests_total[5m])"
+    answer: 0
+    explanation: "rate has to see each counter on its own to handle its resets."
+  - id: range-too-short
+    prompt: "Scrapes happen every 60 s and rate(x[1m]) returns nothing most of the time. Why?"
+    options:
+      - "The counter was reset by a deployment"
+      - "The rate function needs a by clause"
+      - "The series has too many label values"
+      - "The window rarely holds two samples"
+    answer: 3
+    explanation: "rate needs at least two samples in the window; four scrape intervals is a good minimum."
+  - id: missing-route
+    prompt: "An error ratio by route shows no line for a route that never failed. What is the cause?"
+    options:
+      - "Its ratio is too small to draw"
+      - "Its requests are rounded to zero"
+      - "It has no 5xx series to divide"
+      - "It was removed by the by clause"
+    answer: 2
+    explanation: "No numerator means no pair, so matching drops it. Add a zero with or."
+  - id: without
+    prompt: "You write a shared rule and want to drop only the instance label, keeping any label added later. Which clause do you use?"
+    answers: ["without (instance)", "without(instance)", "sum without (instance)"]
+    explanation: "without removes what you list; by removes everything else."
+  - id: absent-job
+    prompt: "A whole job disappeared from service discovery. Which expression still returns something?"
+    options:
+      - "up{job=\"shop\"} == 0"
+      - "rate(up{job=\"shop\"}[5m])"
+      - "absent(up{job=\"shop\"})"
+      - "count(up{job=\"shop\"})"
+    answer: 2
+    explanation: "With no series left, only absent has something to say."
+  - id: anchored
+    prompt: "Why does code=~\"5\" select nothing, when there are 500 and 503?"
+    options:
+      - "Status codes are numbers and not strings"
+      - "Regular expressions match the whole value"
+      - "The =~ operator only accepts a list"
+      - "A label must be quoted with single quotes"
+    answer: 1
+    explanation: "Matchers are anchored: write 5.. to match any 5xx code."
+  - id: ratio-rule
+    prompt: "Why record the error rate and the request rate separately, besides their ratio?"
+    options:
+      - "Sums can be aggregated later; ratios cannot"
+      - "Prometheus cannot store a value below one"
+      - "A ratio takes far more disk space than sums"
+      - "Recording rules only accept one operator"
+    answer: 0
+    explanation: "To get the ratio of a group of routes you need to add the parts and then divide."

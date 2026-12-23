@@ -1,0 +1,77 @@
+pass_percent: 80
+questions:
+  - id: sum-of-quantiles
+    skills: [observability.histograms]
+    prompt: "A panel shows avg(p99) across 12 instances. Why is it wrong, and what replaces it?"
+    options:
+      - "Quantiles cannot be averaged; sum the buckets first"
+      - "Averages need weights; multiply each by its traffic"
+      - "The p99 is too noisy; average the p50 values instead"
+      - "It lacks a rate; apply rate to each of the p99 values"
+    answer: 0
+    explanation: "Buckets are counters and add up. Percentiles do not, not even with weights."
+  - id: native-query
+    skills: [observability.histograms]
+    prompt: "You move a query to native histograms: rate(x_bucket[5m]) becomes rate(x[5m]). What else leaves the query?"
+    answers: ["le", "the le label", "by (le)"]
+    explanation: "There are no bucket series, so there is no le to keep."
+  - id: for-tradeoff
+    skills: [observability.alerting]
+    prompt: "A page has for: 30m, to avoid noise. What is the cost?"
+    options:
+      - "The alert uses 30 times as much memory"
+      - "The alert can never return to inactive"
+      - "Prometheus evaluates it only twice an hour"
+      - "Users suffer for 30 minutes before the call"
+    answer: 3
+    explanation: "for delays every real incident as well. Prefer a better expression or two windows."
+  - id: inhibit-vs-silence
+    skills: [observability.alerting]
+    prompt: "During planned work on one database tonight, its alerts should be quiet. What do you use?"
+    options:
+      - "An inhibition rule with the database as source"
+      - "A routing branch that leads to no receiver"
+      - "A higher threshold, deployed for the night"
+      - "A silence with matchers, an end and a comment"
+    answer: 3
+    explanation: "Silences are temporary and explicit. Inhibition is for an alert explained by another alert."
+  - id: first-row
+    skills: [observability.dashboards]
+    prompt: "Which set of panels suits the top row for the person on call for a shop?"
+    options:
+      - "CPU, memory, disk and network use"
+      - "Threads, heap, GC pauses and file handles"
+      - "Failed share, p99, traffic, budget left"
+      - "Pods, nodes, restarts and image versions"
+    answer: 2
+    explanation: "Symptoms for the user come first, and the resources that explain them below."
+  - id: dashboards-in-git
+    skills: [observability.dashboards]
+    prompt: "What do you gain by keeping a dashboard's JSON in Git?"
+    options:
+      - "Queries that run faster than those made by hand"
+      - "Review, history and the same page on every server"
+      - "Alerts that are created from each of its panels"
+      - "A longer retention of the data that it displays"
+    answer: 1
+    explanation: "It becomes code: reviewed, restorable and reproducible."
+  - id: n-plus-one
+    skills: [observability.tracing]
+    prompt: "A waterfall shows 40 database spans of 5 ms, one after the other, under one request. What is it?"
+    options:
+      - "An N+1 query that should be a single one"
+      - "A slow query that needs an index on its key"
+      - "Clock skew between the service and database"
+      - "A trace whose sampling rate is set too high"
+    answer: 0
+    explanation: "Each query is quick; there are just too many, and they run in series."
+  - id: lost-in-pool
+    skills: [observability.tracing]
+    prompt: "Spans created inside a thread pool start new traces. What was lost?"
+    options:
+      - "The current context, which is kept per thread"
+      - "The traceparent header of the incoming request"
+      - "The service.name attribute of the resource"
+      - "The sampled flag, reset by the thread pool"
+    answer: 0
+    explanation: "The current span is per thread or task. Hand the context over with the work."

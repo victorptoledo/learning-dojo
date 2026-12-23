@@ -1,0 +1,48 @@
+id: observability.p4.checkpoint
+kind: checkpoint
+status: draft
+title: "📋 Final Exam: The Investigation"
+summary: "The final exam of the track: a quiz over scale, profiling, SLOs, sampling and debugging, and an integration project that takes the evidence of an incident and writes the report."
+objectives:
+  - { id: o1, text: "Explain scale, profiling, objectives and method in your own words, and connect them to pipelines and sampling", skills: [observability.prometheus-scale, observability.profiling, observability.slo-practice, observability.debugging, observability.sampling, observability.collector] }
+  - { id: o2, text: "Turn metrics, traces and changes into a report: when it began, what it cost, where the time went and what changed", skills: [observability.debugging, observability.slo-practice, observability.tracing, observability.what-to-measure] }
+prerequisites: [observability.p4.cohort-compare]
+difficulty: 5
+estimated_minutes: 120
+xp: 450
+closes_phase: p4
+covers_skills: [observability.prometheus-scale, observability.profiling, observability.slo-practice, observability.debugging]
+lesson: lesson.md
+quiz: quiz.yaml
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Each function answers one question of the lesson: since when, how much, where, what changed. Write and test them in that order, and leave `investigate` for the end: it only puts them together. For the self time, draw three children on paper, two of them overlapping, and ask what time the parent spent alone.
+    - |-
+      For the time covered by children: clip each child to its parent's start and end, sort by start, and walk through them remembering how far you have covered; add only what goes beyond it. For `onset`, walk through the points with a counter and the first minute of the current run; a minute with no traffic changes neither. For `culprit`, compare the mean per trace, and divide by the number of traces, including those without that operation.
+    - |-
+      ```python
+      def covered(parent, children):
+          total, reached = 0, parent["start"]
+          for child in sorted(children, key=lambda span: span["start"]):
+              start = max(child["start"], reached)
+              end = min(child["end"], parent["end"])
+              if end > start:
+                  total += end - start
+                  reached = end
+          return total
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your work is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

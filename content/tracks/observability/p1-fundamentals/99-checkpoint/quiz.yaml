@@ -1,0 +1,77 @@
+pass_percent: 80
+questions:
+  - id: series-count
+    skills: [observability.prometheus-model]
+    prompt: "A deploy adds the label build=\"<commit>\" to a counter with 200 series, and you deploy 10 times a day. What happens to the number of series?"
+    options:
+      - "It stays at 200, as the values are replaced"
+      - "It grows by 10 a day, one for each commit"
+      - "About 2,000 new series appear every day"
+      - "It falls, since old commits are merged"
+    answer: 2
+    explanation: "Every value of the label makes a copy of each series. Use an info metric for the version."
+  - id: gauge-rate
+    skills: [observability.promql]
+    prompt: "A colleague plots rate(queue_messages[5m]), where queue_messages is a gauge. What is wrong?"
+    options:
+      - "The range is too short for a gauge"
+      - "A gauge has to be summed before it"
+      - "Each fall is read as a counter reset"
+      - "Gauges are stored without timestamps"
+    answer: 2
+    explanation: "rate assumes values only go up, so every decrease looks like a restart. Use deriv or delta."
+  - id: fraction
+    skills: [observability.promql]
+    prompt: "increase(jobs_total[10m]) shows 4.17, but jobs are whole. Why?"
+    options:
+      - "Prometheus adds a random jitter to the counters"
+      - "The result is extrapolated to the window's edges"
+      - "The counter was incremented by a fractional amount"
+      - "The scrape was slow and part of it was dropped"
+    answer: 1
+    explanation: "The samples do not fall exactly on the window's edges, so Prometheus extrapolates."
+  - id: version-join
+    skills: [observability.promql]
+    prompt: "You want requests per version, and only app_build_info carries the version. Which PromQL words bring that label over?"
+    options:
+      - "on (...) group_left (version)"
+      - "by (instance) with (version)"
+      - "without (instance) or (version)"
+      - "label_join (instance, version)"
+    answer: 0
+    explanation: "The many side is on the left, and takes the version from the info metric."
+  - id: zero-vs-nothing
+    skills: [observability.prometheus-model, observability.promql]
+    prompt: "A panel for errors is empty. How do you tell \"no errors\" from \"no data\"?"
+    options:
+      - "Increase the time range shown in the panel"
+      - "Lower the minimum value of the vertical axis"
+      - "Add a second panel that has the same query"
+      - "Record a zero series and check up as well"
+    answer: 3
+    explanation: "A series with 0 means measured and fine. Nothing means nobody measured."
+  - id: log-schema
+    skills: [observability.structured-logging]
+    prompt: "Two services write userId and user_id. What is the practical cost?"
+    options:
+      - "The events take twice as much space"
+      - "The log shipper drops one of the two"
+      - "Both of the fields lose their type"
+      - "No single query covers both services"
+    answer: 3
+    explanation: "Shared names are what lets you follow a user across services."
+  - id: secret-url
+    skills: [observability.structured-logging]
+    prompt: "Keys such as password are redacted, yet a token leaked in the logs. Where was it most likely hiding?"
+    options:
+      - "Inside the timestamp of the first event"
+      - "Inside the name of the service that wrote it"
+      - "Inside a value, such as a URL with a query"
+      - "Inside the level, which nobody checks"
+    answer: 2
+    explanation: "Key-based redaction misses secrets inside other text: URLs, error messages, headers."
+  - id: template-label
+    skills: [observability.prometheus-model]
+    prompt: "Your framework gives you only the raw path, /orders/8812. What should the route label hold?"
+    answers: ["/orders/{id}", "the template", "the route template", "/orders/{order_id}"]
+    explanation: "The template keeps one series per route. The order number goes to the event."

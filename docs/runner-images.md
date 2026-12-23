@@ -26,7 +26,7 @@ the Prepare screen builds a missing one on demand. Why Docker: [D009](adr/D009-k
 |---|---|---|---|
 | `dojo-rust` | `rust:1.100-slim` | `cargo test`; clippy and rustfmt installed | Rust, Computer Science |
 | `dojo-java` | `eclipse-temurin:25-jdk` | `javac`, JUnit 6 console launcher, `DojoReport.java`; five library sets picked from the kata's `pom.xml` ([D021](adr/D021-dojo-java-library-sets-by-pom.md)); `--release <n>` for `src/main` when the `pom.xml` pins an older `maven.compiler.release`, with the tests compiled after it on the JDK's release ([D092](adr/D092-version-node-template-and-pinned-language-level.md)) | Java, Spring Boot, Backend, System Design, DSA, Design Patterns, API Design, Software Architecture, Computer Science, Cyber Security, Full-Stack |
-| `dojo-python` | `python:3.15-slim-trixie` | pytest, ruff (one ruff test per module, with the target version from `requires-python`); FastAPI, Pydantic and httpx for sidequests | Python, Prompt Engineering, AI Engineer, Computer Science, Computer Networking, Cyber Security, Data Engineer, Design Patterns |
+| `dojo-python` | `python:3.15-slim-trixie` | pytest, ruff (one ruff test per module, with the target version from `requires-python`); FastAPI, Pydantic and httpx for sidequests | Python, Prompt Engineering, AI Engineer, Computer Science, Computer Networking, Cyber Security, Data Engineer, Design Patterns, Observability |
 | `dojo-data` | `python:3.15-slim-trixie` | `dojo-python` plus pyarrow and DuckDB | Data Engineer |
 | `dojo-go` | `golang:1.27-trixie` | `go build`, `go test -race` through `test2json`, `go vet`, `gofmt` on every package | Go, Design Patterns, Backend |
 | `dojo-node` | `node:26-trixie-slim` | TypeScript 7 `tsc` in strict mode, then `node:test`; links npm workspaces for monorepos | TypeScript, Node.js, Full-Stack, Design Patterns |
@@ -39,7 +39,7 @@ the Prepare screen builds a missing one on demand. Why Docker: [D009](adr/D009-k
 | `dojo-docker` | `debian:trixie-slim` (+ hadolint) | hadolint and bats over an image built on the host engine ([D026](adr/D026-images-for-docker-sql-python.md)) | Docker, Full-Stack, Backend |
 | `dojo-k8s` | `debian:trixie-slim` | `kustomize build`, `helm template`, kubeconform against Kubernetes 1.38, bats policies; no cluster | Kubernetes, DevOps, Backend |
 | `dojo-aws` | `python:3.15-slim-trixie` | cfn-lint, cfn-guard, the dojo's IAM policy evaluator, boto3 with moto; no account | AWS |
-| `dojo-devops` | `debian:trixie-slim` | actionlint (+ ShellCheck), Terraform 1.17 with local providers, promtool, bats | DevOps, Rust sidequest |
+| `dojo-devops` | `debian:trixie-slim` | actionlint (+ ShellCheck), Terraform 1.17 with local providers, promtool, amtool, bats | DevOps, Observability, Rust sidequest |
 
 The "Used by" column is a guide; each track page in [tracks/](tracks/README.md) lists the images its
 katas actually use.

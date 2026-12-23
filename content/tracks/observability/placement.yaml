@@ -1,0 +1,398 @@
+# Placement test of the Observability track. Format in docs/content-guide.md ("Placement and interviews"),
+# rules in docs/adr/D004 and D017.
+# The questions are different from the lesson quizzes, so passing them shows the skill,
+# not a memorised answer.
+entry_question:
+  prompt: How familiar are you with observability?
+  options:
+    - { label: "I read logs when something breaks", start_phase: p0, test: false }
+    - { label: "I have used dashboards and seen some PromQL", start_phase: p1, test: true }
+    - { label: "I instrument services and write alerts at work", start_phase: p2, test: true }
+phases:
+  p1: { items_per_phase: 6, pass: 0.8, partial: 0.5 }
+  p2: { items_per_phase: 6, pass: 0.8, partial: 0.5 }
+  p3: { items_per_phase: 6, pass: 0.8, partial: 0.5 }
+  p4: { items_per_phase: 4, pass: 0.85, partial: 0.6 }
+early_stop: { wrong_in_first: 2, of: 3 }
+skill_placed_out_threshold: 0.75
+weights_by_difficulty: { 1: 0.5, 2: 1.0, 3: 1.5, 4: 2.0, 5: 2.5 }
+max_items: 25
+items:
+  # ---- P1 Fundamentals ------------------------------------------------------------
+  - id: p1-which-signal
+    phase: p1
+    skills: [observability.signals]
+    difficulty: 1
+    prompt: "An alert says that 4% of checkouts fail. Which signal do you use first to see since when, and how it developed?"
+    options:
+      - "A profile of the CPU"
+      - "The trace of one order"
+      - "The log of one server"
+      - "A metric over time"
+    answer: 3
+    explanation: "A metric is cheap, complete and drawn over time. Traces and logs explain single cases afterwards."
+  - id: p1-golden
+    phase: p1
+    skills: [observability.what-to-measure]
+    difficulty: 2
+    prompt: "A web shop has rate, errors and duration for each route. Its disks fill up every few months. What is missing?"
+    options:
+      - "The median of the duration"
+      - "A rate for each customer"
+      - "Saturation of its resources"
+      - "The errors of the browser"
+    answer: 2
+    explanation: "RED describes requests. A disk that fills up is saturation, and it is visible days before it hurts."
+  - id: p1-counter-or-gauge
+    phase: p1
+    skills: [observability.prometheus-model]
+    difficulty: 2
+    prompt: "Which of these should be a gauge?"
+    options:
+      - "Requests served since start"
+      - "Messages waiting in a queue"
+      - "Bytes sent to all clients"
+      - "Payments that were refused"
+    answer: 1
+    explanation: "It goes up and down. The others only grow, so they are counters."
+  - id: p1-restart
+    phase: p1
+    skills: [observability.promql, observability.prometheus-model]
+    difficulty: 2
+    prompt: "A process restarts and its counter goes from 9,000 back to 0. What does rate() do?"
+    options:
+      - "It returns a negative value"
+      - "It treats the drop as a restart"
+      - "It ignores that whole series"
+      - "It repeats the value of before"
+    answer: 1
+    explanation: "rate and increase recognise a counter that went down, and count on from 0."
+  - id: p1-label-user
+    phase: p1
+    skills: [observability.prometheus-model, observability.telemetry-cost]
+    difficulty: 2
+    prompt: "A colleague adds the label user_id to a request counter, for 200,000 users. What is the main effect?"
+    options:
+      - "Up to 200,000 times as many series"
+      - "Each request takes a little longer"
+      - "The counter resets for every user"
+      - "Queries return one user at random"
+    answer: 0
+    explanation: "Every combination of label values is a series, and each one costs memory."
+  - id: p1-ratio
+    phase: p1
+    skills: [observability.promql]
+    difficulty: 3
+    prompt: "You want the share of failed requests of a whole service. Which order is right?"
+    options:
+      - "Divide per instance, then average"
+      - "Divide the counters, then rate"
+      - "Average the rates, then divide"
+      - "Sum both rates, then divide"
+    answer: 3
+    explanation: "Sums first: otherwise an instance with two requests weighs as much as one with a million."
+  - id: p1-range
+    phase: p1
+    skills: [observability.promql]
+    difficulty: 3
+    prompt: "What does requests_total[5m] return in PromQL?"
+    options:
+      - "The growth of the last 5 minutes"
+      - "The value from 5 minutes ago"
+      - "The samples of 5 minutes per series"
+      - "The mean over the last 5 minutes"
+    answer: 2
+    explanation: "A range vector is raw material. rate() or increase() turns it into a number; offset looks back."
+  - id: p1-log-fields
+    phase: p1
+    skills: [observability.structured-logging, observability.signals]
+    difficulty: 2
+    prompt: "Why write logs as JSON with fixed field names?"
+    options:
+      - "People read them more easily"
+      - "They need less space on disk"
+      - "Programs can filter by a field"
+      - "They are written more quickly"
+    answer: 2
+    explanation: "Structure is for queries: status>=500 and one trace ID, without a regular expression per message."
+  - id: p1-secret
+    phase: p1
+    skills: [observability.structured-logging]
+    difficulty: 2
+    prompt: "An API key was written to the logs and shipped to the log store. What is the first thing to do?"
+    options:
+      - "Delete the line from the store"
+      - "Replace the key with a new one"
+      - "Lower the log level to error"
+      - "Limit who can read the logs"
+    answer: 1
+    explanation: "Whoever read it still has it. After that, clean the store and fix the redaction."
+  # ---- P2 Intermediate ------------------------------------------------------------
+  - id: p2-p95-mean
+    phase: p2
+    skills: [observability.histograms]
+    difficulty: 2
+    prompt: "The mean response time is 120 ms and has not moved, but people complain. Which number is likely to show their problem?"
+    options:
+      - "The 99th percentile"
+      - "The median of the day"
+      - "The mean of each server"
+      - "The number of requests"
+    answer: 0
+    explanation: "A few very slow requests hardly move the mean. They are what a high percentile describes."
+  - id: p2-buckets
+    phase: p2
+    skills: [observability.histograms, observability.promql]
+    difficulty: 3
+    prompt: "Classic buckets are 0.1, 0.5, 1 and 5 seconds, and your p95 is about 2 s. Why is the number unreliable?"
+    options:
+      - "It needs at least ten buckets"
+      - "It only counts whole seconds"
+      - "It leaves out the slowest 5%"
+      - "It is a guess between 1 and 5"
+    answer: 3
+    explanation: "histogram_quantile interpolates in a line inside the bucket, and this one is 4 seconds wide."
+  - id: p2-page-or-ticket
+    phase: p2
+    skills: [observability.alerting]
+    difficulty: 2
+    prompt: "Which situation should wake somebody up at night?"
+    options:
+      - "A disk will be full in 3 weeks"
+      - "One of 12 instances restarted"
+      - "CPU use is at 90% for an hour"
+      - "Customers cannot pay right now"
+    answer: 3
+    explanation: "A page is for harm that people feel now and that needs a person. The others can wait or may be normal."
+  - id: p2-group-wait
+    phase: p2
+    skills: [observability.alerting]
+    difficulty: 3
+    prompt: "What does group_wait in Alertmanager do?"
+    options:
+      - "Delays the evaluation of all the rules"
+      - "Repeats a message until someone answers"
+      - "Holds a new group's first message briefly"
+      - "Closes a group after a time without news"
+    answer: 2
+    explanation: "It gives other alerts of the same problem time to join the first message."
+  - id: p2-runbook
+    phase: p2
+    skills: [observability.alerting]
+    difficulty: 2
+    prompt: "Which annotation helps the person who is woken at 3 a.m. most?"
+    options:
+      - "The name of the author of the rule"
+      - "What to check first, with a link"
+      - "The complete PromQL of the alert"
+      - "The date on which it was created"
+    answer: 1
+    explanation: "Impact and first steps. The expression can be found by anyone who needs it."
+  - id: p2-dashboard-use
+    phase: p2
+    skills: [observability.dashboards]
+    difficulty: 2
+    prompt: "A dashboard has 60 panels and nobody opens it during incidents. What is the best first step?"
+    options:
+      - "Ask which decisions it should help"
+      - "Add a search field for the panels"
+      - "Order the panels alphabetically"
+      - "Show each panel twice as large"
+    answer: 0
+    explanation: "A page answers a question for a reader. Without one, 60 panels are a store, not a tool."
+  - id: p2-span-parent
+    phase: p2
+    skills: [observability.tracing]
+    difficulty: 2
+    prompt: "How does service B know that its span belongs to the trace that service A started?"
+    options:
+      - "A sent the IDs in a request header"
+      - "Both have clocks with the same time"
+      - "The backend compares their names"
+      - "B asks the trace store for the ID"
+    answer: 0
+    explanation: "The traceparent header carries the trace ID and the ID of the calling span."
+  - id: p2-parallel
+    phase: p2
+    skills: [observability.tracing, observability.debugging]
+    difficulty: 3
+    prompt: "A 600 ms request calls three services in parallel: 550, 200 and 180 ms. You make the 200 ms call twice as fast. What does the request gain?"
+    options:
+      - "About 100 ms of time"
+      - "About a third of it"
+      - "Exactly 180 ms of it"
+      - "Almost nothing at all"
+    answer: 3
+    explanation: "The request still waits for the call of 550 ms. Only work on the critical path counts."
+  # ---- P3 Advanced ----------------------------------------------------------------
+  - id: p3-why-collector
+    phase: p3
+    skills: [observability.collector]
+    difficulty: 2
+    prompt: "What is the main advantage of sending telemetry to a Collector and not from each service to the vendor?"
+    options:
+      - "Services produce less data"
+      - "No data can ever get lost"
+      - "Changes happen in one place"
+      - "Traces need no context then"
+    answer: 2
+    explanation: "Redaction, routing, sampling and a change of vendor no longer need a deployment of every service."
+  - id: p3-order
+    phase: p3
+    skills: [observability.collector]
+    difficulty: 3
+    prompt: "In which order do the processors of a Collector pipeline run?"
+    options:
+      - "As listed under processors"
+      - "As listed in the pipeline"
+      - "In alphabetical order"
+      - "All of them in parallel"
+    answer: 1
+    explanation: "The list in service.pipelines counts. The processors section only defines them."
+  - id: p3-loss
+    phase: p3
+    skills: [observability.collector]
+    difficulty: 3
+    prompt: "The exporter's queue is only in memory and the Collector restarts. What happens to what was waiting?"
+    options:
+      - "The services send everything again"
+      - "It is lost, unless it is also on disk"
+      - "The backend asks for it afterwards"
+      - "It returns with the next heartbeat"
+    answer: 1
+    explanation: "A persistent queue uses a storage extension. The senders already had their answer."
+  - id: p3-head-tail
+    phase: p3
+    skills: [observability.sampling]
+    difficulty: 3
+    prompt: "Why can head sampling not keep all the traces with errors?"
+    options:
+      - "It decides before the error happens"
+      - "It does not see the names of spans"
+      - "It runs only in the backend's store"
+      - "It works only for a single service"
+    answer: 0
+    explanation: "The decision is made at the first span. Tail sampling waits until the trace is there."
+  - id: p3-weight
+    phase: p3
+    skills: [observability.sampling]
+    difficulty: 3
+    prompt: "You keep 1 in 25 normal traces and store 400 of them. How many normal requests were there, about?"
+    answers: ["10000", "10,000"]
+    explanation: "Each stands for 25: 400 × 25 = 10,000."
+  - id: p3-metrics-before
+    phase: p3
+    skills: [observability.sampling, observability.telemetry-cost]
+    difficulty: 4
+    prompt: "Request metrics are calculated from spans in the Collector. Where does that belong?"
+    options:
+      - "After the sampling"
+      - "In the trace store"
+      - "In the dashboard"
+      - "Before the sampling"
+    answer: 3
+    explanation: "After sampling, the counts describe what was kept: too many errors and too few requests."
+  - id: p3-cost-first
+    phase: p3
+    skills: [observability.telemetry-cost]
+    difficulty: 3
+    prompt: "The bill for logs doubled in a month. What do you do first?"
+    options:
+      - "Keep all the logs for fewer days"
+      - "Sample every log line at 50%"
+      - "Find which source grew, and why"
+      - "Move all of the logs to metrics"
+    answer: 2
+    explanation: "Often one service or one debug line is behind it. A general cut takes useful data away too."
+  - id: p3-cardinality
+    phase: p3
+    skills: [observability.telemetry-cost]
+    difficulty: 3
+    prompt: "A histogram has 10 buckets plus the +Inf bucket, _sum and _count. It gets labels with 20 routes and 3 methods. How many series per instance?"
+    answers: ["780"]
+    explanation: "13 × 20 × 3 = 780."
+  # ---- P4 Mastery -----------------------------------------------------------------
+  - id: p4-ha-pair
+    phase: p4
+    skills: [observability.prometheus-scale]
+    difficulty: 3
+    prompt: "How do you usually make Prometheus highly available?"
+    options:
+      - "One server with a mirrored disk"
+      - "A cluster that divides the series"
+      - "Two servers that scrape the same"
+      - "A second server that is switched off"
+    answer: 2
+    explanation: "Two independent servers, and Alertmanager removes duplicate alerts. Prometheus has no cluster mode."
+  - id: p4-flame
+    phase: p4
+    skills: [observability.profiling]
+    difficulty: 3
+    prompt: "In a CPU flame graph, what does the order from left to right mean?"
+    options:
+      - "The order of the calls"
+      - "Nothing: it is not time"
+      - "The age of each function"
+      - "The number of the thread"
+    answer: 1
+    explanation: "Equal stacks are joined and usually sorted by name. Only the width counts."
+  - id: p4-offcpu
+    phase: p4
+    skills: [observability.profiling, observability.debugging]
+    difficulty: 4
+    prompt: "Requests take 3 s, and the CPU profile accounts for 40 ms of each. What are they doing?"
+    options:
+      - "Waiting, for a lock or an answer"
+      - "Running code without any symbols"
+      - "Collecting garbage all of the time"
+      - "Computing on some other thread"
+    answer: 0
+    explanation: "A CPU profile sees only running code. For waiting, use off-CPU, lock or trace data."
+  - id: p4-window
+    phase: p4
+    skills: [observability.slo-practice, observability.alerting]
+    difficulty: 4
+    prompt: "Why do burn-rate alerts use a short window next to the long one?"
+    options:
+      - "The alert needs fewer data points"
+      - "The budget is counted twice as well"
+      - "The long one cannot see any errors"
+      - "The alert ends soon after recovery"
+    answer: 3
+    explanation: "The long window proves that it matters, and the short one that it is still going on."
+  - id: p4-slo-target
+    phase: p4
+    skills: [observability.slo-practice]
+    difficulty: 3
+    prompt: "A service depends on a database with 99.9%, in every request. Its team promises 99.99%. What is wrong?"
+    options:
+      - "The target must be a round number"
+      - "Databases do not have objectives"
+      - "It needs a longer window to work"
+      - "The database alone fails more often"
+    answer: 3
+    explanation: "Without a cache, a retry or a second path, the service cannot be better than what it always needs."
+  - id: p4-baseline
+    phase: p4
+    skills: [observability.debugging]
+    difficulty: 4
+    prompt: "80% of the failed requests use Android. What do you compare that with?"
+    options:
+      - "The failures of Android last month"
+      - "The share of Android in the market"
+      - "The share of Android in good requests"
+      - "The number of Android developers"
+    answer: 2
+    explanation: "If 80% of all requests come from Android, it explains nothing."
+  - id: p4-rollback
+    phase: p4
+    skills: [observability.debugging]
+    difficulty: 3
+    prompt: "Errors began at 14:02, and a release went out at 14:00. What is the best next step?"
+    options:
+      - "Read the whole change to be sure"
+      - "Undo it, and explain it afterwards"
+      - "Wait for more data to be certain"
+      - "Add more instances of the service"
+    answer: 1
+    explanation: "If it can be undone safely, that helps the customers and tests your hypothesis at once."

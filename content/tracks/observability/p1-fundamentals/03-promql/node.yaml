@@ -1,0 +1,24 @@
+id: observability.p1.promql
+kind: lesson
+status: draft
+title: "PromQL: Rates, Aggregation and Recording Rules"
+summary: "Select series, turn counters into rates, aggregate without losing the labels you need, divide safely, and record what you ask often."
+objectives:
+  - { id: o1, text: "Select series with matchers and tell instant from range vectors", skills: [observability.promql] }
+  - { id: o2, text: "Use rate, increase and aggregation in the right order", skills: [observability.promql] }
+  - { id: o3, text: "Compute ratios that survive missing series, and store them with recording rules", skills: [observability.promql] }
+prerequisites: [observability.p1.metrics-registry]
+difficulty: 3
+estimated_minutes: 55
+xp: 250
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: "A colleague asks for a panel with \"the percentage of failed logins per country\", and sends this query: sum(rate(sum(logins_total{result=\"failed\"}[1m]))) / sum(logins_total). Scrapes run every 30 seconds. Explain every problem with it, and write a query that works even for a country with no failures today."
+  criteria:
+    - "Says that rate goes before sum, and why resets matter"
+    - "Both sides of the division use a rate over the same window"
+    - "The window is at least four scrape intervals (2m or more)"
+    - "Both sides keep the country label with the same by clause"
+    - "A country without failures gets 0 through or, instead of disappearing"

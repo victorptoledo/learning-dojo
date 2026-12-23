@@ -1,0 +1,21 @@
+# The metrics end at minute 10, as if the worker had been removed. Another job still reports.
+rule_files: [../orders.rules.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'orders_processed_total{job="orders", instance="a", result="ok"}'
+        values: '0+7x20 _x80'
+      - series: 'orders_processed_total{job="other", result="ok"}'
+        values: '0+1x100'
+    alert_rule_test:
+      - alertname: OrdersMetricsMissing
+        eval_time: 12m
+        exp_alerts: []
+      - alertname: OrdersMetricsMissing
+        eval_time: 40m
+        exp_alerts:
+          - exp_labels: { severity: page, team: orders, job: orders }
+            exp_annotations:
+              summary: "no metrics from the orders worker"
+              runbook_url: https://runbooks.example.com/orders-missing

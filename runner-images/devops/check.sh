@@ -14,6 +14,7 @@
 #     prometheus.yml with `promtool check config`           -> promtool::prometheus_yml
 #     and the hidden tests/*.test.yml rule tests with `promtool test rules`
 #                                                           -> promtool_test::<file>
+#   - Alertmanager: alertmanager.yml with `amtool check-config` -> amtool::alertmanager.yml
 # Then the visible and grading bats tests (staged in /work/tests) run with the helpers in
 # /opt/dojo/devops.bash. Prints the result in `cargo test` format.
 set -u
@@ -145,6 +146,12 @@ if compgen -G 'tests/*.test.yml' > /dev/null; then
         status=$?
         record "promtool_test::$(basename "$file" .test.yml)" "$status" "$out/one.log"
     done
+fi
+
+# ---- Alertmanager ----------------------------------------------------------------------
+if [ -f alertmanager.yml ]; then
+    amtool check-config alertmanager.yml > "$out/one.log" 2>&1
+    record "amtool::alertmanager.yml" $? "$out/one.log"
 fi
 
 # ---- bats ------------------------------------------------------------------------------

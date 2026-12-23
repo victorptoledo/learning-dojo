@@ -15,7 +15,7 @@ Every track declares an `archetype`, which sets how its phases are written and c
 | Archetype | Tracks | Checked by |
 |---|---|---|
 | `language` | rust, go, java, python, typescript, cpp, nodejs, sql, datastructures-and-algorithms | the language's tests |
-| `platform` | docker, kubernetes, linux, git, aws, postgresql, spring-boot | verification scripts |
+| `platform` | docker, kubernetes, linux, git, aws, postgresql, spring-boot, observability | verification scripts |
 | `concept` | system-design, software-architect, design-patterns, api-design, computer-science, prompt-engineering, networking | quizzes and katas, often in Java or in five languages |
 | `role` | backend, frontend, full-stack, devops, ai-engineer, data-engineer, cyber-security, react | their own katas and cross-track sidequests |
 

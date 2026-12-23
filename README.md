@@ -41,7 +41,7 @@ of your choice.
   when you want more drill (Rust for now), spaced review of past quiz questions, and career paths
   that recommend your next step.
 - **Sidequests.** Optional projects built from an almost empty folder, at least one for every
-  phase of each of the 31 tracks, from N1 to N4 in difficulty, plus extras where a central block
+  phase of each of the 32 tracks, from N1 to N4 in difficulty, plus extras where a central block
   of a track needs a project of its own (PostgreSQL operations, web application security, Git
   team work, an internal platform with disaster recovery). Three of them are cross-track, and their stages run on different images: the Data Engineer daily sales
   pipeline (cleaned in Python, loaded and reported in PostgreSQL), the Backend URL shortener
@@ -63,7 +63,7 @@ of your choice.
 
 ### Tracks
 
-All 31 tracks are complete, with 916 nodes (lessons, katas and checkpoints) and 389 katas between them:
+All 32 tracks are complete, with 944 nodes (lessons, katas and checkpoints) and 401 katas between them:
 
 | Track | Teaches | Nodes | Katas | Katas run in |
 | :--- | :--- | ---: | ---: | :--- |
@@ -95,7 +95,8 @@ All 31 tracks are complete, with 916 nodes (lessons, katas and checkpoints) and 
 | Backend Developer | HTTP, auth, data, reliability | 31 | 14 | `dojo-java` |
 | Frontend Developer | HTML, CSS, the DOM and browser APIs, no framework | 29 | 12 | `dojo-web` (headless Chromium, axe-core, html-validate) |
 | Full Stack Developer | browser to database: contracts, auth, caching, deploys, observability | 28 | 12 | `dojo-node`, `dojo-java`, `dojo-sql`, `dojo-docker` |
-| DevOps & Cloud | CI/CD, Terraform, GitOps, releases, SLOs, DevSecOps | 30 | 12 | `dojo-devops` (actionlint, Terraform 1.17, promtool, bats), `dojo-linux`, `dojo-k8s` |
+| DevOps & Cloud | CI/CD, Terraform, GitOps, releases, SLOs, DevSecOps | 30 | 12 | `dojo-devops` (actionlint, Terraform 1.17, promtool, amtool, bats), `dojo-linux`, `dojo-k8s` |
+| Observability | metrics, PromQL, logs, alerts, tracing, the OpenTelemetry Collector, sampling, cost, SLOs, incidents | 28 | 12 | `dojo-python` (registries, propagation, samplers, evidence) and `dojo-devops` (promtool, amtool, bats) |
 | AI Engineer | LLM features: APIs, RAG, tools, evals, guardrails | 28 | 13 | `dojo-python` (pytest against a fake, offline model) |
 | Data Engineer | pipelines, modelling, lakes, streaming | 31 | 13 | `dojo-sql`, `dojo-python` and `dojo-data` (pyarrow, DuckDB) |
 

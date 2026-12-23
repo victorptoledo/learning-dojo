@@ -1,0 +1,21 @@
+# Instance a restarts at minute 10 (its counter goes back to 0). The rate must not notice.
+rule_files: [../red.rules.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'http_requests_total{job="shop", instance="a", route="/pay", code="200"}'
+        values: '0+30x19 0+30x20'
+      - series: 'http_requests_total{job="shop", instance="b", route="/pay", code="200"}'
+        values: '1000+30x40'
+    promql_expr_test:
+      - expr: job_route:http_requests:rate5m{route="/pay"} > bool 1.8
+        eval_time: 12m
+        exp_samples:
+          - labels: '{job="shop", route="/pay"}'
+            value: 1
+      - expr: job_route:http_requests:rate5m{route="/pay"} < bool 2.1
+        eval_time: 12m
+        exp_samples:
+          - labels: '{job="shop", route="/pay"}'
+            value: 1
