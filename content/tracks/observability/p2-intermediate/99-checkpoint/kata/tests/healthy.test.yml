@@ -1,0 +1,24 @@
+# Nothing fails and the queue moves: the ratio is 0 and nobody is called.
+rule_files: [../orders.rules.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'orders_processed_total{job="orders", instance="a", result="ok"}'
+        values: '0+10x60'
+      - series: 'orders_oldest_message_age_seconds{job="orders", instance="a"}'
+        values: '5+0x60'
+    promql_expr_test:
+      - expr: job:orders_failed_per_processed:ratio_rate5m
+        eval_time: 15m
+        exp_samples: [{ labels: 'job:orders_failed_per_processed:ratio_rate5m{job="orders"}', value: 0 }]
+    alert_rule_test:
+      - alertname: OrdersFailing
+        eval_time: 25m
+        exp_alerts: []
+      - alertname: OrdersStuck
+        eval_time: 25m
+        exp_alerts: []
+      - alertname: OrdersMetricsMissing
+        eval_time: 25m
+        exp_alerts: []

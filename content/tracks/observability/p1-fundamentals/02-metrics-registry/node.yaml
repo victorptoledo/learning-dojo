@@ -1,0 +1,46 @@
+id: observability.p1.metrics-registry
+kind: kata
+status: draft
+title: "Metrics Registry: Counters, Gauges and Histograms by Hand"
+summary: "Build a small client library: typed metrics with labels, cumulative buckets, a series limit that protects the server, and the text format a scrape reads."
+objectives:
+  - { id: o1, text: "Implement counters, gauges and cumulative histograms with labels", skills: [observability.prometheus-model, observability.histograms] }
+  - { id: o2, text: "Render the Prometheus text exposition format, escapes included", skills: [observability.prometheus-model] }
+  - { id: o3, text: "Cap a metric's cardinality without losing counts", skills: [observability.prometheus-model, observability.telemetry-cost] }
+prerequisites: [observability.p1.prometheus-model]
+difficulty: 3
+estimated_minutes: 75
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Notice what the three types share: a name, a help text, label names and a dict from label values to the state of one series. Put that in one base class, and let each type say what a new series looks like and which lines it prints.
+    - |-
+      Key the dict by a tuple of values in the order of `label_names`. In `labels`, when the key is new and the metric is full, switch to the overflow key: every label with the value `__overflow__`. For a histogram, keep one plain count per bucket and add them up while rendering: that way `observe` touches a single bucket.
+    - |-
+      ```python
+      def labels(self, **values):
+          if set(values) != set(self.label_names):
+              raise ValueError(f"{self.name} needs the labels {self.label_names}")
+          key = tuple(str(values[name]) for name in self.label_names)
+          if key not in self.series and len(self.series) >= self.max_series:
+              key = ...  # the overflow key
+          if key not in self.series:
+              self.series[key] = self.new_child()
+          return self.series[key]
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your work is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

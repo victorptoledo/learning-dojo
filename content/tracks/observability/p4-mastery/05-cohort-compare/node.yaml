@@ -1,0 +1,48 @@
+id: observability.p4.cohort-compare
+kind: kata
+status: draft
+title: "What Do the Bad Ones Share?"
+summary: "Compare failed requests with a baseline over every attribute, rank what stands out, ignore small groups, and tell a cause from its companions."
+objectives:
+  - { id: o1, text: "Compare two groups of wide events over every attribute", skills: [observability.debugging] }
+  - { id: o2, text: "Rank differences without being fooled by small samples or missing baselines", skills: [observability.debugging, observability.what-to-measure] }
+  - { id: o3, text: "Separate an attribute from another that travels with it", skills: [observability.debugging] }
+prerequisites: [observability.p4.debugging-production]
+difficulty: 4
+estimated_minutes: 75
+xp: 350
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Start with a single attribute and value: in how many bad events is it, and in how many good ones? Everything else is doing that for all pairs, then sorting. Which values can never be useful, because almost every event has its own?
+    - |-
+      Count pairs `(key, value)` in one pass over each group with `collections.Counter`. A field that is missing counts as the value `None`, so collect the names of all fields first. For numbers, put the value in a bucket before you count. In `explain`, removing the events with the best finding and comparing again shows whether another finding stands on its own.
+    - |-
+      ```python
+      def shares(events, keys, bounds):
+          counts = Counter()
+          for event in events:
+              for key in keys:
+                  counts[key, label(event.get(key), bounds.get(key))] += 1
+          return counts
+
+      bad_counts = shares(bad, keys, bounds)
+      good_counts = shares(good, keys, bounds)
+      for (key, value), count in bad_counts.items():
+          difference = count / len(bad) - good_counts[key, value] / len(good)
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your work is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

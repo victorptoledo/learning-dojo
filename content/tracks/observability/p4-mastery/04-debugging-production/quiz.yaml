@@ -1,0 +1,59 @@
+questions:
+  - id: mitigate
+    prompt: "Errors began right after a release that can be undone safely. What comes first?"
+    options:
+      - "Find the faulty line, then undo it"
+      - "Add logs to the release and wait"
+      - "Undo the release, then investigate"
+      - "Restart each instance, one by one"
+    answer: 2
+    explanation: "Users first. The telemetry of the bad minutes is already stored."
+  - id: no-baseline
+    prompt: "\"85% of the failures come from mobile.\" What do you need to know before you believe it is a clue?"
+    options:
+      - "The number of failures seen last month"
+      - "The share of mobile among good requests"
+      - "The version of the operating system used"
+      - "The time at which the first failure came"
+    answer: 1
+    explanation: "If 85% of all traffic is mobile, it says nothing."
+  - id: contrast
+    prompt: "provider=acme is in 60% of the bad and 15% of the good requests. What is the difference in percentage points?"
+    answers: ["45", "+45", "45 points"]
+    explanation: "60 - 15 = 45. Compare that with the other attributes."
+  - id: onset
+    prompt: "An alert with a 5 minute rate and for: 5m rang at 10:12. When could the problem have begun?"
+    options:
+      - "At 10:12, when the alert rang"
+      - "Up to about ten minutes before"
+      - "Exactly five minutes before"
+      - "At most one minute before"
+    answer: 1
+    explanation: "The rate needs time to climb and `for` waits. Look at raw data for the real start."
+  - id: good-test
+    prompt: "Which is the best test of \"the export is holding the connections\"?"
+    options:
+      - "Pause it and see if the waiting falls"
+      - "Read the export's code for mistakes"
+      - "Check that it also ran yesterday"
+      - "Raise the pool size and pause it"
+    answer: 0
+    explanation: "It is cheap and it can prove you wrong. Changing two things at once would not."
+  - id: retry-storm
+    prompt: "The dependency has recovered, but the service is still down and gets three times the usual traffic. What do you suspect?"
+    options:
+      - "The metrics are being counted twice"
+      - "A new release has raised the demand"
+      - "The load balancer has lost its state"
+      - "Clients retrying keep it overloaded"
+    answer: 3
+    explanation: "The overload feeds itself. Shed load or stop the retries to break the loop."
+  - id: after
+    prompt: "Which question makes the next incident shorter?"
+    options:
+      - "Who approved the change in question?"
+      - "How can we alert on every such cause?"
+      - "Which field would have told us sooner?"
+      - "Which of the tools should we replace?"
+    answer: 2
+    explanation: "Telemetry gets better one missing field at a time."

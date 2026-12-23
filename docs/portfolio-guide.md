@@ -28,6 +28,7 @@ This guide says what turns a finished exercise into a repository someone wants t
 | java | [Time-series store](../content/tracks/java/sidequests/metrics-store/README.md) | N4 | An in-memory time-series store with Gorilla compression, safe under virtual threads |
 | linux | [Service supervisor](../content/tracks/linux/sidequests/service-supervisor/README.md) | N4 | A process supervisor in bash with restart policies, readiness and log rotation |
 | nodejs | [Event ingestion service](../content/tracks/nodejs/sidequests/ingest-service/README.md) | N4 | An NDJSON ingestion service with real backpressure and Prometheus metrics |
+| observability | [Trace explorer](../content/tracks/observability/sidequests/trace-explorer/README.md) | N3 | A trace viewer for OpenTelemetry files: critical path, service map and a one-file HTML waterfall, with no server |
 | postgresql | [Ledger](../content/tracks/postgresql/sidequests/ledger/README.md) | N4 | A double-entry ledger that PostgreSQL itself keeps balanced under concurrency |
 | prompt-engineering | [Agent harness](../content/tracks/prompt-engineering/sidequests/agent-harness/README.md) | N4 | An agent harness with file tools, budgets and an offline evaluation loop |
 | python | [Feature flag service](../content/tracks/python/sidequests/flag-service/README.md) | N4 | A feature flag package with typed rules, a CLI and a FastAPI service |

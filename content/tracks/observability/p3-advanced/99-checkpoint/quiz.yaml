@@ -1,0 +1,72 @@
+pass_percent: 80
+questions:
+  - id: redact-order
+    skills: [observability.collector]
+    prompt: "Redaction runs after the exporter to the vendor in someone's drawing. Why is that impossible, and where does it go?"
+    options:
+      - "Exporters run twice; redact on the second time"
+      - "Exporters are optional; redact in the receiver"
+      - "Exporters end a pipeline; redact in a processor"
+      - "Exporters only batch; redact inside the backend"
+    answer: 2
+    explanation: "Processors run in order between receivers and exporters. After export the data is gone."
+  - id: full-queue
+    skills: [observability.collector]
+    prompt: "The backend is down and an exporter's queue is full, with default settings. What happens to new data?"
+    options:
+      - "It waits in the client"
+      - "It goes to another exporter"
+      - "It is dropped"
+      - "It overwrites the disk"
+    answer: 2
+    explanation: "Without block_on_overflow the queue rejects what does not fit. Watch the queue size."
+  - id: agent-gateway
+    skills: [observability.collector]
+    prompt: "Which task fits an agent on each node better than a central gateway?"
+    options:
+      - "Holding the API key of the vendor"
+      - "Adding the names of pod and node"
+      - "Deciding which traces to keep"
+      - "Applying one privacy rule for all"
+    answer: 1
+    explanation: "The agent is close to the source and knows where the data came from."
+  - id: overlap-weight
+    skills: [observability.sampling]
+    prompt: "A trace has an error (kept at 100%) and also fits a 10% baseline. Which weight does it get?"
+    answers: ["1"]
+    explanation: "The highest probability wins: it was certain to be kept, so it stands only for itself."
+  - id: head-plus-tail
+    skills: [observability.sampling]
+    prompt: "Head sampling at 20% is followed by tail sampling that keeps all errors. What share of all errors is kept, in percent?"
+    answers: ["20", "20%"]
+    explanation: "The tail only sees what the head let through."
+  - id: biased-panel
+    skills: [observability.sampling]
+    prompt: "A dashboard counts stored traces and shows 60% errors, and customers are happy. What is the explanation?"
+    options:
+      - "Errors are kept more often than successes"
+      - "Errors take longer, so they are counted twice"
+      - "Successful traces are stored in another region"
+      - "Customers do not notice that kind of an error"
+    answer: 0
+    explanation: "Tail sampling favours errors. Use weights, or metrics made before sampling."
+  - id: histogram-label
+    skills: [observability.telemetry-cost]
+    prompt: "A histogram with 12 bounds gets a label with 500 values. About how many series does that add per instance?"
+    options:
+      - "Around 500"
+      - "Around 6"
+      - "Around 70,000"
+      - "Around 7,000"
+    answer: 3
+    explanation: "Twelve bounds, +Inf, the sum and the count make 15 series: 15 × 500 = 7,500."
+  - id: unused-metrics
+    skills: [observability.telemetry-cost]
+    prompt: "Before you drop a metric, what do you check?"
+    options:
+      - "That it has fewer than a thousand series"
+      - "That its name follows the conventions"
+      - "That it is older than the retention time"
+      - "That no rule, alert or dashboard uses it"
+    answer: 3
+    explanation: "Cost without use is waste. Use without cost is rare; check both sides."

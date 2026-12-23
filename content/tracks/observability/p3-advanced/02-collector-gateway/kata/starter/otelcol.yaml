@@ -1,0 +1,30 @@
+# The telemetry gateway (see README.md).
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+exporters:
+  otlp_http/traces:
+    endpoint: https://tempo.internal:4318
+    headers:
+      authorization: Bearer 7f3a91c2 # todo: this must not be here
+  otlp_http/logs:
+    endpoint: https://loki.internal:3100/otlp
+  otlp_http/metrics:
+    endpoint: https://prometheus.internal:9090/api/v1/otlp
+
+service:
+  extensions: [health_check]
+  pipelines:
+    # todo: the processors, the connectors and the other pipelines
+    traces:
+      receivers: [otlp]
+      exporters: [otlp_http/traces]

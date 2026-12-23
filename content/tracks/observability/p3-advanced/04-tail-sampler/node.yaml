@@ -1,0 +1,48 @@
+id: observability.p3.tail-sampler
+kind: kata
+status: draft
+title: "Tail Sampler: Decide When You Know"
+summary: "Build a tail sampler: hold traces for a while, apply policies, stay consistent by trace ID, handle late spans and a full buffer, and weight what is kept."
+objectives:
+  - { id: o1, text: "Hold and decide traces on a clock, with bounded memory", skills: [observability.sampling] }
+  - { id: o2, text: "Combine policies and give each kept trace the right weight", skills: [observability.sampling] }
+  - { id: o3, text: "Treat late spans by the decision already made", skills: [observability.sampling, observability.tracing] }
+prerequisites: [observability.p3.sampling]
+difficulty: 4
+estimated_minutes: 85
+xp: 350
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      List everything that can happen to a trace: it is new, it is waiting, it was decided and kept, it was decided and dropped, it was evicted. Which data structure answers "in which of these is this trace ID?" quickly?
+    - |-
+      Keep one `OrderedDict` for waiting traces (in order of arrival) and one for past decisions, with a maximum size: add at the end, and remove the oldest with `popitem(last=False)`. The first waiting trace is always the next to expire, because the wait is the same for all. A trace's probability is the highest among the policies that want it.
+    - |-
+      ```python
+      def tick(self, now):
+          while self.waiting:
+              trace_id, (arrived, spans) = next(iter(self.waiting.items()))
+              if now - arrived < self.wait:
+                  break
+              self._decide(trace_id)
+
+      def _decide(self, trace_id):
+          _, spans = self.waiting.pop(trace_id)
+          probability = max(policy(spans) for policy in self.policies)
+          ...  # keep if probability > 0 and fraction(trace_id) < probability
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your work is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

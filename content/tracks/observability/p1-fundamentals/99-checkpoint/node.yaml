@@ -1,0 +1,53 @@
+id: observability.p1.checkpoint
+kind: checkpoint
+status: draft
+title: "📋 Checkpoint 1: Fundamentals"
+summary: "Prove the fundamentals: a quiz on series, PromQL and structured logs, and an integration kata that instruments a request handler with RED metrics and one wide, redacted event."
+objectives:
+  - { id: o1, text: "Explain series, rates, vector matching and structured events in your own words", skills: [observability.prometheus-model, observability.promql, observability.structured-logging] }
+  - { id: o2, text: "Instrument a request handler with bounded metrics and one wide event that holds no secret", skills: [observability.prometheus-model, observability.structured-logging, observability.what-to-measure] }
+prerequisites: [observability.p1.structured-logging]
+difficulty: 3
+estimated_minutes: 90
+xp: 300
+closes_phase: p1
+covers_skills: [observability.prometheus-model, observability.promql, observability.structured-logging, observability.what-to-measure]
+lesson: lesson.md
+quiz: quiz.yaml
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Write `route_of` and `redact` first; they need nothing else. Then write `handle` for a handler that works, and only later for one that raises. Which lines must run in both cases?
+    - |-
+      A `try / except / finally` fits: `except` sets the status to 500 and remembers the exception type before raising again; `finally` takes the gauge down, records the metrics and writes the event. A template such as `/orders/{id}` matches when it has as many segments as the path and each segment is equal or a `{placeholder}`.
+    - |-
+      ```python
+      event = Event()
+      status, error = 500, None
+      self.metrics.add("http_requests_in_flight", 1)
+      start = self.clock()
+      try:
+          response = handler(request, event)
+          status = response["status"]
+          return response
+      except Exception as problem:
+          error = type(problem).__name__
+          raise
+      finally:
+          seconds = self.clock() - start
+          ...  # gauge, counter, histogram, and the event through redact
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your work is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

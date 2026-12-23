@@ -1,0 +1,56 @@
+# Who hears about which alert (see README.md).
+route:
+  receiver: team-chat
+  group_by: [alertname, cluster]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: [alertname="Watchdog"]
+      receiver: heartbeat
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 1m
+    - matchers: [severity="page"]
+      receiver: on-call
+      group_wait: 10s
+      repeat_interval: 1h
+      routes:
+        - matchers: [team="payments"]
+          receiver: payments-on-call
+          continue: true
+        - matchers: [team="payments"]
+          receiver: payments-chat
+    - matchers: [severity="ticket"]
+      receiver: tickets
+      group_by: [alertname, team]
+      active_time_intervals: [working-hours]
+
+inhibit_rules:
+  - source_matchers: [alertname="ClusterDown"]
+    target_matchers: [alertname!="ClusterDown", severity=~"page|ticket"]
+    equal: [cluster]
+  - source_matchers: [severity="page"]
+    target_matchers: [severity="ticket"]
+    equal: [cluster, service]
+
+time_intervals:
+  - name: working-hours
+    time_intervals:
+      - weekdays: ["monday:friday"]
+        times: [{ start_time: "09:00", end_time: "18:00" }]
+        location: America/Sao_Paulo
+
+receivers:
+  - name: team-chat
+    webhook_configs: [{ url: "http://notify.internal/chat/team" }]
+  - name: payments-chat
+    webhook_configs: [{ url: "http://notify.internal/chat/payments" }]
+  - name: on-call
+    webhook_configs: [{ url: "http://notify.internal/page/platform" }]
+  - name: payments-on-call
+    webhook_configs: [{ url: "http://notify.internal/page/payments" }]
+  - name: tickets
+    webhook_configs: [{ url: "http://notify.internal/tickets" }]
+  - name: heartbeat
+    webhook_configs: [{ url: "http://heartbeat.external/ping/prometheus" }]

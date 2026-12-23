@@ -1,0 +1,44 @@
+id: observability.p1.red-rules
+kind: kata
+status: draft
+title: "RED Rules: Recording What Everyone Asks"
+summary: "Write the recording rules behind a RED dashboard: request rate, an error ratio that shows zero instead of nothing, availability of targets, and traffic per version."
+objectives:
+  - { id: o1, text: "Record rates and ratios that survive resets and missing series", skills: [observability.promql] }
+  - { id: o2, text: "Join an info metric to split traffic by version", skills: [observability.promql, observability.prometheus-model] }
+  - { id: o3, text: "Read promtool unit tests for rules", skills: [observability.promql] }
+prerequisites: [observability.p1.promql]
+difficulty: 3
+estimated_minutes: 60
+xp: 300
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-devops, timeout_secs: 90 }
+  hints:
+    - |-
+      Write the rules in order and let each one build on the ones before. Before the error rate, ask what `sum by (job, route)` returns for a route that has never produced a 5xx: a zero, or nothing?
+    - |-
+      `A or B * 0` keeps A and adds a zero for each series of B that A lacks, provided both have the same labels. A comparison filters, so `x / (y > 0)` gives no result where `y` is 0, instead of NaN. For the version, every instance has one `app_build_info` series with the value 1: multiply by it with `on (job, instance) group_left (version)`.
+    - |-
+      ```yaml
+      - record: job_version:http_requests:rate5m
+        expr: |
+          sum by (job, version) (
+            rate(http_requests_total{route!="/healthz"}[5m])
+              * on (job, instance) group_left (version)
+            app_build_info
+          )
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your work is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-devops runner image
+    image: dojo-devops
+    why: The container with promtool, amtool and bats that checks the configuration katas offline.

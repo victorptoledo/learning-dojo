@@ -1,0 +1,24 @@
+# From minute 10 to 30, one in eight orders fails. The alert waits 5 minutes, then holds a while after the end.
+rule_files: [../orders.rules.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'orders_processed_total{job="orders", instance="a", result="ok"}'
+        values: '0+7x120'
+      - series: 'orders_processed_total{job="orders", instance="b", result="failed"}'
+        values: '0+0x20 0+1x40 40+0x60'
+    alert_rule_test:
+      - alertname: OrdersFailing
+        eval_time: 13m
+        exp_alerts: []
+      - alertname: OrdersFailing
+        eval_time: 25m
+        exp_alerts:
+          - exp_labels: { severity: page, team: orders, job: orders }
+            exp_annotations:
+              summary: "12.5% of orders are failing"
+              runbook_url: https://runbooks.example.com/orders-failing
+      - alertname: OrdersFailing
+        eval_time: 50m
+        exp_alerts: []
