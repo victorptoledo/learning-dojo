@@ -1,0 +1,46 @@
+id: networking.p0.addresses-by-hand
+kind: kata
+status: draft
+title: "Addresses by Hand: Numbers Behind the Dots"
+summary: "Turn IPv4 and MAC addresses into the numbers that routers and switches work on and back, refuse the ambiguous forms, and tell private, loopback, link-local, shared and multicast blocks apart with bit shifts."
+objectives:
+  - { id: o1, text: "Convert IPv4 and MAC addresses between text and numbers, refusing ambiguous forms", skills: [networking.foundations, networking.ipv4-addressing] }
+  - { id: o2, text: "Test whether an address belongs to a block by comparing its first bits", skills: [networking.ipv4-addressing] }
+prerequisites: [networking.p0.how-networks-work]
+difficulty: 1
+estimated_minutes: 40
+xp: 150
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      How would you turn the digits `1`, `9`, `2` into the number 192? You multiply by 10 and add. An IPv4 address is the same idea in base 256: go through the four numbers, multiplying what you have by 256 each time. Before converting a part, ask what could be wrong with it: its length, its characters, a leading zero, its value.
+    - |-
+      `value << 8 | number` is "times 256, plus". To go back, `value >> 24 & 0xFF` gives the first byte, then shifts of 16, 8 and 0. `str.isdigit()` accepts digits of other alphabets, so check `isascii()` too. For blocks, `value >> (32 - prefix)` keeps only the first `prefix` bits: compare it with the block's own address shifted the same way.
+    - |-
+      ```python
+      BLOCKS = [("255.255.255.255", 32, "broadcast"), ("127.0.0.0", 8, "loopback"), ...]
+
+
+      def kind(text):
+          value = parse_ipv4(text)
+          for network, prefix, name in BLOCKS:
+              shift = 32 - prefix
+              if ...:      # the same first bits
+                  return name
+          return "public"
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

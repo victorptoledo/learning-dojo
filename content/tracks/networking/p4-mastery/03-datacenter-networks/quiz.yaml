@@ -1,0 +1,46 @@
+questions:
+  - id: quarter-fails
+    prompt: "Between two racks, about one connection in four always times out, and retries from another port often work. What do you suspect?"
+    options:
+      - "A DNS server with an old record"
+      - "One of four ECMP paths is broken"
+      - "A certificate on one server"
+      - "A subnet with no free addresses"
+    answer: 1
+    explanation: "The hash of the 5-tuple sends each connection to a fixed path. A new source port gives a new hash, and perhaps a healthy path."
+  - id: transitive
+    prompt: "VPC A is peered with B, and B with C. An instance in A cannot reach C. Why?"
+    options:
+      - "The zones are different"
+      - "The security groups are stateless"
+      - "Peering is not transitive"
+      - "Their prefixes are too small"
+    answer: 2
+    explanation: "Each peering only joins two VPCs. Peer A with C, or use a transit gateway."
+  - id: pod-ips
+    prompt: "New pods stay pending with 'failed to assign an IP address' on a cluster with native VPC addresses. What ran out?"
+    options:
+      - "The addresses of the subnet"
+      - "The ports of the NAT gateway"
+      - "The VLAN numbers"
+      - "The nodes' MTU"
+    answer: 0
+    explanation: "With a native CNI each pod uses a real address of the subnet. Plan larger subnets or another range for the pods."
+  - id: policy-dns
+    prompt: "You apply a default-deny egress policy to a namespace and every call fails with 'name not found'. What is missing?"
+    options:
+      - "A route to the internet"
+      - "A public address per pod"
+      - "A larger conntrack table"
+      - "An egress rule that allows DNS"
+    answer: 3
+    explanation: "The pods can no longer reach the cluster's DNS server on port 53, so every name fails first."
+  - id: service-ip
+    prompt: "What is the ClusterIP of a Kubernetes Service?"
+    options:
+      - "The address of the first pod"
+      - "The address of the control plane"
+      - "A virtual address, rewritten to a pod"
+      - "An address of the VPC's router"
+    answer: 2
+    explanation: "No interface has it: rules on each node change the destination to one of the healthy pods."

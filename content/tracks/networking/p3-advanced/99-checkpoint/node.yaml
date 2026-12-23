@@ -1,0 +1,51 @@
+id: networking.p3.checkpoint
+kind: checkpoint
+status: draft
+title: "📋 Checkpoint 3: The Secure Edge"
+summary: "Prove the edge phase: a quiz on NAT, firewalls, TLS, proxies and VPNs, and an integration kata that finds the step that blocks a connection between subnets, stateful groups, stateless ACLs, routes and listeners, and predicts the symptom."
+objectives:
+  - { id: o1, text: "Explain NAT, stateful and stateless filtering, TLS, proxies and tunnels in your own words", skills: [networking.nat-firewalls, networking.tls, networking.http-edge, networking.vpn-tunnels] }
+  - { id: o2, text: "Find which step stops a connection, in either direction, and what the client sees", skills: [networking.nat-firewalls, networking.routing, networking.troubleshooting] }
+prerequisites: [networking.p3.vpn-tunnels]
+difficulty: 4
+estimated_minutes: 100
+xp: 400
+closes_phase: p3
+covers_skills: [networking.nat-firewalls, networking.tls, networking.http-edge, networking.vpn-tunnels]
+lesson: lesson.md
+quiz: quiz.yaml
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Write the table of the README as data: a sequence of (step, does it pass?) in order, and return at the first one that does not. Which steps disappear when both hosts share a subnet, and which when the destination is outside? Leave the reply ports for last, treating them first as one port.
+    - |-
+      A generator that `yield`s `(step, passes)` keeps the order readable and lets you skip steps with an `if`. A security group is `any(...)`; an ACL is "the first match decides". For a range of ports, you do not need to test 64,512 ports for each rule: find the first rule that matches the lowest port, and jump to where that answer can change (its end, or the start of an earlier rule).
+    - |-
+      ```python
+      def steps(network, source, dst, port):
+          home = subnet_of(network, source)
+          target = network.hosts.get(dst)
+          address = target.ip if target else dst
+          away = subnet_of(network, target) if target else None
+          crosses = away is not home
+          yield "source group", group_allows(source.group_out, address, port)
+          if crosses:
+              yield "source acl out", acl_allows(home.acl_out, address, port, port)
+          ...
+          if crosses:
+              yield "return acl in", acl_allows(home.acl_in, address, 1024, 65535)
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

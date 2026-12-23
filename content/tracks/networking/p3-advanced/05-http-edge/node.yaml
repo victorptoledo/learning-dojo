@@ -1,0 +1,24 @@
+id: networking.p3.http-edge
+kind: lesson
+status: draft
+title: "Proxies and Load Balancers at the HTTP Edge"
+summary: "The chain between a user and your code: forward and reverse proxies, layer 4 and layer 7, how the client's address survives, timeouts and keep-alive along the chain, 502, 503 and 504, HTTP/2 and HTTP/3 on the network, WebSockets and draining."
+objectives:
+  - { id: o1, text: "Compare layer 4 and layer 7 proxies and choose where TLS ends", skills: [networking.http-edge] }
+  - { id: o2, text: "Recover the real client address without trusting a forged header", skills: [networking.http-edge] }
+  - { id: o3, text: "Set timeouts and keep-alive along a chain, and read 502, 503 and 504", skills: [networking.http-edge, networking.troubleshooting] }
+prerequisites: [networking.p3.sni-router]
+difficulty: 3
+estimated_minutes: 50
+xp: 200
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: "A request passes through a CDN, a cloud load balancer, NGINX and a Node.js application. Write the timeouts you would set at each step (connect, request, idle keep-alive) and explain the order between them. Then say how the application finds the client's real IP address, which header values it must ignore, and what each step would log if the application took 40 seconds to answer."
+  criteria:
+    - "Outer request timeouts are longer than inner ones, so the innermost gives up first with a useful error"
+    - "For idle keep-alive, each server waits longer than the proxy that connects to it"
+    - "Takes the address from X-Forwarded-For counting trusted proxies from the right, or from a header the CDN sets, and ignores what the client sent"
+    - "Explains who answers 504 in the 40-second case, and that the application may finish the work anyway"
+    - "Mentions that direct access that skips the CDN must be blocked, or the headers mean nothing"

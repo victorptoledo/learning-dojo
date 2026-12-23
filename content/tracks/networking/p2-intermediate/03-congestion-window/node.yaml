@@ -1,0 +1,47 @@
+id: networking.p2.congestion-window
+kind: kata
+status: draft
+title: "Congestion Window: When to Resend, How Much to Send"
+summary: "Write the two halves of a TCP sender: the retransmission timeout from smoothed round-trip times with Karn's rule and backoff, and a Reno congestion window with slow start, congestion avoidance, fast retransmit and recovery. Then predict transfer times."
+objectives:
+  - { id: o1, text: "Compute the retransmission timeout from round-trip samples", skills: [networking.tcp-performance] }
+  - { id: o2, text: "Move a congestion window through slow start, avoidance, fast recovery and timeouts", skills: [networking.tcp-performance] }
+  - { id: o3, text: "Predict how window, round-trip time and bandwidth limit a transfer", skills: [networking.tcp-performance, networking.foundations] }
+prerequisites: [networking.p2.reliability-congestion]
+difficulty: 3
+estimated_minutes: 70
+xp: 250
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Treat the window as a small state machine: which three situations can an ACK arrive in? Write them as an `if` with three branches, in the order recovery, slow start, avoidance. For the estimator, which of the two formulas needs the *old* `srtt`?
+    - |-
+      `srtt is None` tells the first sample from the rest. Keep a private counter of duplicate ACKs, reset by `on_ack` and `on_timeout`. During recovery the counter no longer matters: every duplicate means a segment left the network, so the window inflates by one `mss`. `rounds` is a loop: subtract the window, double it, count.
+    - |-
+      ```python
+      def on_duplicate_ack(self, in_flight):
+          if self.in_recovery:
+              ...                      # one more segment left the network
+              return False
+          self._duplicates += 1
+          if self._duplicates < 3:
+              return False
+          self.ssthresh = max(in_flight // 2, 2 * self.mss)
+          ...                          # cwnd and in_recovery
+          return True
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

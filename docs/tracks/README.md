@@ -23,6 +23,7 @@ One page per track: its phases, belts, sidequests and the decisions that shaped 
 | [Java](java.md) | `language` | `draft` | 6 | 32 | 8 | 5 |
 | [Kubernetes](kubernetes.md) | `platform` | `draft` | 5 | 28 | 6 | 4 |
 | [Linux](linux.md) | `platform` | `draft` | 5 | 26 | 7 | 4 |
+| [Computer Networking](networking.md) | `concept` | `draft` | 5 | 28 | 8 | 4 |
 | [Node.js](nodejs.md) | `language` | `draft` | 5 | 29 | 8 | 4 |
 | [Observability](observability.md) | `platform` | `draft` | 5 | 28 | 8 | 4 |
 | [PostgreSQL](postgresql.md) | `platform` | `draft` | 5 | 27 | 7 | 5 |

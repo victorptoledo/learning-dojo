@@ -1,0 +1,24 @@
+id: networking.p4.dynamic-routing
+kind: lesson
+status: draft
+title: "Dynamic Routing: OSPF, BGP and the Internet"
+summary: "How routers teach each other: link state inside a network, path vectors between them, how BGP chooses with policy, the business of transit and peering, anycast, and how hijacks and leaks happen and are limited by RPKI."
+objectives:
+  - { id: o1, text: "Compare link-state and path-vector routing and say where each is used", skills: [networking.dynamic-routing] }
+  - { id: o2, text: "Explain BGP's best path and export rules with customers, peers and providers", skills: [networking.dynamic-routing] }
+  - { id: o3, text: "Explain hijacks and leaks, and what RPKI and filters can and cannot stop", skills: [networking.dynamic-routing] }
+prerequisites: [networking.p3.checkpoint]
+difficulty: 4
+estimated_minutes: 55
+xp: 250
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: "Your company has its own AS and 203.0.113.0/24, connected to two providers. Explain how you would prefer provider 1 for outgoing and for incoming traffic while keeping provider 2 as a backup, which of the two directions you really control, and what you would publish and filter so that you neither leak routes nor are easily hijacked. Finish with how you would test the failover."
+  criteria:
+    - "Outgoing: a higher local preference on the routes from provider 1"
+    - "Incoming: AS path prepending, communities or more specific prefixes, saying that it is only a hint to others"
+    - "Announces only its own prefix to both providers, with an explicit export filter, so that it is never transit"
+    - "Publishes a ROA with the right maximum length, and filters invalid routes"
+    - "Tests by shutting the session with provider 1 in a maintenance window and watching from outside"

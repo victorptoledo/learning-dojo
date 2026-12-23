@@ -1,0 +1,24 @@
+id: networking.p3.nat-firewalls
+kind: lesson
+status: draft
+title: "NAT and Firewalls"
+summary: "The boxes that change or drop your packets: how NAT shares one address, port forwarding and hairpin, stateless and stateful filters, conntrack and its timers, segmentation, cloud security groups against ACLs, and drop against reject."
+objectives:
+  - { id: o1, text: "Explain how source and destination NAT rewrite packets, and what NAT breaks", skills: [networking.nat-firewalls] }
+  - { id: o2, text: "Tell stateful from stateless filtering and write correct rules for both", skills: [networking.nat-firewalls] }
+  - { id: o3, text: "Predict what idle timers, full tables and silent drops look like to a client", skills: [networking.nat-firewalls, networking.troubleshooting] }
+prerequisites: [networking.p2.checkpoint]
+difficulty: 3
+estimated_minutes: 50
+xp: 200
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: "A web application has a load balancer, three application servers and a PostgreSQL server in separate subnets. Write the firewall policy as a table (from, to, port, action) with a default deny, first for a stateful firewall and then the extra rules that a stateless ACL would need. Then explain why a pool of idle database connections could break at night, and two ways to prevent it."
+  criteria:
+    - "Allows only: internet to the balancer on 443, balancer to the application port, application to 5432; everything else is denied"
+    - "Includes administration (SSH or a session service) from one place only, and the outbound traffic that is needed"
+    - "Adds the return rules for ports 1024 to 65535 in the stateless version, in the right direction"
+    - "Explains that the tracking entry of an idle connection expires and later packets are dropped"
+    - "Prevents it with TCP keepalives shorter than the timer, or a maximum idle time in the pool"

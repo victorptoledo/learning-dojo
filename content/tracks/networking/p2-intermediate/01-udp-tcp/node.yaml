@@ -1,0 +1,24 @@
+id: networking.p2.udp-tcp
+kind: lesson
+status: draft
+title: "UDP and TCP: Ports, Connections and States"
+summary: "What the transport layer adds to IP: ports and the 4-tuple, UDP for messages, TCP's handshake, byte stream and closing, the states you see in ss, and what refused, reset and timed out really mean."
+objectives:
+  - { id: o1, text: "Explain ports, the 4-tuple and when to choose UDP or TCP", skills: [networking.transport] }
+  - { id: o2, text: "Follow a TCP connection from the handshake to TIME_WAIT", skills: [networking.transport] }
+  - { id: o3, text: "Interpret connection states and errors from ss and from client libraries", skills: [networking.transport, networking.troubleshooting] }
+prerequisites: [networking.p1.checkpoint]
+difficulty: 3
+estimated_minutes: 50
+xp: 200
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: "On a busy proxy, `ss -s` shows 28,000 sockets in TIME_WAIT and 900 in CLOSE_WAIT, and new connections to the backend sometimes fail with 'cannot assign requested address'. Explain what each of the two numbers means, which one is a bug and in which program, why the error appears, and what you would change."
+  criteria:
+    - "TIME_WAIT is normal on the side that closes first; there are many because the proxy opens a connection per request"
+    - "CLOSE_WAIT means that the other side closed and the local program never called close: a leak in the proxy's own code"
+    - "The error means that the source ports towards that one backend address and port are used up"
+    - "The main fix is reusing connections (keep-alive, a pool), not kernel settings"
+    - "Mentions more backend addresses or source addresses, or the port range, as secondary relief"

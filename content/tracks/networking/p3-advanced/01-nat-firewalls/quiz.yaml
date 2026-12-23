@@ -1,0 +1,46 @@
+questions:
+  - id: nat-exhaustion
+    prompt: "300 servers behind one NAT address call the same API, opening a connection per request. Some calls fail at random under load. What is the likely cause?"
+    options:
+      - "The API's certificate changes"
+      - "The NAT ran out of free ports"
+      - "The servers have too much memory"
+      - "The API blocks private addresses"
+    answer: 1
+    explanation: "One public address has about 64,000 ports per destination address and port. Reuse connections or add addresses."
+  - id: stateful-reply
+    prompt: "A stateful firewall allows outbound 443 and has no inbound rule at all. Do web pages load?"
+    options:
+      - "Yes: replies match the state"
+      - "No: replies need an inbound rule"
+      - "Only over UDP"
+      - "Only if NAT is turned off"
+    answer: 0
+    explanation: "The firewall remembers the conversation that started inside and accepts its replies."
+  - id: app-hang
+    prompt: "An application holds a connection idle for 20 minutes; the next query hangs until a timeout. A cloud NAT with a 350 s idle timer is on the path. What fixes it?"
+    options:
+      - "A longer DNS TTL"
+      - "A larger receive window"
+      - "Opening the ephemeral ports"
+      - "Keepalives every minute or two"
+    answer: 3
+    explanation: "The NAT forgot the idle connection. Traffic more frequent than its timer keeps the entry alive."
+  - id: reject
+    prompt: "Inside your own network, why may 'reject' be better than 'drop'?"
+    options:
+      - "It encrypts the answer"
+      - "It uses less memory in the table"
+      - "Clients fail at once, with a clear error"
+      - "It lets the packet through once"
+    answer: 2
+    explanation: "A drop makes each client wait for its timeout. A RST or ICMP error says 'refused' immediately."
+  - id: nat-security
+    prompt: "Your network moves to IPv6 and no longer needs NAT. What protects the hosts from incoming connections?"
+    options:
+      - "Their longer addresses"
+      - "A firewall that denies by default"
+      - "The router advertisements"
+      - "Nothing: each host must hide itself"
+    answer: 1
+    explanation: "The filter always was the protection; NAT hid hosts only as a side effect."

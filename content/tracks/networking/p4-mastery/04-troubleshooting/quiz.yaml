@@ -1,0 +1,46 @@
+questions:
+  - id: curl-times
+    prompt: "curl -w shows: dns 0.003, tcp 0.180, tls 0.540, first 0.730, total 0.735. What dominates?"
+    options:
+      - "A slow DNS server"
+      - "A slow application"
+      - "A small bandwidth"
+      - "A long round trip"
+    answer: 3
+    explanation: "TCP costs about 180 ms, which is one round trip, and the other steps are multiples of it: the server is far away."
+  - id: who-not
+    prompt: "One office is slow and the others are not. What is the most useful next step?"
+    options:
+      - "Compare its path with a healthy office"
+      - "Restart the application servers"
+      - "Raise the bandwidth of every office"
+      - "Capture at the database"
+    answer: 0
+    explanation: "The difference between the two groups removes everything they share, including the application."
+  - id: mtr-middle
+    prompt: "mtr shows 40% loss at hop 5 and 0% at hops 6 to 9 and at the destination. What do you conclude?"
+    options:
+      - "Hop 5 drops 40% of the traffic"
+      - "Hop 5 only limits its answers"
+      - "The return path fails at hop 6"
+      - "The destination hides the loss"
+    answer: 1
+    explanation: "Real loss at hop 5 would appear in every hop after it."
+  - id: two-captures
+    prompt: "The client's capture shows a request leaving five times. The server's shows it arriving five times, and five ACKs leaving. Where is the problem?"
+    options:
+      - "In the client's program"
+      - "In the server's program"
+      - "On the way from server to client"
+      - "On the way from client to server"
+    answer: 2
+    explanation: "Everything arrives and is answered, but the answers never reach the client."
+  - id: offload
+    prompt: "On the sending server, tcpdump shows segments of 40,000 bytes while the MTU is 1500. What is it?"
+    options:
+      - "The card cuts them afterwards"
+      - "Jumbo frames sent by mistake"
+      - "A corrupt capture file"
+      - "An attack with oversized packets"
+    answer: 0
+    explanation: "Segmentation offload lets the kernel hand over large pieces; tcpdump sees them before the card splits them."

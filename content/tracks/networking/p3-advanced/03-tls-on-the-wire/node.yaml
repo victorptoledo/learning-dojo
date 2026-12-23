@@ -1,0 +1,24 @@
+id: networking.p3.tls-on-the-wire
+kind: lesson
+status: draft
+title: "TLS on the Wire"
+summary: "What travels when a connection becomes secure: the TLS 1.3 handshake message by message, SNI and ALPN, how a certificate chain is checked and why it fails, resumption and 0-RTT, mutual TLS, QUIC, and what an observer still sees."
+objectives:
+  - { id: o1, text: "Follow a TLS 1.3 handshake and count its round trips", skills: [networking.tls] }
+  - { id: o2, text: "Explain how a client validates a certificate chain, and diagnose the usual failures", skills: [networking.tls, networking.troubleshooting] }
+  - { id: o3, text: "Say what TLS hides and what it does not, and when to use mutual TLS", skills: [networking.tls] }
+prerequisites: [networking.p3.stateful-firewall]
+difficulty: 3
+estimated_minutes: 50
+xp: 200
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: "After a certificate renewal, browsers open https://api.example.com, but the mobile app and a partner's Java client fail. Write how you investigate, with the openssl or curl commands and what you look for in each output. Give at least four possible causes, how each one would show itself, and how you would stop this from happening at the next renewal."
+  criteria:
+    - "Uses openssl s_client with -servername and -showcerts (or curl -v) and reads the chain, names and dates"
+    - "Considers a missing intermediate certificate, which browsers often repair and other clients do not"
+    - "Considers at least three others: wrong name in the SAN, an issuer missing from an old trust store, certificate pinning in the app, one server of several not renewed, wrong clock"
+    - "Tests every server or address behind the name, not only one"
+    - "Prevents it with automated renewal, an external check of the full chain and an alert well before the expiry"

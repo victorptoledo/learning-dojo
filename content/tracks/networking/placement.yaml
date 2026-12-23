@@ -1,0 +1,429 @@
+# Placement test of the Computer Networking track. Format in docs/content-guide.md ("Placement and interviews"),
+# rules in docs/adr/D004 and D017.
+# The questions are different from the lesson quizzes, so passing them shows the skill,
+# not a memorised answer.
+entry_question:
+  prompt: "How well do you know computer networks?"
+  options:
+    - { label: "I use them every day, but I could not explain a subnet mask", start_phase: p0, test: false }
+    - { label: "I know IP addresses, ports and what a router does", start_phase: p1, test: true }
+    - { label: "I plan subnets and read routing tables, and I know how TCP and DNS work", start_phase: p2, test: true }
+phases:
+  p1: { items_per_phase: 7, pass: 0.8, partial: 0.5 }
+  p2: { items_per_phase: 6, pass: 0.8, partial: 0.5 }
+  p3: { items_per_phase: 6, pass: 0.8, partial: 0.5 }
+  p4: { items_per_phase: 6, pass: 0.85, partial: 0.6 }
+early_stop: { wrong_in_first: 2, of: 3 }
+skill_placed_out_threshold: 0.75
+weights_by_difficulty: { 1: 0.5, 2: 1.0, 3: 1.5, 4: 2.0, 5: 2.5 }
+max_items: 25
+items:
+  # ---- P1 Fundamentals --------------------------------------------------
+  - id: p1-arp-gateway
+    phase: p1
+    skills: [networking.ethernet-switching]
+    difficulty: 2
+    prompt: "A PC sends a packet to a server on another network. Which MAC address does it ask for with ARP?"
+    options:
+      - "The server's"
+      - "Its default gateway's"
+      - "The DNS server's"
+      - "The broadcast address's"
+    answer: 1
+    explanation: "MAC addresses only matter on the local link. The frame goes to the gateway, and the packet inside keeps the server's IP."
+  - id: p1-unknown-unicast
+    phase: p1
+    skills: [networking.ethernet-switching]
+    difficulty: 2
+    prompt: "A switch receives a frame for a MAC address that is not in its table. What does it do?"
+    options:
+      - "Sends it out of every other port of the VLAN"
+      - "Drops it and tells the sender"
+      - "Sends it to the default gateway"
+      - "Keeps it until the address is learned"
+    answer: 0
+    explanation: "It floods the frame. The answer teaches the switch where the address is."
+  - id: p1-loop-storm
+    phase: p1
+    skills: [networking.ethernet-switching]
+    difficulty: 3
+    prompt: "Someone connects two ports of the same switch with one cable, and the whole network stops. Which protocol should have prevented it?"
+    answers: ["spanning tree", "spanning tree protocol", "STP", "RSTP", "rapid spanning tree"]
+    explanation: "Broadcasts circulate for ever in a layer 2 loop. The Spanning Tree Protocol blocks one of the ports."
+  - id: p1-broadcast-26
+    phase: p1
+    skills: [networking.ipv4-addressing]
+    difficulty: 2
+    prompt: "What is the broadcast address of the network that contains 192.168.10.77/26?"
+    answers: ["192.168.10.127"]
+    explanation: "Blocks of 64: 77 is in 64 to 127, so the broadcast is 192.168.10.127."
+  - id: p1-hosts-28
+    phase: p1
+    skills: [networking.ipv4-addressing]
+    difficulty: 2
+    prompt: "You need 20 addresses for servers in one subnet. Which is the smallest prefix that fits?"
+    options:
+      - "/29"
+      - "/28"
+      - "/27"
+      - "/26"
+    answer: 2
+    explanation: "A /28 has 14 usable addresses and a /27 has 30."
+  - id: p1-overlap
+    phase: p1
+    skills: [networking.ipv4-addressing]
+    difficulty: 3
+    prompt: "Which network overlaps with 10.20.32.0/20?"
+    options:
+      - "10.20.16.0/20"
+      - "10.20.48.0/21"
+      - "10.20.64.0/18"
+      - "10.20.40.0/24"
+    answer: 3
+    explanation: "The /20 covers 10.20.32.0 to 10.20.47.255, and 10.20.40.0/24 is inside it."
+  - id: p1-link-local
+    phase: p1
+    skills: [networking.ipv6]
+    difficulty: 2
+    prompt: "An interface has only the address fe80::1c2a:3bff:fe4d:5e6f. What can it reach?"
+    options:
+      - "Any address on the internet"
+      - "Any host in the company"
+      - "Machines on the same link"
+      - "Only itself"
+    answer: 2
+    explanation: "fe80::/10 is link-local: routers never forward it."
+  - id: p1-icmpv6-block
+    phase: p1
+    skills: [networking.ipv6]
+    difficulty: 3
+    prompt: "A firewall blocks all ICMPv6 between two routed networks. What breaks?"
+    options:
+      - "Path MTU discovery"
+      - "Name resolution over UDP"
+      - "The TCP checksum"
+      - "Nothing: it is only ping"
+    answer: 0
+    explanation: "IPv6 routers never fragment; they depend on 'Packet Too Big' messages."
+  - id: p1-lpm
+    phase: p1
+    skills: [networking.routing]
+    difficulty: 2
+    prompt: "The table has 10.0.0.0/8 via A, 10.1.0.0/16 via B, 10.1.2.0/23 via C and 0.0.0.0/0 via D. Where does a packet to 10.1.4.9 go?"
+    options:
+      - "A"
+      - "B"
+      - "C"
+      - "D"
+    answer: 1
+    explanation: "10.1.2.0/23 covers only 10.1.2.0 to 10.1.3.255, so the longest match is the /16."
+  - id: p1-return-path
+    phase: p1
+    skills: [networking.routing]
+    difficulty: 3
+    prompt: "The ping from A reaches B (you see it in a capture), and B answers, but A receives nothing. What do you check first?"
+    options:
+      - "The cable of A"
+      - "The ARP table of A's switch"
+      - "The TTL of the request"
+      - "The route from B's side back to A"
+    answer: 3
+    explanation: "The request arrived, so the way there works. The answer needs its own route."
+  # ---- P2 Transport and Names --------------------------------------------------
+  - id: p2-udp-loss
+    phase: p2
+    skills: [networking.transport]
+    difficulty: 2
+    prompt: "A program sends 100 UDP datagrams and the receiver gets 97. What does UDP do about it?"
+    options:
+      - "Resends the 3 missing ones"
+      - "Closes the connection"
+      - "Nothing"
+      - "Tells the program which are missing"
+    answer: 2
+    explanation: "UDP has no acknowledgements. If loss matters, the application must handle it."
+  - id: p2-refused
+    phase: p2
+    skills: [networking.transport]
+    difficulty: 2
+    prompt: "A connection attempt fails at once with 'connection refused'. What do you know?"
+    options:
+      - "The host answered, and nothing listens there"
+      - "A firewall silently dropped the SYN"
+      - "The name does not resolve"
+      - "The certificate has expired"
+    answer: 0
+    explanation: "The RST came back immediately: the host is reachable, but the port is closed."
+  - id: p2-time-wait
+    phase: p2
+    skills: [networking.transport]
+    difficulty: 3
+    prompt: "A client opens and closes thousands of short connections to one server and runs out of local ports. In which TCP state are they waiting?"
+    answers: ["TIME_WAIT", "TIME-WAIT", "TIME WAIT"]
+    explanation: "The side that closes first keeps the pair of addresses and ports for a while. Reusing connections avoids it."
+  - id: p2-bdp
+    phase: p2
+    skills: [networking.tcp-performance]
+    difficulty: 3
+    prompt: "A path has 100 Mbit/s and an 80 ms round trip. How much data must be in flight to fill it?"
+    options:
+      - "80 KB"
+      - "1 MB"
+      - "8 MB"
+      - "100 MB"
+    answer: 1
+    explanation: "100,000,000 × 0.08 / 8 = 1,000,000 bytes. A smaller window leaves the link idle."
+  - id: p2-zero-window
+    phase: p2
+    skills: [networking.tcp-performance]
+    difficulty: 3
+    prompt: "The receiver announces a window of 0. What is happening?"
+    options:
+      - "The network is congested"
+      - "The connection was reset"
+      - "A router lost the ACKs"
+      - "Its program is not reading"
+    answer: 3
+    explanation: "Flow control protects the receiver: its buffer is full because the application does not read."
+  - id: p2-slow-start
+    phase: p2
+    skills: [networking.tcp-performance]
+    difficulty: 3
+    prompt: "Why is a 100 KB download over a new connection slower than its bandwidth suggests?"
+    options:
+      - "TCP begins with a small congestion window"
+      - "The server compresses the file twice"
+      - "DNS is asked for every segment"
+      - "UDP has priority over TCP"
+    answer: 0
+    explanation: "Slow start begins with about 10 segments and doubles per round trip, so short transfers are limited by latency."
+  - id: p2-ttl-migration
+    phase: p2
+    skills: [networking.dns]
+    difficulty: 2
+    prompt: "You will move a site to a new address on Friday, and its record has a TTL of 86400. What do you do before Friday?"
+    options:
+      - "Delete the record"
+      - "Raise the TTL to a week"
+      - "Lower the TTL a day before"
+      - "Ask users to restart"
+    answer: 2
+    explanation: "Resolvers keep the old value for up to a day, so the shorter TTL must be published before that."
+  - id: p2-nxdomain-nodata
+    phase: p2
+    skills: [networking.dns]
+    difficulty: 3
+    prompt: "A name has an A record but no AAAA. What does the server answer to an AAAA question?"
+    options:
+      - "NXDOMAIN"
+      - "NOERROR, empty"
+      - "SERVFAIL"
+      - "REFUSED"
+    answer: 1
+    explanation: "NXDOMAIN would mean that the name does not exist for any type. This case is called NODATA."
+  - id: p2-cname-apex
+    phase: p2
+    skills: [networking.dns]
+    difficulty: 3
+    prompt: "Why can a plain CNAME not be used at example.com itself?"
+    options:
+      - "CNAME works only with IPv6"
+      - "CNAMEs need DNSSEC"
+      - "The apex has a TTL of zero"
+      - "The apex holds SOA and NS"
+    answer: 3
+    explanation: "A name with a CNAME can have no other records, but the apex always has SOA and NS. Some providers offer ALIAS or flattening."
+  # ---- P3 The Secure Edge --------------------------------------------------
+  - id: p3-nat-inbound
+    phase: p3
+    skills: [networking.nat-firewalls]
+    difficulty: 2
+    prompt: "A game server at home behind NAT cannot be reached from outside. Why?"
+    options:
+      - "Private addresses cannot send packets"
+      - "No translation entry exists for it"
+      - "NAT blocks UDP"
+      - "The TTL is too low"
+    answer: 1
+    explanation: "The router does not know which inside machine should get it. A port forward creates that entry."
+  - id: p3-stateless-return
+    phase: p3
+    skills: [networking.nat-firewalls]
+    difficulty: 3
+    prompt: "A stateless ACL allows incoming TCP 443 and denies everything else in both directions. Clients time out. What is missing?"
+    options:
+      - "Outgoing packets to high ports"
+      - "Incoming UDP 53"
+      - "A public address on the server"
+      - "Outgoing packets to port 443"
+    answer: 0
+    explanation: "A stateless filter does not remember the connection, so the replies need their own rule."
+  - id: p3-tls-hostname
+    phase: p3
+    skills: [networking.tls]
+    difficulty: 2
+    prompt: "The certificate is valid and signed by a trusted CA, but for shop.example.org, and the client asked for shop.example.com. What must the client do?"
+    options:
+      - "Accept it, since the CA is trusted"
+      - "Ask the DNS for the other name"
+      - "Refuse the connection"
+      - "Continue without encryption"
+    answer: 2
+    explanation: "The chain proves who owns the certificate; the name proves that it is the site you wanted."
+  - id: p3-tls-visible
+    phase: p3
+    skills: [networking.tls]
+    difficulty: 3
+    prompt: "Without Encrypted Client Hello, what can someone on the path see of an HTTPS request with TLS 1.3?"
+    options:
+      - "The path and the cookies"
+      - "The host name"
+      - "The status code"
+      - "The server's certificate"
+    answer: 1
+    explanation: "The SNI travels in the clear in the ClientHello. In TLS 1.3 the certificate is encrypted."
+  - id: p3-h2-loss
+    phase: p3
+    skills: [networking.http-edge]
+    difficulty: 3
+    prompt: "HTTP/2 sends all requests over one TCP connection. What happens to them when one packet is lost?"
+    options:
+      - "Only its own stream waits"
+      - "The connection closes"
+      - "The server repeats all of them"
+      - "All the streams wait for the packet"
+    answer: 3
+    explanation: "TCP delivers in order. HTTP/3 over QUIC removes this head-of-line blocking between streams."
+  - id: p3-timeouts-lb
+    phase: p3
+    skills: [networking.http-edge]
+    difficulty: 3
+    prompt: "The load balancer keeps idle connections for 60 s and the server closes them after 30 s. What appears from time to time?"
+    options:
+      - "502 errors"
+      - "404 errors"
+      - "Certificate warnings"
+      - "DNS timeouts"
+    answer: 0
+    explanation: "The balancer sends a request over a connection that the server is just closing. The server's idle time must be the longer one."
+  - id: p3-vpn-large
+    phase: p3
+    skills: [networking.vpn-tunnels]
+    difficulty: 3
+    prompt: "Over a new VPN, ping and logins work, but large pages hang. What do you suspect?"
+    options:
+      - "A wrong password"
+      - "A DNS cache"
+      - "The MTU"
+      - "The time zone"
+    answer: 2
+    explanation: "The tunnel's headers leave less room. Big packets are dropped, and the ICMP messages about it are blocked."
+  - id: p3-wg-allowed
+    phase: p3
+    skills: [networking.vpn-tunnels]
+    difficulty: 3
+    prompt: "In WireGuard, what does AllowedIPs of a peer mean?"
+    options:
+      - "The peers that may connect"
+      - "A route to the peer and a source filter"
+      - "The DNS servers of the tunnel"
+      - "Its public addresses on the internet"
+    answer: 1
+    explanation: "It works as a routing table for sending and as a source filter for receiving (cryptokey routing)."
+  # ---- P4 Mastery --------------------------------------------------
+  - id: p4-local-pref
+    phase: p4
+    skills: [networking.dynamic-routing]
+    difficulty: 3
+    prompt: "A prefix arrives from a provider with a path of 2 ASes, and from a customer with a path of 4. Which one is normally used?"
+    options:
+      - "The provider's, since it is shorter"
+      - "Both, half each"
+      - "The one with the lowest router ID"
+      - "The customer's, by local preference"
+    answer: 3
+    explanation: "Local preference is compared before the path length, and customers are preferred because they pay."
+  - id: p4-more-specific
+    phase: p4
+    skills: [networking.dynamic-routing]
+    difficulty: 4
+    prompt: "You announce 203.0.113.0/24 and someone else announces 203.0.113.0/25. Where does traffic to 203.0.113.10 go, in networks that accept it?"
+    options:
+      - "To the /25"
+      - "To you, as the older route"
+      - "To the shorter AS path"
+      - "To both, half each"
+    answer: 0
+    explanation: "The longest prefix wins, whatever the other attributes. This is why hijackers announce more specific routes."
+  - id: p4-ecmp-single
+    phase: p4
+    skills: [networking.datacenter-networks]
+    difficulty: 3
+    prompt: "Two servers are joined through four 10 Gbit/s paths with ECMP. How fast can one TCP connection be?"
+    options:
+      - "40 Gbit/s"
+      - "2.5 Gbit/s"
+      - "10 Gbit/s"
+      - "20 Gbit/s"
+    answer: 2
+    explanation: "The hash of the 5-tuple keeps a flow on one path, so that its packets stay in order."
+  - id: p4-private-endpoint
+    phase: p4
+    skills: [networking.datacenter-networks]
+    difficulty: 4
+    prompt: "Two companies both use 10.0.0.0/16 in their VPCs, and one must call an API of the other privately. What fits best?"
+    options:
+      - "VPC peering"
+      - "A private endpoint to the service"
+      - "A wider route in both VPCs"
+      - "A transit gateway"
+    answer: 1
+    explanation: "Peering and routed transit need addresses that do not overlap. A private endpoint exposes only one service."
+  - id: p4-ack-late
+    phase: p4
+    skills: [networking.troubleshooting]
+    difficulty: 3
+    prompt: "In a capture, the server's ACK comes 10 ms after the request, and the response 4 s later. Where are the 4 s?"
+    options:
+      - "In the network path"
+      - "In the client's DNS"
+      - "In the TLS handshake"
+      - "In the server's application"
+    answer: 3
+    explanation: "The kernel acknowledged at once, so the path is fast. The program took the time to answer."
+  - id: p4-both-ends
+    phase: p4
+    skills: [networking.troubleshooting]
+    difficulty: 4
+    prompt: "How do you prove that a packet is lost on the path and not by the server?"
+    options:
+      - "Ping the server for an hour"
+      - "Capture at both ends at once"
+      - "Read the client's log"
+      - "Lower the client's MTU"
+    answer: 1
+    explanation: "If it leaves the client and never arrives at the server's interface, something between lost it."
+  - id: p4-n-plus-one
+    phase: p4
+    skills: [networking.network-operations]
+    difficulty: 3
+    prompt: "Two links share the load. What is the highest use of each one that still survives the loss of the other?"
+    options:
+      - "50%"
+      - "70%"
+      - "90%"
+      - "100%"
+    answer: 0
+    explanation: "The survivor must carry the traffic of both."
+  - id: p4-flow-reject
+    phase: p4
+    skills: [networking.network-operations]
+    difficulty: 3
+    prompt: "Which data shows fastest that a cloud security group refused a connection?"
+    options:
+      - "CPU metrics"
+      - "The bill"
+      - "The interface's byte counter"
+      - "VPC flow logs"
+    answer: 3
+    explanation: "Flow logs record each flow with ACCEPT or REJECT and both addresses."

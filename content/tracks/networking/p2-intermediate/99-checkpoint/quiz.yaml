@@ -1,0 +1,76 @@
+questions:
+  - id: four-tuple
+    skills: [networking.transport]
+    prompt: "Two browser tabs on one laptop open connections to the same server on port 443. How does the server keep them apart?"
+    options:
+      - "By the client's source port"
+      - "By the client's MAC address"
+      - "By the TCP window size"
+      - "By the server's port number"
+    answer: 0
+    explanation: "A TCP connection is the 4-tuple of both addresses and both ports; only the client's port differs here."
+  - id: time-wait
+    skills: [networking.transport]
+    prompt: "Thousands of sockets are in TIME_WAIT on a proxy that opens a new connection per request. What is the best fix?"
+    options:
+      - "Raise the listen backlog"
+      - "Lower the MTU of the interface"
+      - "Disable the TCP checksum"
+      - "Reuse connections with keep-alive"
+    answer: 3
+    explanation: "The side that closes first keeps the 4-tuple for a while. Fewer connections means fewer TIME_WAIT sockets."
+  - id: udp-choice
+    skills: [networking.transport]
+    prompt: "A game sends the position of every player 60 times a second. Why use UDP?"
+    options:
+      - "UDP packets are encrypted by default"
+      - "UDP guarantees that packets arrive in order"
+      - "A lost position is useless by the time it is resent"
+      - "UDP packets cannot be dropped by a router"
+    answer: 2
+    explanation: "TCP would hold back newer positions while it resends an old one; the next update replaces the lost one anyway."
+  - id: rwnd-vs-cwnd
+    skills: [networking.tcp-performance]
+    prompt: "The receiver advertises a 4 MB window but the sender keeps only 30 KB in flight. What is limiting it?"
+    options:
+      - "The receiver's buffer"
+      - "Its congestion window"
+      - "The DNS TTL"
+      - "The size of the TCP header"
+    answer: 1
+    explanation: "The sender uses the smaller of the receive window and its own congestion window."
+  - id: bdp
+    skills: [networking.tcp-performance]
+    prompt: "One connection over a 1 Gbit/s link with 80 ms of round trip uses a 64 KB window. About how fast can it go?"
+    options:
+      - "1 Gbit/s"
+      - "640 Mbit/s"
+      - "6.5 Mbit/s"
+      - "64 kbit/s"
+    answer: 2
+    explanation: "One window per round trip: 64 KB x 8 / 0.08 s is about 6.5 Mbit/s, whatever the link offers."
+  - id: nodata
+    skills: [networking.dns]
+    prompt: "A lookup of the AAAA record of api.example.com returns NOERROR with no answers. What does it mean?"
+    options:
+      - "The name does not exist"
+      - "The name has no AAAA record"
+      - "The server refused the query"
+      - "The answer was truncated"
+    answer: 1
+    explanation: "NXDOMAIN would mean that the name does not exist at all, for any type."
+  - id: ttl-change
+    skills: [networking.dns]
+    prompt: "You must move www to a new address tonight; its A record has a TTL of 86400. What do you do first?"
+    options:
+      - "Delete the record an hour before"
+      - "Restart the authoritative servers"
+      - "Add a second NS record"
+      - "Lower the TTL at least a day before"
+    answer: 3
+    explanation: "Resolvers may keep the old answer for a full day, so the short TTL has to be in their caches before the move."
+  - id: glue
+    skills: [networking.dns]
+    prompt: "What are the A records that a parent zone sends along with a delegation to a name server inside the child zone called?"
+    answers: ["glue", "glue records", "glue record"]
+    explanation: "Without glue, finding ns1.example.com would need the servers of example.com, which is what you are looking for."

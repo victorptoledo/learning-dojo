@@ -1,0 +1,81 @@
+questions:
+  - id: longer-path
+    skills: [networking.dynamic-routing]
+    prompt: "A BGP router has a 5-AS path through a customer and a 2-AS path through a provider. It uses the longer one. Why?"
+    options:
+      - "The provider's route has expired"
+      - "Local preference is compared before path length"
+      - "BGP picks the path with more networks"
+      - "MED is higher through the customer"
+    answer: 1
+    explanation: "Policy comes first: a customer pays you, a provider charges you, so customer routes get a higher local preference."
+  - id: more-specific
+    skills: [networking.dynamic-routing]
+    prompt: "Someone announces 192.0.2.0/25 while you announce 192.0.2.0/24. Where does traffic for 192.0.2.10 go?"
+    options:
+      - "To the /25, wherever it is accepted"
+      - "To you, because you were first"
+      - "Half to each of the two"
+      - "Nowhere, until one withdraws"
+    answer: 0
+    explanation: "The longest prefix always wins. RPKI with a maxLength of 24 makes the /25 invalid."
+  - id: ecmp-single-flow
+    skills: [networking.datacenter-networks]
+    prompt: "Two servers have four equal 10 Gbit/s paths between them, but one big TCP copy never exceeds 10 Gbit/s. Why?"
+    options:
+      - "TCP cannot go faster than 10 Gbit/s"
+      - "Three of the paths are on standby"
+      - "The switches limit each server"
+      - "ECMP keeps one flow on one path"
+    answer: 3
+    explanation: "The path is chosen by a hash of the 5-tuple, so that packets of a flow stay in order. Use several flows to fill several paths."
+  - id: vxlan-mtu
+    skills: [networking.datacenter-networks]
+    prompt: "An overlay adds 50 bytes to each packet and the physical MTU is 1500. What do you do?"
+    options:
+      - "Use an inner MTU of 1550"
+      - "Turn off TCP checksums"
+      - "Use an inner MTU of 1450"
+      - "Nothing: switches fragment"
+    answer: 2
+    explanation: "The outer packet must fit. Either the pods use a smaller MTU or the physical network carries bigger frames."
+  - id: syn-no-reply
+    skills: [networking.troubleshooting]
+    prompt: "On the server, tcpdump shows SYNs arriving and SYN-ACKs leaving. On the client, only SYNs leave. Where is the problem?"
+    options:
+      - "In the client's DNS"
+      - "In the server's application"
+      - "On the path from server to client"
+      - "On the path from client to server"
+    answer: 2
+    explanation: "The SYN arrived and the answer left: what is missing is the return path, a route or a filter."
+  - id: evidence-slow
+    skills: [networking.troubleshooting]
+    prompt: "The capture shows ACKs coming back in 20 ms and the first response byte in 3 s. What do you tell the team?"
+    options:
+      - "The application is slow"
+      - "The link needs more bandwidth"
+      - "The firewall is dropping packets"
+      - "The round trip is 3 seconds"
+    answer: 0
+    explanation: "The ACK comes from the server's kernel, so 20 ms is the network. The other 2.98 s are spent in the application."
+  - id: change-first
+    skills: [networking.network-operations]
+    prompt: "What should exist before a risky network change begins?"
+    options:
+      - "A faster link to the site"
+      - "A longer list of approvers"
+      - "A new monitoring vendor"
+      - "A tested way back, and checks"
+    answer: 3
+    explanation: "Know how to undo it and how to tell that it worked, before touching anything; ideally with an automatic rollback."
+  - id: keepalive-chain
+    skills: [networking.http-edge]
+    prompt: "A load balancer closes idle connections after 60 s and the backend after 5 s. Users see rare 502 errors. What is the fix?"
+    options:
+      - "Make the backend wait longer than the balancer"
+      - "Make the balancer wait longer than 60 s"
+      - "Turn off keep-alive on the client"
+      - "Use a certificate with a longer life"
+    answer: 0
+    explanation: "The balancer may reuse a connection that the backend is just closing. The side that reuses must be the first to give up."

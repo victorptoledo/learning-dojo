@@ -1,0 +1,46 @@
+questions:
+  - id: grpc-l4
+    prompt: "Ten gRPC clients reach four servers through a layer 4 balancer, and one server does most of the work. Why?"
+    options:
+      - "gRPC cannot be balanced"
+      - "The balancer's DNS is cached"
+      - "Three servers fail TLS"
+      - "It balances connections, not calls"
+    answer: 3
+    explanation: "Layer 4 balances connections, and each client puts all of its requests on a single HTTP/2 connection."
+  - id: xff-forged
+    prompt: "Behind exactly two proxies of yours, the app gets 'X-Forwarded-For: 10.9.9.9, 203.0.113.7, 198.51.100.20'. Which address is the client's?"
+    options:
+      - "203.0.113.7"
+      - "10.9.9.9"
+      - "198.51.100.20"
+      - "None of them"
+    answer: 0
+    explanation: "Your second proxy added 198.51.100.20 (your first proxy), and the first added 203.0.113.7, which it saw. The rest was sent by the client."
+  - id: timeout-order
+    prompt: "The balancer waits 30 s for a response and the application allows its database query 60 s. What goes wrong?"
+    options:
+      - "The query is cancelled at 30 s"
+      - "The balancer retries the query"
+      - "A 504 while the query goes on"
+      - "The client waits for 90 s"
+    answer: 2
+    explanation: "The outer step gives up first, and the inner one keeps working for nobody. Inner timeouts should be shorter."
+  - id: who-503
+    prompt: "Users get 503 during each deployment, and the application logs show no such request. Who answers, and why?"
+    options:
+      - "The application, out of memory"
+      - "The balancer, with no healthy backend"
+      - "The browser, from its cache"
+      - "DNS, with an empty answer"
+    answer: 1
+    explanation: "The request never reached the application: all the backends were failing their health checks at that moment."
+  - id: h3-loss
+    prompt: "On a mobile network with some packet loss, why can HTTP/3 feel faster than HTTP/2?"
+    options:
+      - "A loss only delays its own stream"
+      - "UDP packets are never lost on the air"
+      - "It does not encrypt the data"
+      - "It opens six connections"
+    answer: 0
+    explanation: "Over TCP, one lost segment holds back every stream; QUIC orders each stream separately."

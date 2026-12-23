@@ -41,7 +41,7 @@ of your choice.
   when you want more drill (Rust for now), spaced review of past quiz questions, and career paths
   that recommend your next step.
 - **Sidequests.** Optional projects built from an almost empty folder, at least one for every
-  phase of each of the 31 tracks, from N1 to N4 in difficulty, plus extras where a central block
+  phase of each of the 32 tracks, from N1 to N4 in difficulty, plus extras where a central block
   of a track needs a project of its own (PostgreSQL operations, web application security, Git
   team work, an internal platform with disaster recovery). Three of them are cross-track, and their stages run on different images: the Data Engineer daily sales
   pipeline (cleaned in Python, loaded and reported in PostgreSQL), the Backend URL shortener
@@ -63,7 +63,7 @@ of your choice.
 
 ### Tracks
 
-All 31 tracks are complete, with 916 nodes (lessons, katas and checkpoints) and 389 katas between them:
+All 32 tracks are complete, with 944 nodes (lessons, katas and checkpoints) and 401 katas between them:
 
 | Track | Teaches | Nodes | Katas | Katas run in |
 | :--- | :--- | ---: | ---: | :--- |
@@ -89,6 +89,7 @@ All 31 tracks are complete, with 916 nodes (lessons, katas and checkpoints) and 
 | API Design | HTTP, REST, errors, evolution, contracts | 30 | 12 | `dojo-java` (Spring Boot and MockMvc, plus an OpenAPI linter) |
 | Software Architecture | modularity, hexagonal, DDD, events, fitness functions | 27 | 12 | `dojo-java` (fitness functions over compiled classes) |
 | Computer Science | from bits and caches to compilers, computability and database internals | 30 | 13 | `dojo-python`, `dojo-rust` and `dojo-java` |
+| Computer Networking | Ethernet, IP, routing, TCP, DNS, TLS, firewalls, VPNs, BGP, cloud networks and troubleshooting | 28 | 12 | `dojo-python` (subnet planners, DNS and TLS parsers, firewalls, BGP and capture analysis in memory; sidequests over loopback) |
 | Cyber Security | defensive application and infrastructure security | 29 | 13 | `dojo-python`, `dojo-java` (JCA) and `dojo-linux` (bash, awk); defensive and offline |
 | Prompt Engineering | prompts for LLMs, from instructions to evals | 31 | 15 | `dojo-python` (prompt builders, parsers and eval harnesses; no model calls) |
 | Backend Developer | HTTP, auth, data, reliability | 31 | 14 | `dojo-java` |

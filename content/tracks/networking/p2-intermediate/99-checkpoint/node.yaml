@@ -1,0 +1,55 @@
+id: networking.p2.checkpoint
+kind: checkpoint
+status: draft
+title: "📋 Checkpoint 2: Transport and Names"
+summary: "Prove the transport and names phase: a quiz on UDP, TCP, congestion control and DNS, and an integration kata that builds a caching recursive resolver with referrals, aliases, failover and protection against poisoned glue."
+objectives:
+  - { id: o1, text: "Explain TCP connections, reliability and congestion control, and when UDP is the better choice", skills: [networking.transport, networking.tcp-performance] }
+  - { id: o2, text: "Build a recursive resolver that follows referrals, caches by TTL and survives failing or lying servers", skills: [networking.dns] }
+prerequisites: [networking.p2.dns-message]
+difficulty: 4
+estimated_minutes: 120
+xp: 350
+closes_phase: p2
+covers_skills: [networking.transport, networking.tcp-performance, networking.dns]
+lesson: lesson.md
+quiz: quiz.yaml
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Separate three jobs: finding the servers of the closest zone you know, asking them until one gives a usable reply, and following aliases. Which of them does the cache belong to? Get the first visible test to pass with no cache at all, then add answers, referrals and negative answers one by one.
+    - |-
+      Keep two dictionaries: answers by `(name, type)` and zones by name, each entry with its expiry time. A private exception for "nobody gave a usable reply" keeps the code flat: `resolve` turns it into `SERVFAIL`. Count queries down from 50 in an attribute that `resolve` resets, so that nested lookups for name servers share the same budget. For bailiwick, write `inside(name, zone)`: equal, or ends with `"." + zone`; everything is inside the root.
+    - |-
+      ```python
+      def _ask_zone(self, zone, name, rtype):
+          for address in self._addresses(zone):      # roots, glue, or a resolved name server
+              # spend one query of the budget, or fail
+              try:
+                  reply = self._query(address, name, rtype)
+              except TimeoutError:
+                  continue
+              # skip SERVFAIL and REFUSED
+              servers = [r for r in reply.authority if r.type == "NS"]
+              if reply.answers or reply.rcode == "NXDOMAIN" or not servers:
+                  return reply, None                 # final
+              child = servers[0].name
+              if ...:                                # inside the zone, longer, contains the name
+                  self._remember(zone, child, servers, reply.additional)
+                  return reply, child                # ask the child next
+          raise _Failed
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

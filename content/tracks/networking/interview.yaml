@@ -1,0 +1,259 @@
+# Technical interview questions for the networking track, written for the dojo.
+# The topics follow what public interview guides report as common (see sources);
+# the wording, key points and follow-ups are our own.
+sources:
+  - "https://dice.com/career-advice/network-engineer-interview-questions-how-to-prepare"
+  - "https://www.simplilearn.com/network-engineer-interview-questions-article"
+  - "https://interviewkickstart.com/interview-questions/roles/networking-interview-questions"
+  - "https://book.systemsapproach.org/"
+questions:
+  - id: url-to-page
+    level: junior
+    skills: [networking.foundations, networking.dns, networking.transport]
+    question: "What happens on the network between typing an https address and seeing the page?"
+    key_points:
+      - "DNS lookup through a resolver, with caches"
+      - "Routing decision, ARP for the gateway, then hop by hop"
+      - "TCP handshake, then TLS handshake (or QUIC, which joins them)"
+      - "HTTP request and response, more requests for assets, connection reuse"
+    follow_up: "Which of these steps costs the most time for a user on another continent, and how do you make it cheaper?"
+  - id: layers
+    level: junior
+    skills: [networking.foundations]
+    question: "Why are networks organised in layers? Give an example of a device or problem at layers 2, 3, 4 and 7."
+    key_points:
+      - "Each layer uses the one below and hides its details, so parts change independently"
+      - "Layer 2 switch and VLAN, layer 3 router, layer 4 port and firewall, layer 7 proxy"
+      - "Encapsulation: each layer adds its header"
+      - "The model helps to divide a problem, and real products cross layers"
+    follow_up: "Where would you put TLS, and why is the answer unclear?"
+  - id: switch-router
+    level: junior
+    skills: [networking.ethernet-switching, networking.routing]
+    question: "What is the difference between a switch and a router? Which addresses change along the path?"
+    key_points:
+      - "A switch forwards frames by MAC address within one network"
+      - "A router forwards packets by IP address between networks"
+      - "MAC addresses are rewritten at each hop; IP addresses stay, except with NAT"
+      - "TTL decreases at each router"
+    follow_up: "How does the sender know that it needs the router?"
+  - id: subnet-maths
+    level: junior
+    skills: [networking.ipv4-addressing]
+    question: "Given 172.16.37.200/21, what are the network, the broadcast address and the number of usable addresses? Explain how you do it."
+    key_points:
+      - "Network 172.16.32.0, broadcast 172.16.39.255, 2046 usable"
+      - "A /21 has blocks of 8 in the third octet"
+      - "The network address comes from an AND with the mask"
+      - "Cloud subnets reserve some more addresses"
+    follow_up: "How would you divide it into four equal subnets?"
+  - id: tcp-udp
+    level: junior
+    skills: [networking.transport]
+    question: "Compare TCP and UDP. When would you choose UDP?"
+    key_points:
+      - "TCP: connection, order, retransmission, flow and congestion control"
+      - "UDP: independent datagrams with no guarantee"
+      - "UDP for DNS, voice, games, and as the base of QUIC"
+      - "With UDP the application must handle loss and congestion"
+    follow_up: "Why did HTTP/3 choose UDP and not a new transport protocol?"
+  - id: refused-timeout
+    level: junior
+    skills: [networking.transport, networking.troubleshooting]
+    question: "What is the difference between 'connection refused' and 'connection timed out'? What do you check in each case?"
+    key_points:
+      - "Refused: a RST came back, so the host is reachable and the port is closed or rejected"
+      - "Timeout: nothing came back"
+      - "Refused: is the service running, and on which address and port?"
+      - "Timeout: firewall, security group, route there and back, wrong address"
+    follow_up: "Can a firewall cause 'refused'?"
+  - id: dns-records
+    level: junior
+    skills: [networking.dns]
+    question: "Explain what A, AAAA, CNAME, MX, NS and TXT records are for, and what TTL means."
+    key_points:
+      - "A and AAAA give addresses; CNAME is an alias"
+      - "MX names the mail servers; NS delegates a zone"
+      - "TXT carries SPF, DKIM and proofs of ownership"
+      - "TTL is how long a resolver may keep the answer"
+    follow_up: "You changed a record and some users still see the old site. Why, and what could you have done before?"
+  - id: private-nat
+    level: junior
+    skills: [networking.nat-firewalls, networking.ipv4-addressing]
+    question: "What are private addresses, and how does a home with one public address connect twenty devices?"
+    key_points:
+      - "RFC 1918 ranges are not routed on the internet"
+      - "The router rewrites source address and port, and keeps a table"
+      - "Replies are matched with the table"
+      - "New incoming connections need a port forward"
+    follow_up: "Is NAT a security measure?"
+  - id: handshake-teardown
+    level: mid
+    skills: [networking.transport]
+    question: "Describe how TCP opens and closes a connection. What are TIME_WAIT and CLOSE_WAIT, and which one points to a bug?"
+    key_points:
+      - "SYN, SYN-ACK, ACK with initial sequence numbers"
+      - "Each direction closes on its own with FIN and ACK"
+      - "TIME_WAIT on the side that closes first, normal, protects from old segments"
+      - "Many CLOSE_WAIT mean that the program never closes its socket"
+    follow_up: "A server cannot restart because the 'address is already in use'. What is going on?"
+  - id: throughput-latency
+    level: mid
+    skills: [networking.tcp-performance]
+    question: "A copy between continents reaches only 5 Mbit/s on a 1 Gbit/s link. How do you investigate and what can you do?"
+    key_points:
+      - "Throughput is limited by window divided by round trip time"
+      - "Check window scaling and buffers, then loss with ss -ti"
+      - "Loss with a long round trip hurts loss-based congestion control"
+      - "Parallel connections, larger buffers, BBR, or moving the data closer"
+    follow_up: "How would you tell a receiver limit from a congestion limit?"
+  - id: flow-congestion
+    level: mid
+    skills: [networking.tcp-performance]
+    question: "What is the difference between flow control and congestion control?"
+    key_points:
+      - "Flow control protects the receiver, with the advertised window"
+      - "Congestion control protects the network, with the congestion window"
+      - "The sender uses the smaller of the two"
+      - "Slow start, congestion avoidance, reaction to loss; CUBIC and BBR"
+    follow_up: "What is bufferbloat, and why does more buffer make it worse?"
+  - id: dns-failure
+    level: mid
+    skills: [networking.dns, networking.troubleshooting]
+    question: "Some users cannot resolve your domain and others can. How do you investigate?"
+    key_points:
+      - "Ask the authoritative servers directly, and compare them"
+      - "Compare several public resolvers and look at the TTL"
+      - "Check delegation and glue at the parent, and DNSSEC with a validating resolver"
+      - "Distinguish NXDOMAIN, SERVFAIL and timeout"
+    follow_up: "What does it mean if it works with checking disabled (dig +cd)?"
+  - id: sg-nacl
+    level: mid
+    skills: [networking.nat-firewalls, networking.datacenter-networks]
+    question: "Compare a stateful firewall and a stateless filter, using security groups and network ACLs as examples."
+    key_points:
+      - "Stateful remembers connections, so replies pass by themselves"
+      - "Stateless needs rules for both directions, with the ephemeral ports"
+      - "Security group per interface, allow only; ACL per subnet, ordered, with deny"
+      - "State has a cost: tables that fill up, asymmetric paths that break"
+    follow_up: "What happens to established connections when you remove an allow rule?"
+  - id: tls-handshake
+    level: mid
+    skills: [networking.tls]
+    question: "Walk through a TLS 1.3 handshake. What does each side prove, and what can an observer still see?"
+    key_points:
+      - "ClientHello with key share, SNI and ALPN; ServerHello; one round trip"
+      - "The server proves that it holds the private key of a certificate for that name"
+      - "Ephemeral keys give forward secrecy"
+      - "Visible: addresses, SNI without ECH, sizes and times"
+    follow_up: "Why is 0-RTT data dangerous for a POST request?"
+  - id: l4-l7
+    level: mid
+    skills: [networking.http-edge]
+    question: "Compare layer 4 and layer 7 load balancers. When do you choose each? What changes with gRPC?"
+    key_points:
+      - "Layer 4 balances connections, is fast and does not see the content"
+      - "Layer 7 ends TLS and routes by path or header, with retries"
+      - "Long HTTP/2 connections stick to one server behind layer 4, so gRPC needs per-request balancing"
+      - "How the client address is kept: PROXY protocol, X-Forwarded-For"
+    follow_up: "How do you take a server out without losing requests?"
+  - id: mtu-blackhole
+    level: mid
+    skills: [networking.vpn-tunnels, networking.troubleshooting]
+    question: "Small requests work through a VPN and large responses hang. Explain why, and how you confirm and fix it."
+    key_points:
+      - "The tunnel's headers reduce the MTU"
+      - "Packets with DF are dropped, and the ICMP 'too big' message is filtered"
+      - "Confirm with ping -M do and different sizes, or a capture with repeated large segments"
+      - "Lower the MTU, clamp the MSS, and allow the ICMP messages"
+    follow_up: "Why does the TCP handshake work in spite of the problem?"
+  - id: ipv6-plan
+    level: mid
+    skills: [networking.ipv6]
+    question: "How would you introduce IPv6 in a company that only has IPv4?"
+    key_points:
+      - "Dual stack at first, beginning with the public edge"
+      - "A /48 per site and a /64 per network, without counting hosts"
+      - "Firewall rules, monitoring and logs for both families"
+      - "NAT64 and DNS64 for IPv6-only networks; Happy Eyeballs in clients"
+    follow_up: "Which security problem exists today in networks that 'do not use IPv6'?"
+  - id: bgp-choice
+    level: senior
+    skills: [networking.dynamic-routing]
+    question: "How does BGP choose a route, and how do you influence incoming and outgoing traffic with two providers?"
+    key_points:
+      - "The longest prefix first, then local preference, AS path, origin, MED and so on"
+      - "Outgoing: local preference, fully under your control"
+      - "Incoming: prepending, communities, more specific prefixes, only hints"
+      - "Filters so that you never become transit"
+    follow_up: "You prepended five times and traffic still comes through the backup. Why?"
+  - id: bgp-security
+    level: senior
+    skills: [networking.dynamic-routing]
+    question: "Explain route hijacks and leaks. What do RPKI and other measures solve?"
+    key_points:
+      - "Hijack: someone else originates your prefix, often a more specific one"
+      - "Leak: a real route is announced to someone who should not receive it"
+      - "ROAs with a careful maxLength validate only the origin"
+      - "Prefix filters, maximum prefixes, BGP roles, ASPA in progress, and monitoring from outside"
+    follow_up: "Your prefix is being hijacked now. What do you do in the first hour?"
+  - id: ecmp-partial
+    level: senior
+    skills: [networking.datacenter-networks, networking.troubleshooting]
+    question: "In a leaf-spine network, about 1 in 8 connections between two racks fails. How do you find the reason?"
+    key_points:
+      - "ECMP hashes the 5-tuple, so each flow has a fixed path"
+      - "Vary the source port and see which ones fail every time"
+      - "Look for the common link in the failing paths, and at its error counters"
+      - "Take the link out by cost, confirm, then repair"
+    follow_up: "Why do retries by the application sometimes hide this and sometimes not?"
+  - id: k8s-path
+    level: senior
+    skills: [networking.datacenter-networks]
+    question: "Describe the path of a packet from a pod to a Service in the same cluster, and to an address on the internet."
+    key_points:
+      - "The Service address is rewritten to a pod on the node (iptables, IPVS, nftables or eBPF)"
+      - "Between nodes: overlay or native routing, depending on the CNI"
+      - "Leaving: translation to the node's address and perhaps again at a NAT gateway"
+      - "Network policies, conntrack, and DNS with search domains"
+    follow_up: "The cluster drops connections only under load. Which limits do you look at?"
+  - id: vpc-design
+    level: senior
+    skills: [networking.datacenter-networks, networking.network-operations, networking.ipv4-addressing]
+    question: "Design the network for a company with 30 cloud accounts, two regions and one data centre."
+    key_points:
+      - "An address plan without overlaps, with space to grow, in one source of truth"
+      - "Transit gateway or virtual WAN in place of a mesh of peerings"
+      - "Segmentation by environment, central or distributed egress, private endpoints"
+      - "Two independent connections with BGP to the data centre, tested failover, and the costs"
+    follow_up: "The company buys another one that uses the same 10.0.0.0/16. What now?"
+  - id: slow-app
+    level: senior
+    skills: [networking.troubleshooting]
+    question: "The application team says that the network is slow, and the network team says that it is the application. How do you settle it?"
+    key_points:
+      - "Define the symptom with numbers, and who is not affected"
+      - "Split the time: DNS, connection, TLS, first byte, transfer"
+      - "Captures at both ends: a quick ACK with a late answer is the application"
+      - "Retransmissions, zero window or many round trips point elsewhere"
+    follow_up: "What would you put in place so that the discussion does not happen again?"
+  - id: change-plan
+    level: senior
+    skills: [networking.network-operations]
+    question: "You must replace the core router of a site without an outage. How do you plan it?"
+    key_points:
+      - "Check the redundancy and the capacity of what remains"
+      - "Move the traffic away first with routing costs, and check"
+      - "Small steps with expected results, and a way back with a time limit"
+      - "Out-of-band access, communication, and monitoring from the user's side"
+    follow_up: "What if the way back also fails?"
+  - id: ddos
+    level: senior
+    skills: [networking.network-operations, networking.nat-firewalls]
+    question: "How do you prepare a public service for DDoS attacks?"
+    key_points:
+      - "Different kinds: volume, state (SYN flood) and application"
+      - "Volume must be stopped upstream: CDN, anycast, scrubbing"
+      - "Hide the origin, SYN cookies, rate limits, caching"
+      - "A runbook with contacts, and blackholing as the last resort"
+    follow_up: "How do you tell an attack from a successful campaign?"

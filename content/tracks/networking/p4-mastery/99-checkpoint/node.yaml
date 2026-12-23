@@ -1,0 +1,53 @@
+id: networking.p4.checkpoint
+kind: checkpoint
+status: draft
+title: "🏆 Final Exam: Networking"
+summary: "Close the track: a quiz over the advanced phases and an integration project that reviews a network change, checking the configuration, tracing every flow in both directions, and finding what breaks, what moves and what no longer survives a link failure."
+objectives:
+  - { id: o1, text: "Explain routing at scale, data centre networks, troubleshooting and operations, with the edge underneath", skills: [networking.dynamic-routing, networking.datacenter-networks, networking.troubleshooting, networking.network-operations] }
+  - { id: o2, text: "Predict the effect of a configuration change on every flow, with and without failures", skills: [networking.network-operations, networking.routing, networking.nat-firewalls] }
+prerequisites: [networking.p4.network-operations]
+difficulty: 5
+estimated_minutes: 150
+xp: 450
+closes_phase: p4
+covers_skills: [networking.dynamic-routing, networking.datacenter-networks, networking.troubleshooting, networking.network-operations, networking.tls, networking.http-edge]
+lesson: lesson.md
+quiz: quiz.yaml
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Do not start with `review`. If `trace(config, flow, down)` is right, everything after it is a comparison of two traces. What does the packet need to know at each step? Only two things: the link it is on, and the address it is looking for on that link.
+    - |-
+      In the loop of `trace`: a link that is down → `unreachable`; the target host on this link → `delivered`; no router with that address on this link → `unreachable`; a router already crossed → `loop`. Then the ACL, then the route. Choose the route with one `min` over tuples: minus the prefix length, connected before static, metric, next hop as a number. For `review`, compute "worked" and "working" once per flow in dictionaries.
+    - |-
+      ```python
+      def trace(config, flow, down=frozenset()):
+          source, target = config.hosts[flow.src], config.hosts[flow.dst]
+          dst = ip(target.address)
+          link = source.link
+          towards = dst if holds(source.address, dst) else source.gateway
+          crossed = []
+          while True:
+              if link in down:
+                  return Path("unreachable", crossed)
+              if towards == dst and target.link == link:
+                  return Path("delivered", crossed)
+              name = ...                       # the router with that address on this link
+              # unreachable, loop, denied, no route
+              link, towards = next_step(config.routers[name], dst, down)
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your kata is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.
