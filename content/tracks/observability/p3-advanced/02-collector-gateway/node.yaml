@@ -1,0 +1,47 @@
+id: observability.p3.collector-gateway
+kind: kata
+status: draft
+title: "Collector Gateway: One Place for Secrets, Sampling and Privacy"
+summary: "Write the configuration of a gateway: metrics from all spans before sampling, tail sampling, redaction, credentials from the environment and queues that survive an outage."
+objectives:
+  - { id: o1, text: "Wire receivers, processors, connectors and exporters into pipelines that hold together", skills: [observability.collector] }
+  - { id: o2, text: "Take span metrics before sampling, and redact before export", skills: [observability.collector, observability.sampling] }
+  - { id: o3, text: "Make exporters survive an outage without leaking credentials", skills: [observability.collector] }
+prerequisites: [observability.p3.collector]
+difficulty: 4
+estimated_minutes: 75
+xp: 350
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-devops, timeout_secs: 60 }
+  hints:
+    - |-
+      Draw the path of a span on paper before you write YAML. Where must it be counted, so that the metrics include the traces you throw away? One pipeline runs its processors for all its exporters, so how many trace pipelines do you need?
+    - |-
+      Two trace pipelines, joined by the `forward` connector: the first limits memory, drops health checks and exports to `span_metrics` and to `forward`; the second receives from `forward`, samples and redacts. A connector appears in the `exporters` of one pipeline and in the `receivers` of another.
+    - |-
+      ```yaml
+      service:
+        pipelines:
+          traces/in:
+            receivers: [otlp]
+            processors: [memory_limiter, filter/health]
+            exporters: [span_metrics, forward]
+          traces/sampled:
+            receivers: [forward]
+            processors: [tail_sampling, attributes/privacy]
+            exporters: [otlp_http/traces]
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your work is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-devops runner image
+    image: dojo-devops
+    why: The container with promtool, amtool and bats that checks the configuration katas offline.

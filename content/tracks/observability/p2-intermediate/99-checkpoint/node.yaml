@@ -1,0 +1,47 @@
+id: observability.p2.checkpoint
+kind: checkpoint
+status: draft
+title: "📋 Checkpoint 2: Intermediate"
+summary: "Prove the intermediate phase: a quiz on histograms, alerting, dashboards and tracing, and an integration kata that gives a queue worker its rules, alerts and dashboard."
+objectives:
+  - { id: o1, text: "Explain bucket interpolation, routing, dashboard design and context propagation in your own words", skills: [observability.histograms, observability.alerting, observability.dashboards, observability.tracing] }
+  - { id: o2, text: "Give a queue worker recording rules, symptom alerts that catch silence, and a dashboard as code", skills: [observability.alerting, observability.histograms, observability.dashboards, observability.promql, observability.what-to-measure] }
+prerequisites: [observability.p2.trace-context]
+difficulty: 4
+estimated_minutes: 90
+xp: 350
+closes_phase: p2
+covers_skills: [observability.histograms, observability.alerting, observability.dashboards, observability.tracing]
+lesson: lesson.md
+quiz: quiz.yaml
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-devops, timeout_secs: 90 }
+  hints:
+    - |-
+      Finish the rules before the dashboard, because the panels read them. A worker differs from a web service: which measurement reveals that it has stopped, when nothing fails and nothing is slow?
+    - |-
+      The failed ratio needs a zero when nothing failed, and no result when nothing was processed: `(failed or total * 0) / (total > 0)`. For the p95, keep `le` inside the `sum by`. `max by (job)` removes the instance from the alert's labels. In the dashboard, each panel needs `gridPos`, `fieldConfig.defaults.unit` and `targets[].expr`.
+    - |-
+      ```yaml
+      - alert: OrdersFailing
+        expr: job:orders_failed_per_processed:ratio_rate5m{job="orders"} > 0.05
+        for: 5m
+        keep_firing_for: 5m
+        labels: { severity: page, team: orders }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of orders are failing"
+          runbook_url: https://runbooks.example.com/orders-failing
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your work is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-devops runner image
+    image: dojo-devops
+    why: The container with promtool, amtool and bats that checks the configuration katas offline.

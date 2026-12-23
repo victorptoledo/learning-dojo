@@ -1,0 +1,46 @@
+id: observability.p0.red-report
+kind: kata
+status: draft
+title: "RED Report: From Raw Events to Three Numbers"
+summary: "Turn a stream of request events into rate, error ratio and percentiles per route, and see what the mean was hiding."
+objectives:
+  - { id: o1, text: "Compute rate, error ratio and nearest-rank percentiles from raw events", skills: [observability.what-to-measure] }
+  - { id: o2, text: "Rank routes by what users feel instead of by volume", skills: [observability.what-to-measure, observability.signals] }
+prerequisites: [observability.p0.what-to-measure]
+difficulty: 2
+estimated_minutes: 40
+xp: 200
+lesson: lesson.md
+kata:
+  statement: kata/README.md
+  starter: kata/starter
+  tests: kata/tests
+  reference: kata/reference
+  runner: { image: dojo-python, timeout_secs: 60 }
+  hints:
+    - |-
+      Take the functions in order: each one uses the one before. For `percentile`, sort first, then ask which position (counting from 1) the definition gives, and what index that is in Python.
+    - |-
+      `math.ceil(p / 100 * len(values))` gives the position from 1, and it must be at least 1 for `p = 0`. In `parse`, `json.loads` raises `ValueError` for a broken line; a line can also be valid JSON but not an event. Group the events in a dict of lists by route before computing anything.
+    - |-
+      ```python
+      def red(events, window_seconds):
+          routes = {}
+          for event in events:
+              routes.setdefault(event["route"], []).append(event)
+          report = {}
+          for route, group in routes.items():
+              durations = [event["duration_ms"] for event in group]
+              failed = ...  # how many have a status of 500 or more
+              report[route] = {"rate": len(group) / window_seconds, ...}
+          return report
+      ```
+requirements:
+  - kind: docker-engine
+    name: Docker Desktop running
+    why: Your work is checked inside a container.
+    install_hint: "install Docker Desktop (winget install Docker.DockerDesktop) and start it"
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The Python 3.15 container with pytest and ruff that runs the grading tests.

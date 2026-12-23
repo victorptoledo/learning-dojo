@@ -1,0 +1,28 @@
+# One in eight orders fails. Durations: 60% up to 1 s, 90% up to 5 s, all up to 10 s.
+rule_files: [../orders.rules.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'orders_processed_total{job="orders", instance="a", result="ok"}'
+        values: '0+7x40'
+      - series: 'orders_processed_total{job="orders", instance="b", result="failed"}'
+        values: '0+1x40'
+      - series: 'order_duration_seconds_bucket{job="orders", instance="a", le="1.0"}'
+        values: '0+6x40'
+      - series: 'order_duration_seconds_bucket{job="orders", instance="a", le="5.0"}'
+        values: '0+9x40'
+      - series: 'order_duration_seconds_bucket{job="orders", instance="a", le="10.0"}'
+        values: '0+10x40'
+      - series: 'order_duration_seconds_bucket{job="orders", instance="a", le="+Inf"}'
+        values: '0+10x40'
+    promql_expr_test:
+      - expr: round(job:orders_processed:rate5m, 0.0001)
+        eval_time: 15m
+        exp_samples: [{ labels: '{job="orders"}', value: 0.2667 }]
+      - expr: round(job:orders_failed_per_processed:ratio_rate5m, 0.0001)
+        eval_time: 15m
+        exp_samples: [{ labels: '{job="orders"}', value: 0.125 }]
+      - expr: round(job:order_duration_seconds:p95_5m, 0.01)
+        eval_time: 15m
+        exp_samples: [{ labels: '{job="orders"}', value: 7.5 }]

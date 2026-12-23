@@ -1,0 +1,45 @@
+# Rules and alerts of the orders worker (see README.md).
+groups:
+  - name: orders-recordings
+    interval: 30s
+    rules:
+      - record: job:orders_processed:rate5m
+        expr: sum by (job) (rate(orders_processed_total{job="orders"}[5m]))
+      - record: job:orders_failed_per_processed:ratio_rate5m
+        expr: |
+          (
+            sum by (job) (rate(orders_processed_total{job="orders", result="failed"}[5m]))
+              or
+            job:orders_processed:rate5m * 0
+          )
+            /
+          (job:orders_processed:rate5m > 0)
+      - record: job:order_duration_seconds:p95_5m
+        expr: |
+          histogram_quantile(0.95,
+            sum by (job, le) (rate(order_duration_seconds_bucket{job="orders"}[5m])))
+
+  - name: orders-alerts
+    rules:
+      - alert: OrdersFailing
+        expr: job:orders_failed_per_processed:ratio_rate5m{job="orders"} > 0.05
+        for: 5m
+        keep_firing_for: 5m
+        labels: { severity: page, team: orders }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of orders are failing"
+          runbook_url: https://runbooks.example.com/orders-failing
+      - alert: OrdersStuck
+        expr: max by (job) (orders_oldest_message_age_seconds{job="orders"}) > 600
+        for: 2m
+        labels: { severity: page, team: orders }
+        annotations:
+          summary: the oldest order has waited more than 10 minutes
+          runbook_url: https://runbooks.example.com/orders-stuck
+      - alert: OrdersMetricsMissing
+        expr: absent(orders_processed_total{job="orders"})
+        for: 10m
+        labels: { severity: page, team: orders }
+        annotations:
+          summary: no metrics from the orders worker
+          runbook_url: https://runbooks.example.com/orders-missing

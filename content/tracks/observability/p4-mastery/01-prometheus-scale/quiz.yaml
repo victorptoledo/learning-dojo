@@ -1,0 +1,59 @@
+questions:
+  - id: pair-dupes
+    prompt: "Two identical Prometheus servers fire the same alert. Why does the person on call get one message?"
+    options:
+      - "One of them is passive until the other fails"
+      - "They elect a leader before they send alerts"
+      - "The second waits for the first to resolve it"
+      - "The Alertmanager cluster removes duplicates"
+    answer: 3
+    explanation: "The servers do not know each other. Both send, and Alertmanager deduplicates."
+  - id: disk-size
+    prompt: "1,000,000 series are scraped every 60 s and kept for 10 days (864,000 s), at 1.5 bytes per sample. About how much disk is that?"
+    options:
+      - "About 2 GB"
+      - "About 220 GB"
+      - "About 22 GB"
+      - "About 1.3 TB"
+    answer: 2
+    explanation: "1,000,000 / 60 × 864,000 × 1.5 is about 21.6 GB."
+  - id: federation
+    prompt: "What is a good use of federation?"
+    options:
+      - "Copying all series to one server"
+      - "Pulling a few recorded aggregates"
+      - "Replacing the pair for availability"
+      - "Storing raw data for two years"
+    answer: 1
+    explanation: "Federating everything makes one server carry the load of all."
+  - id: local-alerts
+    prompt: "Why evaluate critical alerts in the Prometheus next to the service?"
+    options:
+      - "They use less memory than recording rules do"
+      - "They still work if the central path is broken"
+      - "They need no Alertmanager to reach a phone"
+      - "They can read logs and traces as well there"
+    answer: 1
+    explanation: "The fewer dependencies an alert has, the more likely it is to arrive on a bad day."
+  - id: ksm
+    prompt: "Which source tells you that a Deployment wants 5 replicas and only 3 are available?"
+    answers: ["kube-state-metrics", "kube state metrics"]
+    explanation: "It turns the state of Kubernetes objects into metrics. cAdvisor measures container use."
+  - id: churn
+    prompt: "The number of pods is constant, but memory grows with every deployment. What is it?"
+    options:
+      - "Series churn: new pods bring new series"
+      - "A leak in the write-ahead log of the disk"
+      - "A retention time that is set far too long"
+      - "Duplicates from the second Prometheus"
+    answer: 0
+    explanation: "The old series stay in the head for hours next to the new ones."
+  - id: agent-mode
+    prompt: "What does Prometheus in agent mode not do?"
+    options:
+      - "Discover and scrape its targets"
+      - "Forward samples with remote write"
+      - "Buffer data while the store is down"
+      - "Evaluate rules and answer queries"
+    answer: 3
+    explanation: "It only collects and forwards, so its alerts must be evaluated elsewhere."

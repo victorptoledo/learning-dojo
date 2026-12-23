@@ -1,0 +1,24 @@
+id: observability.p3.collector
+kind: lesson
+status: draft
+title: "The OpenTelemetry Collector: Pipelines You Control"
+summary: "Receivers, processors, exporters and connectors, in which order and why, agents and gateways, and what happens to data when a backend is down."
+objectives:
+  - { id: o1, text: "Read and write a Collector configuration with pipelines per signal", skills: [observability.collector] }
+  - { id: o2, text: "Order processors, batch in the exporter and survive a backend outage", skills: [observability.collector] }
+  - { id: o3, text: "Choose between agent and gateway, and watch the Collector itself", skills: [observability.collector] }
+prerequisites: [observability.p2.checkpoint]
+difficulty: 4
+estimated_minutes: 55
+xp: 300
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: "Your company sends traces and logs from 30 services straight to a vendor. The key is in every repository, a customer's document number leaked in a span attribute, and last month a two-hour vendor outage lost everything. Design the Collector deployment: layers, components and their order per pipeline, how the outage would go this time, and which metrics of the Collector you would alert on."
+  criteria:
+    - "The key exists only in the gateway"
+    - "The attribute is removed or replaced in a processor, before export"
+    - "The order starts with memory_limiter, and batching is in the exporter's queue"
+    - "The queue is on disk (or uses a broker) and is sized for two hours with a calculation"
+    - "There are alerts for refused data, failed sends or a filling queue"

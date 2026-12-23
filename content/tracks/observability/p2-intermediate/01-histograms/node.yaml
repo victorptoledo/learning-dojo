@@ -1,0 +1,24 @@
+id: observability.p2.histograms
+kind: lesson
+status: draft
+title: "Histograms and Percentiles: Classic and Native"
+summary: "How histogram_quantile guesses inside a bucket, how to choose buckets, what native histograms change, and why a threshold ratio often beats a percentile."
+objectives:
+  - { id: o1, text: "Compute and read percentiles from classic histograms, with their error", skills: [observability.histograms, observability.promql] }
+  - { id: o2, text: "Choose bucket bounds from the decisions they must support", skills: [observability.histograms] }
+  - { id: o3, text: "Say what native histograms change and how to migrate", skills: [observability.histograms, observability.prometheus-model] }
+prerequisites: [observability.p1.checkpoint]
+difficulty: 3
+estimated_minutes: 50
+xp: 250
+lesson: lesson.md
+bridges: bridges
+quiz: quiz.yaml
+exercise:
+  task: "A payments API has the default buckets 0.005 to 10 s. Its objective is that 99% of payments finish in 800 ms, and most take between 300 and 600 ms. Propose new buckets, write the query that measures the objective and the one for a p99 panel, and say what you would gain or lose with native histograms."
+  criteria:
+    - "0.8 is a bucket bound"
+    - "There are more bounds between 0.3 and 1 than elsewhere, and about ten in total"
+    - "The objective is measured as the le=\"0.8\" rate divided by the count rate"
+    - "The p99 query keeps le and takes the rate before the sum"
+    - "It names one gain (one series, no bounds) and one loss (the share under 0.8 is interpolated) of native histograms"

@@ -1,0 +1,20 @@
+# A tiny route fails always and a busy one never: the job's ratio follows the requests.
+rule_files: [../red.rules.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'http_requests_total{job="shop", instance="a", route="/rare", code="503"}'
+        values: '0+3x40'
+      - series: 'http_requests_total{job="shop", instance="a", route="/busy", code="200"}'
+        values: '0+297x40'
+      - series: 'http_requests_total{job="blog", instance="z", route="/", code="200"}'
+        values: '0+30x40'
+    promql_expr_test:
+      - expr: round(job:http_errors_per_request:ratio_rate5m, 0.0001)
+        eval_time: 15m
+        exp_samples:
+          - labels: '{job="shop"}'
+            value: 0.01
+          - labels: '{job="blog"}'
+            value: 0

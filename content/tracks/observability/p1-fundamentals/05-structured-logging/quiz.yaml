@@ -1,0 +1,59 @@
+questions:
+  - id: constant-message
+    prompt: "Why should the message be \"payment failed\", with the order number in a field?"
+    options:
+      - "So the line takes less space on the disk"
+      - "So the order number is encrypted at rest"
+      - "So the log level can be left out of it"
+      - "So the events can be counted and grouped"
+    answer: 3
+    explanation: "A constant message is a key. A different text for each order cannot be grouped."
+  - id: wrong-password
+    prompt: "A customer types a wrong password. Which level fits?"
+    answers: ["info"]
+    explanation: "It is a normal event and nobody has to act. Many of them at once are a matter for a metric and an alert."
+  - id: wide-event
+    prompt: "What does one wide event per request give you that ten narrow lines do not?"
+    options:
+      - "A smaller number of fields in every document"
+      - "Protection from losing the events in a crash"
+      - "Slicing by several fields at once, with no join"
+      - "The exact order of the calls between services"
+    answer: 2
+    explanation: "All the context of the request sits together. For the order and timing of calls, use a trace."
+  - id: stale-context
+    prompt: "Some events of customer B carry the trace ID of customer A. What is the likely bug?"
+    options:
+      - "Two services generated the same random identifier"
+      - "Context was not cleared when the request ended"
+      - "The log shipper mixed the lines of two hosts"
+      - "The clock of one of the servers was running late"
+    answer: 1
+    explanation: "Pooled threads keep their context until someone clears it."
+  - id: injection
+    prompt: "A user name containing a line feed produced a fake \"login ok\" line in a text log. What prevents it?"
+    options:
+      - "A shorter retention for the log files"
+      - "A JSON encoder that escapes the value"
+      - "A higher log level for login events"
+      - "A longer regular expression in the search"
+    answer: 1
+    explanation: "Encoding turns the line feed into \\n inside the value."
+  - id: log-once
+    prompt: "An exception is logged with its stack trace by four layers. What is the better rule?"
+    options:
+      - "Log it once, where it is handled"
+      - "Log it only in the lowest layer"
+      - "Log it at debug in all the layers"
+      - "Log it once per hour and per host"
+    answer: 0
+    explanation: "Lower layers add context and rethrow; whoever decides what happens next writes the event."
+  - id: high-cardinality
+    prompt: "Is it a problem to put order_id in a log event, as it is in a metric label?"
+    options:
+      - "Yes: each new value creates a new series"
+      - "Yes: identifiers are always personal data"
+      - "No: log stores remove duplicated fields"
+      - "No: events are stored one by one anyway"
+    answer: 3
+    explanation: "An event costs its size. A label costs a series for every distinct value."

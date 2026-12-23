@@ -1,0 +1,54 @@
+questions:
+  - id: keep-le
+    prompt: "histogram_quantile(0.95, sum by (route) (rate(x_bucket[5m]))) returns nothing for a classic histogram. What is missing?"
+    answers: ["le", "the le label", "le in the by clause", "by (le, route)"]
+    explanation: "Without le the buckets are mixed into one number and there is no distribution left."
+  - id: interpolate
+    prompt: "A bucket from 0.2 to 0.4 holds 20 observations and the wanted rank is the 5th of them. What does Prometheus answer, in seconds?"
+    answers: ["0.25"]
+    explanation: "It assumes an even spread: 0.2 + 0.2 × 5/20 = 0.25."
+  - id: stuck-top
+    prompt: "A p99 graph sits at exactly 5 s for an hour, and 5 is the highest finite bucket. What do you conclude?"
+    options:
+      - "The real p99 is 5 s sharp"
+      - "The scrape stopped working"
+      - "The service has a 5 s timeout"
+      - "The real p99 is 5 s or more"
+    answer: 3
+    explanation: "When the rank falls in +Inf, the answer is the highest finite bound. A timeout is possible, but this does not show it."
+  - id: slo-bound
+    prompt: "Your objective is \"95% of searches under 200 ms\". What do you want from the classic histogram?"
+    options:
+      - "A bucket bound at the p95 value"
+      - "Twice as many buckets as before"
+      - "A bucket bound at exactly 0.2"
+      - "A bound at zero and one at 0.95"
+    answer: 2
+    explanation: "With a bound at the threshold, the share under it is exact."
+  - id: native-gain
+    prompt: "What do native histograms save compared with classic ones?"
+    options:
+      - "The need to use rate on them"
+      - "A series for each bucket"
+      - "The count of all observations"
+      - "The need to have any labels"
+    answer: 1
+    explanation: "The whole distribution lives in one series, with only the used buckets stored."
+  - id: summary-limit
+    prompt: "Why can a summary's p99 not describe a service with ten instances?"
+    options:
+      - "Summaries only keep the last observation"
+      - "Percentiles cannot be combined afterwards"
+      - "Prometheus rejects summaries with labels"
+      - "The ten clocks are never synchronised"
+    answer: 1
+    explanation: "Each process computed its own percentile and threw the distribution away."
+  - id: exemplar
+    prompt: "What does an exemplar add to a histogram?"
+    options:
+      - "A trace ID of one real observation"
+      - "The exact p99 of the last five minutes"
+      - "A second set of wider, safer buckets"
+      - "The name of the instance that is slowest"
+    answer: 0
+    explanation: "It leads from a bucket to a request that landed in it."

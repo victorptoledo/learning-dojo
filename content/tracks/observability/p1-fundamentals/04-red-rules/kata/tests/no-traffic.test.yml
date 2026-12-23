@@ -1,0 +1,22 @@
+# Nobody calls the service: rates are 0 and the ratios have no sample, instead of NaN.
+rule_files: [../red.rules.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'http_requests_total{job="shop", instance="a", route="/pay", code="200"}'
+        values: '500x40'
+      - series: 'http_requests_total{job="shop", instance="a", route="/pay", code="500"}'
+        values: '5x40'
+    promql_expr_test:
+      - expr: job_route:http_requests:rate5m
+        eval_time: 15m
+        exp_samples:
+          - labels: 'job_route:http_requests:rate5m{job="shop", route="/pay"}'
+            value: 0
+      - expr: job_route:http_errors_per_request:ratio_rate5m
+        eval_time: 15m
+        exp_samples: []
+      - expr: job:http_errors_per_request:ratio_rate5m
+        eval_time: 15m
+        exp_samples: []
