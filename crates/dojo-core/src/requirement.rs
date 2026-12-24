@@ -3,15 +3,13 @@
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RequirementKind {
-    /// A command-line tool, found by running it with `version_args`.
+    /// One of the `KNOWN_TOOLS`. Content only names it: what runs on the learner's
+    /// machine comes from that list.
     Tool {
         command: String,
-        version_args: Vec<String>,
         min_version: Option<String>,
         /// Shown when the tool is missing: tools are installed by the learner.
         install_hint: String,
-        /// Command that updates the tool (e.g. `rustup update stable`).
-        update: Option<Vec<String>>,
     },
     /// A VS Code extension, installed and updated through the `code` command.
     VsCodeExtension { id: String },
@@ -30,6 +28,74 @@ pub struct Requirement {
     /// Required items block the node until satisfied; optional ones only advise.
     pub required: bool,
     pub kind: RequirementKind,
+}
+
+/// A command-line tool the dojo may run on the learner's machine, outside Docker.
+#[derive(Debug, PartialEq, Eq)]
+pub struct KnownTool {
+    pub command: &'static str,
+    /// Arguments that print the version.
+    pub version_args: &'static [&'static str],
+    /// Program and arguments that update the tool.
+    pub update: Option<&'static [&'static str]>,
+}
+
+const fn known(command: &'static str) -> KnownTool {
+    KnownTool {
+        command,
+        version_args: &["--version"],
+        update: None,
+    }
+}
+
+/// Every program content may ask for (D094). It is code, not content, on purpose: opening
+/// a node runs these on the learner's machine, so a content file must not add one.
+pub const KNOWN_TOOLS: [KnownTool; 6] = [
+    KnownTool {
+        update: Some(&["rustup", "update", "stable"]),
+        ..known("cargo")
+    },
+    known("cmake"),
+    KnownTool {
+        version_args: &["version"],
+        ..known("go")
+    },
+    known("java"),
+    known("node"),
+    known("uv"),
+];
+
+/// Every VS Code extension the dojo may install (D094): an extension runs code on the
+/// learner's machine too.
+pub const KNOWN_EXTENSIONS: [&str; 10] = [
+    "golang.go",
+    "ms-python.python",
+    "ms-vscode.cmake-tools",
+    "ms-vscode.cpptools",
+    "rust-lang.rust-analyzer",
+    "tamasfe.even-better-toml",
+    "typescriptteam.native-preview",
+    "vadimcn.vscode-lldb",
+    "vmware.vscode-boot-dev-pack",
+    "vscjava.vscode-java-pack",
+];
+
+pub fn known_tool(command: &str) -> Option<&'static KnownTool> {
+    KNOWN_TOOLS.iter().find(|tool| tool.command == command)
+}
+
+pub fn is_known_extension(id: &str) -> bool {
+    KNOWN_EXTENSIONS.contains(&id)
+}
+
+/// Whether `image` has the name of an image built from `runner-images/<name>`.
+pub fn is_runner_image(image: &str) -> bool {
+    image.strip_prefix("dojo-").is_some_and(|name| {
+        !name.is_empty()
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    })
 }
 
 impl Requirement {
@@ -112,6 +178,26 @@ mod tests {
                 ("codelldb".to_string(), false),
             ]
         );
+    }
+
+    #[test]
+    fn only_listed_programs_and_dojo_images_are_known() {
+        assert_eq!(known_tool("go").unwrap().version_args, ["version"]);
+        for command in ["", "git", "powershell", "Cargo", "cargo.exe", "./cargo"] {
+            assert!(known_tool(command).is_none(), "{command}");
+        }
+        assert!(is_known_extension("golang.go"));
+        assert!(!is_known_extension("someone.golang"));
+        assert!(is_runner_image("dojo-rust"));
+        for image in [
+            "dojo-",
+            "rust",
+            "dojo-rust:latest",
+            "x/dojo-rust",
+            "dojo-../x",
+        ] {
+            assert!(!is_runner_image(image), "{image}");
+        }
     }
 
     #[test]

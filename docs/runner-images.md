@@ -9,8 +9,10 @@ the Prepare screen builds a missing one on demand. Why Docker: [D009](adr/D009-k
 - **One result format.** Each image prints its results in the `cargo test` format
   (`test name ... ok|FAILED` plus failure blocks), so `dojo-runner` has a single parser.
 - **Offline.** Every check runs with `--network none --cpus 2 --memory 1g --pids-limit 256
-  --cap-drop ALL --security-opt=no-new-privileges`, as user `dojo` (uid 10001), killed after the
-  kata's `timeout_secs`. Libraries and tools are baked in when the image is built; tools downloaded
+  --cap-drop ALL --security-opt=no-new-privileges --log-driver none`, as user `dojo` (uid 10001),
+  killed after the kata's `timeout_secs`. The image's command runs under `timeout` (so every image
+  needs coreutils), which ends the container a few seconds later even if the dojo is gone. Of a very
+  long output only the first and last 2 MiB are kept. Libraries and tools are baked in when the image is built; tools downloaded
   from the internet are pinned by SHA-256.
 - **Hidden tests stay hidden.** The check runs on a staged copy of the learner's folder plus the
   grading tests, never in the workspace itself.
@@ -50,7 +52,9 @@ Docker katas cannot run their subject inside a container without privileges, so 
 of their own ([D026](adr/D026-images-for-docker-sql-python.md)): the learner's `Dockerfile` is built
 on the host engine with no network and a throwaway tag, run once with no network, no capabilities
 and small limits, and then `dojo-docker` checks what was observed. The image and container are
-removed afterwards. The Docker socket is never mounted into learner code.
+removed afterwards. The Docker socket is never mounted into learner code. If the dojo is
+killed halfway, a loop in the learner's container ends after 600 s of CPU time; one that is only
+waiting stays (at most 256 MB) until a dojo is open again.
 
 ## Trying a kata by hand
 

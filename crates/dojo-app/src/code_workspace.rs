@@ -227,9 +227,7 @@ pub fn open_in_vscode(
     }
     fs::create_dir_all(solutions_dir)?;
     let mut code_workspace = for_dojo(content_dir, solutions_dir)?;
-    if let Ok(loaded) = dojo_content::load(content_dir) {
-        code_workspace.name_folders(&loaded.catalog);
-    }
+    code_workspace.name_folders(&dojo_content::load(content_dir)?.catalog);
     let path = code_workspace.write()?;
     editor
         .open_file(&path)

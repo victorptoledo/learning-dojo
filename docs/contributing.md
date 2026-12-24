@@ -19,7 +19,17 @@ On Windows `.\dojo <args>` does the same as `cargo run --release --bin dojo -- <
 copy of the binary, so an open dojo never blocks a build. `--dev` lets you tick and undo any node
 while testing.
 
-There is no CI yet: run the checks above before every merge.
+CI runs formatting, clippy, the tests (on Linux and Windows) and `content validate` on every pull
+request. `verify-katas` and the tests that need Docker stay local:
+
+```bash
+cargo test -p dojo-runner -- --ignored                   # needs Docker and the runner images
+```
+
+Review a content pull request as code, and run `content validate` on it before opening it in the editor: a starter's build files (`build.rs`, `.cargo/config.toml`,
+`conftest.py`, `package.json` scripts) run on your machine when you test the kata outside Docker, and
+rust-analyzer runs some of them when the kata opens. What opening a
+node runs is a closed list in `dojo-core` ([D094](adr/D094-closed-list-of-host-programs.md)).
 
 ## Where to change what
 

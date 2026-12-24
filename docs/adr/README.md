@@ -52,6 +52,7 @@ Statuses: **accepted**, **superseded** (by a later record), **discarded** (dropp
 |---|---|---|---|
 | [D009](D009-katas-run-in-docker.md) | Katas run in Docker from day one | accepted | 2026-11-14 |
 | [D015](D015-environment-preparation-per-step.md) | Environment preparation per step | accepted | 2026-11-14 |
+| [D094](D094-closed-list-of-host-programs.md) | Closed list of programs content may run on the host | accepted | 2026-12-24 |
 | [D020](D020-java-runner-image.md) | Java 25 and Spring Boot 4 on the dojo-java image | accepted | 2026-11-14 |
 | [D021](D021-dojo-java-library-sets-by-pom.md) | dojo-java library sets chosen by the kata pom | accepted | 2026-11-14 |
 | [D023](D023-bash-katas-tested-with-bats.md) | Bash katas tested with bats on dojo-linux | accepted | 2026-11-14 |

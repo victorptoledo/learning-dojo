@@ -40,7 +40,8 @@ pub use quiz::{
     RETRY_PAUSE_MINUTES,
 };
 pub use requirement::{
-    Requirement, RequirementKind, merge as merge_requirements, version_at_least,
+    KnownTool, Requirement, RequirementKind, is_known_extension, is_runner_image, known_tool,
+    merge as merge_requirements, version_at_least,
 };
 pub use review::{Card, ReviewItem};
 pub use sidequest::{

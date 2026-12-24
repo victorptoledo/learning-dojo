@@ -44,3 +44,27 @@ jobs:
           cargo test --workspace
       - name: Content rules
         run: cargo run --quiet --bin dojo -- content validate --strict
+
+  # The dojo is used on Windows, and part of its code only compiles there.
+  windows:
+    name: tests on Windows
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: Tests
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@example.com"
+          cargo test --workspace

@@ -174,10 +174,8 @@ mod tests {
             required,
             kind: RequirementKind::Tool {
                 command: command.into(),
-                version_args: vec![],
                 min_version: None,
                 install_hint: format!("install {command}"),
-                update: None,
             },
         }
     }

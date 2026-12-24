@@ -33,16 +33,16 @@ impl SqliteStore {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
-        Self::prepare(Connection::open(path)?)
+        Self::prepare(Connection::open(path)?, Some(path))
     }
 
     pub fn open_in_memory() -> Result<Self, StoreError> {
-        Self::prepare(Connection::open_in_memory()?)
+        Self::prepare(Connection::open_in_memory()?, None)
     }
 
-    fn prepare(mut connection: Connection) -> Result<Self, StoreError> {
+    fn prepare(mut connection: Connection, path: Option<&Path>) -> Result<Self, StoreError> {
         connection.pragma_update(None, "foreign_keys", true)?;
-        migrations::apply(&mut connection)?;
+        migrations::apply(&mut connection, path)?;
         Ok(Self { connection })
     }
 
