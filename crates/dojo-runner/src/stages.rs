@@ -46,7 +46,10 @@ pub fn copy_missing(from: &Path, to: &Path) -> io::Result<()> {
         if entry.file_type()?.is_dir() {
             copy_missing(&entry.path(), &target)?;
         } else if !target.exists() {
-            fs::copy(entry.path(), target)?;
+            // Renamed at the end, so half a file is never taken for the learner's.
+            let partial = to.join(format!(".{}.partial", entry.file_name().to_string_lossy()));
+            fs::copy(entry.path(), &partial)?;
+            fs::rename(&partial, target)?;
         }
     }
     Ok(())

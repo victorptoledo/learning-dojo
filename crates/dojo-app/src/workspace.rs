@@ -130,7 +130,9 @@ impl Workspace {
         Ok(prepared)
     }
 
-    /// Copies the starter the first time; never overwrites an existing solution.
+    /// Copies the starter the first time; never overwrites an existing solution. The copy
+    /// is made next to `kata_dir` and renamed at the end, so an interrupted one is never
+    /// taken for a kata folder.
     pub fn prepare(&self, kata: &Kata, kata_dir: &Path) -> Result<Prepared> {
         if kata_dir.exists() {
             let statement = kata_dir.join(STATEMENT_FILE);
@@ -140,10 +142,18 @@ impl Workspace {
             }
             return Ok(Prepared::AlreadyThere);
         }
-        copy_dir(&kata.starter_dir, kata_dir)
+        let name = kata_dir.file_name().unwrap_or_default().to_string_lossy();
+        let partial = kata_dir.with_file_name(format!(".{name}.partial"));
+        if partial.exists() {
+            std::fs::remove_dir_all(&partial)
+                .with_context(|| format!("cannot remove {}", partial.display()))?;
+        }
+        copy_dir(&kata.starter_dir, &partial)
+            .with_context(|| format!("cannot create {}", partial.display()))?;
+        std::fs::write(partial.join(STATEMENT_FILE), &kata.statement)
+            .with_context(|| format!("cannot write the statement in {}", partial.display()))?;
+        rename_folder(&partial, kata_dir)
             .with_context(|| format!("cannot create {}", kata_dir.display()))?;
-        std::fs::write(kata_dir.join(STATEMENT_FILE), &kata.statement)
-            .with_context(|| format!("cannot write the statement in {}", kata_dir.display()))?;
         Ok(Prepared::Created)
     }
 
@@ -211,6 +221,18 @@ pub fn sidequest_readme(quest: &Sidequest, passed: usize) -> String {
         ));
     }
     text
+}
+
+/// Renames a folder that was just written. On Windows an antivirus or an indexer may still
+/// hold one of its files for a moment, so a refusal is tried again for up to a second.
+fn rename_folder(from: &Path, to: &Path) -> std::io::Result<()> {
+    for _ in 0..10 {
+        if std::fs::rename(from, to).is_ok() {
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    std::fs::rename(from, to)
 }
 
 fn relative_kata_path(track: &Track, phase: &Phase, node: &Node) -> PathBuf {
@@ -292,6 +314,26 @@ mod tests {
             fs::read_to_string(kata_dir.join("src/lib.rs")).unwrap(),
             "my solution"
         );
+    }
+
+    #[test]
+    fn a_copy_interrupted_halfway_is_started_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let kata = kata_with_starter(dir.path());
+        let workspace = Workspace::new(&dir.path().join("ws"));
+        let kata_dir = workspace.root().join("rust/p0/hello");
+        let partial = workspace.root().join("rust/p0/.hello.partial");
+        fs::create_dir_all(&partial).unwrap();
+        fs::write(partial.join("half.rs"), "half a file").unwrap();
+
+        assert_eq!(
+            workspace.prepare(&kata, &kata_dir).unwrap(),
+            Prepared::Created
+        );
+
+        assert!(kata_dir.join("src/lib.rs").is_file());
+        assert!(!kata_dir.join("half.rs").exists());
+        assert!(!partial.exists());
     }
 
     #[test]
