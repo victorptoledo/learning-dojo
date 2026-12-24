@@ -278,7 +278,7 @@ fn handle_exam_key(app: &mut App, code: KeyCode) {
         KeyCode::Right | KeyCode::Char('n' | 'N') => app.exam_step(1),
         KeyCode::Left | KeyCode::Char('p' | 'P') => app.exam_step(-1),
         KeyCode::Char(c @ '1'..='4') => app.exam_answer(c as usize - '1' as usize),
-        KeyCode::Char(c @ ('a' | 'b' | 'c' | 'd')) => app.exam_answer(c as usize - 'a' as usize),
+        KeyCode::Char(c @ 'a'..='d') => app.exam_answer(c as usize - 'a' as usize),
         KeyCode::Char('f' | 'F') => app.exam_finish(),
         _ => {}
     }
