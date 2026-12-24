@@ -20,22 +20,23 @@
 //! containers run with no network, no capabilities and tight limits; nothing is
 //! privileged and the Docker socket is never mounted anywhere.
 
-use crate::docker::{
-    DockerRunner, POLL_INTERVAL, SANDBOX_FLAGS, spawn_reader, unique_container_name,
-};
+use crate::docker::{DockerRunner, POLL_INTERVAL, SANDBOX_FLAGS, check_name, time_limit};
 use crate::libtest::parse_cargo_test;
+use crate::process::Captured;
 use crate::staging::stage_check;
 use crate::tar_list::tar_paths;
 use dojo_core::{CheckOutcome, CheckReport, Kata, RunnerError};
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
+use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 use tempfile::TempDir;
 
-/// Limits for the learner's own containers.
-const LEARNER_FLAGS: [&str; 11] = [
+/// Limits for the learner's own containers. Their logs become facts, so Docker keeps them,
+/// up to a few megabytes.
+const LEARNER_FLAGS: [&str; 14] = [
     "--network",
     "none",
     "--cpus",
@@ -47,6 +48,9 @@ const LEARNER_FLAGS: [&str; 11] = [
     "--cap-drop",
     "ALL",
     "--security-opt=no-new-privileges",
+    "--log-driver=local",
+    "--log-opt",
+    "max-size=4m",
 ];
 
 /// A container with no health check counts as started after this long.
@@ -72,16 +76,8 @@ struct Cleanup<'a> {
 
 impl Drop for Cleanup<'_> {
     fn drop(&mut self) {
-        let _ = self
-            .runner
-            .docker_command()
-            .args(["rm", "--force", "--volumes", &self.names.container])
-            .output();
-        let _ = self
-            .runner
-            .docker_command()
-            .args(["image", "rm", "--force", &self.names.image])
-            .output();
+        self.runner.remove_container(&self.names.container);
+        self.runner.remove_image(&self.names.image);
     }
 }
 
@@ -95,13 +91,6 @@ enum Prepared {
     TimedOut(&'static str),
 }
 
-/// What a finished process printed. `code` is `None` when it was killed by a signal.
-struct Captured {
-    code: Option<i32>,
-    stdout: String,
-    stderr: String,
-}
-
 impl DockerRunner {
     pub(crate) fn check_image_kata(
         &self,
@@ -112,8 +101,9 @@ impl DockerRunner {
         let staging = stage_check(kata, solution_dir)?;
         let facts = TempDir::with_prefix("dojo-facts-")?;
         let started = Instant::now();
-        let deadline = started + Duration::from_secs(u64::from(kata.runner.timeout_secs));
-        let base = unique_container_name();
+        let limit = time_limit(kata);
+        let deadline = started + limit;
+        let base = check_name();
         let names = Names {
             image: format!("{base}:kata"),
             container: format!("{base}-app"),
@@ -148,7 +138,7 @@ impl DockerRunner {
             match self.run_captured(&mut command, deadline, Some(&grader))? {
                 Some(run) => parse_cargo_test(
                     &format!("{}\n{}", run.stdout, run.stderr),
-                    run.code == Some(0),
+                    run.success(),
                     elapsed_ms(started),
                 ),
                 None => timed_out(kata, "running the tests", started),
@@ -177,7 +167,7 @@ impl DockerRunner {
         };
         let log = format!("{}{}", built.stdout, built.stderr);
         fs::write(facts.join("build.log"), &log)?;
-        if built.code != Some(0) {
+        if !built.success() {
             return Ok(Prepared::Failed(format!(
                 "error: the image does not build\n{}",
                 tail(&log, BUILD_LOG_LINES)
@@ -198,40 +188,31 @@ impl DockerRunner {
             ],
             &facts.join("history.jsonl"),
         )?;
-        let created = self
-            .docker_command()
-            .args(["create", "--name", &names.container])
-            .args(LEARNER_FLAGS)
-            .arg(&names.image)
-            .output()?;
-        if !created.status.success() {
+        let mut create = vec!["create", "--name", &names.container];
+        create.extend(LEARNER_FLAGS);
+        create.push(&names.image);
+        let created = self.ask(&create)?;
+        if !created.success() {
             return Ok(Prepared::Failed(format!(
                 "error: the container cannot be created\n{}",
-                String::from_utf8_lossy(&created.stderr)
+                created.stderr
             )));
         }
-        self.save_file_list(&names.container, &facts.join("files.txt"))?;
+        if !self.save_file_list(&names.container, &facts.join("files.txt"), deadline)? {
+            return Ok(Prepared::TimedOut("listing the image files"));
+        }
         if !self.run_commands(staging, facts, names, deadline)? {
             return Ok(Prepared::TimedOut("running tests/commands.txt"));
         }
 
-        let _ = self
-            .docker_command()
-            .args(["start", &names.container])
-            .output()?;
+        self.ask(&["start", &names.container])?;
         let running = self.wait_until_settled(&names.container, deadline);
         self.save_output(
             &["inspect", &names.container],
             &facts.join("container.json"),
         )?;
-        let logs = self
-            .docker_command()
-            .args(["logs", &names.container])
-            .output()?;
-        fs::write(
-            facts.join("logs.txt"),
-            [logs.stdout.as_slice(), logs.stderr.as_slice()].concat(),
-        )?;
+        let logs = self.ask(&["logs", &names.container])?;
+        fs::write(facts.join("logs.txt"), logs.stdout + &logs.stderr)?;
         Ok(Prepared::Ready { running })
     }
 
@@ -285,12 +266,13 @@ impl DockerRunner {
         let started = Instant::now();
         loop {
             let state = self
-                .docker_command()
-                .args(["inspect", "--format"])
-                .arg("{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}")
-                .arg(container)
-                .output()
-                .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
+                .ask(&[
+                    "inspect",
+                    "--format",
+                    "{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}",
+                    container,
+                ])
+                .map(|found| found.stdout.trim().to_string())
                 .unwrap_or_default();
             let (status, health) = state.split_once(' ').unwrap_or((state.as_str(), ""));
             match settle(status, health, started.elapsed()) {
@@ -303,69 +285,46 @@ impl DockerRunner {
     }
 
     fn save_output(&self, args: &[&str], file: &Path) -> Result<(), RunnerError> {
-        let output = self.docker_command().args(args).output()?;
-        fs::write(file, output.stdout)?;
+        fs::write(file, self.ask(args)?.stdout)?;
         Ok(())
     }
 
-    /// Every path in the container's file system, one per line.
-    fn save_file_list(&self, container: &str, file: &Path) -> Result<(), RunnerError> {
+    /// Every path in the container's file system, one per line. False when the deadline
+    /// passed.
+    fn save_file_list(
+        &self,
+        container: &str,
+        file: &Path,
+        deadline: Instant,
+    ) -> Result<bool, RunnerError> {
         let mut export = self
             .docker_command()
             .args(["export", container])
+            .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()?;
-        let paths = match export.stdout.take() {
-            Some(stdout) => tar_paths(stdout),
-            None => Ok(Vec::new()),
-        };
-        export.wait()?;
-        let paths = paths.map_err(|error| format!("cannot list the image files: {error}"))?;
-        fs::write(file, paths.join("\n") + "\n")?;
-        Ok(())
-    }
-
-    /// Runs a command, reading its output while it runs, and kills it at the deadline
-    /// (with `docker kill` when it runs a named container). `None` on timeout.
-    fn run_captured(
-        &self,
-        command: &mut Command,
-        deadline: Instant,
-        container: Option<&str>,
-    ) -> Result<Option<Captured>, RunnerError> {
-        let mut child = command
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|error| format!("cannot start docker: {error}"))?;
-        let stdout = child.stdout.take().map(spawn_reader);
-        let stderr = child.stderr.take().map(spawn_reader);
-        let code = loop {
-            if let Some(status) = child.try_wait()? {
-                break Some(status.code());
+        let stdout = export.stdout.take().ok_or("cannot read the image files")?;
+        // Read on a thread: a Docker that stops answering would block it forever.
+        let (sender, receiver) = mpsc::channel();
+        thread::spawn(move || sender.send(tar_paths(stdout)));
+        let paths = loop {
+            if let Ok(paths) = receiver.recv_timeout(POLL_INTERVAL) {
+                break Some(paths);
             }
-            if Instant::now() >= deadline {
-                if let Some(name) = container {
-                    let _ = self.docker_command().args(["kill", name]).output();
-                }
-                let _ = child.kill();
-                let _ = child.wait();
+            if self.is_cancelled() || Instant::now() >= deadline {
                 break None;
             }
-            thread::sleep(POLL_INTERVAL);
         };
-        let read = |reader: Option<thread::JoinHandle<String>>| {
-            reader
-                .map(|r| r.join().unwrap_or_default())
-                .unwrap_or_default()
+        // The list is complete or no longer wanted, so nothing is lost by stopping here.
+        let _ = export.kill();
+        export.wait()?;
+        let Some(paths) = paths else {
+            return Ok(false);
         };
-        let (stdout, stderr) = (read(stdout), read(stderr));
-        Ok(code.map(|code| Captured {
-            code,
-            stdout,
-            stderr,
-        }))
+        let paths = paths.map_err(|error| format!("cannot list the image files: {error}"))?;
+        fs::write(file, paths.join("\n") + "\n")?;
+        Ok(true)
     }
 }
 

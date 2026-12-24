@@ -1,18 +1,26 @@
 use crate::libtest::parse_cargo_test;
+use crate::process::{self, Captured};
 use crate::staging::stage_check;
 use dojo_core::{CheckOutcome, CheckReport, Kata, KataLanguage, KataRunner, RunnerError};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
-use std::io::Read;
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
-use std::thread;
+use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub(crate) const POLL_INTERVAL: Duration = Duration::from_millis(100);
 
-/// Limits applied to every check container.
-pub(crate) const SANDBOX_FLAGS: [&str; 11] = [
+/// Longest wait for a `docker` command that should answer at once.
+const DOCKER_ANSWER: Duration = Duration::from_secs(60);
+/// The same for removing what a check leaves behind, which also runs while the app closes.
+const CLEAN_UP_ANSWER: Duration = Duration::from_secs(10);
+/// No check runs longer than this, whatever the content says.
+pub(crate) const MAX_LIMIT_SECS: u32 = 600;
+
+/// Limits applied to every check container. The output is read while the container runs,
+/// so Docker keeps no copy of it on disk.
+pub(crate) const SANDBOX_FLAGS: [&str; 13] = [
     "--network",
     "none",
     "--cpus",
@@ -24,17 +32,21 @@ pub(crate) const SANDBOX_FLAGS: [&str; 11] = [
     "--cap-drop",
     "ALL",
     "--security-opt=no-new-privileges",
+    "--log-driver",
+    "none",
 ];
 
 /// Runs checks with the local `docker` CLI.
 pub struct DockerRunner {
     docker: String,
+    cancelled: AtomicBool,
 }
 
 impl Default for DockerRunner {
     fn default() -> Self {
         Self {
             docker: "docker".to_string(),
+            cancelled: AtomicBool::new(false),
         }
     }
 }
@@ -46,10 +58,11 @@ impl KataRunner for DockerRunner {
         }
         self.ensure_image(&kata.runner.image)?;
         let staging = stage_check(kata, solution_dir)?;
-        let container = unique_container_name();
+        let limit = time_limit(kata);
+        let container = check_name();
         let started = Instant::now();
-        let mut child = self
-            .docker_command()
+        let mut command = self.docker_command();
+        command
             .args(["run", "--rm", "--name", &container])
             .args(SANDBOX_FLAGS)
             .arg("--mount")
@@ -62,19 +75,15 @@ impl KataRunner for DockerRunner {
                 "type=volume,source={},target=/target",
                 cache_volume(kata)
             ))
-            .arg(&kata.runner.image)
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|error| format!("cannot start docker: {error}"))?;
-
-        let timeout = Duration::from_secs(u64::from(kata.runner.timeout_secs));
-        let (finished, output) = wait_with_output(&mut child, timeout, || {
-            let _ = self.docker_command().args(["kill", &container]).output();
-        })?;
+            .arg(&kata.runner.image);
+        let finished = self.run_captured(&mut command, started + limit, Some(&container))?;
         let duration_ms = started.elapsed().as_millis() as u64;
         Ok(match finished {
-            Some(exit_ok) => parse_cargo_test(&output, exit_ok, duration_ms),
+            Some(run) => parse_cargo_test(
+                &format!("{}\n{}\n", run.stdout, run.stderr),
+                run.success(),
+                duration_ms,
+            ),
             None => CheckReport {
                 outcome: CheckOutcome::TimedOut,
                 tests: Vec::new(),
@@ -89,73 +98,89 @@ impl KataRunner for DockerRunner {
 }
 
 impl DockerRunner {
+    pub(crate) fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::Relaxed)
+    }
+
     pub(crate) fn docker_command(&self) -> Command {
         Command::new(&self.docker)
     }
 
+    /// Stops the running check and every later one: its container is removed and `check`
+    /// returns an error. For when the app closes.
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::Relaxed);
+    }
+
+    /// Runs a docker command until `deadline` (`None` when it passes) or a cancel. When it
+    /// runs a named container, stopping it removes the container too.
+    pub(crate) fn run_captured(
+        &self,
+        command: &mut Command,
+        deadline: Instant,
+        container: Option<&str>,
+    ) -> Result<Option<Captured>, RunnerError> {
+        process::run(command, deadline, &self.cancelled, || {
+            if let Some(name) = container {
+                self.remove_container(name);
+            }
+        })
+    }
+
+    /// Runs a docker command that should answer at once.
+    pub(crate) fn ask(&self, args: &[&str]) -> Result<Captured, RunnerError> {
+        let mut command = self.docker_command();
+        command.args(args);
+        self.run_captured(&mut command, Instant::now() + DOCKER_ANSWER, None)?
+            .ok_or_else(|| {
+                "Docker is not answering. Wait for Docker Desktop to finish starting, or restart it."
+                    .into()
+            })
+    }
+
+    /// Removes something a check created. It runs after a cancel too, and a failure only
+    /// means there was nothing to remove.
+    fn clean_up(&self, args: &[&str]) {
+        let _ = process::output_within(self.docker_command().args(args), CLEAN_UP_ANSWER);
+    }
+
+    pub(crate) fn remove_container(&self, name: &str) {
+        self.clean_up(&["rm", "--force", "--volumes", name]);
+    }
+
+    pub(crate) fn remove_image(&self, name: &str) {
+        self.clean_up(&["image", "rm", "--force", name]);
+    }
+
     /// Fails with an actionable message when Docker or the kata image is missing.
     pub(crate) fn ensure_image(&self, image: &str) -> Result<(), RunnerError> {
-        let output = self
-            .docker_command()
-            .args(["image", "inspect", "--format", "{{.Id}}", image])
-            .output()
-            .map_err(|_| "Docker is not installed (the `docker` command was not found).")?;
-        if output.status.success() {
+        let found = self.ask(&["image", "inspect", "--format", "{{.Id}}", image])?;
+        if found.success() {
             return Ok(());
         }
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        if stderr.contains("failed to connect") || stderr.contains("daemon") {
-            return Err("Docker is not running. Start Docker Desktop and try again.".into());
-        }
-        Err(format!("The image `{image}` is not built yet. Run `dojo runner build`.").into())
+        Err(inspect_problem(image, &found.stderr).into())
     }
 }
 
-/// Waits for `child` until it exits or `timeout` passes, then calls `kill` and reaps it.
-/// The pipes are drained on threads from the start: a check that writes more than the
-/// pipe buffer would otherwise block on a full pipe and never exit.
-/// `Some(exit_ok)` when it finished, `None` when it was killed; plus stdout and stderr.
-fn wait_with_output(
-    child: &mut Child,
-    timeout: Duration,
-    kill: impl FnOnce(),
-) -> Result<(Option<bool>, String), RunnerError> {
-    let stdout = child.stdout.take().map(spawn_reader);
-    let stderr = child.stderr.take().map(spawn_reader);
-    let deadline = Instant::now() + timeout;
-    let finished = loop {
-        if let Some(status) = child.try_wait()? {
-            break Some(status.success());
-        }
-        if Instant::now() >= deadline {
-            kill();
-            let _ = child.kill();
-            let _ = child.wait();
-            break None;
-        }
-        thread::sleep(POLL_INTERVAL);
-    };
-    let mut text = String::new();
-    for reader in [stdout, stderr].into_iter().flatten() {
-        text.push_str(&reader.join().unwrap_or_default());
-        text.push('\n');
+/// How long the check of `kata` may take.
+pub(crate) fn time_limit(kata: &Kata) -> Duration {
+    Duration::from_secs(kata.runner.timeout_secs.min(MAX_LIMIT_SECS).into())
+}
+
+/// Why `docker image inspect` failed. A missing image is also an "error from daemon".
+fn inspect_problem(image: &str, stderr: &str) -> String {
+    let missing = stderr.to_lowercase().contains("no such image");
+    if !missing && (stderr.contains("failed to connect") || stderr.contains("daemon")) {
+        return "Docker is not running. Start Docker Desktop and try again.".to_string();
     }
-    Ok((finished, text))
+    format!("The image `{image}` is not built yet. Run `dojo runner build`.")
 }
 
-pub(crate) fn spawn_reader(mut pipe: impl Read + Send + 'static) -> thread::JoinHandle<String> {
-    thread::spawn(move || {
-        let mut bytes = Vec::new();
-        let _ = pipe.read_to_end(&mut bytes);
-        String::from_utf8_lossy(&bytes).into_owned()
-    })
-}
-
-pub(crate) fn unique_container_name() -> String {
+pub(crate) fn check_name() -> String {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos())
-        .unwrap_or_default();
+        .unwrap_or_default()
+        .as_nanos();
     format!("dojo-check-{}-{nanos}", std::process::id())
 }
 
@@ -255,37 +280,86 @@ mod tests {
 
     use super::*;
 
-    /// A command that prints the file at `path` to stdout.
-    fn print_file(path: &Path) -> Command {
-        if cfg!(windows) {
-            let mut command = Command::new("cmd");
-            command.arg("/C").arg("type").arg(path);
-            command
-        } else {
-            let mut command = Command::new("cat");
-            command.arg(path);
-            command
-        }
+    #[test]
+    fn a_missing_image_is_not_mistaken_for_a_stopped_docker() {
+        let missing = "Error response from daemon: No such image: dojo-sql:latest";
+        assert!(inspect_problem("dojo-sql", missing).contains("not built yet"));
+        let stopped = "failed to connect to the docker API; check if the daemon is running";
+        assert!(inspect_problem("dojo-sql", stopped).contains("not running"));
+    }
+
+    /// `docker run` of a dojo image with every limit of a check.
+    fn sandboxed(name: &str, image: &str, command: &[&str]) -> Command {
+        let mut run = DockerRunner::default().docker_command();
+        run.args(["run", "--name", name])
+            .args(SANDBOX_FLAGS)
+            .arg(image)
+            .args(command);
+        run
+    }
+
+    fn exists(runner: &DockerRunner, container: &str) -> bool {
+        runner.ask(&["inspect", container]).unwrap().success()
     }
 
     #[test]
-    fn output_larger_than_the_pipe_buffer_does_not_block_the_check() {
-        let dir = tempfile::tempdir().unwrap();
-        let file = dir.path().join("big.txt");
-        let line = "x".repeat(99) + "\n";
-        std::fs::write(&file, line.repeat(10_000)).unwrap();
-        let mut child = print_file(&file)
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
+    #[ignore = "needs Docker with the dojo-linux image"]
+    fn cancelling_removes_the_running_container() {
+        let runner = std::sync::Arc::new(DockerRunner::default());
+        let name = check_name();
+        let canceller = std::sync::Arc::clone(&runner);
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs(4));
+            canceller.cancel();
+        });
+        let mut command = sandboxed(&name, "dojo-linux", &["sleep", "30"]);
+        let deadline = Instant::now() + Duration::from_secs(30);
+        assert!(
+            runner
+                .run_captured(&mut command, deadline, Some(&name))
+                .is_err()
+        );
+        assert!(!exists(&DockerRunner::default(), &name));
+    }
 
-        let started = Instant::now();
-        let (finished, output) =
-            wait_with_output(&mut child, Duration::from_secs(30), || {}).unwrap();
+    #[test]
+    #[ignore = "needs Docker with the dojo-linux image"]
+    fn a_build_past_its_deadline_stops() {
+        let runner = DockerRunner::default();
+        let context = tempfile::TempDir::with_prefix("dojo-build-test-").unwrap();
+        let recipe = "FROM dojo-linux\nRUN sleep 60\n";
+        std::fs::write(context.path().join("Dockerfile"), recipe).unwrap();
+        let mut build = runner.docker_command();
+        build
+            .args(["build", "--network", "none", "--no-cache"])
+            .arg(context.path());
+        let deadline = Instant::now() + Duration::from_secs(5);
+        assert!(
+            runner
+                .run_captured(&mut build, deadline, None)
+                .unwrap()
+                .is_none()
+        );
+        std::thread::sleep(Duration::from_secs(3));
+        let builds = runner.ask(&["buildx", "history", "ls"]).unwrap().stdout;
+        let name = context.path().file_name().unwrap().to_string_lossy();
+        let ours = builds.lines().find(|line| line.contains(&*name)).unwrap();
+        assert!(!ours.contains("Running"), "{ours}");
+    }
 
-        assert_eq!(finished, Some(true));
-        assert!(started.elapsed() < Duration::from_secs(20));
-        assert!(output.len() >= 1_000_000, "read {} bytes", output.len());
+    #[test]
+    #[ignore = "needs Docker with the dojo-linux image"]
+    fn a_program_that_prints_forever_is_capped() {
+        let name = check_name();
+        let mut command = sandboxed(
+            &name,
+            "dojo-linux",
+            &["timeout", "3", "yes", "one more line"],
+        );
+        let run = process::output_within(&mut command, Duration::from_secs(30));
+        DockerRunner::default().remove_container(&name);
+        let run = run.unwrap().expect("it ends in time");
+        assert!(run.stdout.contains("of output left out here"));
+        assert!(run.stdout.len() < 5 * 1024 * 1024);
     }
 }
