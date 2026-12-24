@@ -15,6 +15,10 @@ pub(crate) const POLL_INTERVAL: Duration = Duration::from_millis(100);
 const DOCKER_ANSWER: Duration = Duration::from_secs(60);
 /// The same for removing what a check leaves behind, which also runs while the app closes.
 const CLEAN_UP_ANSWER: Duration = Duration::from_secs(10);
+/// A container stops itself this long after the dojo should have stopped it.
+const CONTAINER_GRACE: Duration = Duration::from_secs(10);
+/// What a check created counts as left behind this long after its time limit.
+const LEFTOVER_GRACE: Duration = Duration::from_secs(120);
 /// No check runs longer than this, whatever the content says.
 pub(crate) const MAX_LIMIT_SECS: u32 = 600;
 
@@ -56,10 +60,10 @@ impl KataRunner for DockerRunner {
         if kata.language() == KataLanguage::Docker {
             return self.check_image_kata(kata, solution_dir);
         }
-        self.ensure_image(&kata.runner.image)?;
+        let image_command = self.image_command(&kata.runner.image)?;
         let staging = stage_check(kata, solution_dir)?;
         let limit = time_limit(kata);
-        let container = check_name();
+        let container = check_name(limit);
         let started = Instant::now();
         let mut command = self.docker_command();
         command
@@ -75,7 +79,7 @@ impl KataRunner for DockerRunner {
                 "type=volume,source={},target=/target",
                 cache_volume(kata)
             ))
-            .arg(&kata.runner.image);
+            .args(self_stopping(&kata.runner.image, &image_command, limit));
         let finished = self.run_captured(&mut command, started + limit, Some(&container))?;
         let duration_ms = started.elapsed().as_millis() as u64;
         Ok(match finished {
@@ -152,19 +156,71 @@ impl DockerRunner {
         self.clean_up(&["image", "rm", "--force", name]);
     }
 
-    /// Fails with an actionable message when Docker or the kata image is missing.
-    pub(crate) fn ensure_image(&self, image: &str) -> Result<(), RunnerError> {
-        let found = self.ask(&["image", "inspect", "--format", "{{.Id}}", image])?;
+    /// The command the kata image runs. Fails with an actionable message when Docker or
+    /// the image is missing.
+    pub(crate) fn image_command(&self, image: &str) -> Result<Vec<String>, RunnerError> {
+        let found = self.ask(&[
+            "image",
+            "inspect",
+            "--format",
+            "{{json .Config.Entrypoint}}\n{{json .Config.Cmd}}",
+            image,
+        ])?;
         if found.success() {
-            return Ok(());
+            return parse_image_command(&found.stdout)
+                .ok_or_else(|| format!("The image `{image}` has no command to run.").into());
         }
         Err(inspect_problem(image, &found.stderr).into())
+    }
+
+    /// Removes the containers and images of checks whose dojo is gone (closed window,
+    /// killed process, power cut). Only names this runner gave are looked at, and only
+    /// well after their check's time limit, so another dojo's running check is safe.
+    /// Returns how many were removed.
+    pub fn remove_leftovers(&self) -> Result<usize, RunnerError> {
+        let now = unix_now().as_secs();
+        let containers = self.ask(&[
+            "ps",
+            "--all",
+            "--filter",
+            &format!("name={CHECK_PREFIX}"),
+            "--format",
+            "{{.Names}}",
+        ])?;
+        let images = self.ask(&[
+            "image",
+            "ls",
+            "--filter",
+            &format!("reference={CHECK_PREFIX}*"),
+            "--format",
+            "{{.Repository}}:{{.Tag}}",
+        ])?;
+        let containers = leftovers(&containers.stdout, now);
+        let images = leftovers(&images.stdout, now);
+        for name in &containers {
+            self.remove_container(name);
+        }
+        for name in &images {
+            self.remove_image(name);
+        }
+        Ok(containers.len() + images.len())
     }
 }
 
 /// How long the check of `kata` may take.
 pub(crate) fn time_limit(kata: &Kata) -> Duration {
     Duration::from_secs(kata.runner.timeout_secs.min(MAX_LIMIT_SECS).into())
+}
+
+/// `docker run` arguments from the image on: the image's own command under `timeout`, so
+/// the container ends by itself even when no dojo is left to stop it.
+pub(crate) fn self_stopping(image: &str, command: &[String], limit: Duration) -> Vec<String> {
+    let seconds = (limit + CONTAINER_GRACE).as_secs().to_string();
+    ["--entrypoint", "timeout", image, "-s", "KILL", &seconds]
+        .into_iter()
+        .map(str::to_string)
+        .chain(command.iter().cloned())
+        .collect()
 }
 
 /// Why `docker image inspect` failed. A missing image is also an "error from daemon".
@@ -176,12 +232,53 @@ fn inspect_problem(image: &str, stderr: &str) -> String {
     format!("The image `{image}` is not built yet. Run `dojo runner build`.")
 }
 
-pub(crate) fn check_name() -> String {
-    let nanos = SystemTime::now()
+/// The entry point and command of an image, from two lines of JSON (`null` or a list).
+fn parse_image_command(text: &str) -> Option<Vec<String>> {
+    let mut command = Vec::new();
+    for line in text.lines().filter(|line| !line.trim().is_empty()) {
+        let part: Option<Vec<String>> = serde_json::from_str(line).ok()?;
+        command.extend(part.unwrap_or_default());
+    }
+    (!command.is_empty()).then_some(command)
+}
+
+/// Prefix of everything a check creates in Docker.
+const CHECK_PREFIX: &str = "dojo-check-";
+
+/// A unique name that also says until when it may be in use:
+/// `dojo-check-<pid>-<nanos>-x<unix seconds>`.
+pub(crate) fn check_name(limit: Duration) -> String {
+    let now = unix_now();
+    format!(
+        "{CHECK_PREFIX}{}-{}-x{}",
+        std::process::id(),
+        now.as_nanos(),
+        (now + limit + LEFTOVER_GRACE).as_secs()
+    )
+}
+
+/// The names in a docker listing that `check_name` made (with or without a suffix) and
+/// whose time has passed.
+fn leftovers(listing: &str, now: u64) -> Vec<String> {
+    let expired = |name: &str| {
+        name.strip_prefix(CHECK_PREFIX)
+            .and_then(|rest| rest.split(['-', ':']).nth(2))
+            .and_then(|part| part.strip_prefix('x'))
+            .and_then(|seconds| seconds.parse::<u64>().ok())
+            .is_some_and(|until| until < now)
+    };
+    listing
+        .lines()
+        .map(str::trim)
+        .filter(|name| expired(name))
+        .map(str::to_string)
+        .collect()
+}
+
+fn unix_now() -> Duration {
+    SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
-        .as_nanos();
-    format!("dojo-check-{}-{nanos}", std::process::id())
 }
 
 /// Prefix of the build cache volumes, one per kata.
@@ -281,6 +378,36 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_container_stops_itself_after_the_dojo_would_have() {
+        let command = ["/opt/dojo/check.sh".to_string()];
+        assert_eq!(
+            self_stopping("dojo-sql", &command, Duration::from_secs(60)),
+            [
+                "--entrypoint",
+                "timeout",
+                "dojo-sql",
+                "-s",
+                "KILL",
+                "70",
+                "/opt/dojo/check.sh"
+            ]
+        );
+    }
+
+    #[test]
+    fn the_image_command_is_its_entry_point_and_arguments() {
+        assert_eq!(
+            parse_image_command("null\n[\"cargo\",\"test\"]\n").unwrap(),
+            ["cargo", "test"]
+        );
+        assert_eq!(
+            parse_image_command("[\"tini\"]\n[\"run\"]\n").unwrap(),
+            ["tini", "run"]
+        );
+        assert!(parse_image_command("null\nnull\n").is_none());
+    }
+
+    #[test]
     fn a_missing_image_is_not_mistaken_for_a_stopped_docker() {
         let missing = "Error response from daemon: No such image: dojo-sql:latest";
         assert!(inspect_problem("dojo-sql", missing).contains("not built yet"));
@@ -288,13 +415,29 @@ mod tests {
         assert!(inspect_problem("dojo-sql", stopped).contains("not running"));
     }
 
+    #[test]
+    fn only_expired_names_of_checks_are_leftovers() {
+        let running = check_name(Duration::from_secs(60));
+        let listing = format!(
+            "{running}\ndojo-check-12-345-x100\ndojo-check-12-345-x100-app\ndojo-check-12-345-x100:kata\ndojo-check-12-345\nmy-dojo-check-1-2-x100\ndojo-check-mine\npostgres\n"
+        );
+        assert_eq!(
+            leftovers(&listing, unix_now().as_secs()),
+            [
+                "dojo-check-12-345-x100",
+                "dojo-check-12-345-x100-app",
+                "dojo-check-12-345-x100:kata"
+            ]
+        );
+    }
+
     /// `docker run` of a dojo image with every limit of a check.
-    fn sandboxed(name: &str, image: &str, command: &[&str]) -> Command {
+    fn sandboxed(name: &str, image: &str, command: &[&str], limit: Duration) -> Command {
+        let command: Vec<String> = command.iter().map(|part| part.to_string()).collect();
         let mut run = DockerRunner::default().docker_command();
         run.args(["run", "--name", name])
             .args(SANDBOX_FLAGS)
-            .arg(image)
-            .args(command);
+            .args(self_stopping(image, &command, limit));
         run
     }
 
@@ -303,16 +446,39 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "needs Docker with the dojo-linux and dojo-java images"]
+    fn a_container_nobody_stops_ends_by_itself() {
+        for image in ["dojo-linux", "dojo-java"] {
+            let name = check_name(Duration::ZERO);
+            let started = Instant::now();
+            let forever = ["sh", "-c", "while :; do :; done"];
+            let run = process::output_within(
+                &mut sandboxed(&name, image, &forever, Duration::ZERO),
+                Duration::from_secs(40),
+            );
+            DockerRunner::default().remove_container(&name);
+            let run = run.unwrap().expect("the container ended by itself");
+            assert!(!run.success());
+            assert!(started.elapsed() >= CONTAINER_GRACE);
+        }
+    }
+
+    #[test]
     #[ignore = "needs Docker with the dojo-linux image"]
     fn cancelling_removes_the_running_container() {
         let runner = std::sync::Arc::new(DockerRunner::default());
-        let name = check_name();
+        let name = check_name(Duration::from_secs(30));
         let canceller = std::sync::Arc::clone(&runner);
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_secs(4));
             canceller.cancel();
         });
-        let mut command = sandboxed(&name, "dojo-linux", &["sleep", "30"]);
+        let mut command = sandboxed(
+            &name,
+            "dojo-linux",
+            &["sleep", "30"],
+            Duration::from_secs(30),
+        );
         let deadline = Instant::now() + Duration::from_secs(30);
         assert!(
             runner
@@ -350,16 +516,38 @@ mod tests {
     #[test]
     #[ignore = "needs Docker with the dojo-linux image"]
     fn a_program_that_prints_forever_is_capped() {
-        let name = check_name();
+        let name = check_name(Duration::from_secs(10));
         let mut command = sandboxed(
             &name,
             "dojo-linux",
             &["timeout", "3", "yes", "one more line"],
+            Duration::from_secs(10),
         );
         let run = process::output_within(&mut command, Duration::from_secs(30));
         DockerRunner::default().remove_container(&name);
         let run = run.unwrap().expect("it ends in time");
         assert!(run.stdout.contains("of output left out here"));
         assert!(run.stdout.len() < 5 * 1024 * 1024);
+    }
+
+    #[test]
+    #[ignore = "needs Docker with the dojo-linux image"]
+    fn only_expired_containers_are_removed() {
+        let runner = DockerRunner::default();
+        let expired = format!("dojo-check-{}-1-x100", std::process::id());
+        let live = check_name(Duration::from_secs(60));
+        for name in [&expired, &live] {
+            let mut create = vec!["create", "--name", name];
+            create.extend(SANDBOX_FLAGS);
+            create.push("dojo-linux");
+            assert!(runner.ask(&create).unwrap().success());
+        }
+        let removed = runner.remove_leftovers();
+        let (expired_left, live_left) = (exists(&runner, &expired), exists(&runner, &live));
+        runner.remove_container(&expired);
+        runner.remove_container(&live);
+        assert!(removed.unwrap() >= 1);
+        assert!(!expired_left);
+        assert!(live_left);
     }
 }

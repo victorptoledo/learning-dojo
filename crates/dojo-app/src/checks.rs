@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::thread;
+use std::time::Duration;
 
 /// Which node a check belongs to and where its solution lives.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -125,6 +126,16 @@ impl CheckQueue {
             }
             Err(TryRecvError::Empty | TryRecvError::Disconnected) => None,
         }
+    }
+
+    /// Drops the queue and waits up to `limit` for the running check, which the caller has
+    /// just cancelled, to clean up after itself. Returns whether nothing runs any more.
+    pub fn close(&mut self, limit: Duration) -> bool {
+        self.pending.clear();
+        if self.running.is_some() && self.receiver.recv_timeout(limit).is_ok() {
+            self.running = None;
+        }
+        self.running.is_none()
     }
 
     /// Blocks until the running check finishes.

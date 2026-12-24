@@ -13,14 +13,17 @@
 //! 3. The `dojo-docker` image runs hadolint and the bats tests over the kata (`/work`)
 //!    and the facts. While the learner's container is still running, the grader joins
 //!    its network namespace, so tests reach its ports on `localhost` and nothing else.
-//! 4. The container and the image are removed, whatever happened. The build cache
-//!    stays, so a re-check only rebuilds the layers that changed.
+//! 4. The container and the image are removed, whatever happened (an open dojo removes
+//!    them when the dojo itself was killed). The build cache stays, so a re-check only
+//!    rebuilds the layers that changed.
 //!
 //! A kata without a Dockerfile (a compose file only) skips steps 1, 2 and 4. Learner
 //! containers run with no network, no capabilities and tight limits; nothing is
 //! privileged and the Docker socket is never mounted anywhere.
 
-use crate::docker::{DockerRunner, POLL_INTERVAL, SANDBOX_FLAGS, check_name, time_limit};
+use crate::docker::{
+    DockerRunner, POLL_INTERVAL, SANDBOX_FLAGS, check_name, self_stopping, time_limit,
+};
 use crate::libtest::parse_cargo_test;
 use crate::process::Captured;
 use crate::staging::stage_check;
@@ -36,7 +39,7 @@ use tempfile::TempDir;
 
 /// Limits for the learner's own containers. Their logs become facts, so Docker keeps them,
 /// up to a few megabytes.
-const LEARNER_FLAGS: [&str; 14] = [
+const LEARNER_FLAGS: [&str; 15] = [
     "--network",
     "none",
     "--cpus",
@@ -51,7 +54,13 @@ const LEARNER_FLAGS: [&str; 14] = [
     "--log-driver=local",
     "--log-opt",
     "max-size=4m",
+    CPU_TIME_LIMIT,
 ];
+
+/// The learner's image may have no `timeout` to run under, so a loop that outlives the
+/// dojo, in the build or in the container, is stopped by the kernel after this many
+/// seconds of CPU time.
+const CPU_TIME_LIMIT: &str = "--ulimit=cpu=600";
 
 /// A container with no health check counts as started after this long.
 const SETTLE: Duration = Duration::from_secs(2);
@@ -97,13 +106,13 @@ impl DockerRunner {
         kata: &Kata,
         solution_dir: &Path,
     ) -> Result<CheckReport, RunnerError> {
-        self.ensure_image(&kata.runner.image)?;
+        let image_command = self.image_command(&kata.runner.image)?;
         let staging = stage_check(kata, solution_dir)?;
         let facts = TempDir::with_prefix("dojo-facts-")?;
         let started = Instant::now();
         let limit = time_limit(kata);
         let deadline = started + limit;
-        let base = check_name();
+        let base = check_name(limit);
         let names = Names {
             image: format!("{base}:kata"),
             container: format!("{base}-app"),
@@ -133,7 +142,7 @@ impl DockerRunner {
             .arg(bind(staging.path(), "/work"))
             .arg("--mount")
             .arg(bind(facts.path(), "/facts"))
-            .arg(&kata.runner.image);
+            .args(self_stopping(&kata.runner.image, &image_command, limit));
         Ok(
             match self.run_captured(&mut command, deadline, Some(&grader))? {
                 Some(run) => parse_cargo_test(
@@ -160,6 +169,7 @@ impl DockerRunner {
         let mut build = self.docker_command();
         build
             .args(["build", "--network", "none", "--progress", "plain"])
+            .arg(CPU_TIME_LIMIT)
             .args(["--tag", &names.image])
             .arg(context);
         let Some(built) = self.run_captured(&mut build, deadline, None)? else {

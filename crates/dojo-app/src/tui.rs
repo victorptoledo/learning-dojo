@@ -20,6 +20,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const POLL_INTERVAL: Duration = Duration::from_millis(100);
+/// Longest wait for a running check to stop when the app closes.
+const CLOSE_LIMIT: Duration = Duration::from_secs(35);
+/// How often what a killed dojo left in Docker is looked for.
+const SWEEP_INTERVAL: Duration = Duration::from_secs(120);
 /// How often an idle screen is drawn again (the date or a retry pause may have moved on).
 const IDLE_REDRAW: Duration = Duration::from_secs(1);
 
@@ -55,9 +59,10 @@ pub fn run(options: &Options) -> Result<()> {
         editor = editor.with_project(code_workspace.write()?);
         code_workspace_for_app = Some(code_workspace);
     }
+    let runner = Arc::new(DockerRunner::default());
     let services = Services {
         store: Box::new(store),
-        runner: Arc::new(DockerRunner::default()),
+        runner: runner.clone(),
         workspace: Workspace::new(&options.workspace),
         environment: Some(Environment::new(
             editor.clone(),
@@ -80,9 +85,27 @@ pub fn run(options: &Options) -> Result<()> {
     let mut watcher = WorkspaceWatcher::start(&options.workspace)
         .map_err(|error| anyhow!("cannot watch {}: {error}", options.workspace.display()))?;
 
+    let sweeper = Arc::clone(&runner);
+    // Checks of a dojo that was killed. Docker may be closed, so a failure is not news.
+    std::thread::spawn(move || {
+        loop {
+            let _ = sweeper.remove_leftovers();
+            std::thread::sleep(SWEEP_INTERVAL);
+        }
+    });
+
     let mut terminal = ratatui::init();
     let result = event_loop(&mut terminal, &mut app, &mut watcher);
     ratatui::restore();
+    if app.checks.running().is_some() {
+        println!("Stopping the running check…");
+        runner.cancel();
+        if !app.checks.close(CLOSE_LIMIT) {
+            println!(
+                "Docker is slow to answer: what is left of the check goes away the next time the dojo opens."
+            );
+        }
+    }
     result?;
     println!("🥋 Good training at the Learning Dojo. See you on the mat!");
     Ok(())
