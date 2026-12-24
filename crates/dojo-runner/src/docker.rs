@@ -1,7 +1,9 @@
 use crate::libtest::parse_cargo_test;
 use crate::process::{self, Captured};
 use crate::staging::stage_check;
-use dojo_core::{CheckOutcome, CheckReport, Kata, KataLanguage, KataRunner, RunnerError};
+use dojo_core::{
+    CheckOutcome, CheckReport, Kata, KataLanguage, KataRunner, RunnerError, is_runner_image,
+};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::Path;
@@ -159,6 +161,9 @@ impl DockerRunner {
     /// The command the kata image runs. Fails with an actionable message when Docker or
     /// the image is missing.
     pub(crate) fn image_command(&self, image: &str) -> Result<Vec<String>, RunnerError> {
+        if !is_runner_image(image) {
+            return Err(format!("`{image}` is not a dojo image.").into());
+        }
         let found = self.ask(&[
             "image",
             "inspect",
@@ -549,5 +554,13 @@ mod tests {
         assert!(removed.unwrap() >= 1);
         assert!(!expired_left);
         assert!(live_left);
+    }
+
+    #[test]
+    fn an_image_that_is_not_the_dojos_never_reaches_docker() {
+        let error = DockerRunner::default()
+            .image_command("someone/else:latest")
+            .unwrap_err();
+        assert!(error.to_string().contains("is not a dojo image"));
     }
 }

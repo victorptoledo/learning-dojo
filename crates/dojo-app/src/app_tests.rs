@@ -939,10 +939,8 @@ fn tool_requirement(command: &str, required: bool) -> dojo_core::Requirement {
         required,
         kind: dojo_core::RequirementKind::Tool {
             command: command.into(),
-            version_args: vec![],
             min_version: None,
             install_hint: format!("install {command}"),
-            update: None,
         },
     }
 }

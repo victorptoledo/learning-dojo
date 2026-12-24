@@ -203,10 +203,8 @@ mod tests {
             name,
             RequirementKind::Tool {
                 command: "java".into(),
-                version_args: vec![],
                 min_version: Some("25".into()),
                 install_hint: "winget install X".into(),
-                update: None,
             },
             required,
         )

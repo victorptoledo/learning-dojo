@@ -1073,3 +1073,65 @@ fn a_portfolio_block_loads_and_is_refused_below_level_three() {
         "{errors}"
     );
 }
+
+/// The errors of a node whose only requirement has these fields.
+fn requirement_errors(fields: &str) -> (Vec<String>, usize) {
+    let fixture = Fixture::new();
+    fixture.node(
+        "p0-first-steps/01-setup",
+        &format!(
+            "{}requirements:\n  - {{ name: Tool, why: Needed, {fields} }}\n",
+            node_yaml("demo.p0.setup", &[], "demo.basics")
+        ),
+    );
+    let content = fixture.load();
+    let kept = content.catalog.track("demo").unwrap().phases[0].nodes[0]
+        .requirements
+        .len();
+    (errors(&content), kept)
+}
+
+#[test]
+fn content_cannot_add_a_program_or_an_extension_to_run() {
+    let known = "kind: tool, command: cargo, install_hint: H, update: [rustup, update, stable]";
+    assert_eq!(requirement_errors(known), (vec![], 1));
+
+    for (fields, problem) in [
+        (
+            "kind: tool, command: git, install_hint: H",
+            "`git` is not a known tool",
+        ),
+        (
+            "kind: tool, command: cargo, version_args: [run], install_hint: H",
+            "must be the ones KNOWN_TOOLS has",
+        ),
+        (
+            "kind: tool, command: node, install_hint: H, update: [node, setup.js]",
+            "must be the ones KNOWN_TOOLS has",
+        ),
+        (
+            "kind: vscode-extension, id: someone.theme",
+            "is not a known extension",
+        ),
+    ] {
+        let (errors, kept) = requirement_errors(fields);
+        assert_eq!(kept, 0, "{fields}");
+        assert!(errors.join("\n").contains(problem), "{errors:?}");
+    }
+}
+
+#[test]
+fn an_editor_folder_anywhere_stops_the_content_from_loading() {
+    for folder in [
+        "tracks/.vscode",
+        "tracks/demo/p0-first-steps/01-setup/kata/starter/deep/.VSCode",
+        ".devcontainer",
+    ] {
+        let fixture = Fixture::new();
+        fixture.write(&format!("{folder}/tasks.json"), "{}");
+
+        let error = load(&fixture.root()).unwrap_err().to_string();
+
+        assert!(error.contains("is not allowed"), "{error}");
+    }
+}

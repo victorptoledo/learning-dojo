@@ -1,16 +1,26 @@
 //! Checks, installs and updates what a node needs on this machine.
 
 use crate::editor::Editor;
-use dojo_core::{Requirement, RequirementKind, version_at_least};
+use dojo_core::{
+    KnownTool, Requirement, RequirementKind, is_known_extension, is_runner_image, known_tool,
+    version_at_least,
+};
+use dojo_runner::output_within;
 use regex::Regex;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::LazyLock;
+use std::time::Duration;
 
 static VERSION: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\d+\.\d+(\.\d+)?").expect("valid regex"));
 
 const DOCKER_DESKTOP: &str = r"C:\Program Files\Docker\Docker\Docker Desktop.exe";
+
+/// Longest wait for a check, such as a tool printing its version.
+const CHECK_LIMIT: Duration = Duration::from_secs(60);
+/// Longest wait for an install or an update: an image build downloads a lot.
+const INSTALL_LIMIT: Duration = Duration::from_secs(60 * 60);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Status {
@@ -56,11 +66,14 @@ impl Environment {
         match &requirement.kind {
             RequirementKind::Tool {
                 command,
-                version_args,
                 min_version,
                 install_hint,
-                ..
-            } => check_tool(command, version_args, min_version.as_deref(), install_hint),
+            } => match known_tool(command) {
+                Some(tool) => check_tool(tool, min_version.as_deref(), install_hint),
+                None => Status::Missing {
+                    hint: install_hint.clone(),
+                },
+            },
             RequirementKind::VsCodeExtension { id } => self.check_extension(id),
             RequirementKind::DockerEngine { install_hint } => check_docker_engine(install_hint),
             RequirementKind::DockerImage { image } => check_image(image),
@@ -79,10 +92,9 @@ impl Environment {
 
     pub fn install(&self, requirement: &Requirement) -> Result<String, String> {
         match &requirement.kind {
-            RequirementKind::VsCodeExtension { id } => {
-                run(self.editor.command(), &["--install-extension", id])
-                    .map(|_| format!("installed {id}"))
-            }
+            RequirementKind::VsCodeExtension { id } => self
+                .install_extension(id, &[])
+                .map(|()| format!("installed {id}")),
             RequirementKind::DockerImage { image } => self.build_image(image, false),
             RequirementKind::DockerEngine { install_hint } => start_docker_desktop(install_hint),
             RequirementKind::Tool { install_hint, .. } => Err(install_hint.clone()),
@@ -91,22 +103,27 @@ impl Environment {
 
     pub fn update(&self, requirement: &Requirement) -> Result<String, String> {
         match &requirement.kind {
-            RequirementKind::Tool {
-                update: Some(command),
-                ..
-            } => {
-                let (program, args) = command.split_first().ok_or("empty update command")?;
-                let args: Vec<&str> = args.iter().map(String::as_str).collect();
-                run(program, &args).map(|_| format!("updated with `{}`", command.join(" ")))
+            RequirementKind::Tool { command, .. } => {
+                match known_tool(command).and_then(|tool| tool.update) {
+                    Some([program, args @ ..]) => run(program, args, INSTALL_LIMIT)
+                        .map(|_| format!("updated with `{program} {}`", args.join(" "))),
+                    _ => Ok(nothing_to_update(requirement)),
+                }
             }
-            RequirementKind::VsCodeExtension { id } if self.editor.is_vscode_like() => run(
-                self.editor.command(),
-                &["--install-extension", id, "--force"],
-            )
-            .map(|_| format!("updated {id}")),
+            RequirementKind::VsCodeExtension { id } if self.editor.is_vscode_like() => self
+                .install_extension(id, &["--force"])
+                .map(|()| format!("updated {id}")),
             RequirementKind::DockerImage { image } => self.build_image(image, true),
-            _ => Ok(format!("{}: nothing to update", requirement.name)),
+            _ => Ok(nothing_to_update(requirement)),
         }
+    }
+
+    fn install_extension(&self, id: &str, more: &[&str]) -> Result<(), String> {
+        if !is_known_extension(id) {
+            return Err(format!("{id} is not an extension the dojo installs"));
+        }
+        let args = [&["--install-extension", id], more].concat();
+        run(self.editor.command(), &args, INSTALL_LIMIT).map(|_| ())
     }
 
     fn check_extension(&self, id: &str) -> Status {
@@ -118,6 +135,7 @@ impl Environment {
         match run(
             self.editor.command(),
             &["--list-extensions", "--show-versions"],
+            CHECK_LIMIT,
         ) {
             Ok(listing) => extension_status(&listing, id),
             Err(error) => Status::Missing { hint: error },
@@ -126,6 +144,9 @@ impl Environment {
 
     /// `dojo-rust` is built from `runner-images/rust`; `pull` refreshes the base image.
     fn build_image(&self, image: &str, pull: bool) -> Result<String, String> {
+        if !is_runner_image(image) {
+            return Err(format!("{image} is not a dojo image"));
+        }
         let folder = self.images_dir.join(image.trim_start_matches("dojo-"));
         let folder = folder.to_string_lossy().into_owned();
         let mut args = vec!["build", "--tag", image];
@@ -133,17 +154,16 @@ impl Environment {
             args.push("--pull");
         }
         args.push(&folder);
-        run("docker", &args).map(|_| format!("built {image}"))
+        run("docker", &args, INSTALL_LIMIT).map(|_| format!("built {image}"))
     }
 }
 
-fn check_tool(command: &str, version_args: &[String], minimum: Option<&str>, hint: &str) -> Status {
-    let args: Vec<&str> = if version_args.is_empty() {
-        vec!["--version"]
-    } else {
-        version_args.iter().map(String::as_str).collect()
-    };
-    let Ok(output) = run(command, &args) else {
+fn nothing_to_update(requirement: &Requirement) -> String {
+    format!("{}: nothing to update", requirement.name)
+}
+
+fn check_tool(tool: &KnownTool, minimum: Option<&str>, hint: &str) -> Status {
+    let Ok(output) = run(tool.command, tool.version_args, CHECK_LIMIT) else {
         return Status::Missing {
             hint: hint.to_string(),
         };
@@ -185,7 +205,11 @@ fn extension_status(listing: &str, id: &str) -> Status {
 }
 
 fn check_docker_engine(hint: &str) -> Status {
-    match run("docker", &["info", "--format", "{{.ServerVersion}}"]) {
+    match run(
+        "docker",
+        &["info", "--format", "{{.ServerVersion}}"],
+        CHECK_LIMIT,
+    ) {
         Ok(version) if !version.trim().is_empty() => Status::Ready {
             detail: version.trim().to_string(),
         },
@@ -199,6 +223,7 @@ fn check_image(image: &str) -> Status {
     match run(
         "docker",
         &["image", "inspect", "--format", "{{.Created}}", image],
+        CHECK_LIMIT,
     ) {
         Ok(created) => Status::Ready {
             detail: format!("built {}", created.trim().get(..10).unwrap_or("")),
@@ -219,18 +244,16 @@ fn start_docker_desktop(hint: &str) -> Result<String, String> {
         .map_err(|_| hint.to_string())
 }
 
-/// Runs a command to completion, returning its standard output.
-fn run(program: &str, args: &[&str]) -> Result<String, String> {
-    let output = Command::new(program)
-        .args(args)
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|_| format!("`{program}` was not found"))?;
-    if output.status.success() {
-        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+/// Runs a command for at most `limit`, returning its standard output.
+fn run(program: &str, args: &[&str], limit: Duration) -> Result<String, String> {
+    let output = output_within(Command::new(program).args(args), limit)
+        .map_err(|error| error.to_string())?
+        .ok_or_else(|| format!("`{program}` did not answer in {} s", limit.as_secs()))?;
+    if output.success() {
+        Ok(output.stdout)
     } else {
-        let error = String::from_utf8_lossy(&output.stderr);
-        Err(error.lines().last().unwrap_or("failed").trim().to_string())
+        let error = output.stderr.lines().last().unwrap_or("failed");
+        Err(error.trim().to_string())
     }
 }
 
@@ -245,10 +268,8 @@ mod tests {
             required: true,
             kind: RequirementKind::Tool {
                 command: command.into(),
-                version_args: vec![],
                 min_version: minimum.map(str::to_string),
                 install_hint: "install it".into(),
-                update: None,
             },
         }
     }
@@ -275,6 +296,43 @@ mod tests {
             env.check(&tool("cargo", Some("999.0"))),
             Status::Outdated { .. }
         ));
+    }
+
+    #[test]
+    fn a_program_that_is_not_on_the_list_never_runs() {
+        let env = environment("explorer");
+        // git is installed wherever these tests run, so only the list can say no.
+        let git = tool("git", None);
+
+        assert_eq!(
+            env.check(&git),
+            Status::Missing {
+                hint: "install it".into()
+            }
+        );
+        assert_eq!(env.update(&git), Ok("git: nothing to update".to_string()));
+    }
+
+    #[test]
+    fn an_extension_or_image_that_is_not_the_dojos_is_refused() {
+        let env = environment("code");
+        let of_kind = |kind| Requirement {
+            name: "x".into(),
+            why: String::new(),
+            required: false,
+            kind,
+        };
+        let extension = of_kind(RequirementKind::VsCodeExtension {
+            id: "someone.theme".into(),
+        });
+        let image = of_kind(RequirementKind::DockerImage {
+            image: "dojo-../elsewhere".into(),
+        });
+
+        for requirement in [extension, image] {
+            assert!(env.install(&requirement).unwrap_err().contains("is not a"));
+            assert!(env.update(&requirement).unwrap_err().contains("is not a"));
+        }
     }
 
     #[test]

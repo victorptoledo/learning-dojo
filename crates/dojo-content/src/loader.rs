@@ -13,7 +13,7 @@ use dojo_core::{
     Exercise, KATA_LANGUAGES, Kata, Node, Objective, Phase, PhaseRule, PlacementConfig,
     PlacementItem, Question, QuestionKind, Quiz, Remedial, Requirement, RequirementKind,
     RunnerSpec, Sidequest, SidequestRequirement, SidequestStage, Skill, SkillId, Stage, Track,
-    TrackVersion,
+    TrackVersion, is_known_extension, known_tool,
 };
 use regex::Regex;
 use serde::de::DeserializeOwned;
@@ -54,6 +54,12 @@ enum FileKind {
 pub fn load_catalog(root: &Path, report: &mut Report) -> Result<Catalog> {
     if !root.is_dir() {
         bail!("content folder not found: {}", root.display());
+    }
+    if let Some(folder) = editor_folder(root) {
+        bail!(
+            "{} is not allowed: an editor can run what it says as soon as the folder opens. Remove it if you do not know where it came from.",
+            folder.display()
+        );
     }
     let schemas = Schemas::load(&root.join("schemas"))?;
     let mut reader = ContentReader {
@@ -169,6 +175,8 @@ impl ContentReader<'_> {
             None
         };
         let versions = self.load_versions(&manifest.id, &track_dir.join(VERSIONS_FOLDER));
+        let requirements =
+            self.load_requirements(&track_dir.join("track.yaml"), manifest.requirements);
         Some(Track {
             id: manifest.id,
             name: manifest.name,
@@ -179,11 +187,7 @@ impl ContentReader<'_> {
             status: manifest.status,
             belts: manifest.belts.into_iter().map(to_belt).collect(),
             phases,
-            requirements: manifest
-                .requirements
-                .into_iter()
-                .map(to_requirement)
-                .collect(),
+            requirements,
             placement,
             interview,
             versions,
@@ -338,7 +342,9 @@ impl ContentReader<'_> {
                 .error(self.relative(node_dir), "missing node.yaml");
             return None;
         }
-        let manifest = self.read_manifest::<NodeManifest>(&manifest_path, FileKind::Node)?;
+        let mut manifest = self.read_manifest::<NodeManifest>(&manifest_path, FileKind::Node)?;
+        let requirements =
+            self.load_requirements(&manifest_path, std::mem::take(&mut manifest.requirements));
         let expected_id = format!("{track_id}.{phase_id}.{slug}");
         if manifest.id != expected_id {
             self.report.error(
@@ -378,7 +384,25 @@ impl ContentReader<'_> {
             quiz,
         );
         node.kata_variants = kata_variants;
+        node.requirements = requirements;
         Some(node)
+    }
+
+    /// The requirements of a track or node. One that names a program or an extension the
+    /// dojo does not know is an error and is left out (D094).
+    fn load_requirements(
+        &mut self,
+        path: &Path,
+        manifests: Vec<RequirementManifest>,
+    ) -> Vec<Requirement> {
+        let mut requirements = Vec::new();
+        for manifest in manifests {
+            match to_requirement(manifest) {
+                Ok(requirement) => requirements.push(requirement),
+                Err(problem) => self.report.error(self.relative(path), problem),
+            }
+        }
+        requirements
     }
 
     /// Every variant must be a whole kata; the primary one (listed first) must load,
@@ -939,19 +963,50 @@ fn to_question(manifest: QuestionManifest) -> Result<Question, String> {
     })
 }
 
-/// The schema guarantees the fields each kind needs.
-fn to_requirement(manifest: RequirementManifest) -> Requirement {
+/// Tasks and settings in these folders can run commands on the learner's machine, outside
+/// Docker, as soon as a folder of the content or a kata opens in the editor.
+const EDITOR_FOLDERS: [&str; 4] = [".vscode", ".idea", ".devcontainer", ".cursor"];
+
+/// The schema guarantees the fields each kind needs. What runs on the learner's machine is
+/// decided in `dojo_core::requirement`, so the content must agree with it.
+fn to_requirement(manifest: RequirementManifest) -> Result<Requirement, String> {
     let kind = match manifest.kind.as_str() {
-        "tool" => RequirementKind::Tool {
-            command: manifest.command.unwrap_or_default(),
-            version_args: manifest.version_args,
-            min_version: manifest.min_version,
-            install_hint: manifest.install_hint.unwrap_or_default(),
-            update: manifest.update,
-        },
-        "vscode-extension" => RequirementKind::VsCodeExtension {
-            id: manifest.id.unwrap_or_default(),
-        },
+        "tool" => {
+            let command = manifest.command.unwrap_or_default();
+            let Some(tool) = known_tool(&command) else {
+                return Err(format!(
+                    "requirement `{}`: `{command}` is not a known tool; add it to KNOWN_TOOLS in dojo-core",
+                    manifest.name
+                ));
+            };
+            let other_version_args =
+                !manifest.version_args.is_empty() && manifest.version_args != tool.version_args;
+            let other_update = manifest
+                .update
+                .as_ref()
+                .is_some_and(|update| tool.update.is_none_or(|known| *update != known));
+            if other_version_args || other_update {
+                return Err(format!(
+                    "requirement `{}`: version_args and update must be the ones KNOWN_TOOLS has for `{command}`",
+                    manifest.name
+                ));
+            }
+            RequirementKind::Tool {
+                command,
+                min_version: manifest.min_version,
+                install_hint: manifest.install_hint.unwrap_or_default(),
+            }
+        }
+        "vscode-extension" => {
+            let id = manifest.id.unwrap_or_default();
+            if !is_known_extension(&id) {
+                return Err(format!(
+                    "requirement `{}`: `{id}` is not a known extension; add it to KNOWN_EXTENSIONS in dojo-core",
+                    manifest.name
+                ));
+            }
+            RequirementKind::VsCodeExtension { id }
+        }
         "docker-engine" => RequirementKind::DockerEngine {
             install_hint: manifest.install_hint.unwrap_or_default(),
         },
@@ -959,12 +1014,12 @@ fn to_requirement(manifest: RequirementManifest) -> Requirement {
             image: manifest.image.unwrap_or_default(),
         },
     };
-    Requirement {
+    Ok(Requirement {
         name: manifest.name,
         why: manifest.why,
         required: manifest.required,
         kind,
-    }
+    })
 }
 
 fn to_node(
@@ -974,11 +1029,6 @@ fn to_node(
     (kata, remedial): (Option<Kata>, Vec<Remedial>),
     quiz: Option<Quiz>,
 ) -> Node {
-    let requirements = manifest
-        .requirements
-        .into_iter()
-        .map(to_requirement)
-        .collect();
     let exercise = manifest.exercise.map(|exercise| Exercise {
         task: exercise.task,
         criteria: exercise.criteria,
@@ -1002,7 +1052,7 @@ fn to_node(
         kata_variants: Vec::new(),
         quiz,
         exercise,
-        requirements,
+        requirements: Vec::new(),
         remedial,
     }
 }
@@ -1048,6 +1098,18 @@ fn files_with_extension(dir: &Path, extension: &str) -> Vec<PathBuf> {
         .into_iter()
         .filter(|path| path.is_file() && path.extension().is_some_and(|ext| ext == extension))
         .collect()
+}
+
+/// The first folder inside `dir` that can make an editor run commands by itself.
+fn editor_folder(dir: &Path) -> Option<PathBuf> {
+    subdirectories(dir).into_iter().find_map(|folder| {
+        let name = folder_name(&folder).to_lowercase();
+        if EDITOR_FOLDERS.contains(&name.as_str()) {
+            Some(folder)
+        } else {
+            editor_folder(&folder)
+        }
+    })
 }
 
 fn folder_name(path: &Path) -> String {
