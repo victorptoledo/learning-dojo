@@ -52,7 +52,9 @@ Docker katas cannot run their subject inside a container without privileges, so 
 of their own ([D026](adr/D026-images-for-docker-sql-python.md)): the learner's `Dockerfile` is built
 on the host engine with no network and a throwaway tag, run once with no network, no capabilities
 and small limits, and then `dojo-docker` checks what was observed. The image and container are
-removed afterwards. The Docker socket is never mounted into learner code.
+removed afterwards. The Docker socket is never mounted into learner code. If the dojo is
+killed halfway, a loop in the learner's container ends after 600 s of CPU time; one that is only
+waiting stays (at most 256 MB) until a dojo is open again.
 
 ## Trying a kata by hand
 
