@@ -62,6 +62,13 @@ const LEARNER_FLAGS: [&str; 15] = [
 /// seconds of CPU time.
 const CPU_TIME_LIMIT: &str = "--ulimit=cpu=600";
 
+/// Memory and CPU for each `RUN` step of the learner's build, the CPU as in every check.
+const BUILD_RESOURCES: [&str; 3] = [
+    "--resource=memory=2g",
+    "--resource=cpu-period=100000",
+    "--resource=cpu-quota=200000",
+];
+
 /// A container with no health check counts as started after this long.
 const SETTLE: Duration = Duration::from_secs(2);
 /// Longest wait for a health check to leave `starting`.
@@ -166,10 +173,22 @@ impl DockerRunner {
         if !context.join("Dockerfile").is_file() {
             return Ok(Prepared::Ready { running: false });
         }
+        let dockerfile = fs::read(context.join("Dockerfile"))?;
+        if let Some(frontend) = foreign_frontend(&String::from_utf8_lossy(&dockerfile)) {
+            return Ok(Prepared::Failed(format!(
+                "error: the image does not build\nThe `syntax` line asks Docker to run `{frontend}` as the builder. Only `docker/dockerfile` is allowed: change the line or remove it."
+            )));
+        }
+        // An older Docker has no `--resource` and would refuse the whole build.
+        let limited = self
+            .ask(&["build", "--help"])?
+            .stdout
+            .contains("--resource");
         let mut build = self.docker_command();
         build
             .args(["build", "--network", "none", "--progress", "plain"])
             .arg(CPU_TIME_LIMIT)
+            .args(BUILD_RESOURCES.iter().filter(|_| limited))
             .args(["--tag", &names.image])
             .arg(context);
         let Some(built) = self.run_captured(&mut build, deadline, None)? else {
@@ -411,6 +430,31 @@ fn parse_commands(text: &str) -> Vec<(String, Vec<String>)> {
         .collect()
 }
 
+/// The image a Dockerfile's `syntax` line names, unless it is Docker's own. BuildKit runs
+/// that image as the builder, with network and outside every limit of the check. The line
+/// counts only among the comments at the top, written `# syntax=` or `// syntax=`, and
+/// a Dockerfile may also open with a JSON object that has a `syntax` field.
+fn foreign_frontend(dockerfile: &str) -> Option<String> {
+    let text = dockerfile.trim_start_matches('\u{feff}').trim_start();
+    if text.starts_with('{') {
+        return Some("a JSON header".to_string());
+    }
+    text.lines()
+        .map(str::trim)
+        .take_while(|line| line.is_empty() || line.starts_with('#') || line.starts_with("//"))
+        .filter_map(|line| {
+            let (key, value) = line.trim_start_matches(['#', '/']).split_once('=')?;
+            key.trim()
+                .eq_ignore_ascii_case("syntax")
+                .then(|| value.trim().to_string())
+        })
+        .find(|image| {
+            let name = image.strip_prefix("docker.io/").unwrap_or(image);
+            let own = name.strip_prefix("docker/dockerfile");
+            !own.is_some_and(|rest| rest.is_empty() || rest.starts_with([':', '@']))
+        })
+}
+
 fn bind(source: &Path, target: &str) -> String {
     format!(
         "type=bind,source={},target={target},readonly",
@@ -514,6 +558,45 @@ mod tests {
 
         assert_eq!(names, ["base", "one", "two"]);
         assert_eq!(commands_text(&tests.path().join("missing")), "");
+    }
+
+    #[test]
+    fn only_dockers_own_builder_may_be_named_by_the_syntax_line() {
+        for allowed in [
+            "FROM alpine\n",
+            "# syntax=docker/dockerfile:1\nFROM alpine\n",
+            "# syntax = docker.io/docker/dockerfile:1.20@sha256:00\nFROM alpine\n",
+            "# a comment\nFROM alpine\n# syntax=evil/builder\n",
+        ] {
+            assert_eq!(foreign_frontend(allowed), None, "{allowed}");
+        }
+        for refused in [
+            "# syntax=evil/builder\nFROM alpine\n",
+            "\u{feff}#Syntax = evil/builder\nFROM alpine\n",
+            "#!/usr/bin/env x\n// syntax=evil/builder\nFROM alpine\n",
+            "# escape=`\n# syntax=docker/dockerfile-evil\nFROM alpine\n",
+            "{\"syntax\": \"evil/builder\"}\n",
+        ] {
+            assert!(foreign_frontend(refused).is_some(), "{refused}");
+        }
+    }
+
+    #[test]
+    #[ignore = "needs Docker with the dojo-linux image"]
+    fn a_build_step_past_the_memory_limit_is_killed() {
+        let runner = DockerRunner::default();
+        let context = tempfile::TempDir::with_prefix("dojo-build-test-").unwrap();
+        // `tail` keeps the whole stream in memory: 3 GB against a limit of 2 GB.
+        let recipe = "FROM dojo-linux\nRUN bash -o pipefail -c 'head -c 3G /dev/zero | tail -c 3G | wc -c'\n";
+        fs::write(context.path().join("Dockerfile"), recipe).unwrap();
+        let mut build = runner.docker_command();
+        build
+            .args(["build", "--network", "none", "--no-cache"])
+            .args(BUILD_RESOURCES)
+            .arg(context.path());
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let built = runner.run_captured(&mut build, deadline, None).unwrap();
+        assert!(!built.expect("the build ends in time").success());
     }
 
     #[test]
