@@ -1,0 +1,26 @@
+# How full the disks are, and how full they will be (see README.md).
+groups:
+  - name: disks
+    rules:
+      - record: instance_mountpoint:disk_used:ratio
+        expr: |
+          max by (instance, mountpoint) (
+            1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"}
+              / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}
+          )
+      - record: instance_mountpoint:disk_avail_bytes:predict_24h
+        expr: |
+          min by (instance, mountpoint) (
+            clamp_min(predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"}[6h], 24 * 3600), 0)
+          )
+      - record: instance:disk_used:max
+        expr: max by (instance) (instance_mountpoint:disk_used:ratio)
+      - record: instance:disks_full_soon:count
+        expr: |
+          count by (instance) (
+            instance_mountpoint:disk_avail_bytes:predict_24h == 0
+              and
+            instance_mountpoint:disk_used:ratio > 0.5
+          )
+            or
+          instance:disk_used:max * 0

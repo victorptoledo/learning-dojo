@@ -1,0 +1,50 @@
+# The collector on each machine (see README.md).
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 127.0.0.1:4317
+      http:
+        endpoint: 127.0.0.1:4318
+  hostmetrics:
+    collection_interval: 30s
+    scrapers:
+      cpu: {}
+      memory: {}
+      filesystem: {}
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 200
+    spike_limit_mib: 50
+  resourcedetection:
+    detectors: [env, system]
+    override: false
+  filter/debug:
+    error_mode: ignore
+    log_conditions:
+      - log.severity_number < SEVERITY_NUMBER_INFO
+
+exporters:
+  otlp_http/gateway:
+    endpoint: https://gateway.internal:4318
+    sending_queue:
+      queue_size: 1000
+    retry_on_failure:
+      max_elapsed_time: 5m
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resourcedetection]
+      exporters: [otlp_http/gateway]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/debug, resourcedetection]
+      exporters: [otlp_http/gateway]
+    metrics:
+      receivers: [otlp, hostmetrics]
+      processors: [memory_limiter, resourcedetection]
+      exporters: [otlp_http/gateway]

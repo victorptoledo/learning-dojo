@@ -1,0 +1,17 @@
+# Nobody visits: there is no sample at all, and no alert.
+rule_files: [../speed.rules.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - { series: 'http_request_duration_seconds_bucket{job="shop", instance="a", route="/", le="0.3"}', values: '7x80' }
+      - { series: 'http_request_duration_seconds_bucket{job="shop", instance="a", route="/", le="1.2"}', values: '8x80' }
+      - { series: 'http_request_duration_seconds_bucket{job="shop", instance="a", route="/", le="+Inf"}', values: '9x80' }
+      - { series: 'http_request_duration_seconds_count{job="shop", instance="a", route="/"}', values: '9x80' }
+      - { series: 'http_request_duration_seconds_sum{job="shop", instance="a", route="/"}', values: '5x80' }
+    promql_expr_test:
+      - { expr: 'job:http_requests_fast:ratio_rate5m', eval_time: 20m, exp_samples: [] }
+      - { expr: 'job:http_requests_apdex:rate5m', eval_time: 20m, exp_samples: [] }
+      - { expr: 'job:http_request_duration_seconds:mean5m', eval_time: 20m, exp_samples: [] }
+    alert_rule_test:
+      - { eval_time: 30m, alertname: ShopTooSlow, exp_alerts: [] }

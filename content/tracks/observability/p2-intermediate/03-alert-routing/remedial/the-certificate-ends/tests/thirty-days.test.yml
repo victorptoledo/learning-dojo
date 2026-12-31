@@ -1,0 +1,43 @@
+# The time begins at 0, and the certificate ends after 30 days.
+rule_files: [../certificates.rules.yml]
+evaluation_interval: 1h
+tests:
+  - interval: 1h
+    input_series:
+      - series: 'probe_ssl_earliest_cert_expiry{job="web", instance="shop.example"}'
+        values: '2592000x800'
+      - series: 'probe_ssl_earliest_cert_expiry{job="web", instance="new.example"}'
+        values: '7776000x800'
+    alert_rule_test:
+      - { eval_time: 9d, alertname: CertificateEndsSoon, exp_alerts: [] }
+      - { eval_time: 9d1h, alertname: CertificateEndsSoon, exp_alerts: [] }
+      - eval_time: 10d
+        alertname: CertificateEndsSoon
+        exp_alerts:
+          - exp_labels: { severity: ticket, team: web, job: web, instance: shop.example }
+            exp_annotations: &annotations
+              summary: "shop.example: the certificate ends in 20d 0h 0m 0s"
+              runbook_url: https://runbooks.example.com/certificate-ends
+      - eval_time: 27d
+        alertname: CertificateEndsSoon
+        exp_alerts:
+          - exp_labels: { severity: ticket, team: web, job: web, instance: shop.example }
+            exp_annotations:
+              summary: "shop.example: the certificate ends in 3d 0h 0m 0s"
+              runbook_url: https://runbooks.example.com/certificate-ends
+      - { eval_time: 27d, alertname: CertificateEndsNow, exp_alerts: [] }
+      - { eval_time: 28d, alertname: CertificateEndsSoon, exp_alerts: [] }
+      - eval_time: 28d
+        alertname: CertificateEndsNow
+        exp_alerts:
+          - exp_labels: { severity: page, team: web, job: web, instance: shop.example }
+            exp_annotations:
+              summary: "shop.example: the certificate ends in 2d 0h 0m 0s"
+              runbook_url: https://runbooks.example.com/certificate-ends
+      - eval_time: 31d
+        alertname: CertificateEndsNow
+        exp_alerts:
+          - exp_labels: { severity: page, team: web, job: web, instance: shop.example }
+            exp_annotations:
+              summary: "shop.example: the certificate ends in -1d 0h 0m 0s"
+              runbook_url: https://runbooks.example.com/certificate-ends
