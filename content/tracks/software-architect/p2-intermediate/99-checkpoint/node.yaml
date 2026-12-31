@@ -15,31 +15,124 @@ covers_skills: [software-architect.modular-monolith, software-architect.microser
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Start from the booking rules and write them against a model you would like to have: a `Customer` with a standing, a credit limit and a business flag. Everything about `CUST_NM`, `"A"`/`"S"`/`"X"` and zero-padded strings is the legacy system's language and goes into **one** class in `booking.acl`. The booking service should not be able to tell that a CRM exists.
-    - |-
-      `booking.domain`: `record Customer(String id, String displayName, Standing standing, long creditLimitCents, boolean business)`, `enum Standing { GOOD, SUSPENDED, CLOSED }` and `interface CustomerDirectory { Optional<Customer> find(String customerId); }`. `booking.acl.CrmCustomerDirectory(CrmClient)` implements it. `billing.internal.BillingService implements Billing` wraps the `Ledger`. `BookingService(CustomerDirectory, Billing)`. `App.create(CrmClient)` wires the four.
-    - |-
-      ```java
-      static String displayName(String crmName) {
-          String[] parts = crmName.split(",\\s*", 2);
-          String given = parts.length == 2 ? parts[1] : "";
-          return (capitalised(given) + " " + capitalised(parts[0])).strip();
-      }
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Start from the booking rules and write them against a model you would like to have: a `Customer` with a standing, a credit limit and a business flag. Everything about `CUST_NM`, `"A"`/`"S"`/`"X"` and zero-padded strings is the legacy system's language and goes into **one** class in `booking.acl`. The booking service should not be able to tell that a CRM exists.
+        - |-
+          `booking.domain`: `record Customer(String id, String displayName, Standing standing, long creditLimitCents, boolean business)`, `enum Standing { GOOD, SUSPENDED, CLOSED }` and `interface CustomerDirectory { Optional<Customer> find(String customerId); }`. `booking.acl.CrmCustomerDirectory(CrmClient)` implements it. `billing.internal.BillingService implements Billing` wraps the `Ledger`. `BookingService(CustomerDirectory, Billing)`. `App.create(CrmClient)` wires the four.
+        - |-
+          ```java
+          static String displayName(String crmName) {
+              String[] parts = crmName.split(",\\s*", 2);
+              String given = parts.length == 2 ? parts[1] : "";
+              return (capitalised(given) + " " + capitalised(parts[0])).strip();
+          }
 
-      private static String capitalised(String words) {
-          return Arrays.stream(words.strip().split("\\s+"))
-                  .filter(word -> !word.isEmpty())
-                  .map(word -> word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1).toLowerCase(Locale.ROOT))
-                  .collect(Collectors.joining(" "));
-      }
-      ```
+          private static String capitalised(String words) {
+              return Arrays.stream(words.strip().split("\\s+"))
+                      .filter(word -> !word.isEmpty())
+                      .map(word -> word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1).toLowerCase(Locale.ROOT))
+                      .collect(Collectors.joining(" "));
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Start from the booking rules and write them against a model you would like to have: a `Customer` with a standing, a credit limit and a business flag. Everything about `CUST_NM`, `"A"`/`"S"`/`"X"` and zero-padded strings is the legacy system's language and goes into **one** place, the anti-corruption layer. The booking service should not be able to tell that a CRM exists.
+        - |-
+          The domain declares the port it needs (`CustomerDirectory`) next to `Customer`; the anti-corruption layer provides it on top of the CRM client. Billing's service wraps the ledger and turns its entries into receipts. The booking service receives the port and the billing api, and only the composition root knows all four. Splitting the name at the comma gives the family name first; keep the given names as they come and put the family name last.
+        - |-
+          ```python
+          def _display_name(crm_name: str) -> str:
+              """"HOPPER, GRACE BREWSTER" becomes "Grace Brewster Hopper"."""
+              family, _, given = crm_name.partition(",")
+              return " ".join(word.capitalize() for word in f"{given} {family}".split())
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Start from the booking rules and write them against a model you would like to have: a `Customer` with a standing, a credit limit and a business flag. Everything about `CUST_NM`, `"A"`/`"S"`/`"X"` and zero-padded strings is the legacy system's language and goes into **one** place, the anti-corruption layer. The booking service should not be able to tell that a CRM exists.
+        - |-
+          The domain declares the port it needs (`CustomerDirectory`) next to `Customer`; the anti-corruption layer provides it on top of the CRM client. Billing's service wraps the ledger and turns its entries into receipts. The booking service receives the port and the billing api, and only the composition root knows all four. Splitting the name at the comma gives the family name first; keep the given names as they come and put the family name last.
+        - |-
+          ```ts
+          /** "HOPPER, GRACE BREWSTER" becomes "Grace Brewster Hopper". */
+          function displayName(crmName: string): string {
+            const [family = "", given = ""] = crmName.split(",");
+            return `${given} ${family}`
+              .split(" ")
+              .filter((word) => word !== "")
+              .map((word) => word.slice(0, 1).toUpperCase() + word.slice(1).toLowerCase())
+              .join(" ");
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Start from the booking rules and write them against a model you would like to have: a `Customer` with a standing, a credit limit and a business flag. Everything about `CUST_NM`, `"A"`/`"S"`/`"X"` and zero-padded strings is the legacy system's language and goes into **one** place, the anti-corruption layer. The booking service should not be able to tell that a CRM exists.
+        - |-
+          The domain declares the port it needs (`ICustomerDirectory`) next to `Customer`; the anti-corruption layer provides it on top of the CRM client. Billing's service wraps the ledger and turns its entries into receipts. The booking service receives the port and the billing api, and only the composition root knows all four. Splitting the name at the comma gives the family name first; keep the given names as they come and put the family name last.
+        - |-
+          ```csharp
+          /// <summary>"HOPPER, GRACE BREWSTER" becomes "Grace Brewster Hopper".</summary>
+          private static string DisplayName(string crmName)
+          {
+              var (family, given) = crmName.Split(',', 2) is [var before, var after] ? (before, after) : (crmName, "");
+              var words = $"{given} {family}".Split(' ', StringSplitOptions.RemoveEmptyEntries);
+              return string.Join(' ', words.Select(word => char.ToUpperInvariant(word[0]) + word[1..].ToLowerInvariant()));
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Start from the booking rules and write them against a model you would like to have: a `Customer` with a standing, a credit limit and a business flag. Everything about `CUST_NM`, `"A"`/`"S"`/`"X"` and zero-padded strings is the legacy system's language and goes into **one** place, the anti-corruption layer. The booking service should not be able to tell that a CRM exists.
+        - |-
+          The domain declares the port it needs (`Directory`) next to `Customer`; the anti-corruption layer provides it on top of the CRM client. Billing's service wraps the ledger and turns its entries into receipts. The booking service receives the port and the billing api, and only the composition root knows all four. Splitting the name at the comma gives the family name first; keep the given names as they come and put the family name last.
+        - |-
+          ```go
+          // displayName turns "HOPPER, GRACE BREWSTER" into "Grace Brewster Hopper".
+          func displayName(crmName string) string {
+          	family, given, _ := strings.Cut(crmName, ",")
+          	words := strings.Fields(given + " " + family)
+          	for i, word := range words {
+          		_, first := utf8.DecodeRuneInString(word)
+          		words[i] = word[:first] + strings.ToLower(word[first:])
+          	}
+          	return strings.Join(words, " ")
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -48,7 +141,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: always-together
     title: "Always Together"
