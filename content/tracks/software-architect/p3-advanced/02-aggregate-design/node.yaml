@@ -12,42 +12,196 @@ estimated_minutes: 60
 xp: 300
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Every rule that `OrderService` checks (and the ones it forgets) is about the order's own data, so it belongs **inside** `Order`. If `Order` has no setters and hands out only copies, the only way to change an order is through methods that check the rules first. Start with `Money` and the two ids; they make the rest shorter.
-    - |-
-      `Order` keeps `OrderId id`, `CustomerId customerId`, `String currency`, `OrderStatus status`, a private `List<OrderLine>` and a private `List<DomainEvent>`. Each command checks, **then** changes: build the new list of lines, compute its total, and only assign it if the limit holds. `pullEvents()` copies the event list, clears it and returns the copy. `OrderService` becomes three lines per method: load, call, save and publish.
-    - |-
-      ```java
-      public void addLine(String sku, int quantity, Money unitPrice) {
-          requireDraft();
-          if (quantity < 1 || !unitPrice.currency().equals(currency)) {
-              throw new IllegalArgumentException("bad line for " + sku);
-          }
-          List<OrderLine> next = new ArrayList<>(lines);
-          int at = indexOf(sku);
-          if (at >= 0) {
-              OrderLine old = next.get(at);
-              if (!old.unitPrice().equals(unitPrice)) {
-                  throw new IllegalArgumentException("price changed for " + sku);
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Every rule that `OrderService` checks (and the ones it forgets) is about the order's own data, so it belongs **inside** `Order`. If `Order` has no setters and hands out only copies, the only way to change an order is through methods that check the rules first. Start with `Money` and the two ids; they make the rest shorter.
+        - |-
+          `Order` keeps `OrderId id`, `CustomerId customerId`, `String currency`, `OrderStatus status`, a private `List<OrderLine>` and a private `List<DomainEvent>`. Each command checks, **then** changes: build the new list of lines, compute its total, and only assign it if the limit holds. `pullEvents()` copies the event list, clears it and returns the copy. `OrderService` becomes three lines per method: load, call, save and publish.
+        - |-
+          ```java
+          public void addLine(String sku, int quantity, Money unitPrice) {
+              requireDraft();
+              if (quantity < 1 || !unitPrice.currency().equals(currency)) {
+                  throw new IllegalArgumentException("bad line for " + sku);
               }
-              next.set(at, new OrderLine(sku, old.quantity() + quantity, unitPrice));
-          } else if (next.size() == MAX_LINES) {
-              throw new IllegalStateException("an order has at most 10 lines");
-          } else {
-              next.add(new OrderLine(sku, quantity, unitPrice));
+              List<OrderLine> next = new ArrayList<>(lines);
+              int at = indexOf(sku);
+              if (at >= 0) {
+                  OrderLine old = next.get(at);
+                  if (!old.unitPrice().equals(unitPrice)) {
+                      throw new IllegalArgumentException("price changed for " + sku);
+                  }
+                  next.set(at, new OrderLine(sku, old.quantity() + quantity, unitPrice));
+              } else if (next.size() == MAX_LINES) {
+                  throw new IllegalStateException("an order has at most 10 lines");
+              } else {
+                  next.add(new OrderLine(sku, quantity, unitPrice));
+              }
+              if (totalOf(next).cents() > LIMIT_CENTS) {
+                  throw new IllegalStateException("order total above limit");
+              }
+              lines = next;
           }
-          if (totalOf(next).cents() > LIMIT_CENTS) {
-              throw new IllegalStateException("order total above limit");
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Every rule that the service checks (and the ones it forgets) is about the order's own data, so it belongs **inside** `Order`. If `Order` has no public attributes and hands out only copies, the only way to change an order is through methods that check the rules first. Start with `Money` and the two ids; they make the rest shorter.
+        - |-
+          `Order` keeps its ids, currency, status, a private list of lines and a private list of events. Each command checks, **then** changes: build the new list of lines, compute its total, and only assign it if the limit holds. Pulling the events copies the list, clears it and returns the copy. The service becomes three steps per method: load, call, save and publish.
+        - |-
+          ```python
+          def add_line(self, sku: str, quantity: int, unit_price: Money) -> None:
+              self._require_draft()
+              if quantity < 1 or unit_price.currency != self._currency:
+                  raise ValueError(f"bad line for {sku}")
+              lines = {line.sku: line for line in self._lines}
+              old = lines.get(sku)
+              if old is not None and old.unit_price != unit_price:
+                  raise ValueError(f"price changed for {sku}")
+              if old is None and len(lines) == MAX_LINES:
+                  raise RuntimeError("an order has at most 10 lines")
+              lines[sku] = OrderLine(sku, quantity + (old.quantity if old else 0), unit_price)
+              if self._total_of(lines.values()).cents > LIMIT_CENTS:
+                  raise RuntimeError("order total above limit")
+              self._lines = tuple(lines.values())
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Every rule that the service checks (and the ones it forgets) is about the order's own data, so it belongs **inside** `Order`. If `Order` has no public fields and hands out only copies, the only way to change an order is through methods that check the rules first. Start with `Money` and the two ids; they make the rest shorter.
+        - |-
+          `Order` keeps its ids, currency, status, a private list of lines and a private list of events. Each command checks, **then** changes: build the new list of lines, compute its total, and only assign it if the limit holds. Pulling the events copies the list, clears it and returns the copy. The service becomes three steps per method: load, call, save and publish.
+        - |-
+          ```ts
+          addLine(sku: string, quantity: number, unitPrice: Money): void {
+            this.#requireDraft();
+            if (!Number.isInteger(quantity) || quantity < 1 || unitPrice.currency !== this.#currency) {
+              throw new RangeError(`bad line for ${sku}`);
+            }
+            const next = new Map(this.#lines.map((line) => [line.sku, line]));
+            const old = next.get(sku);
+            if (old && old.unitPrice.cents !== unitPrice.cents) throw new RangeError(`price changed for ${sku}`);
+            if (!old && next.size === MAX_LINES) throw new Error("an order has at most 10 lines");
+            next.set(sku, { sku, quantity: (old?.quantity ?? 0) + quantity, unitPrice });
+            const lines = [...next.values()];
+            if (this.#totalOf(lines).cents > LIMIT_CENTS) throw new Error("order total above limit");
+            this.#lines = lines;
           }
-          lines = next;
-      }
-      ```
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Every rule that the service checks (and the ones it forgets) is about the order's own data, so it belongs **inside** `Order`. If `Order` has no public setters and hands out only copies, the only way to change an order is through methods that check the rules first. Start with `Money` and the two ids; they make the rest shorter.
+        - |-
+          `Order` keeps its ids, currency, status, a private list of lines and a private list of events. Each command checks, **then** changes: build the new list of lines, compute its total, and only assign it if the limit holds. Pulling the events copies the list, clears it and returns the copy. The service becomes three steps per method: load, call, save and publish.
+        - |-
+          ```csharp
+          public void AddLine(string sku, int quantity, Money unitPrice)
+          {
+              RequireDraft();
+              if (quantity < 1 || unitPrice.Currency != Currency)
+              {
+                  throw new ArgumentException($"bad line for {sku}");
+              }
+
+              List<OrderLine> next = [.. lines];
+              var at = next.FindIndex(line => line.Sku == sku);
+              if (at < 0 && next.Count == MaxLines)
+              {
+                  throw new InvalidOperationException("an order has at most 10 lines");
+              }
+
+              if (at < 0)
+              {
+                  next.Add(new OrderLine(sku, quantity, unitPrice));
+              }
+              else if (next[at].UnitPrice == unitPrice)
+              {
+                  next[at] = next[at] with { Quantity = checked(next[at].Quantity + quantity) };
+              }
+              else
+              {
+                  throw new ArgumentException($"price changed for {sku}");
+              }
+
+              if (TotalOf(next).Cents > LimitCents)
+              {
+                  throw new InvalidOperationException("order total above limit");
+              }
+
+              lines = next;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Every rule that the service checks (and the ones it forgets) is about the order's own data, so it belongs **inside** `Order`. If `Order` has no exported fields and hands out only copies, the only way to change an order is through methods that check the rules first. Start with `Money` and the two ids; they make the rest shorter.
+        - |-
+          `Order` keeps its ids, currency, status, a private list of lines and a private list of events. Each command checks, **then** changes: build the new list of lines, compute its total, and only assign it if the limit holds. Pulling the events copies the list, clears it and returns the copy. The service becomes three steps per method: load, call, save and publish.
+        - |-
+          ```go
+          func (o *Order) AddLine(sku string, quantity int, unitPrice Money) error {
+          	if err := o.requireDraft(); err != nil {
+          		return err
+          	}
+          	if quantity < 1 || unitPrice.currency != o.currency {
+          		return fmt.Errorf("bad line for %s", sku)
+          	}
+          	if unitPrice.cents > 0 && int64(quantity) > limitCents/unitPrice.cents {
+          		return errors.New("order total above limit") // before the product can overflow
+          	}
+          	next := o.Lines()
+          	at := o.indexOf(sku)
+          	switch {
+          	case at >= 0 && next[at].UnitPrice != unitPrice:
+          		return fmt.Errorf("price changed for %s", sku)
+          	case at >= 0:
+          		next[at].Quantity += quantity
+          	case len(next) == maxLines:
+          		return errors.New("an order has at most 10 lines")
+          	default:
+          		next = append(next, OrderLine{SKU: sku, Quantity: quantity, UnitPrice: unitPrice})
+          	}
+          	if totalCents(next) > limitCents {
+          		return errors.New("order total above limit")
+          	}
+          	o.lines = next
+          	return nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -56,7 +210,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: one-room
     title: "One Room, Many Meetings"
