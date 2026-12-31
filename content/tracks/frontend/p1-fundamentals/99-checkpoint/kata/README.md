@@ -35,7 +35,7 @@ To look at the page in your own browser (switch the theme in the DevTools' Rende
 "Emulate CSS media feature prefers-color-scheme"):
 
 ```bash
-docker run --rm -p 8080:8080 -v "${PWD}:/work" dojo-web serve
+docker run --rm -p 127.0.0.1:8080:8080 -v "${PWD}:/work" dojo-web serve
 ```
 
 There are 15 tests: 1 in `tests/visible.test.js` and 14 hidden ones.

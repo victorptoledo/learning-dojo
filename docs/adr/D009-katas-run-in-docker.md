@@ -11,7 +11,7 @@ Katas must be checked by real tests without installing every language on the lea
 ## Decision
 
 - Each runtime has an image in `runner-images/` with its test runner and linters (catalogue: [runner-images.md](../runner-images.md)).
-- A check runs with no network, CPU, memory and time limits, the workspace mounted read-only, and the hidden tests copied in only at run time.
+- A check runs with no network, CPU, memory and time limits. It works on a throwaway copy of the learner's folder with the hidden tests added; the workspace itself is never mounted.
 - The Docker track has its own profile: the learner's image is built on the host Docker with a throwaway tag, linted with hadolint, checked (size, non-root user, health check) and deleted. No privileged container, and the Docker socket is never mounted into learner code.
 
 ## Consequences

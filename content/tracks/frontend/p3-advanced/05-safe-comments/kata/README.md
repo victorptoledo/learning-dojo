@@ -37,7 +37,7 @@ To try it in your own browser (the serve command applies `_headers` too, but has
 API):
 
 ```bash
-docker run --rm -p 8080:8080 -v "${PWD}:/work" dojo-web serve
+docker run --rm -p 127.0.0.1:8080:8080 -v "${PWD}:/work" dojo-web serve
 ```
 
 There are 13 tests: 1 in `tests/visible.test.js` and 12 hidden ones.

@@ -18,7 +18,7 @@ How it is checked:
   Chromium (`dojo-web`), measure boxes at several widths, run axe-core and html-validate, and
   for stage 3 switch the page to print media and render it to a PDF.
 - Keep every text of the starter: the tests look for it.
-- Try it with `docker run --rm -p 8080:8080 -v "${PWD}:/work" dojo-web serve`, and your
+- Try it with `docker run --rm -p 127.0.0.1:8080:8080 -v "${PWD}:/work" dojo-web serve`, and your
   browser's print preview for stage 3.
 
 When you are done, `[A]` copies a review prompt: ask an AI what a recruiter's applicant
