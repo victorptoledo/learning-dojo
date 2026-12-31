@@ -85,7 +85,16 @@ fn write_lock(path: &Path, pid: u32, started: DateTime<Local>) -> Result<()> {
 /// True only for a live process whose executable is a dojo build, so a stale
 /// lock whose PID was reused by another program is ignored.
 fn is_running_dojo(pid: u32) -> bool {
-    process_name(pid).is_some_and(|name| name.to_lowercase().contains("dojo"))
+    process_name(pid).is_some_and(|name| is_dojo_name(&name))
+}
+
+/// `dojo`, or the `dojo-<number>` copy that `dojo.cmd` runs. Any other program with "dojo"
+/// in its name is not ours to stop.
+fn is_dojo_name(name: &str) -> bool {
+    let name = name.to_lowercase();
+    let name = name.rsplit(['/', '\\']).next().unwrap_or_default();
+    let name = name.strip_suffix(".exe").unwrap_or(name);
+    name == "dojo" || name.starts_with("dojo-")
 }
 
 #[cfg(windows)]
@@ -159,6 +168,16 @@ mod tests {
         // Test binaries are named `dojo-<hash>`.
         assert!(is_running_dojo(std::process::id()));
         assert!(!is_running_dojo(0x7FFF_FFF0));
+    }
+
+    #[test]
+    fn only_the_dojos_own_programs_count_as_a_dojo() {
+        for name in ["dojo", "Dojo.exe", "dojo-1234.exe", "/opt/dojo"] {
+            assert!(is_dojo_name(name), "{name}");
+        }
+        for name in ["codedojo.exe", "dojotoolkit", "my-dojo", "node.exe"] {
+            assert!(!is_dojo_name(name), "{name}");
+        }
     }
 
     #[test]
