@@ -1,0 +1,1 @@
+-- todo: owner 2 pays every unpaid visit today.

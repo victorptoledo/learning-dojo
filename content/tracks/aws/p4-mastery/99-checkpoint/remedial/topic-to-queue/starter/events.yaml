@@ -1,0 +1,16 @@
+# todo: fix the three findings (see README.md)
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Orders for the stock team
+Resources:
+  OrderPlaced:
+    Type: AWS::SNS::Topic
+  StockQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      SqsManagedSseEnabled: true
+  StockSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref OrderPlaced
+      Protocol: sqs
+      Endpoint: !GetAtt StockQueue.Arn

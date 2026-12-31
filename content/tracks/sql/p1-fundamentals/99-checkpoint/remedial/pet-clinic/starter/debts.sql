@@ -1,0 +1,1 @@
+-- todo: every owner with the sum of the prices that are not paid. Highest first, then by name.

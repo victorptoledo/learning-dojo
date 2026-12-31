@@ -1,0 +1,2 @@
+ALTER TABLE readings DETACH PARTITION readings_2026_01;
+DROP TABLE readings_2026_01;

@@ -1,0 +1,2 @@
+-- todo: the pools with at least 3 visits, with the number of visits and the average of the
+-- measured metres, rounded to 1 decimal. By pool.

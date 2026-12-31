@@ -1,0 +1,1 @@
+-- todo: free the spots whose time ran out. Return their ids.

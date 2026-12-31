@@ -1,0 +1,1 @@
+-- todo: what each pupil pays, rounded down to cents, and the rest. By place.

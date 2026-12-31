@@ -1,0 +1,1 @@
+-- todo: the buses of 40 seats that each trip needs, and the empty seats. By place.

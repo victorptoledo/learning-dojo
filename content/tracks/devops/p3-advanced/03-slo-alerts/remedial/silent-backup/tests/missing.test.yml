@@ -1,0 +1,23 @@
+# Another job reports, the database backup does not.
+rule_files: [../backup.rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'backup_last_success_timestamp_seconds{job="logs-backup"}'
+        values: '0x120'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: BackupMetricMissing
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: BackupMetricMissing
+        exp_alerts:
+          - exp_labels:
+              job: db-backup
+              severity: ticket
+            exp_annotations:
+              summary: the backup job reports nothing
+      - eval_time: 40m
+        alertname: BackupTooOld
+        exp_alerts: []

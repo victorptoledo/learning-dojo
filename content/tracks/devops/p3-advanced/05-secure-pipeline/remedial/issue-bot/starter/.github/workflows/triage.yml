@@ -1,0 +1,16 @@
+# todo: remove the injection and the rights the job does not need (see README.md)
+name: triage
+on:
+  issues:
+    types: [opened]
+permissions: write-all
+jobs:
+  label:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@main
+      - run: |
+          label=$(./triage.sh "${{ github.event.issue.title }}")
+          gh issue edit ${{ github.event.issue.number }} --add-label "$label"
+        env:
+          GH_TOKEN: ${{ github.token }}

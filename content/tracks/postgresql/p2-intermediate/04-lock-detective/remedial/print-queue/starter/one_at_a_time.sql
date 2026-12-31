@@ -1,0 +1,1 @@
+-- todo: try to take the advisory lock 7 for this transaction, without waiting.

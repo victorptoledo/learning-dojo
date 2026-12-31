@@ -1,0 +1,45 @@
+# todo: find and fix the four mistakes (see README.md)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mailer-smtp
+type: Opaque
+stringData:
+  password: change-me
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailer
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mailer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mailer
+    spec:
+      containers:
+        - name: mailer
+          image: ghcr.io/acme/mailer:5.1.0
+          command: ["mailer-worker"]
+          args: ["work"]
+          env:
+            - name: SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mailer-smtp
+                  key: token
+          livenessProbe:
+            exec:
+              command: ["cat", "/tmp/healthy"]
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "200"
+              memory: 128Mi
+            limits:
+              memory: 256Mi

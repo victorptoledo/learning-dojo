@@ -1,0 +1,2 @@
+-- todo: every member with their number of visits and total metres (0 when there are none).
+-- Most visits first, then by name.

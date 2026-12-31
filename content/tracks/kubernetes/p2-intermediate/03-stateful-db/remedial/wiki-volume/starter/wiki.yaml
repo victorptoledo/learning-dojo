@@ -1,0 +1,27 @@
+# todo: add the PersistentVolumeClaim, then fix the Deployment (see README.md)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wiki
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: wiki
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: wiki
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 2000
+      containers:
+        - name: wiki
+          image: ghcr.io/acme/wiki:3.2.0
+          volumeMounts:
+            - name: pages
+              mountPath: /tmp/wiki
+      volumes:
+        - name: pages
+          emptyDir: {}

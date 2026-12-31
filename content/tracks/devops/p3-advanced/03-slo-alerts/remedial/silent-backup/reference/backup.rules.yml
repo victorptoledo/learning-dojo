@@ -1,0 +1,21 @@
+groups:
+  - name: backup-recordings
+    rules:
+      - record: job:backup_age_seconds:max
+        expr: max by (job) (time() - backup_last_success_timestamp_seconds{job="db-backup"})
+  - name: backup-alerts
+    rules:
+      - alert: BackupTooOld
+        expr: job:backup_age_seconds:max > 26 * 3600
+        for: 10m
+        labels:
+          severity: page
+        annotations:
+          summary: the last good backup is more than 26 hours old
+      - alert: BackupMetricMissing
+        expr: absent(backup_last_success_timestamp_seconds{job="db-backup"})
+        for: 30m
+        labels:
+          severity: ticket
+        annotations:
+          summary: the backup job reports nothing

@@ -1,0 +1,1 @@
+-- todo: one index for data @> '{"mood": "rare"}'.

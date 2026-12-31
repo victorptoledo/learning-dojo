@@ -1,0 +1,1 @@
+-- todo: the sessions that wait for a lock, with the number of sessions that block each one.

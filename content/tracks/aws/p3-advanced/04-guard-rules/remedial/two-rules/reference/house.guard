@@ -1,0 +1,18 @@
+let queues = Resources.*[ Type == 'AWS::SQS::Queue' ]
+let log_groups = Resources.*[ Type == 'AWS::Logs::LogGroup' ]
+
+rule queues_are_encrypted when %queues !empty {
+    %queues.Properties {
+        SqsManagedSseEnabled == true or KmsMasterKeyId exists
+        <<Encrypt the queue: SqsManagedSseEnabled or KmsMasterKeyId>>
+    }
+}
+
+rule logs_expire when %log_groups !empty {
+    %log_groups.Properties {
+        RetentionInDays exists
+        <<Set RetentionInDays, or the logs are kept forever>>
+        RetentionInDays <= 90
+        <<Keep logs for 90 days at most>>
+    }
+}

@@ -1,0 +1,1 @@
+-- todo: two CREATE INDEX statements, one for the chat and one for the moderator.
