@@ -15,33 +15,183 @@ covers_skills: [software-architect.evolutionary, software-architect.fitness-func
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Work in the order of a real migration, keeping everything green after each step. First the **abstraction**: `Category`, `PriceRequest` and the `Pricing` port, with `LegacyPricing` wrapping the engine, and `Checkout` taking a `Pricing`. Nothing behaves differently yet, and checkout no longer knows the engine: remove its line from the baseline. Then the **strangler** with every category on `LEGACY`, then `ModernPricing`, then the shadow run. Write the rules last and let the ratchet tell you whether the baseline is right.
-    - |-
-      `ModernPricing` computes `base = unit × quantity` and then one small method per category, rounding down after **each** percentage, as the engine does: `cents * percent / 100`. Groceries add the 300 cent handling fee to a base under 1000 **before** the member discount. In `StranglerPricing`, keep a `Map<Category, Mode>` and, per category, a small shadow-run record (how many comparisons, whether one differed) that you replace when a category enters `SHADOW` from another mode. Catch `RuntimeException` around the modern call only.
-    - |-
-      ```java
-      public static SortedSet<String> violations(Map<String, Set<String>> classGraph) {
-          SortedSet<String> found = new TreeSet<>();
-          check(classGraph, "legacy", from -> !isRoot(from) && !from.startsWith("dojo.shop.pricing.legacy."),
-                  to -> to.startsWith("dojo.legacy."), found);
-          check(classGraph, "modern", from -> from.startsWith("dojo.shop.pricing.modern."),
-                  to -> to.startsWith("dojo.shop.pricing.legacy.") || to.startsWith("dojo.shop.pricing.migration."), found);
-          check(classGraph, "api", from -> !isRoot(from) && !from.startsWith("dojo.shop.pricing."),
-                  to -> to.startsWith("dojo.shop.pricing.") && !to.startsWith("dojo.shop.pricing.api."), found);
-          return found;
-      }
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Work in the order of a real migration, keeping everything green after each step. First the **abstraction**: `Category`, `PriceRequest` and the `Pricing` port, with `LegacyPricing` wrapping the engine, and `Checkout` taking a `Pricing`. Nothing behaves differently yet, and checkout no longer knows the engine: remove its line from the baseline. Then the **strangler** with every category on `LEGACY`, then `ModernPricing`, then the shadow run. Write the rules last and let the ratchet tell you whether the baseline is right.
+        - |-
+          `ModernPricing` computes `base = unit × quantity` and then one small method per category, rounding down after **each** percentage, as the engine does: `cents * percent / 100`. Groceries add the 300 cent handling fee to a base under 1000 **before** the member discount. In `StranglerPricing`, keep a `Map<Category, Mode>` and, per category, a small shadow-run record (how many comparisons, whether one differed) that you replace when a category enters `SHADOW` from another mode. Catch `RuntimeException` around the modern call only.
+        - |-
+          ```java
+          public static SortedSet<String> violations(Map<String, Set<String>> classGraph) {
+              SortedSet<String> found = new TreeSet<>();
+              check(classGraph, "legacy", from -> !isRoot(from) && !from.startsWith("dojo.shop.pricing.legacy."),
+                      to -> to.startsWith("dojo.legacy."), found);
+              check(classGraph, "modern", from -> from.startsWith("dojo.shop.pricing.modern."),
+                      to -> to.startsWith("dojo.shop.pricing.legacy.") || to.startsWith("dojo.shop.pricing.migration."), found);
+              check(classGraph, "api", from -> !isRoot(from) && !from.startsWith("dojo.shop.pricing."),
+                      to -> to.startsWith("dojo.shop.pricing.") && !to.startsWith("dojo.shop.pricing.api."), found);
+              return found;
+          }
 
-      private static boolean isRoot(String className) {
-          return className.startsWith("dojo.shop.") && className.lastIndexOf('.') == "dojo.shop".length();
-      }
-      ```
+          private static boolean isRoot(String className) {
+              return className.startsWith("dojo.shop.") && className.lastIndexOf('.') == "dojo.shop".length();
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Work in the order of a real migration, keeping everything green after each step. First the **abstraction**: the category, the request and the port, with the legacy adapter wrapping the engine, and the checkout taking the port. Nothing behaves differently yet, and the checkout no longer knows the engine: remove its line from the baseline. Then the **strangler** with every category on legacy, then the modern pricing, then the shadow run. Write the rules last and let the ratchet tell you whether the baseline is right.
+        - |-
+          The modern pricing computes `base = unit × quantity` and then one small function per category, rounding down after **each** percentage, as the engine does. Groceries add the 300 cent handling fee to a base under 1000 **before** the member discount. In the strangler, keep a map from category to mode and, per category, a small shadow-run record (how many comparisons, whether one differed) that you replace when a category enters shadow from another mode. Catch `Exception` around the modern call only.
+        - |-
+          ```python
+          def violations(graph: dict[str, set[str]]) -> list[str]:
+              """Every violation in a graph from `import_graph.scan`, sorted."""
+              found = []
+              for module, targets in graph.items():
+                  is_root = module == "shop.app"
+                  for target in targets:
+                      use = f"{module} -> {target}"
+                      if _in(target, "legacy") and not is_root and not _in(module, "shop.pricing.legacy"):
+                          found.append(f"legacy: {use}")
+                      if _in(module, "shop.pricing.modern") and (
+                          _in(target, "shop.pricing.legacy") or _in(target, "shop.pricing.strangler")
+                      ):
+                          found.append(f"modern: {use}")
+                      if (
+                          not is_root
+                          and not _in(module, "shop.pricing")
+                          and _in(target, "shop.pricing")
+                          and not _in(target, "shop.pricing.api")
+                      ):
+                          found.append(f"api: {use}")
+              return sorted(found)
+
+
+          def _in(module: str, package: str) -> bool:
+              return module == package or module.startswith(package + ".")
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Work in the order of a real migration, keeping everything green after each step. First the **abstraction**: the category, the request and the port, with the legacy adapter wrapping the engine, and the checkout taking the port. Nothing behaves differently yet, and the checkout no longer knows the engine: remove its line from the baseline. Then the **strangler** with every category on legacy, then the modern pricing, then the shadow run. Write the rules last and let the ratchet tell you whether the baseline is right.
+        - |-
+          The modern pricing computes `base = unit × quantity` and then one small function per category, rounding down after **each** percentage, as the engine does. Groceries add the 300 cent handling fee to a base under 1000 **before** the member discount. In the strangler, keep a map from category to mode and, per category, a small shadow-run record (how many comparisons, whether one differed) that you replace when a category enters shadow from another mode. Catch errors around the modern call only.
+        - |-
+          ```ts
+          export function violations(graph: ImportGraph): string[] {
+            return [...graph].flatMap(([file, used]) => [...used].flatMap((target) => broken(file, target))).sort();
+          }
+
+          function broken(file: string, target: string): string[] {
+            const isRoot = file === "shop/app.ts";
+            const rules = {
+              legacy: !isRoot && !isIn(file, "shop/pricing/legacy") && target.startsWith("legacy/"),
+              modern:
+                isIn(file, "shop/pricing/modern") &&
+                (isIn(target, "shop/pricing/legacy") || isIn(target, "shop/pricing/strangler")),
+              api: !isRoot && !isIn(file, "shop/pricing") && isIn(target, "shop/pricing") && !isIn(target, "shop/pricing/api"),
+            };
+            return Object.entries(rules).flatMap(([rule, isBroken]) => (isBroken ? [`${rule}: ${file} -> ${target}`] : []));
+          }
+
+          function isIn(file: string, part: string): boolean {
+            return file === `${part}.ts` || file.startsWith(`${part}/`);
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Work in the order of a real migration, keeping everything green after each step. First the **abstraction**: the category, the request and the port, with the legacy adapter wrapping the engine, and the checkout taking the port. Nothing behaves differently yet, and the checkout no longer knows the engine: remove its line from the baseline. Then the **strangler** with every category on legacy, then the modern pricing, then the shadow run. Write the rules last and let the ratchet tell you whether the baseline is right.
+        - |-
+          The modern pricing computes `base = unit × quantity` and then one small function per category, rounding down after **each** percentage, as the engine does. Groceries add the 300 cent handling fee to a base under 1000 **before** the member discount. In the strangler, keep a map from category to mode and, per category, a small shadow-run record (how many comparisons, whether one differed) that you replace when a category enters shadow from another mode. Catch `Exception` around the modern call only.
+        - |-
+          ```csharp
+          /// <summary>Every violation in a graph from <see cref="ClassGraph.Scan"/>, in ordinal order.</summary>
+          public static IReadOnlyList<string> Violations(IReadOnlyDictionary<string, IReadOnlySet<string>> graph)
+          {
+              const string pricing = "Dojo.Shop.Pricing";
+              var found =
+                  from entry in graph
+                  let type = entry.Key
+                  let isRoot = ClassGraph.NamespaceOf(type) == "Dojo.Shop"
+                  from target in entry.Value
+                  from rule in new (string Name, bool Broken)[]
+                  {
+                      ("legacy", !isRoot && !IsIn(type, $"{pricing}.Legacy") && IsIn(target, "Dojo.Legacy")),
+                      ("modern", IsIn(type, $"{pricing}.Modern")
+                          && (IsIn(target, $"{pricing}.Legacy") || IsIn(target, $"{pricing}.Migration"))),
+                      ("api", !isRoot && !IsIn(type, pricing) && IsIn(target, pricing) && !IsIn(target, $"{pricing}.Api")),
+                  }
+                  where rule.Broken
+                  select $"{rule.Name}: {type} -> {target}";
+              return [.. found.Order(StringComparer.Ordinal)];
+          }
+
+          private static bool IsIn(string type, string name) => type.StartsWith(name + ".", StringComparison.Ordinal);
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Work in the order of a real migration, keeping everything green after each step. First the **abstraction**: the category, the request and the port, with the legacy adapter wrapping the engine, and the checkout taking the port. Nothing behaves differently yet, and the checkout no longer knows the engine: remove its line from the baseline. Then the **strangler** with every category on legacy, then the modern pricing, then the shadow run. Write the rules last and let the ratchet tell you whether the baseline is right.
+        - |-
+          The modern pricing computes `base = unit × quantity` and then one small function per category, rounding down after **each** percentage, as the engine does. Groceries add the 300 cent handling fee to a base under 1000 **before** the member discount. In the strangler, keep a map from category to mode and, per category, a small shadow-run record (how many comparisons, whether one differed) that you replace when a category enters shadow from another mode. Look at the error around the modern call only.
+        - |-
+          ```go
+          // Violations returns every violation of the shop's three rules (see the README), sorted.
+          func Violations(graph Graph) []string {
+          	const port = "dojo/shop/pricing"
+          	var found []string
+          	for pkg, uses := range graph {
+          		isRoot := pkg == "dojo/shop"
+          		for _, target := range uses {
+          			for rule, broken := range map[string]bool{
+          				"legacy": !isRoot && !isIn(pkg, port+"/legacy") && isIn(target, "dojo/legacy"),
+          				"modern": isIn(pkg, port+"/modern") && (isIn(target, port+"/legacy") || isIn(target, port+"/strangler")),
+          				"api":    !isRoot && !isIn(pkg, port) && strings.HasPrefix(target, port+"/"),
+          			} {
+          				if broken {
+          					found = append(found, fmt.Sprintf("%s: %s -> %s", rule, pkg, target))
+          				}
+          			}
+          		}
+          	}
+          	slices.Sort(found)
+          	return found
+          }
+
+          func isIn(pkg, folder string) bool {
+          	return pkg == folder || strings.HasPrefix(pkg, folder+"/")
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -50,7 +200,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: the-decision-log
     title: "The Decision Log"

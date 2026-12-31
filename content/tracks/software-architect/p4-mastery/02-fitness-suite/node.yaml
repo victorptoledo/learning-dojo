@@ -12,29 +12,129 @@ estimated_minutes: 70
 xp: 350
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Work package by package. The classes **in** a package are the scanned class names whose package is it. Ca counts distinct classes **outside** it (but scanned) that use one of its classes; Ce counts distinct scanned classes outside it that its classes use. JDK classes are never counted: they are not keys of the graph.
-    - |-
-      For cycles, two packages are in the same cycle when each one reaches the other. Compute, for each package, the set it reaches by following edges (a depth-first search); then group each package with the ones that reach it back. Keep the groups of two or more, sort inside each group and then the groups. The ratchet is two set differences: `current − baseline` must be empty, `baseline − current` is what you can remove from the baseline.
-    - |-
-      ```java
-      public static Set<String> violations(Map<String, Set<String>> classGraph, Set<String> abstractTypes) {
-          Set<String> found = new TreeSet<>();
-          for (List<String> cycle : Cycles.find(ClassGraph.packageDependencies(classGraph))) {
-              found.add("cycle: " + String.join(", ", cycle));
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Work package by package. The classes **in** a package are the scanned class names whose package is it. Ca counts distinct classes **outside** it (but scanned) that use one of its classes; Ce counts distinct scanned classes outside it that its classes use. JDK classes are never counted: they are not keys of the graph.
+        - |-
+          For cycles, two packages are in the same cycle when each one reaches the other. Compute, for each package, the set it reaches by following edges (a depth-first search); then group each package with the ones that reach it back. Keep the groups of two or more, sort inside each group and then the groups. The ratchet is two set differences: `current − baseline` must be empty, `baseline − current` is what you can remove from the baseline.
+        - |-
+          ```java
+          public static Set<String> violations(Map<String, Set<String>> classGraph, Set<String> abstractTypes) {
+              Set<String> found = new TreeSet<>();
+              for (List<String> cycle : Cycles.find(ClassGraph.packageDependencies(classGraph))) {
+                  found.add("cycle: " + String.join(", ", cycle));
+              }
+              Metrics.of(classGraph, abstractTypes).values().stream()
+                      .filter(m -> m.distance() > 0.7)
+                      .forEach(m -> found.add(String.format(Locale.ROOT, "main sequence: %s D=%.2f", m.pkg(), m.distance())));
+              return found;
           }
-          Metrics.of(classGraph, abstractTypes).values().stream()
-                  .filter(m -> m.distance() > 0.7)
-                  .forEach(m -> found.add(String.format(Locale.ROOT, "main sequence: %s D=%.2f", m.pkg(), m.distance())));
-          return found;
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Work package by package. The modules **in** a package are the scanned names whose `package_of` is it. Ca counts distinct modules **outside** it (but scanned) that use one inside; Ce counts distinct scanned ones outside it that those inside use. Library modules are never counted: they are not keys of the graph.
+        - |-
+          For cycles, two packages are in the same cycle when each one reaches the other. Compute, for each of them, the set it reaches by following edges (a depth-first search); then group each one with those that reach it back. Keep the groups of two or more, sort inside each group and then the groups. The ratchet is two set differences: `current − baseline` must be empty, `baseline − current` is what you can remove from the baseline.
+        - |-
+          ```python
+          def violations(graph: dict[str, set[str]], abstract: set[str]) -> list[str]:
+              """Every package cycle, and every package far from the main sequence, sorted."""
+              cycles = [f"cycle: {', '.join(cycle)}" for cycle in find_cycles(package_dependencies(graph))]
+              far = [
+                  f"main sequence: {metrics.package} D={metrics.distance:.2f}"
+                  for metrics in measure(graph, abstract).values()
+                  if metrics.distance > 0.7
+              ]
+              return sorted(cycles + far)
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Work folder by folder. The files **in** a folder are the scanned names whose `folderOf` is it. Ca counts distinct files **outside** it (but scanned) that use one inside; Ce counts distinct scanned ones outside it that those inside use. `node:` modules are never counted: they are not keys of the graph.
+        - |-
+          For cycles, two folders are in the same cycle when each one reaches the other. Compute, for each of them, the set it reaches by following edges (a depth-first search); then group each one with those that reach it back. Keep the groups of two or more, sort inside each group and then the groups. The ratchet is two set differences: `current − baseline` must be empty, `baseline − current` is what you can remove from the baseline.
+        - |-
+          ```ts
+          export function violations(graph: ImportGraph, abstract: ReadonlySet<string>): string[] {
+            const cycles = findCycles(folderDependencies(graph)).map((cycle) => `cycle: ${cycle.join(", ")}`);
+            const far = [...measure(graph, abstract).values()]
+              .filter(({ distance }) => distance > 0.7)
+              .map(({ folder, distance }) => `main sequence: ${folder} D=${distance.toFixed(2)}`);
+            return [...cycles, ...far].sort();
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Work namespace by namespace. The types **in** a namespace are the scanned names whose `NamespaceOf` is it. Ca counts distinct types **outside** it (but scanned) that use one inside; Ce counts distinct scanned ones outside it that those inside use. .NET types are never counted: they are not keys of the graph.
+        - |-
+          For cycles, two namespaces are in the same cycle when each one reaches the other. Compute, for each of them, the set it reaches by following edges (a depth-first search); then group each one with those that reach it back. Keep the groups of two or more, sort inside each group and then the groups. The ratchet is two set differences: `current − baseline` must be empty, `baseline − current` is what you can remove from the baseline.
+        - |-
+          ```csharp
+          public static IReadOnlyList<string> Violations(
+              IReadOnlyDictionary<string, IReadOnlySet<string>> graph, IReadOnlySet<string> abstractTypes)
+          {
+              var cycles = Cycles.Find(ClassGraph.NamespaceDependencies(graph))
+                  .Select(cycle => $"cycle: {string.Join(", ", cycle)}");
+              var far =
+                  from metrics in Metrics.Of(graph, abstractTypes).Values
+                  where metrics.Distance > 0.7
+                  select FormattableString.Invariant($"main sequence: {metrics.Namespace} D={metrics.Distance:F2}");
+              return [.. cycles.Concat(far).Order(StringComparer.Ordinal)];
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Work component by component. The packages **in** a component are the scanned ones whose `ComponentOf` is it. Ca counts distinct packages **outside** it (but scanned) that use one inside; Ce counts distinct scanned ones outside it that those inside use. Standard library packages are never counted: they are not keys of the graph.
+        - |-
+          For cycles, two components are in the same cycle when each one reaches the other. Compute, for each of them, the set it reaches by following edges (a depth-first search); then group each one with those that reach it back. Keep the groups of two or more, sort inside each group and then the groups. The ratchet is two set differences: `current − baseline` must be empty, `baseline − current` is what you can remove from the baseline.
+        - |-
+          ```go
+          // Violations runs the suite: component cycles, and components far from the main sequence, sorted.
+          func Violations(graph Graph, types map[string]TypeCount, root string) []string {
+          	var found []string
+          	for _, cycle := range FindCycles(Components(graph, root)) {
+          		found = append(found, "cycle: "+strings.Join(cycle, ", "))
+          	}
+          	for component, metrics := range Measure(graph, types, root) {
+          		if metrics.Distance > 0.7 {
+          			found = append(found, fmt.Sprintf("main sequence: %s D=%.2f", component, metrics.Distance))
+          		}
+          	}
+          	slices.Sort(found)
+          	return found
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -43,7 +143,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: temporary-forever
     title: "Temporary Forever"
