@@ -310,3 +310,8 @@ recommended extensions are suggested, and a **Dojo** task starts the dojo in VS 
 
 Content and code are in English. The kata reference solutions live in `content/` (`kata/reference`):
 if you are here to learn, try the hints before you peek.
+
+## License
+
+The code and content written for this project are available under the [MIT License](LICENSE).
+Third-party sites, tools and materials it links to or uses keep their own terms.
