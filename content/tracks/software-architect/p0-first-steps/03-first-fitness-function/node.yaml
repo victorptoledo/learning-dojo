@@ -12,34 +12,181 @@ estimated_minutes: 45
 xp: 200
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Start with `Rules.violations` alone: for each class that is in `fromPackage`, look at each class it uses and keep the ones that are in a forbidden package. "In a package" means the name starts with the package **and a dot**. Run `ArchitectureTest`: it now lists exactly what is wrong with the shop.
-    - |-
-      Two lines break the rule. `Order.toRow` builds an `infra.OrderRow`: the domain should not know how rows look, so let `PlaceOrder` (application) build the row. `PriceConverter` creates an `infra.FxApiClient`: declare `interface ExchangeRates { BigDecimal toEuro(String currency); }` in the domain, take it in the constructor, and write `infra.FxApiRates implements ExchangeRates` over the client. `App.placeOrder` wires the real adapter.
-    - |-
-      ```java
-      public static List<String> violations(Map<String, Set<String>> graph, String fromPackage,
-                                            Set<String> forbiddenPackages) {
-          return graph.entrySet().stream()
-                  .filter(entry -> isIn(entry.getKey(), fromPackage))
-                  .flatMap(entry -> entry.getValue().stream()
-                          .filter(target -> forbiddenPackages.stream().anyMatch(p -> isIn(target, p)))
-                          .map(target -> entry.getKey() + " -> " + target))
-                  .distinct()
-                  .sorted()
-                  .toList();
-      }
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Start with `Rules.violations` alone: for each class that is in `fromPackage`, look at each class it uses and keep the ones that are in a forbidden package. "In a package" means the name starts with the package **and a dot**. Run `ArchitectureTest`: it now lists exactly what is wrong with the shop.
+        - |-
+          Two lines break the rule. `Order.toRow` builds an `infra.OrderRow`: the domain should not know how rows look, so let `PlaceOrder` (application) build the row. `PriceConverter` creates an `infra.FxApiClient`: declare `interface ExchangeRates { BigDecimal toEuro(String currency); }` in the domain, take it in the constructor, and write `infra.FxApiRates implements ExchangeRates` over the client. `App.placeOrder` wires the real adapter.
+        - |-
+          ```java
+          public static List<String> violations(Map<String, Set<String>> graph, String fromPackage,
+                                                Set<String> forbiddenPackages) {
+              return graph.entrySet().stream()
+                      .filter(entry -> isIn(entry.getKey(), fromPackage))
+                      .flatMap(entry -> entry.getValue().stream()
+                              .filter(target -> forbiddenPackages.stream().anyMatch(p -> isIn(target, p)))
+                              .map(target -> entry.getKey() + " -> " + target))
+                      .distinct()
+                      .sorted()
+                      .toList();
+          }
 
-      private static boolean isIn(String className, String pkg) {
-          return className.startsWith(pkg + ".");
-      }
-      ```
+          private static boolean isIn(String className, String pkg) {
+              return className.startsWith(pkg + ".");
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Start with `violations` alone: for each module of the graph that is in the ruled package, look at everything it uses and keep what is in a forbidden one. A plain prefix test is not enough: the name has to continue with a dot (or stop there). Run the architecture test: it now lists exactly what is wrong with the shop.
+        - |-
+          Two things break the rule. The order builds an infra row: the domain should not know how rows look, so let `PlaceOrder` build it. `PriceConverter` creates the currency client: declare the protocol `ExchangeRates` with `to_euro` in the domain, take it in `__init__`, and write the adapter over the client in infra. The composition root (`shop/app.py`) wires the real adapter.
+        - |-
+          ```python
+          def violations(
+              graph: Mapping[str, set[str]], from_package: str, forbidden_packages: Iterable[str]
+          ) -> list[str]:
+              """The imports that break "`from_package` uses nothing in the `forbidden_packages`".
+
+              One "from -> to" line each, sorted and without duplicates.
+              """
+              forbidden = list(forbidden_packages)
+              return sorted(
+                  f"{module} -> {used}"
+                  for module, uses in graph.items()
+                  if _is_in(module, from_package)
+                  for used in uses
+                  if any(_is_in(used, package) for package in forbidden)
+              )
+
+
+          def _is_in(module: str, package: str) -> bool:
+              return module == package or module.startswith(package + ".")
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Start with `violations` alone: for each file of the graph that is in the ruled folder, look at everything it uses and keep what is in a forbidden one. A plain prefix test is not enough: the name has to continue with a slash (the folder name alone would also match `infrastructure`). Run the architecture test: it now lists exactly what is wrong with the shop.
+        - |-
+          Two things break the rule. The order builds an infra row: the domain should not know how rows look, so let `PlaceOrder` build it. `PriceConverter` creates the currency client: declare the interface `ExchangeRates` with `toEuro` in the domain, take it in the constructor, and write the adapter over the client in infra. The composition root (`shop/app.ts`) wires the real adapter.
+        - |-
+          ```ts
+          /**
+           * The imports that break "`fromFolder` uses nothing in the `forbiddenFolders`", as
+           * "from -> to" lines, sorted and without duplicates.
+           */
+          export function violations(
+            graph: ImportGraph,
+            fromFolder: string,
+            forbiddenFolders: readonly string[],
+          ): string[] {
+            return [...graph]
+              .filter(([file]) => isIn(file, fromFolder))
+              .flatMap(([file, uses]) =>
+                [...uses]
+                  .filter((used) => forbiddenFolders.some((folder) => isIn(used, folder)))
+                  .map((used) => `${file} -> ${used}`),
+              )
+              .sort();
+          }
+
+          function isIn(file: string, folder: string): boolean {
+            return file.startsWith(folder + "/");
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Start with `Rules.Violations` alone: for each type of the graph that is in the ruled namespace, look at everything it uses and keep what is in a forbidden one. A plain prefix test is not enough: the name has to continue with a dot (the namespace alone would also match `Infrastructure`). Run the architecture test: it now lists exactly what is wrong with the shop.
+        - |-
+          Two things break the rule. The order builds an infra row: the domain should not know how rows look, so let `PlaceOrder` build it. `PriceConverter` creates the currency client: declare the interface `IExchangeRates` with `ToEuro` in the domain, take it in the constructor, and write the adapter over the client in infra. The composition root (`Shop/App.cs`) wires the real adapter.
+        - |-
+          ```csharp
+          /// <summary>
+          /// The uses that break "types in <paramref name="fromNamespace"/> use nothing in the
+          /// <paramref name="forbiddenNamespaces"/>", as "from -> to" lines, in ordinal order and
+          /// without duplicates.
+          /// </summary>
+          public static IReadOnlyList<string> Violations(
+              IReadOnlyDictionary<string, IReadOnlySet<string>> graph,
+              string fromNamespace,
+              params IReadOnlyCollection<string> forbiddenNamespaces)
+          {
+              var found =
+                  from entry in graph
+                  where IsIn(entry.Key, fromNamespace)
+                  from used in entry.Value
+                  where forbiddenNamespaces.Any(name => IsIn(used, name))
+                  select $"{entry.Key} -> {used}";
+              return [.. found.Order(StringComparer.Ordinal)];
+          }
+
+          private static bool IsIn(string typeName, string name) =>
+              typeName.StartsWith(name + ".", StringComparison.Ordinal);
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Start with `fitness.Violations` alone: for each package of the graph that is in the ruled package, look at everything it uses and keep what is in a forbidden one. A plain prefix test is not enough: the name has to continue with a slash (or stop there). Run the architecture test: it now lists exactly what is wrong with the shop.
+        - |-
+          Two things break the rule. The order builds an infra row: the domain should not know how rows look, so let `PlaceOrder` build it. `PriceConverter` creates the currency client: declare the interface `ExchangeRates` with `ToEuro` in the domain, take it in `NewPriceConverter`, and write the adapter over the client in infra. The composition root (`shop/shop.go`) wires the real adapter.
+        - |-
+          ```go
+          // Violations lists the imports that break "packages in from use nothing in the forbidden
+          // packages", as "from -> to" lines, sorted and without duplicates.
+          func Violations(graph Graph, from string, forbidden ...string) []string {
+          	var found []string
+          	for pkg, uses := range graph {
+          		if !isIn(pkg, from) {
+          			continue
+          		}
+          		for _, used := range uses {
+          			if slices.ContainsFunc(forbidden, func(f string) bool { return isIn(used, f) }) {
+          				found = append(found, pkg+" -> "+used)
+          			}
+          		}
+          	}
+          	slices.Sort(found)
+          	return slices.Compact(found)
+          }
+
+          // isIn reports whether pkg is parent or one of the packages below it.
+          func isIn(pkg, parent string) bool {
+          	return pkg == parent || strings.HasPrefix(pkg, parent+"/")
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -48,7 +195,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: house-rules
     title: "House Rules"
