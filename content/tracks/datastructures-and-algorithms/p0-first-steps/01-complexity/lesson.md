@@ -4,7 +4,7 @@ Data structures and algorithms is the study of **how the cost of a program grows
 input**. A method that takes 2 ms on your test data can take an hour in production because its
 cost grows with the square of the input. This track teaches the structures and techniques that
 keep costs low, ties each one to the place where the JDK and real systems use it, and practises
-them as Java katas whose hidden tests time large inputs. It is also the core of most coding
+them as katas whose hidden tests time large inputs. It is also the core of most coding
 interviews.
 
 ## Counting steps, not seconds

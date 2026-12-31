@@ -1,10 +1,10 @@
 # Software Architecture
 
-The decisions above the code: quality attributes and trade-offs, decision records, modularity and package dependencies, layered, hexagonal and clean architecture, the modular monolith and microservices, strategic and tactical domain-driven design, event-driven architecture and integration patterns, evolutionary architecture with fitness functions, C4 documentation and the architect's role. The katas are Java codebases whose architecture you fix and then guard with fitness functions written over the compiled classes, ArchUnit-style.
+The decisions above the code: quality attributes and trade-offs, decision records, modularity and package dependencies, layered, hexagonal and clean architecture, the modular monolith and microservices, strategic and tactical domain-driven design, event-driven architecture and integration patterns, evolutionary architecture with fitness functions, C4 documentation and the architect's role. The katas are small codebases in Java, Python, TypeScript, C# or Go whose architecture you fix and then guard with fitness functions over the dependencies of the code, ArchUnit-style.
 
 - **Id:** `software-architect` · **Archetype:** `concept` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
 - **Size:** 5 phases, 27 nodes (15 lessons, 8 katas, 4 checkpoints), 6,200 XP; 0 nodes marked `reviewed`
-- **Runner images:** `dojo-java` ([catalogue](../runner-images.md))
+- **Runner images:** `dojo-dotnet`, `dojo-go`, `dojo-java`, `dojo-node`, `dojo-python` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/software-architect/`](../../content/tracks/software-architect/)
 
 ## Phases
@@ -45,6 +45,7 @@ The decisions above the code: quality attributes and trade-offs, decision record
 Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D050** Checkpoints 3 and 4 without new phases: a travel saga and strangling a pricing engine.
+- **D079** Every kata and checkpoint comes in five languages ([ADR](../adr/D079-katas-in-several-languages.md)).
 - **D083** First sidequest (N1) of the eight tracks that had none; themes that repeated a kata were swapped ([rule](../adr/D083-sidequests-never-repeat-a-kata.md)).
 - **D084** Backend completed and one N2 per track; themes that repeated katas were swapped.
 
