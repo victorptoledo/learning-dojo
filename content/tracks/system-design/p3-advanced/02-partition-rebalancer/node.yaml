@@ -12,32 +12,167 @@ estimated_minutes: 50
 xp: 300
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Keys never move between partitions, so `partitionFor` is one line. Everything else is bookkeeping of two views of the same assignment: partition → owner, and node → its partitions. Joining is "steal from the richest until I have my share"; leaving is "give each partition to the poorest". How many partitions does the newcomer need?
-    - |-
-      Keep `String[] owner` and a `TreeMap<String, TreeSet<Integer>> owned`. Iterating the TreeMap visits names in order, so a strict `>` (or `<`) comparison keeps the first, smallest name on ties. Join: `target = partitions / (owned.size() + 1)`, then `target` times take `owned.get(donor).pollLast()`. Remember the special first node and the errors.
-    - |-
-      ```java
-      public List<Move> removeNode(String node) {
-          if (!owned.containsKey(node)) throw new IllegalArgumentException(node + " is not in the cluster");
-          if (owned.size() == 1) throw new IllegalStateException("cannot remove the last node");
-          TreeSet<Integer> leaving = owned.remove(node);
-          List<Move> moves = new ArrayList<>();
-          for (int partition : leaving) {            // ascending
-              String receiver = leastLoaded();       // fewest partitions, smallest name on ties
-              owned.get(receiver).add(partition);
-              owner[partition] = receiver;
-              moves.add(new Move(partition, node, receiver));
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Keys never move between partitions, so `partitionFor` is one line. Everything else is bookkeeping of two views of the same assignment: partition → owner, and node → its partitions. Joining is "steal from the richest until I have my share"; leaving is "give each partition to the poorest". How many partitions does the newcomer need?
+        - |-
+          Keep `String[] owner` and a `TreeMap<String, TreeSet<Integer>> owned`. Iterating the TreeMap visits names in order, so a strict `>` (or `<`) comparison keeps the first, smallest name on ties. Join: `target = partitions / (owned.size() + 1)`, then `target` times take `owned.get(donor).pollLast()`. Remember the special first node and the errors.
+        - |-
+          ```java
+          public List<Move> removeNode(String node) {
+              if (!owned.containsKey(node)) throw new IllegalArgumentException(node + " is not in the cluster");
+              if (owned.size() == 1) throw new IllegalStateException("cannot remove the last node");
+              TreeSet<Integer> leaving = owned.remove(node);
+              List<Move> moves = new ArrayList<>();
+              for (int partition : leaving) {            // ascending
+                  String receiver = leastLoaded();       // fewest partitions, smallest name on ties
+                  owned.get(receiver).add(partition);
+                  owner[partition] = receiver;
+                  moves.add(new Move(partition, node, receiver));
+              }
+              return moves;
           }
-          return moves;
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Keys never move between partitions, so `partition_for` is one line. Everything else is bookkeeping of two views of the same assignment: partition → owner, and node → its partitions. Joining is "steal from the richest until I have my share"; leaving is "give each partition to the poorest". How many partitions does the newcomer need?
+        - |-
+          Keep the owner of each partition in a list and the partitions of each node, in ascending order, in a dict of lists. When a node joins, its share is the number of partitions divided by the new number of nodes, rounded down; that many times, take the highest partition of the richest node. Two small helpers, the most loaded and the least loaded node, both with the smallest name on ties, do most of the work. Remember the special first node and the errors.
+        - |-
+          ```python
+          def remove_node(self, node: str) -> list[Move]:
+              """Removes a node and returns where its partitions went."""
+              if node not in self._owned:
+                  raise ValueError(f"{node} is not in the cluster")
+              if len(self._owned) == 1:
+                  raise RuntimeError("cannot remove the last node")
+              moves = []
+              for partition in self._owned.pop(node):  # ascending
+                  receiver = min(self._owned, key=lambda name: (len(self._owned[name]), name))
+                  move = Move(partition, node, receiver)
+                  self._give([move])
+                  moves.append(move)
+              return moves
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Keys never move between partitions, so `partitionFor` is one line. Everything else is bookkeeping of two views of the same assignment: partition → owner, and node → its partitions. Joining is "steal from the richest until I have my share"; leaving is "give each partition to the poorest". How many partitions does the newcomer need?
+        - |-
+          Keep the owner of each partition in an array and the partitions of each node, in ascending order, in a `Map<string, number[]>`. When a node joins, its share is the number of partitions divided by the new number of nodes, rounded down; that many times, take the highest partition of the richest node. Two small helpers, the most loaded and the least loaded node, both with the smallest name on ties, do most of the work. Remember the special first node and the errors.
+        - |-
+          ```ts
+          /** Removes a node and returns where its partitions went. */
+          removeNode(node: string): Move[] {
+            const leaving = this.owned.get(node);
+            if (leaving === undefined) {
+              throw new RangeError(`${node} is not in the cluster`);
+            }
+            if (this.owned.size === 1) {
+              throw new Error("cannot remove the last node");
+            }
+            this.owned.delete(node);
+            return leaving.map((partition) => {
+              const move = { partition, from: node, to: this.best((load, bestLoad) => load < bestLoad) };
+              this.give(move);
+              return move;
+            });
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Keys never move between partitions, so `partitionFor` is one line. Everything else is bookkeeping of two views of the same assignment: partition → owner, and node → its partitions. Joining is "steal from the richest until I have my share"; leaving is "give each partition to the poorest". How many partitions does the newcomer need?
+        - |-
+          Keep the owner of each partition in a `string[]` and the partitions of each node, in ascending order, in a `SortedDictionary<string, SortedSet<int>>`. When a node joins, its share is the number of partitions divided by the new number of nodes, rounded down; that many times, take the highest partition of the richest node. Two small helpers, the most loaded and the least loaded node, both with the smallest name on ties, do most of the work. Remember the special first node and the errors.
+        - |-
+          ```csharp
+          /// <summary>Removes a node and returns where its partitions went.</summary>
+          public IReadOnlyList<Move> RemoveNode(string node)
+          {
+              if (!owned.TryGetValue(node, out var leaving))
+              {
+                  throw new ArgumentException($"{node} is not in the cluster");
+              }
+              if (owned.Count == 1)
+              {
+                  throw new InvalidOperationException("cannot remove the last node");
+              }
+              owned.Remove(node);
+              var moves = new List<Move>();
+              foreach (var partition in leaving) // ascending
+              {
+                  var receiver = owned.MinBy(entry => entry.Value.Count).Key; // the first name on ties
+                  var move = new Move(partition, node, receiver);
+                  Give(move);
+                  moves.Add(move);
+              }
+              return moves;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Keys never move between partitions, so `partitionFor` is one line. Everything else is bookkeeping of two views of the same assignment: partition → owner, and node → its partitions. Joining is "steal from the richest until I have my share"; leaving is "give each partition to the poorest". How many partitions does the newcomer need?
+        - |-
+          Keep the owner of each partition in a slice and the partitions of each node, in ascending order, in a `map[string][]int`. When a node joins, its share is the number of partitions divided by the new number of nodes, rounded down; that many times, take the highest partition of the richest node. Two small helpers, the most loaded and the least loaded node, both with the smallest name on ties, do most of the work. Remember the special first node and the errors.
+        - |-
+          ```go
+          // RemoveNode removes a node and returns where its partitions went.
+          func (m *Map) RemoveNode(node string) ([]Move, error) {
+          	leaving, found := m.owned[node]
+          	if !found {
+          		return nil, fmt.Errorf("%s is not in the cluster", node)
+          	}
+          	if len(m.owned) == 1 {
+          		return nil, errors.New("cannot remove the last node")
+          	}
+          	delete(m.owned, node)
+          	var moves []Move
+          	for _, partition := range leaving { // ascending
+          		receiver := m.best(func(load, best int) int { return cmp.Compare(load, best) })
+          		m.give(partition, receiver)
+          		moves = append(moves, Move{partition, node, receiver})
+          	}
+          	return moves, nil
+          }
+
+          // best returns the node whose load sorts first, the smallest name on ties.
+          func (m *Map) best(compare func(load, best int) int) string {
+          	return slices.MinFunc(slices.Collect(maps.Keys(m.owned)), func(a, b string) int {
+          		return cmp.Or(compare(len(m.owned[a]), len(m.owned[b])), cmp.Compare(a, b))
+          	})
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -46,7 +181,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: range-shards
     title: "Range Shards"
