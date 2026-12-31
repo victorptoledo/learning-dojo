@@ -16,6 +16,11 @@ const GIVEAWAY_LENGTH_RATIO: f64 = 1.3;
 /// ... and at least this many characters longer, so short code answers such as `caplog` and
 /// `monkeypatch` are not reported.
 const GIVEAWAY_MIN_EXTRA_CHARS: usize = 8;
+/// Right answers are concentrated when at least this share of them, in percent, sits at one
+/// position. Spread evenly over three or four options, it would be 25% to 33%.
+const SAME_POSITION_PERCENT: usize = 60;
+/// ... in a set of at least this many questions; in a smaller one it may be chance.
+const SAME_POSITION_MIN_QUESTIONS: usize = 20;
 
 pub fn check_catalog(catalog: &Catalog, report: &mut Report) {
     check_unique_tracks(catalog, report);
@@ -39,6 +44,7 @@ pub fn check_catalog(catalog: &Catalog, report: &mut Report) {
         check_kata_hints(track, report);
         check_lesson_exercises(track, report);
         check_answer_length_bias(track, report);
+        check_answer_positions(track, report);
         check_versions(track, report);
     }
 }
@@ -788,6 +794,52 @@ fn right_option_gives_itself_away(question: &Question) -> bool {
         && right >= longest_wrong + GIVEAWAY_MIN_EXTRA_CHARS
 }
 
+/// The quizzes and the placement test of a track, taken together, should not keep the right
+/// answer at one position. Learners never notice, since options are shuffled (D047), so this
+/// is only a note for whoever writes the next questions.
+fn check_answer_positions(track: &Track, report: &mut Report) {
+    let quizzes = track
+        .all_nodes()
+        .filter_map(|node| node.quiz.as_ref())
+        .flat_map(|quiz| &quiz.questions);
+    let placement = track
+        .placement
+        .iter()
+        .flat_map(|config| config.items.iter().map(|item| &item.question));
+    let answers = quizzes
+        .chain(placement)
+        .filter_map(|question| match &question.kind {
+            QuestionKind::SingleChoice { options, answer } => Some((options.len(), *answer)),
+            QuestionKind::Text { .. } => None,
+        });
+    report_same_position(&track_location(track), answers, report);
+}
+
+/// `answers` holds the number of options and the right index of each question. Questions with
+/// two options are left out: half of them at one position is expected.
+fn report_same_position(
+    location: &str,
+    answers: impl Iterator<Item = (usize, usize)>,
+    report: &mut Report,
+) {
+    let mut by_position: BTreeMap<usize, usize> = BTreeMap::new();
+    for (_, answer) in answers.filter(|(options, _)| *options >= 3) {
+        *by_position.entry(answer).or_default() += 1;
+    }
+    let total: usize = by_position.values().sum();
+    let Some((position, count)) = by_position.into_iter().max_by_key(|(_, count)| *count) else {
+        return;
+    };
+    if total >= SAME_POSITION_MIN_QUESTIONS && count * 100 >= total * SAME_POSITION_PERCENT {
+        report.note(
+            location,
+            format!(
+                "{count} of {total} right answers are `answer: {position}`: vary the position in new questions"
+            ),
+        );
+    }
+}
+
 /// A ready lesson (document and quiz written) should offer a written exercise for AI review.
 fn check_lesson_exercises(track: &Track, report: &mut Report) {
     for node in track.all_nodes() {
@@ -921,6 +973,8 @@ fn check_exams(catalog: &Catalog, report: &mut Report) {
         if !seen.insert(exam.id.clone()) {
             report.error(&location, format!("duplicate exam id `{}`", exam.id));
         }
+        let answers = exam.questions.iter().map(|q| (q.options.len(), q.answer));
+        report_same_position(&location, answers, report);
         let mut ids = std::collections::BTreeSet::new();
         for question in &exam.questions {
             if !ids.insert(question.id.as_str()) {

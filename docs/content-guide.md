@@ -17,7 +17,8 @@ checks at the end of this page until they are clean.
   sets `reviewed`; a tool or an AI session never does ([D086](adr/D086-reviewed-means-human-reviewed.md)).
   A `reviewed` track turns validator warnings into errors.
 - **Vary answer positions.** Quizzes are shuffled at run time ([D047](adr/D047-shuffled-quizzes.md)),
-  but write the right answer in different positions anyway.
+  but write the right answer in different positions anyway. `content validate` prints a note when
+  60% or more of a track's answers share one.
 
 ## Layout
 

@@ -1157,3 +1157,45 @@ fn a_path_that_leaves_its_folder_is_refused() {
         );
     }
 }
+
+/// Notes about a quiz of `answers.len()` three-option questions with these right answers.
+fn position_notes(answers: &[usize]) -> Vec<String> {
+    let fixture = Fixture::new();
+    let mut quiz = "questions:\n".to_string();
+    for (index, answer) in answers.iter().enumerate() {
+        quiz += &format!(
+            "  - {{ id: q{index}, prompt: P, options: [One, Two, Three], answer: {answer}, explanation: E }}\n"
+        );
+    }
+    lesson_with_quiz(&fixture, &quiz);
+    fixture
+        .load()
+        .report
+        .issues()
+        .iter()
+        .filter(|issue| issue.severity == Severity::Note)
+        .map(ToString::to_string)
+        .collect()
+}
+
+#[test]
+fn right_answers_at_one_position_are_noted() {
+    let mut answers = vec![1; 12];
+    answers.extend([0, 2, 0, 2, 0, 2, 0, 2]);
+
+    let notes = position_notes(&answers);
+
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(
+        notes[0].contains("12 of 20 right answers are `answer: 1`"),
+        "{notes:?}"
+    );
+}
+
+#[test]
+fn spread_answers_and_small_quizzes_get_no_position_note() {
+    let mut spread = vec![1; 11];
+    spread.extend([0, 2, 0, 2, 0, 2, 0, 2, 0]);
+    assert!(position_notes(&spread).is_empty());
+    assert!(position_notes(&[1; 19]).is_empty());
+}

@@ -2,6 +2,9 @@ use std::fmt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Severity {
+    /// Worth knowing when writing new content; never fails `content validate`, not even with
+    /// `--strict`.
+    Note,
     Warning,
     Error,
 }
@@ -19,6 +22,7 @@ impl fmt::Display for Issue {
         let label = match self.severity {
             Severity::Error => "error",
             Severity::Warning => "warning",
+            Severity::Note => "note",
         };
         write!(f, "{label}: {}: {}", self.location, self.message)
     }
@@ -49,6 +53,10 @@ impl Report {
 
     pub fn warning(&mut self, location: impl Into<String>, message: impl Into<String>) {
         self.push(Severity::Warning, location, message);
+    }
+
+    pub fn note(&mut self, location: impl Into<String>, message: impl Into<String>) {
+        self.push(Severity::Note, location, message);
     }
 
     pub fn issues(&self) -> &[Issue] {
