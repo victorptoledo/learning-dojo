@@ -1,0 +1,1 @@
+-- todo: each row of steps with the change from the person's previous row and a running total.

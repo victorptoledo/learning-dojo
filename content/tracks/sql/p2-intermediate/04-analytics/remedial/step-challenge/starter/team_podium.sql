@@ -1,0 +1,1 @@
+-- todo: the people in place 1 or 2 of each team, by total steps.

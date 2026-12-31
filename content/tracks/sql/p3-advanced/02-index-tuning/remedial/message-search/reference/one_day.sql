@@ -1,0 +1,4 @@
+SELECT count(*)
+FROM messages
+WHERE sent_at >= TIMESTAMPTZ '2026-03-10 00:00+00'
+  AND sent_at < TIMESTAMPTZ '2026-03-11 00:00+00';

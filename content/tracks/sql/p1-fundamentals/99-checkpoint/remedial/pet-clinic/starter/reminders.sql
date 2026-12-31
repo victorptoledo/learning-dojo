@@ -1,0 +1,1 @@
+-- todo: one reminder for each owner with unpaid visits older than 30 days.

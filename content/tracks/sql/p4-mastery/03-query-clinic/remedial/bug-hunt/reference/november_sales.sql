@@ -1,0 +1,4 @@
+SELECT count(*)
+FROM seats
+WHERE sold_at >= TIMESTAMPTZ '2026-11-01 00:00+00'
+  AND sold_at < TIMESTAMPTZ '2026-12-01 00:00+00';
