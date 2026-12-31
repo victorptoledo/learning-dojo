@@ -265,10 +265,6 @@ pub enum CareerRequirementManifest {
         track: String,
         phase: String,
     },
-    Skill {
-        skill: String,
-        min: f64,
-    },
     AnyOf {
         any_of: Vec<CareerRequirementManifest>,
     },
@@ -326,8 +322,6 @@ pub struct SkillsManifest {
 pub struct SkillManifest {
     pub id: String,
     pub title: String,
-    #[serde(default)]
-    pub maps_to: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]

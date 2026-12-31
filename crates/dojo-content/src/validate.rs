@@ -25,7 +25,6 @@ const SAME_POSITION_MIN_QUESTIONS: usize = 20;
 pub fn check_catalog(catalog: &Catalog, report: &mut Report) {
     check_unique_tracks(catalog, report);
     check_unique_nodes(catalog, report);
-    check_skill_mappings(catalog, report);
     check_careers(catalog, report);
     check_sidequests(catalog, report);
     check_exams(catalog, report);
@@ -92,7 +91,7 @@ fn check_versions(track: &Track, report: &mut Report) {
     }
 }
 
-/// Career paths must point at real tracks, phases, skills and careers.
+/// Career paths must point at real tracks, phases and careers.
 fn check_careers(catalog: &Catalog, report: &mut Report) {
     let mut ids = BTreeSet::new();
     for career in &catalog.careers {
@@ -132,14 +131,6 @@ fn check_career_requirement(
             ),
             Some(_) => {}
         },
-        CareerRequirement::Skill { skill, .. } => {
-            if !catalog.skills.contains_key(skill) {
-                report.error(
-                    location,
-                    format!("stage `{stage}`: unknown skill `{skill}`"),
-                );
-            }
-        }
         CareerRequirement::AnyOf(options) => {
             for option in options {
                 check_career_requirement(catalog, option, location, stage, report);
@@ -365,19 +356,6 @@ fn check_unique_nodes(catalog: &Catalog, report: &mut Report) {
         for node in track.all_nodes() {
             if !seen.insert(&node.id) {
                 report.error(node_location(track, &node.id), "duplicate node id");
-            }
-        }
-    }
-}
-
-fn check_skill_mappings(catalog: &Catalog, report: &mut Report) {
-    for skill in catalog.skills.values() {
-        for target in &skill.maps_to {
-            if !catalog.skills.contains_key(target) {
-                report.error(
-                    format!("skills/{}", skill.id),
-                    format!("maps_to unknown skill `{target}`"),
-                );
             }
         }
     }

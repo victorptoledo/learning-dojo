@@ -20,3 +20,7 @@ Skills live in `content/skills/`: per-track skills (`rust.control-flow.loops`) m
 ## Alternatives considered
 
 - Free tags: become a mess. Only per-node prerequisites: do not cross tracks.
+
+## Revisions
+
+- **2026-12-31:** skills no longer map to general skills (`maps_to`), and careers no longer point to skills. No content used either one.
