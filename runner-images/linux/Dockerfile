@@ -1,6 +1,6 @@
 # Image that checks Linux (bash) katas, git katas included: bash -n, bats-core tests and shellcheck, offline.
 # Prints results in the `cargo test` format the dojo already reads (see tap2cargo.awk).
-FROM debian:trixie-slim
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \

@@ -1,7 +1,7 @@
 # Image that checks Python katas: a syntax check, the pytest tests and ruff, offline.
 # Prints results in the `cargo test` format the dojo already reads (see junit2cargo.py).
 # FastAPI and httpx (for its TestClient) are there for the Python task API sidequest.
-FROM python:3.15-slim-trixie
+FROM python:3.15-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 
 RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action=ignore \
         pytest==9.2.0 ruff==0.17.2 \

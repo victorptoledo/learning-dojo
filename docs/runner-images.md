@@ -13,7 +13,8 @@ the Prepare screen builds a missing one on demand. Why Docker: [D009](adr/D009-k
   killed after the kata's `timeout_secs`. The image's command runs under `timeout` (so every image
   needs coreutils), which ends the container a few seconds later even if the dojo is gone. Of a very
   long output only the first and last 2 MiB are kept. Libraries and tools are baked in when the image is built; tools downloaded
-  from the internet are pinned by SHA-256.
+  from the internet are pinned by SHA-256, and so are the base images. Dependabot proposes newer
+  base images once a month.
 - **Hidden tests stay hidden.** The check runs on a staged copy of the learner's folder plus the
   grading tests, never in the workspace itself.
 - **Unwritten code is not a failure.** Starters mark what is left with a `todo` marker
@@ -50,9 +51,12 @@ katas actually use.
 
 Docker katas cannot run their subject inside a container without privileges, so they use a profile
 of their own ([D026](adr/D026-images-for-docker-sql-python.md)): the learner's `Dockerfile` is built
-on the host engine with no network and a throwaway tag, run once with no network, no capabilities
+on the host engine with no network, 2 GB of memory and 2 CPUs per step (when Docker has
+`docker build --resource`) and a throwaway tag, run once with no network, no capabilities
 and small limits, and then `dojo-docker` checks what was observed. The image and container are
-removed afterwards. The Docker socket is never mounted into learner code. If the dojo is
+removed afterwards. The Docker socket is never mounted into learner code. A
+`# syntax=` line may only name `docker/dockerfile`, because Docker runs that image as the builder
+with network. If the dojo is
 killed halfway, a loop in the learner's container ends after 600 s of CPU time; one that is only
 waiting stays (at most 256 MB) until a dojo is open again.
 
@@ -60,7 +64,7 @@ waiting stays (at most 256 MB) until a dojo is open again.
 
 ```bash
 docker run -it --rm --network none -v "${PWD}:/work" dojo-sql play     # psql on a SQL kata's tables
-docker run --rm -p 8080:8080 -v "${PWD}:/work" dojo-web serve         # a Frontend kata at http://localhost:8080/
+docker run --rm -p 127.0.0.1:8080:8080 -v "${PWD}:/work" dojo-web serve         # a Frontend kata at http://localhost:8080/
 ```
 
 ## Adding an image

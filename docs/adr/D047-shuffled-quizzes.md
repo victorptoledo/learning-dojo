@@ -15,7 +15,7 @@ Every quiz session (lesson, checkpoint, review, topic practice) and the placemen
 ## Consequences
 
 - The position bias stops mattering without rewriting content.
-- The authoring bias itself is not caught. A validator warning for it is in the backlog.
+- The authoring bias itself stays in the files. `content validate` prints a note for a track or an exam bank with 60% or more of its right answers at one position; it never fails the check.
 
 ## Alternatives considered
 

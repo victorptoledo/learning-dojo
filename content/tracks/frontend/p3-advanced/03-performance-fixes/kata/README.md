@@ -31,7 +31,7 @@ To look at it yourself, open the page with the DevTools' Performance panel recor
 the network to see the shifts):
 
 ```bash
-docker run --rm -p 8080:8080 -v "${PWD}:/work" dojo-web serve
+docker run --rm -p 127.0.0.1:8080:8080 -v "${PWD}:/work" dojo-web serve
 ```
 
 There are 12 tests: 1 in `tests/visible.test.js` and 11 hidden ones.

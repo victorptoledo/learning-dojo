@@ -17,7 +17,8 @@ checks at the end of this page until they are clean.
   sets `reviewed`; a tool or an AI session never does ([D086](adr/D086-reviewed-means-human-reviewed.md)).
   A `reviewed` track turns validator warnings into errors.
 - **Vary answer positions.** Quizzes are shuffled at run time ([D047](adr/D047-shuffled-quizzes.md)),
-  but write the right answer in different positions anyway.
+  but write the right answer in different positions anyway. `content validate` prints a note when
+  60% or more of a track's answers share one.
 
 ## Layout
 
@@ -48,7 +49,7 @@ numbers only set the order; ids stay the same when nodes move.
 - `phases`: `p0` to as many as the subject needs, each with `dir`, `title` and `goal`; 3 to 7 nodes
   per phase, checkpoint included ([D046](adr/D046-variable-phases-with-a-checkpoint-each.md)).
 - `belts`: XP thresholds; the last belt must come after the final exam.
-- `requirements`: tools, VS Code extensions and images the Prepare screen checks; tools and extensions must be on the closed list in `dojo-core::requirement` ([D094](adr/D094-closed-list-of-host-programs.md))
+- `requirements`: tools, VS Code extensions and images the Prepare screen checks; tools and extensions must be on the closed list in `dojo-core::requirement` ([D096](adr/D096-closed-list-of-host-programs.md))
   ([D015](adr/D015-environment-preparation-per-step.md)). Nodes can add or replace them.
 - `bridges_available`: the five source languages ([D024](adr/D024-bridges-in-five-languages.md)).
 - A `platform` track teaches one supported release and names it in its description (for

@@ -1,4 +1,4 @@
-# D094 Closed list of programs content may run on the host
+# D096 Closed list of programs content may run on the host
 
 - **Status:** accepted
 - **Date:** 2026-12-24

@@ -72,7 +72,7 @@ page from reading another origin's data. CORS (Phase 3) is the controlled way to
   **Performance** for audits.
 - **An editor** with HTML, CSS and JavaScript support (VS Code works well).
 - **A local server.** Opening a file with `file://` breaks ES modules and `fetch`. The dojo's
-  katas include one: `docker run --rm -p 8080:8080 -v "${PWD}:/work" dojo-web serve`.
+  katas include one: `docker run --rm -p 127.0.0.1:8080:8080 -v "${PWD}:/work" dojo-web serve`.
 - **References**: MDN Web Docs for every element, property and API; the specs (WHATWG, W3C)
   when MDN is not enough; "Baseline" badges on MDN and web.dev tell you which features work in
   all major browsers.

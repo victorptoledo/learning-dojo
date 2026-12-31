@@ -5,7 +5,7 @@
 # already reads (see tap2cargo.awk).
 
 # ---- fetch: downloads pinned tools and schemas and verifies their checksums ----------
-FROM debian:trixie-slim AS fetch
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS fetch
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
@@ -57,7 +57,7 @@ RUN set -eu; \
     echo "${KUBERNETES_VERSION}" > schemas/kubernetes-version
 
 # ---- the checker ---------------------------------------------------------------------
-FROM debian:trixie-slim
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \

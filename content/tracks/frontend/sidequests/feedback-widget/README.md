@@ -22,7 +22,7 @@ How it is checked:
   root, use the keyboard, submit the form to a fake `/api/feedback` and read what was sent,
   run axe-core and html-validate, and turn JavaScript off.
 - Keep the ids, labels and texts of the starter: the tests look for them.
-- Try it with `docker run --rm -p 8080:8080 -v "${PWD}:/work" dojo-web serve`.
+- Try it with `docker run --rm -p 127.0.0.1:8080:8080 -v "${PWD}:/work" dojo-web serve`.
 
 When you are done, `[A]` copies a review prompt: ask an AI how your component would be used
 from React and from a server-rendered page, and what you would put in its documentation.

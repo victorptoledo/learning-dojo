@@ -2,7 +2,7 @@
 # check.sh starts a throwaway server, loads the kata's fixture, runs the SQL tests through the
 # `dojo` schema (dojo.sql) and prints the results in the `cargo test` format the dojo reads.
 # `play` opens psql on the same database so a learner can try queries without installing anything.
-FROM debian:trixie-slim
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 # Debian 13 ships PostgreSQL 17 only, so the server comes from the PostgreSQL project's own
 # apt repository (apt.postgresql.org), added with the script postgresql-common provides.

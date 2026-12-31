@@ -25,6 +25,17 @@ pub struct StreakBaseline {
     pub last_trained: Option<NaiveDate>,
 }
 
+impl StreakBaseline {
+    /// The days behind the totals: `current` days in a row, ending on `last_trained`.
+    fn days(&self) -> HashSet<NaiveDate> {
+        // A damaged file must not make the dojo count for minutes: no streak is 100 years long.
+        let length = self.current.min(36_500) as usize;
+        std::iter::successors(self.last_trained, NaiveDate::pred_opt)
+            .take(length)
+            .collect()
+    }
+}
+
 /// The theme that keeps the terminal's own colours.
 pub const DEFAULT_THEME: &str = "night";
 
@@ -202,12 +213,11 @@ pub struct Profile {
     pub settings: Settings,
     pub total_xp: u32,
     pub best_streak: u32,
-    pub last_trained: Option<NaiveDate>,
     /// XP from spaced reviews and practice katas; it never counts towards belts.
     pub practice_xp: u32,
     /// XP from sidequest stages; it never counts towards belts either.
     pub sidequest_xp: u32,
-    current_streak: u32,
+    trained_days: HashSet<NaiveDate>,
     completed: HashMap<String, HashMap<String, Completion>>,
     placed_out: HashMap<String, HashSet<String>>,
     belt_exams: HashMap<String, String>,
@@ -228,10 +238,9 @@ impl Profile {
             settings,
             total_xp: 0,
             best_streak: baseline.best,
-            last_trained: baseline.last_trained,
             practice_xp: 0,
             sidequest_xp: 0,
-            current_streak: baseline.current,
+            trained_days: baseline.days(),
             completed: HashMap::new(),
             placed_out: HashMap::new(),
             belt_exams: HashMap::new(),
@@ -398,22 +407,32 @@ impl Profile {
         }
     }
 
-    /// Extends the streak on consecutive days and restarts it after a gap.
     fn record_training(&mut self, day: NaiveDate) {
-        match self.last_trained.map(|last| (day - last).num_days()) {
-            Some(days) if days <= 0 => {}
-            Some(1) => self.current_streak += 1,
-            _ => self.current_streak = 1,
-        }
-        self.best_streak = self.best_streak.max(self.current_streak);
-        self.last_trained = Some(self.last_trained.map_or(day, |last| last.max(day)));
+        self.trained_days.insert(day);
+        let after = day
+            .iter_days()
+            .skip(1)
+            .take_while(|next| self.trained_days.contains(next))
+            .count() as u32;
+        self.best_streak = self.best_streak.max(self.run_ending(day) + after);
+    }
+
+    /// How many days in a row were trained, up to and including `day`.
+    fn run_ending(&self, day: NaiveDate) -> u32 {
+        std::iter::successors(Some(day), NaiveDate::pred_opt)
+            .take_while(|day| self.trained_days.contains(day))
+            .count() as u32
     }
 
     /// Streak as seen on `today`: it is broken once a whole day passes without training.
+    /// It is counted from the days themselves, so training recorded while the clock was
+    /// wrong, ahead or behind, does not touch the days around today.
     pub fn streak_on(&self, today: NaiveDate) -> u32 {
-        match self.last_trained {
-            Some(last) if (today - last).num_days() <= 1 => self.current_streak,
-            _ => 0,
+        match self.run_ending(today) {
+            0 => today
+                .pred_opt()
+                .map_or(0, |yesterday| self.run_ending(yesterday)),
+            run => run,
         }
     }
 
@@ -1409,6 +1428,26 @@ mod tests {
         assert_eq!(profile.streak_on(day(12)), 2, "still alive the next day");
         assert_eq!(profile.streak_on(day(13)), 0, "broken after a full day off");
         assert_eq!(profile.best_streak, 2);
+    }
+
+    #[test]
+    fn a_clock_that_was_ahead_does_not_freeze_the_streak() {
+        let mut profile = fresh_profile();
+        for on in [day(10), day(25), day(11), day(12), day(13)] {
+            profile.record_training(on);
+        }
+        assert_eq!(profile.streak_on(day(13)), 4);
+        assert_eq!(profile.streak_on(day(15)), 0);
+        assert_eq!(profile.best_streak, 4);
+    }
+
+    #[test]
+    fn a_clock_that_was_behind_does_not_restart_the_streak() {
+        let mut profile = fresh_profile();
+        for on in [day(10), day(11), day(2), day(12)] {
+            profile.record_training(on);
+        }
+        assert_eq!(profile.streak_on(day(12)), 3);
     }
 
     #[test]

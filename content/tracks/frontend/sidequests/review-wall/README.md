@@ -20,7 +20,7 @@ How it is checked:
   made, and run axe-core and html-validate.
 - Rows are 120 px tall (`7.5rem`, the starter's CSS): the tests scroll to `index × 120`.
 - Keep the starter's ids and texts: the tests look for them.
-- Try it with `docker run --rm -p 8080:8080 -v "${PWD}:/work" dojo-web serve`.
+- Try it with `docker run --rm -p 127.0.0.1:8080:8080 -v "${PWD}:/work" dojo-web serve`.
 
 When you are done, `[A]` copies a review prompt: ask an AI what your feed does for a keyboard
 user who tabs into it, and how variable row heights would change your design.

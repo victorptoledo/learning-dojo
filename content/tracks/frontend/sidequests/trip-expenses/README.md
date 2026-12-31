@@ -18,7 +18,7 @@ How it is checked:
   Chromium (`dojo-web`), fill the form like a user, read the table and lists, run axe-core and
   html-validate, and answer `/api/rates` from a fake server.
 - Keep the labels, ids and texts of the starter: the tests look for them.
-- Try it with `docker run --rm -p 8080:8080 -v "${PWD}:/work" dojo-web serve`.
+- Try it with `docker run --rm -p 127.0.0.1:8080:8080 -v "${PWD}:/work" dojo-web serve`.
 
 When you are done, `[A]` copies a review prompt: ask an AI how your page would behave with two
 tabs open on the same trip.

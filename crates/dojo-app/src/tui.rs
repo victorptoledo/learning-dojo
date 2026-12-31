@@ -8,7 +8,7 @@ use crate::ui;
 use crate::watcher::WorkspaceWatcher;
 use crate::workspace::Workspace;
 use anyhow::{Result, anyhow};
-use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind};
+use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use dojo_content::Severity;
 use dojo_core::Mode;
 use dojo_runner::DockerRunner;
@@ -173,7 +173,16 @@ enum Flow {
     Quit,
 }
 
+/// No key of the dojo uses Ctrl, so Ctrl+C must not act as `c`. AltGr arrives as Ctrl+Alt
+/// on Windows and types real characters.
+fn is_ctrl_combination(key: KeyEvent) -> bool {
+    key.modifiers.contains(KeyModifiers::CONTROL) && !key.modifiers.contains(KeyModifiers::ALT)
+}
+
 fn handle_key(app: &mut App, key: KeyEvent) -> Flow {
+    if is_ctrl_combination(key) {
+        return Flow::Continue;
+    }
     match app.screen {
         Screen::TrackSelector => handle_selector_key(app, key.code),
         Screen::Quiz => handle_quiz_key(app, key.code),
@@ -418,4 +427,19 @@ fn handle_track_key(app: &mut App, code: KeyCode) -> Flow {
         _ => {}
     }
     Flow::Continue
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ctrl_c_is_not_the_letter_c_but_alt_gr_still_types() {
+        let press = |modifiers| KeyEvent::new(KeyCode::Char('c'), modifiers);
+        assert!(is_ctrl_combination(press(KeyModifiers::CONTROL)));
+        assert!(!is_ctrl_combination(press(KeyModifiers::NONE)));
+        assert!(!is_ctrl_combination(press(KeyModifiers::SHIFT)));
+        let alt_gr = KeyModifiers::CONTROL | KeyModifiers::ALT;
+        assert!(!is_ctrl_combination(press(alt_gr)));
+    }
 }

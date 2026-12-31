@@ -4,6 +4,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 /// `dojo content validate`: prints every issue and fails on errors (or warnings with `--strict`).
+/// Notes never fail it.
 pub fn run(content_dir: &Path, strict: bool) -> Result<ExitCode> {
     let loaded = dojo_content::load(content_dir)?;
     for issue in loaded.report.issues() {
@@ -12,6 +13,7 @@ pub fn run(content_dir: &Path, strict: bool) -> Result<ExitCode> {
 
     let errors = loaded.report.count(Severity::Error);
     let warnings = loaded.report.count(Severity::Warning);
+    let notes = loaded.report.count(Severity::Note);
     let nodes: usize = loaded
         .catalog
         .tracks
@@ -19,7 +21,7 @@ pub fn run(content_dir: &Path, strict: bool) -> Result<ExitCode> {
         .map(|track| track.node_count())
         .sum();
     println!(
-        "\n{} tracks, {nodes} nodes, {} skills, {} careers — {errors} errors, {warnings} warnings",
+        "\n{} tracks, {nodes} nodes, {} skills, {} careers — {errors} errors, {warnings} warnings, {notes} notes",
         loaded.catalog.tracks.len(),
         loaded.catalog.skills.len(),
         loaded.catalog.careers.len(),

@@ -2,7 +2,7 @@
 # It is dojo-python plus pyarrow and DuckDB: the same check.sh and junit2cargo.py (a syntax
 # check, the pytest tests and ruff), printing results in the `cargo test` format.
 # The Python katas that need only the standard library stay on dojo-python.
-FROM python:3.15-slim-trixie
+FROM python:3.15-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 
 RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action=ignore \
         pytest==9.2.0 ruff==0.17.2 pyarrow==26.0.1 duckdb==2.0.0

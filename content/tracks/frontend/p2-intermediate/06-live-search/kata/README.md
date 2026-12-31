@@ -35,7 +35,7 @@ To try it in your own browser, the `serve` command has no API, so the search wil
 tests are the way to check it:
 
 ```bash
-docker run --rm -p 8080:8080 -v "${PWD}:/work" dojo-web serve
+docker run --rm -p 127.0.0.1:8080:8080 -v "${PWD}:/work" dojo-web serve
 ```
 
 There are 16 tests: 1 in `tests/visible.test.js` and 15 hidden ones.
