@@ -1,0 +1,45 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: newsletters.marketing.acme.io
+spec:
+  group: marketing.acme.io
+  scope: Namespaced
+  names:
+    kind: Newsletter
+    singular: newsletter
+    plural: newsletters
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Frequency
+          type: string
+          jsonPath: .spec.frequency
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [topic, frequency]
+              properties:
+                topic:
+                  type: string
+                frequency:
+                  type: string
+                  enum: [daily, weekly, monthly]
+                maxItems:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+            status:
+              type: object
+              x-kubernetes-preserve-unknown-fields: true
