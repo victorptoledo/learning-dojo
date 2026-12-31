@@ -1,0 +1,34 @@
+# The last good backup was at 0, and the metric keeps that value.
+rule_files: [../backup.rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'backup_last_success_timestamp_seconds{job="db-backup"}'
+        values: '0x1700'
+      - series: 'backup_last_success_timestamp_seconds{job="logs-backup"}'
+        values: '0x1700'
+    promql_expr_test:
+      - expr: job:backup_age_seconds:max
+        eval_time: 1h
+        exp_samples:
+          - labels: 'job:backup_age_seconds:max{job="db-backup"}'
+            value: 3600
+    alert_rule_test:
+      - eval_time: 26h
+        alertname: BackupTooOld
+        exp_alerts: []
+      - eval_time: 26h5m
+        alertname: BackupTooOld
+        exp_alerts: []
+      - eval_time: 26h15m
+        alertname: BackupTooOld
+        exp_alerts:
+          - exp_labels:
+              job: db-backup
+              severity: page
+            exp_annotations:
+              summary: the last good backup is more than 26 hours old
+      - eval_time: 26h15m
+        alertname: BackupMetricMissing
+        exp_alerts: []

@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: docs-blue
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: docs, slot: blue }
+  template:
+    metadata:
+      labels: { app: docs, slot: blue }
+    spec:
+      containers:
+        - name: docs
+          image: ghcr.io/acme/docs:3.0.0
+          ports:
+            - { name: http, containerPort: 8080 }
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 128Mi }
