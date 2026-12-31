@@ -1,0 +1,1 @@
+-- todo: the colours below 10% according to pg_stats, rarest first.

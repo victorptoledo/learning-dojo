@@ -1,0 +1,1 @@
+-- todo: the tables of the schema school without a primary key, by name.
