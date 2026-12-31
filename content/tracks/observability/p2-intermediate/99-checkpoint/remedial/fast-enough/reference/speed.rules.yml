@@ -1,0 +1,29 @@
+# How many requests are fast enough (see README.md).
+groups:
+  - name: speed-recordings
+    rules:
+      - record: job:http_requests_fast:ratio_rate5m
+        expr: |
+          sum by (job) (rate(http_request_duration_seconds_bucket{le="0.3"}[5m]))
+            /
+          (sum by (job) (rate(http_request_duration_seconds_count[5m])) > 0)
+      # The bucket 1.2 has the fast requests in it: half of both buckets is 1 for these, and one half for the others.
+      - record: job:http_requests_apdex:rate5m
+        expr: |
+          sum by (job) (rate(http_request_duration_seconds_bucket{le=~"0.3|1.2"}[5m])) / 2
+            /
+          (sum by (job) (rate(http_request_duration_seconds_count[5m])) > 0)
+      - record: job:http_request_duration_seconds:mean5m
+        expr: |
+          sum by (job) (rate(http_request_duration_seconds_sum[5m]))
+            /
+          (sum by (job) (rate(http_request_duration_seconds_count[5m])) > 0)
+
+  - name: speed-alerts
+    rules:
+      - alert: ShopTooSlow
+        expr: job:http_requests_apdex:rate5m{job="shop"} < 0.7
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: "the Apdex of the shop is {{ $value | printf \"%.3f\" }}"

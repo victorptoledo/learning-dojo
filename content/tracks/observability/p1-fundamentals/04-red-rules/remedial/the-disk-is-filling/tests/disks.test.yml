@@ -1,0 +1,45 @@
+# After 8 hours: /data is half full and grows slowly, /fast will be full, and nothing happens on /.
+rule_files: [../disk.rules.yml]
+evaluation_interval: 10m
+tests:
+  - interval: 10m
+    input_series:
+      - series: 'node_filesystem_size_bytes{job="node", instance="a", device="sda1", fstype="ext4", mountpoint="/data"}'
+        values: '1024x60'
+      - series: 'node_filesystem_avail_bytes{job="node", instance="a", device="sda1", fstype="ext4", mountpoint="/data"}'
+        values: '608-2x60'
+      - series: 'node_filesystem_size_bytes{job="node", instance="a", device="sdb1", fstype="xfs", mountpoint="/fast"}'
+        values: '1024x60'
+      - series: 'node_filesystem_avail_bytes{job="node", instance="a", device="sdb1", fstype="xfs", mountpoint="/fast"}'
+        values: '496-5x60'
+      - series: 'node_filesystem_size_bytes{job="node", instance="a", device="tmpfs", fstype="tmpfs", mountpoint="/run"}'
+        values: '1024x60'
+      - series: 'node_filesystem_avail_bytes{job="node", instance="a", device="tmpfs", fstype="tmpfs", mountpoint="/run"}'
+        values: '400-8x48 0x12'
+      - series: 'node_filesystem_size_bytes{job="node", instance="b", device="sda1", fstype="ext4", mountpoint="/"}'
+        values: '128x60'
+      - series: 'node_filesystem_avail_bytes{job="node", instance="b", device="sda1", fstype="ext4", mountpoint="/"}'
+        values: '32x60'
+    promql_expr_test:
+      - expr: instance_mountpoint:disk_used:ratio
+        eval_time: 8h
+        exp_samples:
+          - { labels: 'instance_mountpoint:disk_used:ratio{instance="a", mountpoint="/data"}', value: 0.5 }
+          - { labels: 'instance_mountpoint:disk_used:ratio{instance="a", mountpoint="/fast"}', value: 0.75 }
+          - { labels: 'instance_mountpoint:disk_used:ratio{instance="b", mountpoint="/"}', value: 0.75 }
+      - expr: round(instance_mountpoint:disk_avail_bytes:predict_24h)
+        eval_time: 8h
+        exp_samples:
+          - { labels: '{instance="a", mountpoint="/data"}', value: 224 }
+          - { labels: '{instance="a", mountpoint="/fast"}', value: 0 }
+          - { labels: '{instance="b", mountpoint="/"}', value: 32 }
+      - expr: instance:disk_used:max
+        eval_time: 8h
+        exp_samples:
+          - { labels: 'instance:disk_used:max{instance="a"}', value: 0.75 }
+          - { labels: 'instance:disk_used:max{instance="b"}', value: 0.75 }
+      - expr: instance:disks_full_soon:count
+        eval_time: 8h
+        exp_samples:
+          - { labels: 'instance:disks_full_soon:count{instance="a"}', value: 1 }
+          - { labels: 'instance:disks_full_soon:count{instance="b"}', value: 0 }

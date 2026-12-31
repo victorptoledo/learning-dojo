@@ -1,0 +1,25 @@
+# Certificates that end (see README.md).
+groups:
+  - name: certificates
+    rules:
+      - alert: CertificateEndsSoon
+        expr: 3 * 86400 <= (probe_ssl_earliest_cert_expiry - time() < 21 * 86400)
+        for: 1h
+        labels: { severity: ticket, team: web }
+        annotations:
+          summary: "{{ $labels.instance }}: the certificate ends in {{ $value | humanizeDuration }}"
+          runbook_url: https://runbooks.example.com/certificate-ends
+      - alert: CertificateEndsNow
+        expr: probe_ssl_earliest_cert_expiry - time() < 3 * 86400
+        for: 10m
+        labels: { severity: page, team: web }
+        annotations:
+          summary: "{{ $labels.instance }}: the certificate ends in {{ $value | humanizeDuration }}"
+          runbook_url: https://runbooks.example.com/certificate-ends
+      - alert: WebsiteNotChecked
+        expr: probe_success == 0
+        for: 15m
+        labels: { severity: ticket, team: web }
+        annotations:
+          summary: "{{ $labels.instance }}: the certificate is not checked"
+          runbook_url: https://runbooks.example.com/website-not-checked

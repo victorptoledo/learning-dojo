@@ -1,0 +1,19 @@
+# A disk that is nearly empty can grow fast: it is not counted before it is half full.
+rule_files: [../disk.rules.yml]
+evaluation_interval: 10m
+tests:
+  - interval: 10m
+    input_series:
+      - series: 'node_filesystem_size_bytes{job="node", instance="a", device="sda1", fstype="ext4", mountpoint="/new"}'
+        values: '1024x60'
+      - series: 'node_filesystem_avail_bytes{job="node", instance="a", device="sda1", fstype="ext4", mountpoint="/new"}'
+        values: '1024-10x60'
+    promql_expr_test:
+      - expr: instance:disks_full_soon:count
+        eval_time: 7h
+        exp_samples:
+          - { labels: 'instance:disks_full_soon:count{instance="a"}', value: 0 }
+      - expr: instance:disks_full_soon:count
+        eval_time: 9h
+        exp_samples:
+          - { labels: 'instance:disks_full_soon:count{instance="a"}', value: 1 }

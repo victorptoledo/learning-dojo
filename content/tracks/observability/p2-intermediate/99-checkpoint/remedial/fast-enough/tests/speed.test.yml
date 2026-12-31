@@ -1,0 +1,49 @@
+# The shop: of 8 requests, 4 are fast, 2 more are bearable. The search is always fast.
+rule_files: [../speed.rules.yml]
+evaluation_interval: 30s
+fuzzy_compare: true
+tests:
+  - interval: 30s
+    input_series:
+      - { series: 'http_request_duration_seconds_bucket{job="shop", instance="a", route="/", le="0.1"}', values: '0+1x80' }
+      - { series: 'http_request_duration_seconds_bucket{job="shop", instance="a", route="/", le="0.3"}', values: '0+4x80' }
+      - { series: 'http_request_duration_seconds_bucket{job="shop", instance="a", route="/", le="1.2"}', values: '0+4x80' }
+      - { series: 'http_request_duration_seconds_bucket{job="shop", instance="a", route="/", le="5"}', values: '0+4x80' }
+      - { series: 'http_request_duration_seconds_bucket{job="shop", instance="a", route="/", le="+Inf"}', values: '0+4x80' }
+      - { series: 'http_request_duration_seconds_count{job="shop", instance="a", route="/"}', values: '0+4x80' }
+      - { series: 'http_request_duration_seconds_sum{job="shop", instance="a", route="/"}', values: '0+1x80' }
+      - { series: 'http_request_duration_seconds_bucket{job="shop", instance="b", route="/pay", le="0.1"}', values: '0+0x80' }
+      - { series: 'http_request_duration_seconds_bucket{job="shop", instance="b", route="/pay", le="0.3"}', values: '0+0x80' }
+      - { series: 'http_request_duration_seconds_bucket{job="shop", instance="b", route="/pay", le="1.2"}', values: '0+2x80' }
+      - { series: 'http_request_duration_seconds_bucket{job="shop", instance="b", route="/pay", le="5"}', values: '0+3x80' }
+      - { series: 'http_request_duration_seconds_bucket{job="shop", instance="b", route="/pay", le="+Inf"}', values: '0+4x80' }
+      - { series: 'http_request_duration_seconds_count{job="shop", instance="b", route="/pay"}', values: '0+4x80' }
+      - { series: 'http_request_duration_seconds_sum{job="shop", instance="b", route="/pay"}', values: '0+11x80' }
+      - { series: 'http_request_duration_seconds_bucket{job="search", instance="c", route="/", le="0.3"}', values: '0+5x80' }
+      - { series: 'http_request_duration_seconds_bucket{job="search", instance="c", route="/", le="1.2"}', values: '0+5x80' }
+      - { series: 'http_request_duration_seconds_bucket{job="search", instance="c", route="/", le="+Inf"}', values: '0+5x80' }
+      - { series: 'http_request_duration_seconds_count{job="search", instance="c", route="/"}', values: '0+5x80' }
+      - { series: 'http_request_duration_seconds_sum{job="search", instance="c", route="/"}', values: '0+1x80' }
+    promql_expr_test:
+      - expr: job:http_requests_fast:ratio_rate5m
+        eval_time: 20m
+        exp_samples:
+          - { labels: 'job:http_requests_fast:ratio_rate5m{job="shop"}', value: 0.5 }
+          - { labels: 'job:http_requests_fast:ratio_rate5m{job="search"}', value: 1 }
+      - expr: job:http_requests_apdex:rate5m
+        eval_time: 20m
+        exp_samples:
+          - { labels: 'job:http_requests_apdex:rate5m{job="shop"}', value: 0.625 }
+          - { labels: 'job:http_requests_apdex:rate5m{job="search"}', value: 1 }
+      - expr: job:http_request_duration_seconds:mean5m
+        eval_time: 20m
+        exp_samples:
+          - { labels: 'job:http_request_duration_seconds:mean5m{job="shop"}', value: 1.5 }
+          - { labels: 'job:http_request_duration_seconds:mean5m{job="search"}', value: 0.2 }
+    alert_rule_test:
+      - { eval_time: 9m, alertname: ShopTooSlow, exp_alerts: [] }
+      - eval_time: 20m
+        alertname: ShopTooSlow
+        exp_alerts:
+          - exp_labels: { severity: page, job: shop }
+            exp_annotations: { summary: "the Apdex of the shop is 0.625" }
