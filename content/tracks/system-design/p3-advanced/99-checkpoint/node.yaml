@@ -15,38 +15,164 @@ covers_skills: [system-design.databases-replication-sharding, system-design.cap-
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Separate three questions. Where does a key live? The hash picks the partition, and the leader takes the write. Which node may answer this session? Any follower whose position has reached the session's token. Which entries still exist after failovers? Those up to the smallest start of every later epoch. Once the third question is one helper, `get`, `replicate` and `failover` each take a few lines.
-    - |-
-      Keep a small class per partition with its nodes, the leader and `List<Long> starts`, where the start of epoch `e` is at index `e - 1` and epoch 1 starts at 0. `survived(e)` is the minimum of `starts` for the epochs after `e`, or `Long.MAX_VALUE` when `e` is current. A node is usable when `position() <= survived(lastEpoch())`. A session token `(e, p)` is lost when `e` is older than the current epoch and `p > survived(e)`. Check it at the start of both `put` and `get`.
-    - |-
-      ```java
-      public Optional<String> get(Session session, String key) {
-          int partition = partitionFor(key);
-          Group group = groups.get(partition);
-          long seen = seen(session, partition, group);   // throws LostWriteException
-          Node chosen = null;
-          for (Node node : group.nodes) {
-              if (node != group.leader && !node.isDown() && group.usable(node) && node.position() >= seen) {
-                  chosen = node;
-                  break;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Separate three questions. Where does a key live? The hash picks the partition, and the leader takes the write. Which node may answer this session? Any follower whose position has reached the session's token. Which entries still exist after failovers? Those up to the smallest start of every later epoch. Once the third question is one helper, `get`, `replicate` and `failover` each take a few lines.
+        - |-
+          Keep a small class per partition with its nodes, the leader and `List<Long> starts`, where the start of epoch `e` is at index `e - 1` and epoch 1 starts at 0. `survived(e)` is the minimum of `starts` for the epochs after `e`, or `Long.MAX_VALUE` when `e` is current. A node is usable when `position() <= survived(lastEpoch())`. A session token `(e, p)` is lost when `e` is older than the current epoch and `p > survived(e)`. Check it at the start of both `put` and `get`.
+        - |-
+          ```java
+          public Optional<String> get(Session session, String key) {
+              int partition = partitionFor(key);
+              Group group = groups.get(partition);
+              long seen = seen(session, partition, group);   // throws LostWriteException
+              Node chosen = null;
+              for (Node node : group.nodes) {
+                  if (node != group.leader && !node.isDown() && group.usable(node) && node.position() >= seen) {
+                      chosen = node;
+                      break;
+                  }
               }
+              if (chosen == null) {
+                  if (group.leader.isDown()) throw new LeaderUnavailableException(partition);
+                  chosen = group.leader;
+              }
+              Optional<String> value = chosen.get(key);
+              session.advance(partition, new Token(group.epoch(), Math.max(seen, chosen.position())));
+              return value;
           }
-          if (chosen == null) {
-              if (group.leader.isDown()) throw new LeaderUnavailableException(partition);
-              chosen = group.leader;
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Separate three questions. Where does a key live? The hash picks the partition, and the leader takes the write. Which node may answer this session? Any follower whose position has reached the session's token. Which entries still exist after failovers? Those up to the smallest start of every later epoch. Once the third question is one helper, `get`, `replicate` and `failover` each take a few lines.
+        - |-
+          Keep a small class per partition with its nodes, the leader and the start of every epoch, beginning with one epoch that starts at 0. What survived of epoch `e` is the minimum of the starts of the epochs after `e`; when there are none, everything did (`min(..., default=sys.maxsize)`). A node is usable when its position is not beyond what survived of its last epoch. A session's token is lost by the same comparison. Check it at the start of both `put` and `get`.
+        - |-
+          ```python
+          def get(self, session: Session, key: str) -> str | None:
+              """Reads from the first follower that keeps the session's guarantees, or the leader."""
+              partition = self.partition_for(key)
+              group = self._groups[partition]
+              seen = self._seen(session, partition)
+              ready = (n for n in group.followers() if group.usable(n) and n.position >= seen)
+              node = next(ready, group.leader)
+              if node.is_down:
+                  raise LeaderUnavailableError(f"no node of partition {partition} can answer")
+              value = node.get(key)
+              session.advance(partition, Token(group.epoch, max(seen, node.position)))
+              return value
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Separate three questions. Where does a key live? The hash picks the partition, and the leader takes the write. Which node may answer this session? Any follower whose position has reached the session's token. Which entries still exist after failovers? Those up to the smallest start of every later epoch. Once the third question is one helper, `get`, `replicate` and `failover` each take a few lines.
+        - |-
+          Keep a small class per partition with its nodes, the leader and the start of every epoch, beginning with one epoch that starts at 0. What survived of epoch `e` is the minimum of the starts of the epochs after `e`; when there are none, everything did (`Math.min()` of nothing is `Infinity`). A node is usable when its position is not beyond what survived of its last epoch. A session's token is lost by the same comparison. Check it at the start of both `put` and `get`.
+        - |-
+          ```ts
+          /** Reads from the first follower that keeps the session's guarantees, or from the leader. */
+          get(session: Session, key: string): string | undefined {
+            const partition = this.partitionFor(key);
+            const group = this.group(partition);
+            const seen = this.seen(session, partition);
+            const ready = group.followers().find((node) => group.usable(node) && node.position >= seen);
+            const node = ready ?? group.leader;
+            if (node.isDown) {
+              throw new LeaderUnavailableError(`no node of partition ${partition} can answer`);
+            }
+            const value = node.get(key);
+            session.advance(partition, { epoch: group.epoch, position: Math.max(seen, node.position) });
+            return value;
           }
-          Optional<String> value = chosen.get(key);
-          session.advance(partition, new Token(group.epoch(), Math.max(seen, chosen.position())));
-          return value;
-      }
-      ```
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Separate three questions. Where does a key live? The hash picks the partition, and the leader takes the write. Which node may answer this session? Any follower whose position has reached the session's token. Which entries still exist after failovers? Those up to the smallest start of every later epoch. Once the third question is one helper, `get`, `replicate` and `failover` each take a few lines.
+        - |-
+          Keep a small class per partition with its nodes, the leader and the start of every epoch, beginning with one epoch that starts at 0. What survived of epoch `e` is the minimum of the starts of the epochs after `e`; when there are none, everything did (`DefaultIfEmpty(int.MaxValue).Min()`). A node is usable when its position is not beyond what survived of its last epoch. A session's token is lost by the same comparison. Check it at the start of both `put` and `get`.
+        - |-
+          ```csharp
+          /// <summary>Reads from the first follower that keeps the session's guarantees, or from the leader.</summary>
+          public string? Get(Session session, string key)
+          {
+              var partition = PartitionFor(key);
+              var group = groups[partition];
+              var seen = Seen(session, partition);
+              var node = group.Followers().FirstOrDefault(node => group.Usable(node) && node.Position >= seen)
+                  ?? group.Leader;
+              if (node.IsDown)
+              {
+                  throw new LeaderUnavailableException(partition);
+              }
+              var value = node.Get(key);
+              session.Advance(partition, new Token(group.Epoch, Math.Max(seen, node.Position)));
+              return value;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Separate three questions. Where does a key live? The hash picks the partition, and the leader takes the write. Which node may answer this session? Any follower whose position has reached the session's token. Which entries still exist after failovers? Those up to the smallest start of every later epoch. Once the third question is one helper, `get`, `replicate` and `failover` each take a few lines.
+        - |-
+          Keep a small struct per partition with its nodes, the leader and the start of every epoch, beginning with one epoch that starts at 0. What survived of epoch `e` is the minimum of the starts of the epochs after `e`; when there are none, everything did (start the minimum at `math.MaxInt`). A node is usable when its position is not beyond what survived of its last epoch. A session's token is lost by the same comparison. Check it at the start of both `put` and `get`.
+        - |-
+          ```go
+          // Get reads from the first follower that keeps the session's guarantees, or from the leader.
+          func (s *Store) Get(session *Session, key string) (value string, found bool, err error) {
+          	partition := s.PartitionFor(key)
+          	g := s.groups[partition]
+          	seen, err := g.seen(session, partition)
+          	if err != nil {
+          		return "", false, err
+          	}
+          	node := g.leader
+          	for _, follower := range g.followers() {
+          		if g.usable(follower) && follower.Position() >= seen {
+          			node = follower
+          			break
+          		}
+          	}
+          	if node.Down {
+          		return "", false, ErrLeaderUnavailable
+          	}
+          	value, found, err = node.Get(key)
+          	if err != nil {
+          		return "", false, err
+          	}
+          	session.Advance(partition, Token{g.epoch(), max(seen, node.Position())})
+          	return value, found, nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -55,7 +181,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: message-log
     title: "The Message Log"

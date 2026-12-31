@@ -12,34 +12,195 @@ estimated_minutes: 45
 xp: 400
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      The manager holds at most one live lease and a counter that only grows. Almost every rule is the same question: "is this the live lease?" Write that check once and use it in `renew`, `release` and `isSafeToAct`. And the store needs only one number to protect itself: which?
-    - |-
-      Fields: `Lease live` (null when released) and `long lastToken`. Live means `live != null && now.isBefore(live.expiresAt())`; current means live and `live.token() == lease.token()`. `tryAcquire` creates `new Lease(owner, ++lastToken, now.plus(duration))` only when nothing is live. The store keeps `long highest` and refuses `token < highest`.
-    - |-
-      ```java
-      public synchronized Optional<Lease> renew(Lease lease) {
-          Instant now = clock.instant();
-          if (!isCurrent(lease, now)) return Optional.empty();
-          live = new Lease(lease.owner(), lease.token(), now.plus(leaseDuration));
-          return Optional.of(live);
-      }
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          The manager holds at most one live lease and a counter that only grows. Almost every rule is the same question: "is this the live lease?" Write that check once and use it in `renew`, `release` and `isSafeToAct`. And the store needs only one number to protect itself: which?
+        - |-
+          Fields: `Lease live` (null when released) and `long lastToken`. Live means `live != null && now.isBefore(live.expiresAt())`; current means live and `live.token() == lease.token()`. `tryAcquire` creates `new Lease(owner, ++lastToken, now.plus(duration))` only when nothing is live. The store keeps `long highest` and refuses `token < highest`.
+        - |-
+          ```java
+          public synchronized Optional<Lease> renew(Lease lease) {
+              Instant now = clock.instant();
+              if (!isCurrent(lease, now)) return Optional.empty();
+              live = new Lease(lease.owner(), lease.token(), now.plus(leaseDuration));
+              return Optional.of(live);
+          }
 
-      public synchronized boolean isSafeToAct(Lease lease, Duration margin) {
-          Instant now = clock.instant();
-          return isCurrent(lease, now) && now.isBefore(live.expiresAt().minus(margin));
-      }
+          public synchronized boolean isSafeToAct(Lease lease, Duration margin) {
+              Instant now = clock.instant();
+              return isCurrent(lease, now) && now.isBefore(live.expiresAt().minus(margin));
+          }
 
-      private boolean isCurrent(Lease lease, Instant now) {
-          return live != null && now.isBefore(live.expiresAt()) && live.token() == lease.token();
-      }
-      ```
+          private boolean isCurrent(Lease lease, Instant now) {
+              return live != null && now.isBefore(live.expiresAt()) && live.token() == lease.token();
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          The manager holds at most one live lease and a counter that only grows. Almost every rule is the same question: "is this the live lease?" Write that check once and use it in `renew`, `release` and `is_safe_to_act`. And the store needs only one number to protect itself: which?
+        - |-
+          Two fields: the live lease (`None` when there is none) and the last token. "Live" means that there is one and it has not expired yet. "Current" means that the live lease has the same token as the one you were given; compare tokens, not whole leases, because a renewal makes a new copy. Acquiring increases the last token only when nothing is live. Read the clock once per call, inside the lock. The store keeps the highest token and refuses only lower ones.
+        - |-
+          ```python
+          def renew(self, lease: Lease) -> Lease | None:
+              """Extends the live lease and keeps its token."""
+              with self._lock:
+                  now = self._now()
+                  if not self._is_current(lease, now):
+                      return None
+                  self._live = Lease(lease.owner, lease.token, now + self._duration)
+                  return self._live
+
+
+          def is_safe_to_act(self, lease: Lease, margin: timedelta) -> bool:
+              """True only for the live lease, and only until `margin` before it expires."""
+              with self._lock:
+                  now = self._now()
+                  live = self._live_at(now)
+                  return live is not None and live.token == lease.token and now < live.expires_at - margin
+
+          def _live_at(self, now: datetime) -> Lease | None:
+              return self._live if self._live is not None and now < self._live.expires_at else None
+
+          def _is_current(self, lease: Lease, now: datetime) -> bool:
+              live = self._live_at(now)
+              return live is not None and live.token == lease.token
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          The manager holds at most one live lease and a counter that only grows. Almost every rule is the same question: "is this the live lease?" Write that check once and use it in `renew`, `release` and `isSafeToAct`. And the store needs only one number to protect itself: which?
+        - |-
+          Two fields: the live lease (`undefined` when there is none) and the last token. "Live" means that there is one and it has not expired yet. "Current" means that the live lease has the same token as the one you were given; compare tokens, not whole leases, because a renewal makes a new copy. Acquiring increases the last token only when nothing is live. Read the clock once per call. The store keeps the highest token and refuses only lower ones.
+        - |-
+          ```ts
+          /** Extends the live lease and keeps its token. */
+          renew(lease: Lease): Lease | undefined {
+            const now = this.now();
+            if (!this.isCurrent(lease, now)) {
+              return undefined;
+            }
+            this.live = { ...lease, expiresAt: now + this.leaseDuration };
+            return this.live;
+          }
+
+
+          /** True only for the live lease, and only until `margin` before it expires. */
+          isSafeToAct(lease: Lease, margin: number): boolean {
+            const now = this.now();
+            const live = this.liveAt(now);
+            return live?.token === lease.token && now < live.expiresAt - margin;
+          }
+
+          private liveAt(now: number): Lease | undefined {
+            return this.live !== undefined && now < this.live.expiresAt ? this.live : undefined;
+          }
+
+          private isCurrent(lease: Lease, now: number): boolean {
+            return this.liveAt(now)?.token === lease.token;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          The manager holds at most one live lease and a counter that only grows. Almost every rule is the same question: "is this the live lease?" Write that check once and use it in `renew`, `release` and `isSafeToAct`. And the store needs only one number to protect itself: which?
+        - |-
+          Two fields: the live lease (`null` when there is none) and the last token. "Live" means that there is one and it has not expired yet. "Current" means that the live lease has the same token as the one you were given; compare tokens, not whole leases, because a renewal makes a new copy. Acquiring increases the last token only when nothing is live. Read the clock once per call, inside the lock. The store keeps the highest token and refuses only lower ones.
+        - |-
+          ```csharp
+          /// <summary>Extends the live lease and keeps its token.</summary>
+          public Lease? Renew(Lease lease)
+          {
+              lock (gate)
+              {
+                  var now = clock.GetUtcNow();
+                  if (!IsCurrent(lease, now))
+                  {
+                      return null;
+                  }
+                  live = lease with { ExpiresAt = now + leaseDuration };
+                  return live;
+              }
+          }
+
+
+          /// <summary>True only for the live lease, and only until <paramref name="margin"/> before it expires.</summary>
+          public bool IsSafeToAct(Lease lease, TimeSpan margin)
+          {
+              lock (gate)
+              {
+                  var now = clock.GetUtcNow();
+                  return IsCurrent(lease, now) && now < live!.ExpiresAt - margin;
+              }
+          }
+
+          private Lease? LiveAt(DateTimeOffset now) => now < live?.ExpiresAt ? live : null;
+
+          private bool IsCurrent(Lease lease, DateTimeOffset now) => LiveAt(now)?.Token == lease.Token;
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          The manager holds at most one live lease and a counter that only grows. Almost every rule is the same question: "is this the live lease?" Write that check once and use it in `renew`, `release` and `isSafeToAct`. And the store needs only one number to protect itself: which?
+        - |-
+          Two fields: the live lease (the zero `Lease` when there is none) and the last token. "Live" means that it has not expired yet. "Current" means that the live lease has the same token as the one you were given; compare tokens, not whole leases, because a renewal makes a new copy. Acquiring increases the last token only when nothing is live. Read the clock once per call, after taking the mutex. The store keeps the highest token and refuses only lower ones.
+        - |-
+          ```go
+          // Renew extends the live lease and keeps its token.
+          func (m *Manager) Renew(lease Lease) (Lease, bool) {
+          	m.mu.Lock()
+          	defer m.mu.Unlock()
+          	now := m.now()
+          	if !m.isCurrent(lease, now) {
+          		return Lease{}, false
+          	}
+          	m.live.ExpiresAt = now.Add(m.duration)
+          	return m.live, true
+          }
+
+
+          // IsSafeToAct is true only for the live lease, and only until margin before it expires.
+          func (m *Manager) IsSafeToAct(lease Lease, margin time.Duration) bool {
+          	m.mu.Lock()
+          	defer m.mu.Unlock()
+          	now := m.now()
+          	return m.isCurrent(lease, now) && now.Before(m.live.ExpiresAt.Add(-margin))
+          }
+
+          // isCurrent needs the mutex.
+          func (m *Manager) isCurrent(lease Lease, now time.Time) bool {
+          	return m.live.Token == lease.Token && now.Before(m.live.ExpiresAt)
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -48,7 +209,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: cast-a-vote
     title: "Cast a Vote"

@@ -12,35 +12,262 @@ estimated_minutes: 50
 xp: 400
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Write one private `sign(key, perm, exp, max)` and use it in both `issue` and `verify`: verifying is signing again what the URL says and comparing. Then follow the README's five checks in order; most bugs come from checking the expiry or the permission before the signature, which trusts fields nobody has verified yet.
-    - |-
-      Parse with `indexOf('?')`, then split the query on `&` and each pair on the first `=`; put the pairs in a map and refuse a duplicate (the map's `put` returns the old value). `Mac.getInstance("HmacSHA256")`, `init(new SecretKeySpec(secret, "HmacSHA256"))`, `HexFormat.of().formatHex(...)`. Compare the two hex strings' bytes with `MessageDigest.isEqual`. For the claim check, hash with `MessageDigest.getInstance("SHA-256")` and check `store.get(id).isEmpty()` before `put`.
-    - |-
-      ```java
-      public Check verify(String url, Permission needed, long contentLength) {
-          // 1. parse into objectKey and a map of exactly perm, exp, max, sig; otherwise MALFORMED
-          byte[] expected = sign(objectKey, perm, params.get("exp"), params.get("max")).getBytes(US_ASCII);
-          if (!MessageDigest.isEqual(expected, params.get("sig").getBytes(US_ASCII))) return Check.BAD_SIGNATURE;
-          if (clock.instant().getEpochSecond() >= exp) return Check.EXPIRED;
-          if (!perm.equals(needed.name().toLowerCase(Locale.ROOT))) return Check.WRONG_PERMISSION;
-          if (contentLength > max) return Check.TOO_LARGE;
-          return Check.OK;
-      }
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Write one private `sign(key, perm, exp, max)` and use it in both `issue` and `verify`: verifying is signing again what the URL says and comparing. Then follow the README's five checks in order; most bugs come from checking the expiry or the permission before the signature, which trusts fields nobody has verified yet.
+        - |-
+          Parse with `indexOf('?')`, then split the query on `&` and each pair on the first `=`; put the pairs in a map and refuse a duplicate (the map's `put` returns the old value). `Mac.getInstance("HmacSHA256")`, `init(new SecretKeySpec(secret, "HmacSHA256"))`, `HexFormat.of().formatHex(...)`. Compare the two hex strings' bytes with `MessageDigest.isEqual`. For the claim check, hash with `MessageDigest.getInstance("SHA-256")` and check `store.get(id).isEmpty()` before `put`.
+        - |-
+          ```java
+          public Check verify(String url, Permission needed, long contentLength) {
+              // 1. parse into objectKey and a map of exactly perm, exp, max, sig; otherwise MALFORMED
+              byte[] expected = sign(objectKey, perm, params.get("exp"), params.get("max")).getBytes(US_ASCII);
+              if (!MessageDigest.isEqual(expected, params.get("sig").getBytes(US_ASCII))) return Check.BAD_SIGNATURE;
+              if (clock.instant().getEpochSecond() >= exp) return Check.EXPIRED;
+              if (!perm.equals(needed.name().toLowerCase(Locale.ROOT))) return Check.WRONG_PERMISSION;
+              if (contentLength > max) return Check.TOO_LARGE;
+              return Check.OK;
+          }
 
-      public Envelope wrap(byte[] payload) {
-          if (payload.length <= inlineLimit) return new Envelope(payload.clone(), null);
-          String id = "sha256:" + sha256Hex(payload);
-          if (store.get(id).isEmpty()) store.put(id, payload);
-          return new Envelope(null, id);
-      }
-      ```
+          public Envelope wrap(byte[] payload) {
+              if (payload.length <= inlineLimit) return new Envelope(payload.clone(), null);
+              String id = "sha256:" + sha256Hex(payload);
+              if (store.get(id).isEmpty()) store.put(id, payload);
+              return new Envelope(null, id);
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Write one private method that signs an object key, a permission, an expiry and a limit, and use it in both `issue` and `verify`: verifying is signing again what the URL says and comparing. Then follow the README's five checks in order; most bugs come from checking the expiry or the permission before the signature, which trusts fields nobody has verified yet.
+        - |-
+          Split with `url.removeprefix("/objects/").partition("?")`, then the query on `&` and each pair with `partition("=")`, and refuse a repeated name. `hmac.new(secret, message, hashlib.sha256).hexdigest()` signs. Sign the text of `exp` and `max` as it is in the URL, and convert it to numbers only to compare. For the claim check, hash the payload first and ask the store whether it already has that id before you write.
+        - |-
+          ```python
+          def verify(self, url: str, needed: Permission, content_length: int) -> Check:
+              """The first check that fails, or OK."""
+              object_key, _, query = url.removeprefix(_PREFIX).partition("?")
+              pairs = [pair.partition("=")[::2] for pair in query.split("&")]
+              params = dict(pairs)
+              if not (
+                  url.startswith(_PREFIX)
+                  and _valid_key(object_key)
+                  and sorted(name for name, _ in pairs) == ["exp", "max", "perm", "sig"]
+                  and params["perm"] in {"read", "write"}
+                  and _NUMBER.fullmatch(params["exp"])
+                  and _NUMBER.fullmatch(params["max"])
+              ):
+                  return Check.MALFORMED
+              expected = self._sign(object_key, params["perm"], params["exp"], params["max"])
+              if not hmac.compare_digest(expected.encode(), params["sig"].encode()):
+                  return Check.BAD_SIGNATURE
+              if self._now().timestamp() >= int(params["exp"]):
+                  return Check.EXPIRED
+              if params["perm"] != needed:
+                  return Check.WRONG_PERMISSION
+              if content_length > int(params["max"]):
+                  return Check.TOO_LARGE
+              return Check.OK
+
+          def wrap(self, payload: bytes) -> Envelope:
+              """The payload itself, or a claim on the blob store."""
+              if len(payload) <= self._inline_limit:
+                  return Envelope(inline=payload)
+              claim = _content_id(payload)
+              if self._store.get(claim) is None:
+                  self._store.put(claim, payload)
+              return Envelope(claim=claim)
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Write one private method that signs an object key, a permission, an expiry and a limit, and use it in both `issue` and `verify`: verifying is signing again what the URL says and comparing. Then follow the README's five checks in order; most bugs come from checking the expiry or the permission before the signature, which trusts fields nobody has verified yet.
+        - |-
+          Cut the URL at the first `?`; `new URLSearchParams(query)` gives the pairs, and a list of four sorted names proves that there are exactly these, once each. `createHmac("sha256", secret).update(message).digest("hex")` signs. Sign the text of `exp` and `max` as it is in the URL, and convert it to numbers only to compare. For the claim check, hash the payload first and ask the store whether it already has that id before you write.
+        - |-
+          ```ts
+          /** The first check that fails, or "ok". */
+          verify(url: string, needed: Permission, contentLength: number): Check {
+            const question = url.indexOf("?");
+            const objectKey = url.slice(PREFIX.length, question);
+            const params = new URLSearchParams(url.slice(question + 1));
+            const names = [...params.keys()].sort().join();
+            const [perm, exp, max, sig] = ["perm", "exp", "max", "sig"].map((name) => params.get(name) ?? "") as Fields;
+            if (
+              question < 0 || !url.startsWith(PREFIX) || !validKey(objectKey) || names !== "exp,max,perm,sig" ||
+              (perm !== "read" && perm !== "write") || !NUMBER.test(exp) || !NUMBER.test(max)
+            ) {
+              return "malformed";
+            }
+            if (!sameText(this.sign(objectKey, perm, exp, max), sig)) {
+              return "bad-signature";
+            }
+            if (this.now() / 1000 >= Number(exp)) {
+              return "expired";
+            }
+            if (perm !== needed) {
+              return "wrong-permission";
+            }
+            return contentLength > Number(max) ? "too-large" : "ok";
+          }
+
+          /** The payload itself, or a claim on the blob store. */
+          async wrap(payload: Uint8Array): Promise<Envelope> {
+            if (payload.length <= this.inlineLimit) {
+              return { inline: Uint8Array.from(payload) };
+            }
+            const claim = contentId(payload);
+            if ((await this.store.get(claim)) === undefined) {
+              await this.store.put(claim, payload);
+            }
+            return { claim };
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Write one private method that signs an object key, a permission, an expiry and a limit, and use it in both `issue` and `verify`: verifying is signing again what the URL says and comparing. Then follow the README's five checks in order; most bugs come from checking the expiry or the permission before the signature, which trusts fields nobody has verified yet.
+        - |-
+          Cut the URL at the first `?`, split the query on `&` and each pair with `Split('=', 2)`; `TryAdd` tells you about a repeated name. `HMACSHA256.HashData(secret, message)` and `Convert.ToHexStringLower` sign. Sign the text of `exp` and `max` as it is in the URL, and convert it to numbers only to compare. For the claim check, hash the payload first and ask the store whether it already has that id before you write.
+        - |-
+          ```csharp
+          /// <summary>The first check that fails, or Ok.</summary>
+          public Check Verify(string url, Permission needed, long contentLength)
+          {
+              var question = url.IndexOf('?');
+              if (question < 0 || !url.StartsWith(Prefix, StringComparison.Ordinal))
+              {
+                  return Check.Malformed;
+              }
+              var objectKey = url[Prefix.Length..question];
+              var fields = new Dictionary<string, string>();
+              foreach (var pair in url[(question + 1)..].Split('&'))
+              {
+                  if (pair.Split('=', 2) is not [var name, var value] || !fields.TryAdd(name, value))
+                  {
+                      return Check.Malformed;
+                  }
+              }
+              if (!ValidKey(objectKey) || fields.Count != 4 || !fields.TryGetValue("sig", out var sig)
+                  || !fields.TryGetValue("perm", out var perm) || perm is not ("read" or "write")
+                  || !TryNumber(fields, "exp", out var exp) || !TryNumber(fields, "max", out var max))
+              {
+                  return Check.Malformed;
+              }
+              var expected = Sign(objectKey, perm, fields["exp"], fields["max"]);
+              if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(sig)))
+              {
+                  return Check.BadSignature;
+              }
+              if (clock.GetUtcNow().ToUnixTimeSeconds() >= exp)
+              {
+                  return Check.Expired;
+              }
+              if (perm != Name(needed))
+              {
+                  return Check.WrongPermission;
+              }
+              return contentLength > max ? Check.TooLarge : Check.Ok;
+          }
+
+          /// <summary>The payload itself, or a claim on the blob store.</summary>
+          public Envelope Wrap(byte[] payload)
+          {
+              if (payload.Length <= inlineLimit)
+              {
+                  return new Envelope([.. payload], null);
+              }
+              var claim = ContentId(payload);
+              if (store.Get(claim) is null)
+              {
+                  store.Put(claim, payload);
+              }
+              return new Envelope(null, claim);
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Write one unexported method that signs an object key, a permission, an expiry and a limit, and use it in both `issue` and `verify`: verifying is signing again what the URL says and comparing. Then follow the README's five checks in order; most bugs come from checking the expiry or the permission before the signature, which trusts fields nobody has verified yet.
+        - |-
+          `strings.CutPrefix` and `strings.Cut` take the URL apart; split the query on `&`, cut each pair at the first `=` and refuse a repeated name. `hmac.New(sha256.New, secret)` and `hex.EncodeToString` sign. Sign the text of `exp` and `max` as it is in the URL, and convert it to numbers only to compare. For the claim check, hash the payload first and ask the store whether it already has that id before you write.
+        - |-
+          ```go
+          // Verify returns the first check that fails, or OK.
+          func (k *Keys) Verify(url string, needed Permission, contentLength int64) Check {
+          	path, query, hasQuery := strings.Cut(url, "?")
+          	objectKey, hasPrefix := strings.CutPrefix(path, prefix)
+          	if !hasQuery || !hasPrefix || !validKey(objectKey) {
+          		return Malformed
+          	}
+          	fields := map[string]string{}
+          	for pair := range strings.SplitSeq(query, "&") {
+          		name, value, _ := strings.Cut(pair, "=")
+          		if _, repeated := fields[name]; repeated {
+          			return Malformed
+          		}
+          		fields[name] = value
+          	}
+          	perm, sig := fields["perm"], fields["sig"]
+          	exp, expErr := strconv.ParseInt(fields["exp"], 10, 64)
+          	limit, maxErr := strconv.ParseInt(fields["max"], 10, 64)
+          	_, signed := fields["sig"]
+          	if len(fields) != 4 || !signed || expErr != nil || maxErr != nil || (perm != "read" && perm != "write") {
+          		return Malformed
+          	}
+          	switch {
+          	case !hmac.Equal([]byte(k.sign(objectKey, perm, fields["exp"], fields["max"])), []byte(sig)):
+          		return BadSignature
+          	case k.now().Unix() >= exp:
+          		return Expired
+          	case Permission(perm) != needed:
+          		return WrongPermission
+          	case contentLength > limit:
+          		return TooLarge
+          	}
+          	return OK
+          }
+
+          // Wrap returns the payload itself, or a claim on the blob store.
+          func (c *ClaimCheck) Wrap(payload []byte) Envelope {
+          	if len(payload) <= c.inlineLimit {
+          		return Envelope{Inline: bytes.Clone(payload)}
+          	}
+          	claim := contentID(payload)
+          	if _, found := c.store.Get(claim); !found {
+          		c.store.Put(claim, payload)
+          	}
+          	return Envelope{Claim: claim}
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -49,7 +276,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: undo-the-trip
     title: "Undo the Trip"
