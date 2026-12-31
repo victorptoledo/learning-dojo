@@ -218,14 +218,24 @@ pub(crate) fn time_limit(kata: &Kata) -> Duration {
 }
 
 /// `docker run` arguments from the image on: the image's own command under `timeout`, so
-/// the container ends by itself even when no dojo is left to stop it.
+/// the container ends by itself even when no dojo is left to stop it. `--init` puts a small
+/// init process first: `timeout` does not collect orphans, so a background process that
+/// ended would still look alive to a script.
 pub(crate) fn self_stopping(image: &str, command: &[String], limit: Duration) -> Vec<String> {
     let seconds = (limit + CONTAINER_GRACE).as_secs().to_string();
-    ["--entrypoint", "timeout", image, "-s", "KILL", &seconds]
-        .into_iter()
-        .map(str::to_string)
-        .chain(command.iter().cloned())
-        .collect()
+    [
+        "--init",
+        "--entrypoint",
+        "timeout",
+        image,
+        "-s",
+        "KILL",
+        &seconds,
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .chain(command.iter().cloned())
+    .collect()
 }
 
 /// Why `docker image inspect` failed. A missing image is also an "error from daemon".
@@ -388,6 +398,7 @@ mod tests {
         assert_eq!(
             self_stopping("dojo-sql", &command, Duration::from_secs(60)),
             [
+                "--init",
                 "--entrypoint",
                 "timeout",
                 "dojo-sql",
@@ -466,6 +477,23 @@ mod tests {
             assert!(!run.success());
             assert!(started.elapsed() >= CONTAINER_GRACE);
         }
+    }
+
+    #[test]
+    #[ignore = "needs Docker with the dojo-linux image"]
+    fn an_orphan_that_ended_does_not_look_alive() {
+        let name = check_name(Duration::from_secs(10));
+        // The subshell ends first, so its `sleep` is left to the container's first process.
+        let script = "pid=$( (sleep 1 >/dev/null & echo $!) ); sleep 2; ! kill -0 \"$pid\"";
+        let mut command = sandboxed(
+            &name,
+            "dojo-linux",
+            &["bash", "-c", script],
+            Duration::from_secs(10),
+        );
+        let run = process::output_within(&mut command, Duration::from_secs(60));
+        DockerRunner::default().remove_container(&name);
+        assert!(run.unwrap().expect("it ends in time").success());
     }
 
     #[test]
