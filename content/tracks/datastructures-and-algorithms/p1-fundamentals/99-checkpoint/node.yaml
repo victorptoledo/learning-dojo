@@ -15,28 +15,233 @@ covers_skills: [datastructures-and-algorithms.arrays-strings, datastructures-and
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Every event arrives once and leaves once, in the same order. If each structure is updated in O(1) when an event arrives and when it leaves, every question can be read off in O(1). Which structure gives you "the oldest event" cheaply, which one "how many of this user", and what is left over for the maximum?
-    - |-
-      Keep an `ArrayDeque<Event>` of all live events, a `HashMap<String, Integer>` of counts per user (remove the key at 0, so `size()` is the number of distinct users), a `long` sum of latencies, and a second `ArrayDeque<Event>` for the maximum. Put the eviction loop in `advanceTo` and call it from `record` before adding the new event.
-    - |-
-      ```java
-      // on arrival: smaller latencies at the back can never be the maximum again
-      while (!maxima.isEmpty() && maxima.peekLast().latency() < latencyMs) {
-          maxima.pollLast();
-      }
-      maxima.addLast(event);
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Every event arrives once and leaves once, in the same order. If each structure is updated in O(1) when an event arrives and when it leaves, every question can be read off in O(1). Which structure gives you "the oldest event" cheaply, which one "how many of this user", and what is left over for the maximum?
+        - |-
+          Keep an `ArrayDeque<Event>` of all live events, a `HashMap<String, Integer>` of counts per user (remove the key at 0, so `size()` is the number of distinct users), a `long` sum of latencies, and a second `ArrayDeque<Event>` for the maximum. Put the eviction loop in `advanceTo` and call it from `record` before adding the new event.
+        - |-
+          ```java
+          // on arrival: smaller latencies at the back can never be the maximum again
+          while (!maxima.isEmpty() && maxima.peekLast().latency() < latencyMs) {
+              maxima.pollLast();
+          }
+          maxima.addLast(event);
 
-      // on departure (oldest first): drop it from the front if it is there
-      Event gone = events.pollFirst();
-      if (maxima.peekFirst() == gone) maxima.pollFirst();   // identity, not equals
-      ```
+          // on departure (oldest first): drop it from the front if it is there
+          Event gone = events.pollFirst();
+          if (maxima.peekFirst() == gone) maxima.pollFirst();   // identity, not equals
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Every event arrives once and leaves once, in the same order. If each structure is updated in O(1) when an event arrives and when it leaves, every question can be read off in O(1). Which structure gives you "the oldest event" cheaply, which one "how many of this user", and what is left over for the maximum?
+        - |-
+          Keep a queue of all live events, a map of counts per user (remove the key at 0, so its size is the number of distinct users), the sum of the latencies, and a second, monotonic queue for the maximum. Put the eviction loop in `advance_to` and call it from `record` before adding the new event.
+        - |-
+          ```python
+          def record(self, timestamp: int, user: str, latency_ms: int) -> None:
+              """Moves the clock to the timestamp and adds an event."""
+              if not user.strip():
+                  raise ValueError("a user is required")
+              if latency_ms < 0:
+                  raise ValueError("a latency cannot be negative")
+              self.advance_to(timestamp)
+              event = _Event(timestamp, user, latency_ms)
+              self._events.append(event)
+              self._per_user[user] += 1
+              self._latency_sum += latency_ms
+              while self._maxima and self._maxima[-1].latency < latency_ms:
+                  self._maxima.pop()  # smaller and older: it can never be the maximum again
+              self._maxima.append(event)
+
+          def advance_to(self, now: int) -> None:
+              """Moves the clock forward and drops the events that left the window."""
+              if now < self._now:
+                  raise ValueError(f"time cannot go back from {self._now} to {now}")
+              self._now = now
+              while self._events and self._events[0].timestamp <= now - self._window_millis:
+                  gone = self._events.popleft()
+                  self._latency_sum -= gone.latency
+                  self._per_user[gone.user] -= 1
+                  if not self._per_user[gone.user]:
+                      del self._per_user[gone.user]
+                  if self._maxima[0] is gone:
+                      self._maxima.popleft()
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Every event arrives once and leaves once, in the same order. If each structure is updated in O(1) when an event arrives and when it leaves, every question can be read off in O(1). Which structure gives you "the oldest event" cheaply, which one "how many of this user", and what is left over for the maximum?
+        - |-
+          Keep a queue of all live events, a map of counts per user (remove the key at 0, so its size is the number of distinct users), the sum of the latencies, and a second, monotonic queue for the maximum. Put the eviction loop in `advanceTo` and call it from `record` before adding the new event. Both queues need a cheap way to drop the first element: keep an index of the first live one, and cut the dead part off now and then.
+        - |-
+          ```ts
+          /** Moves the clock to the timestamp and adds an event. */
+          record(timestamp: number, user: string, latencyMs: number): void {
+            if (user.trim() === "") {
+              throw new RangeError("a user is required");
+            }
+            if (latencyMs < 0) {
+              throw new RangeError("a latency cannot be negative");
+            }
+            this.advanceTo(timestamp);
+            const event: Event = { timestamp, user, latency: latencyMs };
+            this.events.push(event);
+            this.perUser.set(user, this.countFor(user) + 1);
+            this.latencySum += latencyMs;
+            while (this.maxima.last && this.maxima.last.latency < latencyMs) {
+              this.maxima.dropLast(); // smaller and older: it can never be the maximum again
+            }
+            this.maxima.push(event);
+          }
+
+          /** Moves the clock forward and drops the events that left the window. */
+          advanceTo(now: number): void {
+            if (now < this.clock) {
+              throw new RangeError(`time cannot go back from ${this.clock} to ${now}`);
+            }
+            this.clock = now;
+            for (let gone = this.events.first; gone && gone.timestamp <= now - this.windowMillis; gone = this.events.first) {
+              this.events.dropFirst();
+              this.latencySum -= gone.latency;
+              const left = this.countFor(gone.user) - 1;
+              if (left > 0) {
+                this.perUser.set(gone.user, left);
+              } else {
+                this.perUser.delete(gone.user);
+              }
+              if (this.maxima.first === gone) {
+                this.maxima.dropFirst();
+              }
+            }
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Every event arrives once and leaves once, in the same order. If each structure is updated in O(1) when an event arrives and when it leaves, every question can be read off in O(1). Which structure gives you "the oldest event" cheaply, which one "how many of this user", and what is left over for the maximum?
+        - |-
+          Keep a queue of all live events, a map of counts per user (remove the key at 0, so its size is the number of distinct users), the sum of the latencies, and a second, monotonic queue for the maximum. Put the eviction loop in `AdvanceTo` and call it from `Record` before adding the new event.
+        - |-
+          ```csharp
+          /// <summary>Moves the clock to the timestamp and adds an event.</summary>
+          public void Record(long timestamp, string user, int latencyMs)
+          {
+              ArgumentException.ThrowIfNullOrWhiteSpace(user);
+              ArgumentOutOfRangeException.ThrowIfNegative(latencyMs);
+              AdvanceTo(timestamp);
+              var added = new Event(timestamp, user, latencyMs);
+              events.Enqueue(added);
+              perUser[user] = CountFor(user) + 1;
+              latencySum += latencyMs;
+              while (maxima.Last is { } last && last.Value.Latency < latencyMs)
+              {
+                  maxima.RemoveLast(); // smaller and older: it can never be the maximum again
+              }
+              maxima.AddLast(added);
+          }
+
+          /// <summary>Moves the clock forward and drops the events that left the window.</summary>
+          public void AdvanceTo(long now)
+          {
+              ArgumentOutOfRangeException.ThrowIfLessThan(now, Now);
+              Now = now;
+              while (events.TryPeek(out var gone) && gone.Timestamp <= now - windowMillis)
+              {
+                  events.Dequeue();
+                  latencySum -= gone.Latency;
+                  if (--perUser[gone.User] == 0)
+                  {
+                      perUser.Remove(gone.User);
+                  }
+                  if (ReferenceEquals(maxima.First!.Value, gone))
+                  {
+                      maxima.RemoveFirst();
+                  }
+              }
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Every event arrives once and leaves once, in the same order. If each structure is updated in O(1) when an event arrives and when it leaves, every question can be read off in O(1). Which structure gives you "the oldest event" cheaply, which one "how many of this user", and what is left over for the maximum?
+        - |-
+          Keep a queue of all live events, a map of counts per user (remove the key at 0, so its size is the number of distinct users), the sum of the latencies, and a second, monotonic queue for the maximum. Put the eviction loop in `AdvanceTo` and call it from `Record` before adding the new event.
+        - |-
+          ```go
+          // Record moves the clock to the timestamp and adds an event.
+          func (w *Window) Record(timestamp int64, user string, latencyMs int) error {
+          	if strings.TrimSpace(user) == "" {
+          		return errors.New("a user is required")
+          	}
+          	if latencyMs < 0 {
+          		return errors.New("a latency cannot be negative")
+          	}
+          	if err := w.AdvanceTo(timestamp); err != nil {
+          		return err
+          	}
+          	added := event{timestamp, user, latencyMs}
+          	w.events = append(w.events, added)
+          	w.perUser[user]++
+          	w.latencySum += latencyMs
+          	for len(w.maxima) > 0 && w.maxima[len(w.maxima)-1].latency < latencyMs {
+          		w.maxima = w.maxima[:len(w.maxima)-1] // smaller and older: never the maximum again
+          	}
+          	w.maxima = append(w.maxima, added)
+          	return nil
+          }
+
+          // AdvanceTo moves the clock forward and drops the events that left the window.
+          func (w *Window) AdvanceTo(now int64) error {
+          	if now < w.now {
+          		return fmt.Errorf("time cannot go back from %d to %d", w.now, now)
+          	}
+          	w.now = now
+          	oldest := now - w.windowMillis
+          	for len(w.events) > 0 && w.events[0].timestamp <= oldest {
+          		gone := w.events[0]
+          		w.events = w.events[1:]
+          		w.latencySum -= gone.latency
+          		w.perUser[gone.user]--
+          		if w.perUser[gone.user] == 0 {
+          			delete(w.perUser, gone.user)
+          		}
+          	}
+          	for len(w.maxima) > 0 && w.maxima[0].timestamp <= oldest {
+          		w.maxima = w.maxima[1:]
+          	}
+          	return nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -45,7 +250,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: recent-files
     title: "Recent Files"

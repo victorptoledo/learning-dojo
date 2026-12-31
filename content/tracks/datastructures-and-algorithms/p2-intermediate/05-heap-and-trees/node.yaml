@@ -12,35 +12,169 @@ estimated_minutes: 75
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      In the heap, everything follows from two repair moves: an item that may be smaller than its parent moves up, and an item that may be larger than a child moves down. Which one does `add` need, which one does `poll` need, and which one, applied from the bottom of the array to the top, builds a heap from any list?
-    - |-
-      `siftDown(i)`: pick the smaller child `c` of `i` (`2i + 1` or `2i + 2`); if it is smaller than the item, move it up and continue at `c`. `heapify` copies the items into the array and calls `siftDown(i)` for `i` from `size / 2 - 1` down to `0`. For the trees, an in-order walk with an `ArrayDeque` stack serves both `isValidBst` (each value must be greater than the previous one) and `kthSmallest` (stop at the k-th pop); `levelOrder` is a BFS that reads `queue.size()` at the start of each level.
-    - |-
-      ```java
-      public static List<Integer> largest(int[] values, int k) {
-          if (k <= 0) return List.of();
-          var heap = new MinHeap<Integer>(Comparator.naturalOrder()); // the k largest so far
-          for (int value : values) {
-              if (heap.size() < k) {
-                  heap.add(value);
-              } else if (value > heap.peek()) { // beats the smallest of the k
-                  heap.poll();
-                  heap.add(value);
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          In the heap, everything follows from two repair moves: an item that may be smaller than its parent moves up, and an item that may be larger than a child moves down. Which one does `add` need, which one does `poll` need, and which one, applied from the bottom of the array to the top, builds a heap from any list?
+        - |-
+          `siftDown(i)`: pick the smaller child `c` of `i` (`2i + 1` or `2i + 2`); if it is smaller than the item, move it up and continue at `c`. `heapify` copies the items into the array and calls `siftDown(i)` for `i` from `size / 2 - 1` down to `0`. For the trees, an in-order walk with an `ArrayDeque` stack serves both `isValidBst` (each value must be greater than the previous one) and `kthSmallest` (stop at the k-th pop); `levelOrder` is a BFS that reads `queue.size()` at the start of each level.
+        - |-
+          ```java
+          public static List<Integer> largest(int[] values, int k) {
+              if (k <= 0) return List.of();
+              var heap = new MinHeap<Integer>(Comparator.naturalOrder()); // the k largest so far
+              for (int value : values) {
+                  if (heap.size() < k) {
+                      heap.add(value);
+                  } else if (value > heap.peek()) { // beats the smallest of the k
+                      heap.poll();
+                      heap.add(value);
+                  }
               }
+              var out = new ArrayList<Integer>();
+              while (!heap.isEmpty()) out.add(heap.poll());
+              Collections.reverse(out);
+              return out;
           }
-          var out = new ArrayList<Integer>();
-          while (!heap.isEmpty()) out.add(heap.poll());
-          Collections.reverse(out);
-          return out;
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          In the heap, everything follows from two repair moves: an item that may be smaller than its parent moves up, and an item that may be larger than a child moves down. Which one does `add` need, which one does `poll` need, and which one, applied from the bottom of the array to the top, builds a heap from any list?
+        - |-
+          To sift down from `i`: pick the smaller child (`2i + 1` or `2i + 2`); if it is smaller than the item, move it up and continue from its place. Heapify copies the items and sifts down every index from `size / 2 - 1` to `0`. For the trees, an in-order walk with an explicit stack serves both the BST check (each value must be greater than the previous one) and the k-th smallest (stop at the k-th value). The level order is a BFS that handles one whole level at a time.
+        - |-
+          ```python
+          def largest(values: Iterable[int], k: int) -> list[int]:
+              """The k largest values, largest first."""
+              if k <= 0:
+                  return []
+              heap = MinHeap[int]()  # the k largest so far
+              for value in values:
+                  if len(heap) < k:
+                      heap.add(value)
+                  elif value > heap.peek():  # it beats the smallest of the k
+                      heap.poll()
+                      heap.add(value)
+              return [heap.poll() for _ in range(len(heap))][::-1]
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          In the heap, everything follows from two repair moves: an item that may be smaller than its parent moves up, and an item that may be larger than a child moves down. Which one does `add` need, which one does `poll` need, and which one, applied from the bottom of the array to the top, builds a heap from any list?
+        - |-
+          To sift down from `i`: pick the smaller child (`2i + 1` or `2i + 2`); if it is smaller than the item, move it up and continue from its place. Heapify copies the items and sifts down every index from `size / 2 - 1` to `0`. For the trees, an in-order walk with an explicit stack serves both the BST check (each value must be greater than the previous one) and the k-th smallest (stop at the k-th value). The level order is a BFS that handles one whole level at a time.
+        - |-
+          ```ts
+          /** The k largest values, largest first. */
+          export function largest(values: readonly number[], k: number): number[] {
+            if (k <= 0) {
+              return [];
+            }
+            const heap = new MinHeap<number>((a, b) => a - b); // the k largest so far
+            for (const value of values) {
+              if (heap.size < k) {
+                heap.add(value);
+              } else if (value > heap.peek()!) { // it beats the smallest of the k
+                heap.poll();
+                heap.add(value);
+              }
+            }
+            return Array.from({ length: heap.size }, () => heap.poll()!).reverse();
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          In the heap, everything follows from two repair moves: an item that may be smaller than its parent moves up, and an item that may be larger than a child moves down. Which one does `add` need, which one does `poll` need, and which one, applied from the bottom of the array to the top, builds a heap from any list?
+        - |-
+          To sift down from `i`: pick the smaller child (`2i + 1` or `2i + 2`); if it is smaller than the item, move it up and continue from its place. Heapify copies the items and sifts down every index from `size / 2 - 1` to `0`. For the trees, an in-order walk with an explicit stack serves both the BST check (each value must be greater than the previous one) and the k-th smallest (stop at the k-th value). The level order is a BFS that handles one whole level at a time.
+        - |-
+          ```csharp
+          /// <summary>The k largest values, largest first.</summary>
+          public static int[] Largest(int[] values, int k)
+          {
+              if (k <= 0)
+              {
+                  return [];
+              }
+              var heap = new MinHeap<int>(); // the k largest so far
+              foreach (var value in values)
+              {
+                  if (heap.Count < k)
+                  {
+                      heap.Add(value);
+                  }
+                  else if (value > heap.Peek()) // it beats the smallest of the k
+                  {
+                      heap.Poll();
+                      heap.Add(value);
+                  }
+              }
+              var result = new int[heap.Count];
+              for (var i = result.Length - 1; i >= 0; i--)
+              {
+                  result[i] = heap.Poll();
+              }
+              return result;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          In the heap, everything follows from two repair moves: an item that may be smaller than its parent moves up, and an item that may be larger than a child moves down. Which one does `add` need, which one does `poll` need, and which one, applied from the bottom of the array to the top, builds a heap from any list?
+        - |-
+          To sift down from `i`: pick the smaller child (`2i + 1` or `2i + 2`); if it is smaller than the item, move it up and continue from its place. Heapify copies the items and sifts down every index from `size / 2 - 1` to `0`. For the trees, an in-order walk with an explicit stack serves both the BST check (each value must be greater than the previous one) and the k-th smallest (stop at the k-th value). The level order is a BFS that handles one whole level at a time. Write the walk once, as an `iter.Seq[int]`: both functions become a short `range` loop.
+        - |-
+          ```go
+          // Largest returns the k largest values, largest first.
+          func Largest(values []int, k int) []int {
+          	if k <= 0 {
+          		return nil
+          	}
+          	h := NewHeap(cmp.Compare[int]) // the k largest so far
+          	for _, value := range values {
+          		if h.Len() < k {
+          			h.Add(value)
+          		} else if smallest, _ := h.Peek(); value > smallest { // it beats the smallest of the k
+          			h.Poll()
+          			h.Add(value)
+          		}
+          	}
+          	largest := make([]int, h.Len())
+          	for i := len(largest) - 1; i >= 0; i-- {
+          		largest[i], _ = h.Poll()
+          	}
+          	return largest
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -49,7 +183,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: running-median
     title: "The Middle One"
