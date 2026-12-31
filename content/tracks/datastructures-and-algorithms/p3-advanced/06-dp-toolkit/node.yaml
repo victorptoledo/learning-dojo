@@ -12,33 +12,152 @@ estimated_minutes: 90
 xp: 300
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      For each problem, write the brute-force recursion first, on paper: what are its arguments? Those arguments are the state. Count how many distinct states there are and how much work each one does; that product is the cost of the memoised or tabulated version. Which problems have a state of one index, and which of two?
-    - |-
-      `gridPaths`: one `long[] row` updated in place, `row[c] = (row[c] + row[c - 1]) % MOD`. `editDistance`: two rows, `d[i][j] = min(d[i-1][j-1] + (same ? 0 : 1), d[i-1][j] + 1, d[i][j-1] + 1)`. `knapsack`: one `long[] best` of size capacity + 1, loop `c` from capacity down to the weight. `minCoins`: `fewest[a] = 1 + min(fewest[a - coin])`, with a marker for unreachable. `wordBreak`: `can[end]` is true if some `can[start]` is true and `text.substring(start, end)` is a word; only look back as far as the longest word.
-    - |-
-      ```java
-      public static int longestIncreasingSubsequence(int[] values) {
-          int[] tails = new int[values.length]; // tails[k]: smallest end of an increasing run of length k + 1
-          int length = 0;
-          for (int v : values) {
-              int lo = 0, hi = length;
-              while (lo < hi) {                 // first tail >= v
-                  int mid = (lo + hi) >>> 1;
-                  if (tails[mid] < v) lo = mid + 1; else hi = mid;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          For each problem, write the brute-force recursion first, on paper: what are its arguments? Those arguments are the state. Count how many distinct states there are and how much work each one does; that product is the cost of the memoised or tabulated version. Which problems have a state of one index, and which of two?
+        - |-
+          `gridPaths`: one `long[] row` updated in place, `row[c] = (row[c] + row[c - 1]) % MOD`. `editDistance`: two rows, `d[i][j] = min(d[i-1][j-1] + (same ? 0 : 1), d[i-1][j] + 1, d[i][j-1] + 1)`. `knapsack`: one `long[] best` of size capacity + 1, loop `c` from capacity down to the weight. `minCoins`: `fewest[a] = 1 + min(fewest[a - coin])`, with a marker for unreachable. `wordBreak`: `can[end]` is true if some `can[start]` is true and `text.substring(start, end)` is a word; only look back as far as the longest word.
+        - |-
+          ```java
+          public static int longestIncreasingSubsequence(int[] values) {
+              int[] tails = new int[values.length]; // tails[k]: smallest end of an increasing run of length k + 1
+              int length = 0;
+              for (int v : values) {
+                  int lo = 0, hi = length;
+                  while (lo < hi) {                 // first tail >= v
+                      int mid = (lo + hi) >>> 1;
+                      if (tails[mid] < v) lo = mid + 1; else hi = mid;
+                  }
+                  tails[lo] = v;
+                  if (lo == length) length++;
               }
-              tails[lo] = v;
-              if (lo == length) length++;
+              return length;
           }
-          return length;
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          For each problem, write the brute-force recursion first, on paper: what are its arguments? Those arguments are the state. Count how many distinct states there are and how much work each one does; that product is the cost of the memoised or tabulated version. Which problems have a state of one index, and which of two?
+        - |-
+          Grid paths: one row updated in place, `row[c] = (row[c] + row[c - 1]) % MOD`. Edit distance: two rows, where `d[i][j]` is the smallest of `d[i-1][j-1]` plus 0 (same character) or 1, `d[i-1][j] + 1` and `d[i][j-1] + 1`. Knapsack: one row of best values for the capacities 0 to the given one, updated from the largest capacity down to the weight of the item. Coins: the fewest for an amount is 1 plus the smallest of the fewest for the amount minus each coin, with a marker for amounts that cannot be reached. Word break: the first `end` characters can be split if the first `start` can and `text[start:end]` is a word; only look back as far as the longest word.
+        - |-
+          ```python
+          def longest_increasing_subsequence(values: Sequence[int]) -> int:
+              """The length of the longest strictly increasing subsequence."""
+              tails: list[int] = []  # tails[k]: the smallest end of an increasing run of length k + 1
+              for value in values:
+                  i = bisect_left(tails, value)  # the first tail >= value
+                  tails[i : i + 1] = [value]  # replaces it, or extends the list at the end
+              return len(tails)
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          For each problem, write the brute-force recursion first, on paper: what are its arguments? Those arguments are the state. Count how many distinct states there are and how much work each one does; that product is the cost of the memoised or tabulated version. Which problems have a state of one index, and which of two?
+        - |-
+          Grid paths: one row updated in place, `row[c] = (row[c] + row[c - 1]) % MOD`. Edit distance: two rows, where `d[i][j]` is the smallest of `d[i-1][j-1]` plus 0 (same character) or 1, `d[i-1][j] + 1` and `d[i][j-1] + 1`. Knapsack: one row of best values for the capacities 0 to the given one, updated from the largest capacity down to the weight of the item. Coins: the fewest for an amount is 1 plus the smallest of the fewest for the amount minus each coin, with a marker for amounts that cannot be reached. Word break: the first `end` characters can be split if the first `start` can and `text.slice(start, end)` is a word; only look back as far as the longest word.
+        - |-
+          ```ts
+          /** The length of the longest strictly increasing subsequence. */
+          export function longestIncreasingSubsequence(values: readonly number[]): number {
+            const tails: number[] = []; // tails[k]: the smallest end of an increasing run of length k + 1
+            for (const value of values) {
+              let lo = 0;
+              let hi = tails.length;
+              while (lo < hi) { // the first tail >= value
+                const mid = (lo + hi) >>> 1;
+                if (tails[mid]! < value) {
+                  lo = mid + 1;
+                } else {
+                  hi = mid;
+                }
+              }
+              tails[lo] = value; // replaces it, or extends the array at the end
+            }
+            return tails.length;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          For each problem, write the brute-force recursion first, on paper: what are its arguments? Those arguments are the state. Count how many distinct states there are and how much work each one does; that product is the cost of the memoised or tabulated version. Which problems have a state of one index, and which of two?
+        - |-
+          Grid paths: one row updated in place, `row[c] = (row[c] + row[c - 1]) % Mod`. Edit distance: two rows, where `d[i][j]` is the smallest of `d[i-1][j-1]` plus 0 (same character) or 1, `d[i-1][j] + 1` and `d[i][j-1] + 1`. Knapsack: one row of best values for the capacities 0 to the given one, updated from the largest capacity down to the weight of the item. Coins: the fewest for an amount is 1 plus the smallest of the fewest for the amount minus each coin, with a marker for amounts that cannot be reached. Word break: the first `end` characters can be split if the first `start` can and `text[start..end]` is a word; only look back as far as the longest word.
+        - |-
+          ```csharp
+          /// <summary>The length of the longest strictly increasing subsequence.</summary>
+          public static int LongestIncreasingSubsequence(int[] values)
+          {
+              var tails = new List<int>(); // tails[k]: the smallest end of an increasing run of length k + 1
+              foreach (var value in values)
+              {
+                  var i = tails.BinarySearch(value);
+                  if (i < 0)
+                  {
+                      i = ~i; // not found: the complement of the first larger tail
+                  }
+                  if (i == tails.Count)
+                  {
+                      tails.Add(value);
+                  }
+                  else
+                  {
+                      tails[i] = value;
+                  }
+              }
+              return tails.Count;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          For each problem, write the brute-force recursion first, on paper: what are its arguments? Those arguments are the state. Count how many distinct states there are and how much work each one does; that product is the cost of the memoised or tabulated version. Which problems have a state of one index, and which of two?
+        - |-
+          Grid paths: one row updated in place, `row[c] = (row[c] + row[c-1]) % Mod`. Edit distance: two rows, where `d[i][j]` is the smallest of `d[i-1][j-1]` plus 0 (same character) or 1, `d[i-1][j] + 1` and `d[i][j-1] + 1`. Knapsack: one row of best values for the capacities 0 to the given one, updated from the largest capacity down to the weight of the item. Coins: the fewest for an amount is 1 plus the smallest of the fewest for the amount minus each coin, with a marker for amounts that cannot be reached. Word break: the first `end` characters can be split if the first `start` can and `text[start:end]` is a word; only look back as far as the longest word.
+        - |-
+          ```go
+          // LongestIncreasingSubsequence is the length of the longest strictly increasing subsequence.
+          func LongestIncreasingSubsequence(values []int) int {
+          	var tails []int // tails[k]: the smallest end of an increasing run of length k + 1
+          	for _, value := range values {
+          		i, _ := slices.BinarySearch(tails, value) // the first tail >= value
+          		if i == len(tails) {
+          			tails = append(tails, value)
+          		} else {
+          			tails[i] = value
+          		}
+          	}
+          	return len(tails)
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -47,7 +166,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: rest-days
     title: "Rest Days"

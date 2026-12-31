@@ -45,7 +45,7 @@ The caller provides the hash function. Keys are `comparable`.
 - Keys whose hash is always the same still work (slowly), because `==` decides.
 - After 100,000 keys the bucket count is 262,144 (`size <= 0.75 × buckets` after every put).
 - 65,536 integer keys that are multiples of 65,536 keep `LongestChain()` small: they only
-  differ in their high bits, so without `Spread` they would all land in bucket 0.
+  differ in their high bits, so without `spread` they would all land in bucket 0.
 - A million puts and a million gets finish within a time limit.
 
 > Tip: insert new entries at the **head** of the chain: it is O(1) and the order inside a

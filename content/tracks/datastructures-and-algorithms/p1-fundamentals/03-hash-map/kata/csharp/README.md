@@ -44,7 +44,7 @@ ages.TryGetValue("ada", out _);        // false
 - Keys whose hash code is always the same still work (slowly), because `Equals` decides.
 - After 100,000 keys the bucket count is 262,144 (`size <= 0.75 × buckets` after every put).
 - 65,536 `int` keys that are multiples of 65,536 keep `LongestChain()` small: they only differ
-  in their high bits, so without `Spread` they would all land in bucket 0.
+  in their high bits, so without `spread` they would all land in bucket 0.
 - A million sets and a million reads finish within a time limit.
 
 > Tip: insert new entries at the **head** of the chain: it is O(1) and the order inside a

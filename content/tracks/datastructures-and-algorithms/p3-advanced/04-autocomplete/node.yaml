@@ -12,29 +12,188 @@ estimated_minutes: 60
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Every operation starts the same way: walk from the root, one character per level. `countWithPrefix` must stop right there, after the prefix, so the answer must already be stored in the node you reach. What number would that node need to hold, and when exactly does it change?
-    - |-
-      Give each node `Map<Character, Node> children`, `long frequency` and `int words` (distinct words ending in its subtree). In `add`, first check whether the word is new (`frequency(word) == 0`); only then add 1 to `words` on the root and every node of the path. In `remove`, subtract 1 along the path, and as soon as a child's `words` reaches 0, remove that child from its parent's map: its whole subtree is unused. Keep a node counter, and subtract the size of the removed subtree.
-    - |-
-      ```java
-      // keep the best k: the WORST of them sits at the head so it can be evicted
-      Comparator<Hit> bestFirst = Comparator.comparingLong(Hit::frequency).reversed()
-              .thenComparing(Hit::word);
-      PriorityQueue<Hit> best = new PriorityQueue<>(bestFirst.reversed());
-      // ... for every word found under the prefix node:
-      best.add(new Hit(word, node.frequency));
-      if (best.size() > k) best.poll();
-      // at the end
-      List<Hit> hits = new ArrayList<>(best);
-      hits.sort(bestFirst);
-      ```
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Every operation starts the same way: walk from the root, one character per level. `countWithPrefix` must stop right there, after the prefix, so the answer must already be stored in the node you reach. What number would that node need to hold, and when exactly does it change?
+        - |-
+          Give each node `Map<Character, Node> children`, `long frequency` and `int words` (distinct words ending in its subtree). In `add`, first check whether the word is new (`frequency(word) == 0`); only then add 1 to `words` on the root and every node of the path. In `remove`, subtract 1 along the path, and as soon as a child's `words` reaches 0, remove that child from its parent's map: its whole subtree is unused. Keep a node counter, and subtract the size of the removed subtree.
+        - |-
+          ```java
+          // keep the best k: the WORST of them sits at the head so it can be evicted
+          Comparator<Hit> bestFirst = Comparator.comparingLong(Hit::frequency).reversed()
+                  .thenComparing(Hit::word);
+          PriorityQueue<Hit> best = new PriorityQueue<>(bestFirst.reversed());
+          // ... for every word found under the prefix node:
+          best.add(new Hit(word, node.frequency));
+          if (best.size() > k) best.poll();
+          // at the end
+          List<Hit> hits = new ArrayList<>(best);
+          hits.sort(bestFirst);
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Every operation starts the same way: walk from the root, one character per level. `count_with_prefix` must stop right there, after the prefix, so the answer must already be stored in the node you reach. What number would that node need to hold, and when exactly does it change?
+        - |-
+          Give each node its children by character, the frequency of the word that ends there and the number of distinct words in its subtree. When you add, first check whether the word is new (its frequency is 0); only then add 1 to that number on the root and every node of the path. When you remove, subtract 1 along the path, and as soon as a child reaches 0, remove that child from its parent: below it there was only this word, so the number of nodes drops by the characters that are left. To suggest, visit the subtree with a stack of nodes and their words, then let `heapq.nsmallest` keep the best `k`.
+        - |-
+          ```python
+          def suggest(self, prefix: str, k: int) -> list[str]:
+              """At most k words with the prefix, the most frequent first, then alphabetical."""
+              if k < 0:
+                  raise ValueError("k cannot be negative")
+              hits = self._words_below(prefix)
+              return [word for _, word in heapq.nsmallest(k, hits)]  # smallest: the highest is negated
+
+          def _words_below(self, prefix: str) -> Iterator[tuple[int, str]]:
+              """The words that start with the prefix, each after its negated frequency."""
+              start = self._walk(prefix)
+              stack = [(start, prefix)] if start else []
+              while stack:
+                  node, word = stack.pop()
+                  if node.frequency:
+                      yield -node.frequency, word
+                  stack += [(child, word + character) for character, child in node.children.items()]
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Every operation starts the same way: walk from the root, one character per level. `countWithPrefix` must stop right there, after the prefix, so the answer must already be stored in the node you reach. What number would that node need to hold, and when exactly does it change?
+        - |-
+          Give each node its children by character, the frequency of the word that ends there and the number of distinct words in its subtree. When you add, first check whether the word is new (its frequency is 0); only then add 1 to that number on the root and every node of the path. When you remove, subtract 1 along the path, and as soon as a child reaches 0, remove that child from its parent: below it there was only this word, so the number of nodes drops by the characters that are left. To suggest, visit the subtree with a stack of nodes and their words, then sort by frequency, then by word, and keep the first `k`.
+        - |-
+          ```ts
+          /** At most k words with the prefix, the most frequent first, then alphabetical. */
+          suggest(prefix: string, k: number): string[] {
+            if (k < 0) {
+              throw new RangeError("k cannot be negative");
+            }
+            const hits: { word: string; frequency: number }[] = [];
+            const start = this.walk(prefix);
+            const stack: [Node, string][] = start ? [[start, prefix]] : [];
+            for (let entry = stack.pop(); entry; entry = stack.pop()) {
+              const [{ children, frequency }, word] = entry;
+              if (frequency > 0) {
+                hits.push({ word, frequency });
+              }
+              for (const [character, child] of children) {
+                stack.push([child, word + character]);
+              }
+            }
+            return hits
+              .sort((a, b) => b.frequency - a.frequency || (a.word < b.word ? -1 : 1))
+              .slice(0, k)
+              .map((hit) => hit.word);
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Every operation starts the same way: walk from the root, one character per level. `CountWithPrefix` must stop right there, after the prefix, so the answer must already be stored in the node you reach. What number would that node need to hold, and when exactly does it change?
+        - |-
+          Give each node its children by character, the frequency of the word that ends there and the number of distinct words in its subtree. When you add, first check whether the word is new (its frequency is 0); only then add 1 to that number on the root and every node of the path. When you remove, subtract 1 along the path, and as soon as a child reaches 0, remove that child from its parent: below it there was only this word, so the number of nodes drops by the characters that are left. To suggest, visit the subtree with a stack of nodes and their words, then let `OrderByDescending`, `ThenBy` and `Take` keep the best `k`.
+        - |-
+          ```csharp
+          /// <summary>At most k words with the prefix, the most frequent first, then alphabetical.</summary>
+          public IReadOnlyList<string> Suggest(string prefix, int k)
+          {
+              ArgumentOutOfRangeException.ThrowIfNegative(k);
+              return
+              [
+                  .. WordsBelow(prefix)
+                      .OrderByDescending(hit => hit.Frequency)
+                      .ThenBy(hit => hit.Word, StringComparer.Ordinal)
+                      .Take(k)
+                      .Select(hit => hit.Word),
+              ];
+          }
+
+          private IEnumerable<(string Word, long Frequency)> WordsBelow(string prefix)
+          {
+              var stack = new Stack<(Node Node, string Word)>();
+              if (Walk(prefix) is { } start)
+              {
+                  stack.Push((start, prefix));
+              }
+              while (stack.TryPop(out var top))
+              {
+                  if (top.Node.Frequency > 0)
+                  {
+                      yield return (top.Word, top.Node.Frequency);
+                  }
+                  foreach (var (character, child) in top.Node.Children)
+                  {
+                      stack.Push((child, top.Word + character));
+                  }
+              }
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Every operation starts the same way: walk from the root, one character per level. `CountWithPrefix` must stop right there, after the prefix, so the answer must already be stored in the node you reach. What number would that node need to hold, and when exactly does it change?
+        - |-
+          Give each node its children by character, the frequency of the word that ends there and the number of distinct words in its subtree. When you add, first check whether the word is new (its frequency is 0); only then add 1 to that number on the root and every node of the path. When you remove, subtract 1 along the path, and as soon as a child reaches 0, remove that child from its parent: below it there was only this word, so the number of nodes drops by the characters that are left. To suggest, visit the subtree with a stack of nodes and their words, then sort with `slices.SortFunc` and `cmp.Or`, and keep the first `k`.
+        - |-
+          ```go
+          // Suggest returns at most k words with the prefix, the most frequent first, then alphabetical.
+          func (t *Trie) Suggest(prefix string, k int) []string {
+          	type entry struct {
+          		word string
+          		node *node
+          	}
+          	var stack, hits []entry
+          	if start := t.walk(prefix); start != nil {
+          		stack = append(stack, entry{prefix, start})
+          	}
+          	for len(stack) > 0 {
+          		top := stack[len(stack)-1]
+          		stack = stack[:len(stack)-1]
+          		if top.node.frequency > 0 {
+          			hits = append(hits, top)
+          		}
+          		for r, child := range top.node.children {
+          			stack = append(stack, entry{top.word + string(r), child})
+          		}
+          	}
+          	slices.SortFunc(hits, func(a, b entry) int {
+          		return cmp.Or(cmp.Compare(b.node.frequency, a.node.frequency), cmp.Compare(a.word, b.word))
+          	})
+          	var words []string
+          	for _, hit := range hits[:max(0, min(k, len(hits)))] {
+          		words = append(words, hit.word)
+          	}
+          	return words
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -43,7 +202,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: dial-codes
     title: "Where Is This Call From?"
