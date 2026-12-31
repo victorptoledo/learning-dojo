@@ -12,33 +12,144 @@ estimated_minutes: 45
 xp: 200
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Every legacy endpoint puts the action in the URL and the outcome in the body. Move the action into the HTTP method and the outcome into the status code. Which two URLs are left once the verbs are gone? Which method on which URL replaces each of the five legacy endpoints?
-    - |-
-      `@GetMapping` with an optional `@RequestParam String category` serves the collection, `@GetMapping("/{id}")` one item. `ResponseEntity.of(optional)` answers 200 or 404 by itself. `ResponseEntity.created(uri).body(product)` is the 201; `ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(id).toUri()` builds the absolute URL. Put `@Valid` before `@RequestBody` so the record's constraints run. Spring answers 405 by itself for a method no mapping declares.
-    - |-
-      ```java
-      @PostMapping
-      public ResponseEntity<Product> create(@Valid @RequestBody ProductRequest request) {
-          Product product = store.create(request);
-          URI location = ServletUriComponentsBuilder.fromCurrentRequest()
-                  .path("/{id}")
-                  .buildAndExpand(product.id())
-                  .toUri();
-          return ResponseEntity.created(location).body(product);
-      }
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Every legacy endpoint puts the action in the URL and the outcome in the body. Move the action into the HTTP method and the outcome into the status code. Which two URLs are left once the verbs are gone? Which method on which URL replaces each of the five legacy endpoints?
+        - |-
+          `@GetMapping` with an optional `@RequestParam String category` serves the collection, `@GetMapping("/{id}")` one item. `ResponseEntity.of(optional)` answers 200 or 404 by itself. `ResponseEntity.created(uri).body(product)` is the 201; `ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(id).toUri()` builds the absolute URL. Put `@Valid` before `@RequestBody` so the record's constraints run. Spring answers 405 by itself for a method no mapping declares.
+        - |-
+          ```java
+          @PostMapping
+          public ResponseEntity<Product> create(@Valid @RequestBody ProductRequest request) {
+              Product product = store.create(request);
+              URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                      .path("/{id}")
+                      .buildAndExpand(product.id())
+                      .toUri();
+              return ResponseEntity.created(location).body(product);
+          }
 
-      @DeleteMapping("/{id}")
-      public ResponseEntity<Void> delete(@PathVariable long id) {
-          return store.delete(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
-      }
-      ```
+          @DeleteMapping("/{id}")
+          public ResponseEntity<Void> delete(@PathVariable long id) {
+              return store.delete(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Every legacy endpoint puts the action in the URL and the outcome in the body. Move the action into the HTTP method and the outcome into the status code. Which two URLs are left once the verbs are gone? Which method on which URL replaces each of the five legacy endpoints?
+        - |-
+          A route with an optional `category: str | None = None` serves the collection, and `/products/{product_id}` one item. When the store returns `None`, raise `HTTPException(404)`. For the 201, declare `status_code=201` on the route, take the `Request` and a `Response` as parameters, and set `response.headers["Location"]` with `request.url_for("get_product", product_id=...)`, which builds the absolute URL from the name of the route's function.
+        - |-
+          ```python
+          @app.post("/products", status_code=201)
+          def create_product(body: ProductRequest, request: Request, response: Response) -> Product:
+              product = store.create(body)
+              location = request.url_for("get_product", product_id=product.id)
+              response.headers["Location"] = str(location)
+              return product
+
+          @app.delete("/products/{product_id}", status_code=204)
+          def delete_product(product_id: int) -> None:
+              if not store.delete(product_id):
+                  raise HTTPException(404)
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Every legacy endpoint puts the action in the URL and the outcome in the body. Move the action into the HTTP method and the outcome into the status code. Which two URLs are left once the verbs are gone? Which method on which URL replaces each of the five legacy endpoints?
+        - |-
+          `GET /products` reads `request.url.searchParams.get("category")`, which is `null` when there is none. When the store returns `undefined`, reply `{ status: 404 }`. For a body, `readJson(request)` gives an `unknown`: let `isProductRequest` narrow it, or reply 400. The router answers 405 by itself for a method that no route declares.
+        - |-
+          ```ts
+          .on("POST", "/products", (request) => {
+            const body = readJson(request);
+            if (!isProductRequest(body)) return INVALID;
+            const product = store.create(body);
+            const location = new URL(`/products/${product.id}`, request.url);
+            return { status: 201, headers: { Location: location.href }, body: product };
+          })
+
+          .on("DELETE", "/products/:id", ({ params }) =>
+            store.delete(Number(params.id)) ? { status: 204 } : NOT_FOUND,
+          )
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Every legacy endpoint puts the action in the URL and the outcome in the body. Move the action into the HTTP method and the outcome into the status code. Which two URLs are left once the verbs are gone? Which method on which URL replaces each of the five legacy endpoints?
+        - |-
+          A handler with an optional `string? category` parameter serves the collection, and `"/products/{id:long}"` one item. Pattern matching turns the store's result into an answer: `store.Find(id) is { } product ? Results.Ok(product) : Results.NotFound()`. Take the `HttpRequest` as a parameter to build the absolute URL from its `Scheme` and `Host`. ASP.NET Core answers 405 by itself for a method that no endpoint declares.
+        - |-
+          ```csharp
+          app.MapPost("/products", (ProductRequest body, HttpRequest request) =>
+          {
+              if (!body.IsValid())
+              {
+                  return Results.BadRequest();
+              }
+
+              var product = store.Create(body);
+              return Results.Created($"{request.Scheme}://{request.Host}/products/{product.Id}", product);
+          });
+
+          app.MapDelete("/products/{id:long}", (long id) =>
+              store.Delete(id) ? Results.NoContent() : Results.NotFound());
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Every legacy endpoint puts the action in the URL and the outcome in the body. Move the action into the HTTP method and the outcome into the status code. Which two URLs are left once the verbs are gone? Which method on which URL replaces each of the five legacy endpoints?
+        - |-
+          Register one pattern per method and path. `r.URL.Query()` has the category; `Has` tells it apart from an empty one. `strconv.ParseInt` reads the id: one that is not a number is a 404. Decode the body into a `ProductRequest`, and answer 400 when that fails or `Valid` says no. The mux answers 405 by itself for a method that no pattern declares.
+        - |-
+          ```go
+          func (a *api) create(w http.ResponseWriter, r *http.Request) {
+          	request, ok := readProduct(w, r)
+          	if !ok {
+          		return
+          	}
+          	product := a.store.Create(request)
+          	w.Header().Set("Location", absoluteURL(r, fmt.Sprintf("/products/%d", product.ID)))
+          	writeJSON(w, http.StatusCreated, product)
+          }
+
+          func (a *api) delete(w http.ResponseWriter, r *http.Request) {
+          	if !a.store.Delete(pathID(r)) {
+          		http.Error(w, "no such product", http.StatusNotFound)
+          		return
+          	}
+          	w.WriteHeader(http.StatusNoContent)
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -47,7 +158,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the grading tests.
+    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: next-steps
     title: "Next Steps"

@@ -12,29 +12,114 @@ estimated_minutes: 50
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      The controller should not catch anything: let `Bank` throw, and let one `@RestControllerAdvice` decide what each exception means on the wire. Which status says "this account does not exist", which says "the account is in a state that forbids this", and which says "I understood you, but the rule says no"?
-    - |-
-      One `@ExceptionHandler` per domain exception, each returning a `ProblemDetail` built by a small helper that sets type, title and instance (`request.getRequestURI()`). A handler for `Exception.class` catches the rest: log the exception, answer a fixed detail. For validation, override `handleMethodArgumentNotValid`: map each `FieldError` to `Map.of("pointer", "#/" + field, "detail", message)`, sort by pointer, and return `handleExceptionInternal(e, problem, headers, status, request)`.
-    - |-
-      ```java
-      @ExceptionHandler(InsufficientFundsException.class)
-      ProblemDetail insufficientFunds(InsufficientFundsException e, HttpServletRequest request) {
-          ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
-          problem.setType(URI.create(TYPES + "insufficient-funds"));
-          problem.setTitle("Insufficient funds");
-          problem.setInstance(URI.create(request.getRequestURI()));
-          problem.setProperty("balance", e.balanceCents());
-          problem.setProperty("requested", e.requestedCents());
-          return problem;
-      }
-      ```
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          The controller should not catch anything: let `Bank` throw, and let one `@RestControllerAdvice` decide what each exception means on the wire. Which status says "this account does not exist", which says "the account is in a state that forbids this", and which says "I understood you, but the rule says no"?
+        - |-
+          One `@ExceptionHandler` per domain exception, each returning a `ProblemDetail` built by a small helper that sets type, title and instance (`request.getRequestURI()`). A handler for `Exception.class` catches the rest: log the exception, answer a fixed detail. For validation, override `handleMethodArgumentNotValid`: map each `FieldError` to `Map.of("pointer", "#/" + field, "detail", message)`, sort by pointer, and return `handleExceptionInternal(e, problem, headers, status, request)`.
+        - |-
+          ```java
+          @ExceptionHandler(InsufficientFundsException.class)
+          ProblemDetail insufficientFunds(InsufficientFundsException e, HttpServletRequest request) {
+              ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+              problem.setType(URI.create(TYPES + "insufficient-funds"));
+              problem.setTitle("Insufficient funds");
+              problem.setInstance(URI.create(request.getRequestURI()));
+              problem.setProperty("balance", e.balanceCents());
+              problem.setProperty("requested", e.requestedCents());
+              return problem;
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          The endpoints should not turn errors into answers: let `Bank` raise, and let one place decide what each error means on the wire. Which status says "this account does not exist", which says "the account is in a state that forbids this", and which says "I understood you, but the rule says no"?
+        - |-
+          Write one helper `problem(request, status, title, detail, ...)` that builds the JSON response with the instance from `request.url.path`, and one handler per domain error. A handler for `Exception` catches the rest: log it, answer a fixed detail. For a `RequestValidationError`, each item of `error.errors()` has a `loc` such as `("body", "amountCents")` and a `msg`: make the pointer from what follows `body`, and sort.
+        - |-
+          ```python
+          @app.exception_handler(InsufficientFunds)
+          def insufficient_funds(request: Request, error: InsufficientFunds) -> JSONResponse:
+              return _problem(
+                  request,
+                  422,
+                  "Insufficient funds",
+                  str(error),
+                  "insufficient-funds",
+                  balance=error.balance_cents,
+                  requested=error.requested_cents,
+              )
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          The endpoints should not turn errors into answers: let `Bank` throw, and let one place decide what each error means on the wire. Which status says "this account does not exist", which says "the account is in a state that forbids this", and which says "I understood you, but the rule says no"?
+        - |-
+          Write one helper `problem(request, status, title, detail, ...)` that builds the reply with the instance from `request.url.pathname` and the content type, then test the error with `instanceof`, one domain error after the other. Whatever is left is a bug: log it, and answer a fixed detail. An `InvalidRequest` has the list of field errors: sort a copy by pointer.
+        - |-
+          ```ts
+          if (error instanceof InsufficientFunds) {
+            return problem(request, 422, "Insufficient funds", error.message, "insufficient-funds", {
+              balance: error.balanceCents,
+              requested: error.requestedCents,
+            });
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          The endpoints should not turn errors into answers: let `Bank` throw, and let one place decide what each error means on the wire. Which status says "this account does not exist", which says "the account is in a state that forbids this", and which says "I understood you, but the rule says no"?
+        - |-
+          In `ApiProblems`, a `switch` expression over the exception's type gives the result for each domain exception, built by a small helper that sets type, title and instance (`context.Request.Path`). The default branch logs the exception and answers a fixed detail. An `InvalidRequestException` has the list of field errors: order it by pointer and pass it in the extensions.
+        - |-
+          ```csharp
+          case InsufficientFundsException e:
+              return Problem(422, "insufficient-funds", "Insufficient funds", e.Message, path, new()
+              {
+                  ["balance"] = e.BalanceCents,
+                  ["requested"] = e.RequestedCents,
+              });
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          The endpoints should not turn errors into answers: let `Bank` return its error, and let one place decide what each error means on the wire. Which status says "this account does not exist", which says "the account is in a state that forbids this", and which says "I understood you, but the rule says no"?
+        - |-
+          Write one helper that sends a problem as JSON with its content type and the instance from `r.URL.Path`. In `writeError`, a `switch` with one `errors.AsType` per domain error fills in the problem. The default branch logs the error and answers a fixed detail. A `ValidationError` has the list of field errors: sort it by pointer.
+        - |-
+          ```go
+          } else if funds, ok := errors.AsType[InsufficientFundsError](err); ok {
+          	p.Status, p.Type, p.Title = http.StatusUnprocessableEntity, problemTypes+"insufficient-funds", "Insufficient funds"
+          	p.Balance, p.Requested = &funds.BalanceCents, &funds.RequestedCents
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -43,7 +128,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the grading tests.
+    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: friendly-errors
     title: "Friendly Errors"
