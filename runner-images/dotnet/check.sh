@@ -20,8 +20,12 @@ if ! find . -name '*.cs' -not -path './tests/*' -not -path './obj/*' | grep -q .
     exit 1
 fi
 
-# The image's project and package sources, whatever the kata folder holds.
-cp /opt/dojo/Dojo.csproj /opt/dojo/nuget.config "$kata/"
+# The image's project and package sources, whatever the kata folder holds. Only the SDK that the
+# kata's project names is looked at: the web SDK selects the project with ASP.NET Core.
+project=Dojo.csproj
+grep -qs 'Sdk="Microsoft.NET.Sdk.Web"' Dojo.csproj && project=Dojo.Web.csproj
+cp "/opt/dojo/$project" "$kata/Dojo.csproj"
+cp /opt/dojo/nuget.config "$kata/"
 find . -maxdepth 1 -name '*.csproj' ! -name Dojo.csproj -delete
 
 if ! dotnet build -nologo -v q -clp:NoSummary -p:UseSharedCompilation=false \
