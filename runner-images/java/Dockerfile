@@ -2,7 +2,7 @@
 # the `cargo test` format the dojo already reads (see DojoReport.java).
 
 # Stage 1: download the library sets katas may use (see pom.xml).
-FROM maven:3.9-eclipse-temurin-25 AS libraries
+FROM maven:3.9-eclipse-temurin-25@sha256:93b8a14ea2f412782e4e842651273b4d903e35cc496284f178fbbe2d67d00976 AS libraries
 COPY pom.xml /build/pom.xml
 RUN cd /build \
     && mvn -q dependency:copy-dependencies -DoutputDirectory=/build/lib-base \
@@ -12,7 +12,7 @@ RUN cd /build \
     && mvn -q -Pweb,data,security,extras dependency:copy-dependencies -DoutputDirectory=/build/lib-full
 
 # Stage 2: the JDK, the libraries and the check script.
-FROM eclipse-temurin:25-jdk
+FROM eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677
 COPY --from=libraries /build/lib-base /opt/dojo/lib-base
 COPY --from=libraries /build/lib-web /opt/dojo/lib-web
 COPY --from=libraries /build/lib-data /opt/dojo/lib-data

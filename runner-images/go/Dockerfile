@@ -1,7 +1,7 @@
 # Image that checks Go katas: the compiler, the tests under the race detector, go vet and
 # gofmt, offline and with the standard library only.
 # Prints results in the `cargo test` format the dojo already reads (see report/main.go).
-FROM golang:1.27-trixie
+FROM golang:1.27-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50
 
 # No toolchain or module downloads at check time: the sandbox has no network anyway.
 ENV GOTOOLCHAIN=local \

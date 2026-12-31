@@ -1,7 +1,7 @@
 # Image that checks C# katas offline: the .NET 10 SDK builds the kata as one xUnit v3 test
 # project and DojoReport prints the results in the `cargo test` format the dojo reads.
 # The packages are restored once, here, so a check never needs the network (D079).
-FROM mcr.microsoft.com/dotnet/sdk:10.0
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60
 
 ENV NUGET_PACKAGES=/opt/dojo/nuget \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \

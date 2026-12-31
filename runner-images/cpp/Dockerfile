@@ -1,7 +1,7 @@
 # Image that checks C++ katas: GCC 16 in C++23 mode, GoogleTest, the sanitizers (address and
 # undefined behaviour by default, thread for concurrency katas), clang-tidy and clang-format,
 # offline. Prints results in the `cargo test` format the dojo already reads (see report/).
-FROM gcc:16
+FROM gcc:16@sha256:5738433af0b366a8cd0108c4e009c92c252d10c1123ac5383fd63133a670d1cf
 
 # Installed once at build time: checks run with --network none. googletest is the Debian
 # source package; it is compiled below with GCC 16 and the same sanitizer flags as the katas.

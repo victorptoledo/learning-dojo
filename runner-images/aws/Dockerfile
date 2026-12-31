@@ -6,7 +6,7 @@
 # Prints results in the `cargo test` format the dojo already reads (see report.py).
 
 # ---- fetch: downloads cfn-guard and verifies its checksum ----------------------------
-FROM debian:trixie-slim AS fetch
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS fetch
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
@@ -24,7 +24,7 @@ RUN set -eu; \
     chmod 755 bin/cfn-guard
 
 # ---- the checker ---------------------------------------------------------------------
-FROM python:3.15-slim-trixie
+FROM python:3.15-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 
 RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action=ignore \
         pytest==9.2.0 ruff==0.17.2 cfn-lint==1.60.1 boto3==1.44.3 \
