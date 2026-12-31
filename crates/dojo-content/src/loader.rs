@@ -20,7 +20,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
 
 static NODE_FOLDER: LazyLock<Regex> =
@@ -355,12 +355,17 @@ impl ContentReader<'_> {
                 ),
             );
         }
-        let lesson = manifest
+        let lesson_file = manifest
             .lesson
             .as_ref()
-            .and_then(|file| self.read_text(&node_dir.join(file)));
-        let bridges = match &manifest.bridges {
-            Some(dir) => self.load_bridges(&node_dir.join(dir)),
+            .and_then(|file| self.inside(node_dir, file));
+        let lesson = lesson_file.as_ref().and_then(|file| self.read_text(file));
+        let bridges_dir = manifest
+            .bridges
+            .as_ref()
+            .and_then(|dir| self.inside(node_dir, dir));
+        let bridges = match bridges_dir {
+            Some(dir) => self.load_bridges(&dir),
             None => BTreeMap::new(),
         };
         let (kata, kata_variants) = match &manifest.kata {
@@ -373,8 +378,8 @@ impl ContentReader<'_> {
         let quiz = manifest
             .quiz
             .as_ref()
-            .and_then(|file| self.load_quiz(&node_dir.join(file)));
-        let lesson_file = manifest.lesson.as_ref().map(|file| node_dir.join(file));
+            .and_then(|file| self.inside(node_dir, file))
+            .and_then(|file| self.load_quiz(&file));
         let remedial = self.load_remedial(node_dir, &manifest_path, &manifest);
         let mut node = to_node(
             manifest,
@@ -522,7 +527,9 @@ impl ContentReader<'_> {
 
     /// Resolves the kata folders and reads its statement; every missing piece is reported.
     fn load_kata(&mut self, node_dir: &Path, manifest: &KataManifest) -> Option<Kata> {
-        let statement = self.read_text(&node_dir.join(&manifest.statement));
+        let statement = self
+            .inside(node_dir, &manifest.statement)
+            .and_then(|file| self.read_text(&file));
         let starter_dir = self.existing_dir(node_dir, &manifest.starter, "starter");
         let tests_dir = self.existing_dir(node_dir, &manifest.tests, "tests");
         let reference_dir = self.existing_dir(node_dir, &manifest.reference, "reference");
@@ -546,7 +553,7 @@ impl ContentReader<'_> {
     }
 
     fn existing_dir(&mut self, node_dir: &Path, relative: &str, role: &str) -> Option<PathBuf> {
-        let dir = node_dir.join(relative);
+        let dir = self.inside(node_dir, relative)?;
         let has_files = fs::read_dir(&dir).is_ok_and(|mut entries| entries.next().is_some());
         if has_files {
             Some(dir)
@@ -711,7 +718,9 @@ impl ContentReader<'_> {
                 parsed
             })
             .collect();
-        let statement = self.read_text(&dir.join(&manifest.statement))?;
+        let statement = self
+            .inside(dir, &manifest.statement)
+            .and_then(|file| self.read_text(&file))?;
         let stages = self.load_stages(dir, &manifest)?;
         Some(Sidequest {
             id: manifest.id,
@@ -869,6 +878,24 @@ impl ContentReader<'_> {
                 None
             }
         }
+    }
+
+    /// `relative` under `folder`. A path that could leave the folder (`..`, an absolute path,
+    /// a drive) is an error: a manifest only names files of its own folder. A backslash is
+    /// refused too, since it separates folders on Windows only.
+    fn inside(&mut self, folder: &Path, relative: &str) -> Option<PathBuf> {
+        let stays = !relative.contains('\\')
+            && Path::new(relative)
+                .components()
+                .all(|part| matches!(part, Component::Normal(_) | Component::CurDir));
+        if stays {
+            return Some(folder.join(relative));
+        }
+        self.report.error(
+            self.relative(folder),
+            format!("path `{relative}` must stay inside this folder"),
+        );
+        None
     }
 
     fn relative(&self, path: &Path) -> String {

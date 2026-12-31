@@ -1135,3 +1135,25 @@ fn an_editor_folder_anywhere_stops_the_content_from_loading() {
         assert!(error.contains("is not allowed"), "{error}");
     }
 }
+
+#[test]
+fn a_path_that_leaves_its_folder_is_refused() {
+    for path in ["../other/quiz.yaml", "/etc/quiz.yaml", "..\\\\quiz.yaml"] {
+        let fixture = Fixture::new();
+        let node = node_yaml("demo.p0.setup", &[], "demo.basics");
+        fixture.node(
+            "p0-first-steps/01-setup",
+            &format!("{node}quiz: \"{path}\"\n"),
+        );
+        fixture.write("tracks/demo/p0-first-steps/other/quiz.yaml", QUIZ);
+
+        let found = errors(&fixture.load());
+
+        assert!(
+            found
+                .iter()
+                .any(|e| e.contains("must stay inside this folder")),
+            "{path}: {found:?}"
+        );
+    }
+}
