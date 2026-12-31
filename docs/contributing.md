@@ -29,7 +29,7 @@ cargo test -p dojo-runner -- --ignored                   # needs Docker and the 
 Review a content pull request as code, and run `content validate` on it before opening it in the editor: a starter's build files (`build.rs`, `.cargo/config.toml`,
 `conftest.py`, `package.json` scripts) run on your machine when you test the kata outside Docker, and
 rust-analyzer runs some of them when the kata opens. What opening a
-node runs is a closed list in `dojo-core` ([D094](adr/D094-closed-list-of-host-programs.md)).
+node runs is a closed list in `dojo-core` ([D096](adr/D096-closed-list-of-host-programs.md)).
 
 ## Where to change what
 

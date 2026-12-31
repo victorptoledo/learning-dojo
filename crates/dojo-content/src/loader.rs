@@ -389,7 +389,7 @@ impl ContentReader<'_> {
     }
 
     /// The requirements of a track or node. One that names a program or an extension the
-    /// dojo does not know is an error and is left out (D094).
+    /// dojo does not know is an error and is left out (D096).
     fn load_requirements(
         &mut self,
         path: &Path,

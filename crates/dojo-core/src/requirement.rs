@@ -48,7 +48,7 @@ const fn known(command: &'static str) -> KnownTool {
     }
 }
 
-/// Every program content may ask for (D094). It is code, not content, on purpose: opening
+/// Every program content may ask for (D096). It is code, not content, on purpose: opening
 /// a node runs these on the learner's machine, so a content file must not add one.
 pub const KNOWN_TOOLS: [KnownTool; 6] = [
     KnownTool {
@@ -65,7 +65,7 @@ pub const KNOWN_TOOLS: [KnownTool; 6] = [
     known("uv"),
 ];
 
-/// Every VS Code extension the dojo may install (D094): an extension runs code on the
+/// Every VS Code extension the dojo may install (D096): an extension runs code on the
 /// learner's machine too.
 pub const KNOWN_EXTENSIONS: [&str; 10] = [
     "golang.go",
