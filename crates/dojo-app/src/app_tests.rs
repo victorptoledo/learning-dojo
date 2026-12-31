@@ -611,6 +611,13 @@ fn f_explains_when_there_is_no_practice_kata() {
             .contains("belong to katas")
     );
 
+    // The content gives every kata a practice kata, so this one loses its own first.
+    let go = h.app.catalog.track_index("go").unwrap();
+    for phase in &mut h.app.catalog.tracks[go].phases {
+        for node in &mut phase.nodes {
+            node.remedial.clear();
+        }
+    }
     select(&mut h.app, "go.p0.hello-dojo");
     h.app.start_practice();
     assert!(
