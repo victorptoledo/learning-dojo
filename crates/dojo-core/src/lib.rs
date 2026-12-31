@@ -20,7 +20,6 @@ pub mod track;
 
 pub use career::{
     Career, CareerProgress, CareerRequirement, Reason, Recommendation, Stage, recommend,
-    skill_mastery,
 };
 pub use catalog::{Catalog, Skill, SkillId};
 pub use check::{CheckOutcome, CheckRecord, CheckReport, TestCase};

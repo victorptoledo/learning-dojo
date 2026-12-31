@@ -166,8 +166,8 @@ The correct option should not be the longest one by habit: keep the four options
 
 ## Careers
 
-`content/careers/<id>.yaml`: stages whose requirements are a track up to a phase, a share of a
-skill's nodes, or one of several; plus `next_paths` ([D019](adr/D019-career-paths-and-recommendations.md)).
+`content/careers/<id>.yaml`: stages whose requirements are a track up to a phase or one of
+several; plus `next_paths` ([D019](adr/D019-career-paths-and-recommendations.md)).
 
 ## Checking your work
 

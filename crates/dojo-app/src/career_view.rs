@@ -129,13 +129,6 @@ fn requirement_text(catalog: &Catalog, requirement: &CareerRequirement) -> Strin
                 .map_or(track.clone(), |found| found.name.clone());
             format!("{name} up to {}", phase.to_uppercase())
         }
-        CareerRequirement::Skill { skill, min } => {
-            let title = catalog
-                .skills
-                .get(skill)
-                .map_or(skill.clone(), |found| found.title.clone());
-            format!("{title} ({:.0}% of its nodes)", min * 100.0)
-        }
         CareerRequirement::AnyOf(options) => {
             let texts: Vec<String> = options
                 .iter()

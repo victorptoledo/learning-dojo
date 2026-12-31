@@ -10,8 +10,6 @@ pub type SkillId = String;
 pub struct Skill {
     pub id: SkillId,
     pub title: String,
-    /// More general skills this one counts towards, usually in the `core` namespace.
-    pub maps_to: Vec<SkillId>,
 }
 
 /// Everything the dojo can teach: tracks, the skill taxonomy they reference, the

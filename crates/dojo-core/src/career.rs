@@ -1,4 +1,4 @@
-//! Career paths: stages of tracks and skills, how far the learner is along each,
+//! Career paths: stages of tracks, how far the learner is along each,
 //! and which nodes to study next.
 
 use crate::catalog::Catalog;
@@ -29,8 +29,6 @@ pub struct Stage {
 pub enum CareerRequirement {
     /// Every node of `track` up to and including `phase` is done.
     TrackPhase { track: String, phase: String },
-    /// The share of the nodes teaching `skill` that are done is at least `min`.
-    Skill { skill: String, min: f64 },
     /// Any one of these.
     AnyOf(Vec<CareerRequirement>),
 }
@@ -42,14 +40,6 @@ impl CareerRequirement {
             Self::TrackPhase { track, phase } => catalog
                 .track(track)
                 .map_or(0.0, |track| phase_progress(track, phase, profile)),
-            Self::Skill { skill, min } => {
-                let mastery = skill_mastery(catalog, profile, skill);
-                if *min <= 0.0 {
-                    1.0
-                } else {
-                    (mastery / min).min(1.0)
-                }
-            }
             Self::AnyOf(options) => options
                 .iter()
                 .map(|option| option.progress(catalog, profile))
@@ -61,18 +51,13 @@ impl CareerRequirement {
         self.progress(catalog, profile) >= 1.0
     }
 
-    /// Tracks and skills this requirement asks for, to match study candidates.
-    fn targets(&self, tracks: &mut HashSet<String>, skills: &mut HashSet<String>) {
+    /// Tracks this requirement asks for, to match study candidates.
+    fn targets(&self, tracks: &mut HashSet<String>) {
         match self {
             Self::TrackPhase { track, .. } => {
                 tracks.insert(track.clone());
             }
-            Self::Skill { skill, .. } => {
-                skills.insert(skill.clone());
-            }
-            Self::AnyOf(options) => options
-                .iter()
-                .for_each(|option| option.targets(tracks, skills)),
+            Self::AnyOf(options) => options.iter().for_each(|option| option.targets(tracks)),
         }
     }
 }
@@ -90,19 +75,6 @@ fn phase_progress(track: &Track, phase: &str, profile: &Profile) -> f64 {
         .flat_map(|p| p.nodes.iter())
         .collect();
     share(&nodes, |node| profile.is_completed(&track.id, &node.id))
-}
-
-/// Share of the catalog's nodes teaching `skill` that are completed.
-pub fn skill_mastery(catalog: &Catalog, profile: &Profile, skill: &str) -> f64 {
-    let nodes: Vec<(&Track, &Node)> = catalog
-        .tracks
-        .iter()
-        .flat_map(|track| track.nodes().map(move |node| (track, node)))
-        .filter(|(_, node)| node.skills().any(|taught| taught == skill))
-        .collect();
-    share(&nodes, |(track, node)| {
-        profile.is_completed(&track.id, &node.id)
-    })
 }
 
 fn share<T>(items: &[T], done: impl Fn(&T) -> bool) -> f64 {
@@ -160,27 +132,21 @@ impl Career {
         CareerProgress { stages, current }
     }
 
-    /// Index of the first stage that asks for `track`, through a track phase or a
-    /// skill of that track (skill ids start with their track id: `rust.concurrency`).
+    /// Index of the first stage that asks for `track`.
     pub fn first_stage_with_track(&self, track: &str) -> Option<usize> {
         self.stages.iter().position(|stage| {
             let mut tracks = HashSet::new();
-            let mut skills = HashSet::new();
             stage
                 .requires
                 .iter()
-                .for_each(|requirement| requirement.targets(&mut tracks, &mut skills));
+                .for_each(|requirement| requirement.targets(&mut tracks));
             tracks.contains(track)
-                || skills
-                    .iter()
-                    .any(|skill| skill.split('.').next() == Some(track))
         })
     }
 
-    /// Tracks and skills of the unmet requirements of the current stage.
-    fn gap(&self, catalog: &Catalog, profile: &Profile) -> (HashSet<String>, HashSet<String>) {
+    /// Tracks of the unmet requirements of the current stage.
+    fn gap(&self, catalog: &Catalog, profile: &Profile) -> HashSet<String> {
         let mut tracks = HashSet::new();
-        let mut skills = HashSet::new();
         if let Some(stage) = self
             .progress(catalog, profile)
             .current
@@ -190,16 +156,16 @@ impl Career {
                 .requires
                 .iter()
                 .filter(|requirement| !requirement.is_met(catalog, profile))
-                .for_each(|requirement| requirement.targets(&mut tracks, &mut skills));
+                .for_each(|requirement| requirement.targets(&mut tracks));
         }
-        (tracks, skills)
+        tracks
     }
 }
 
 // ---- recommendations ----------------------------------------------------------
 
 /// Weights of the recommendation score.
-pub const WEIGHT_CAREER_GAP: f64 = 0.35;
+pub const WEIGHT_CAREER_GAP: f64 = 0.175;
 pub const WEIGHT_WEAK_SKILL: f64 = 0.25;
 pub const WEIGHT_ACTIVE_TRACK: f64 = 0.20;
 pub const WEIGHT_MOMENTUM: f64 = 0.10;
@@ -229,8 +195,7 @@ pub enum Reason {
 /// The `limit` best nodes to study next, among the open ones of every track.
 ///
 /// ```text
-/// score = 0.35·career_gap (1 for a needed skill, 0.5 for a needed track)
-///       + 0.25·weak_skill + 0.20·active_track
+/// score = 0.175·career_gap + 0.25·weak_skill + 0.20·active_track
 ///       + 0.10·momentum − 0.10·difficulty_jump
 /// ```
 pub fn recommend(
@@ -240,7 +205,7 @@ pub fn recommend(
     active_track: &str,
     limit: usize,
 ) -> Vec<Recommendation> {
-    let (gap_tracks, gap_skills) = profile
+    let gap_tracks = profile
         .settings
         .target_career
         .as_deref()
@@ -264,17 +229,8 @@ pub fn recommend(
                 .map(|node| {
                     let mut reasons = Vec::new();
                     let mut score = 0.0;
-                    // A node teaching a skill the stage asks for fills the gap fully;
-                    // any open node of a track the stage asks for fills half of it.
-                    let gap = if node.skills().any(|skill| gap_skills.contains(skill)) {
-                        1.0
-                    } else if gap_tracks.contains(&track.id) {
-                        0.5
-                    } else {
-                        0.0
-                    };
-                    if gap > 0.0 {
-                        score += WEIGHT_CAREER_GAP * gap;
+                    if gap_tracks.contains(&track.id) {
+                        score += WEIGHT_CAREER_GAP;
                         reasons.push(Reason::CareerGap);
                     }
                     if node.skills().any(|skill| weak.contains(skill)) {
@@ -376,22 +332,16 @@ mod tests {
                 Stage {
                     id: "s2".into(),
                     title: "More".into(),
-                    requires: vec![
-                        CareerRequirement::Skill {
-                            skill: "rust.maps".into(),
-                            min: 1.0,
+                    requires: vec![CareerRequirement::AnyOf(vec![
+                        CareerRequirement::TrackPhase {
+                            track: "go".into(),
+                            phase: "p0".into(),
                         },
-                        CareerRequirement::AnyOf(vec![
-                            CareerRequirement::TrackPhase {
-                                track: "go".into(),
-                                phase: "p0".into(),
-                            },
-                            CareerRequirement::TrackPhase {
-                                track: "rust".into(),
-                                phase: "p1".into(),
-                            },
-                        ]),
-                    ],
+                        CareerRequirement::TrackPhase {
+                            track: "rust".into(),
+                            phase: "p1".into(),
+                        },
+                    ])],
                 },
             ],
             next_paths: vec![],
@@ -413,19 +363,15 @@ mod tests {
     }
 
     #[test]
-    fn first_stage_with_track_looks_in_phases_skills_and_any_of() {
+    fn first_stage_with_track_looks_in_phases_and_any_of() {
         let systems = career();
         assert_eq!(systems.first_stage_with_track("rust"), Some(0));
         assert_eq!(systems.first_stage_with_track("go"), Some(1));
         assert_eq!(systems.first_stage_with_track("java"), None);
-
-        let mut by_skill = career();
-        by_skill.stages.remove(0);
-        assert_eq!(by_skill.first_stage_with_track("rust"), Some(0));
     }
 
     #[test]
-    fn stages_fill_up_as_their_tracks_and_skills_are_done() {
+    fn stages_fill_up_as_their_tracks_are_done() {
         let catalog = catalog();
         let mut profile = Profile::new(Settings::new("rust"));
         let systems = career();
@@ -435,7 +381,7 @@ mod tests {
         let progress = systems.progress(&catalog, &profile);
         assert_eq!(progress.stages[0], 1.0);
         assert!(
-            (progress.stages[1] - 1.0 / 6.0).abs() < 1e-9,
+            (progress.stages[1] - 1.0 / 3.0).abs() < 1e-9,
             "rust up to p1 is a third done, so the any_of is too"
         );
         assert_eq!(progress.current, Some(1));
@@ -443,8 +389,8 @@ mod tests {
         complete(&mut profile, &catalog, "rust", "rust.p1.maps");
         let progress = systems.progress(&catalog, &profile);
         assert!(
-            (progress.stages[1] - 5.0 / 6.0).abs() < 1e-9,
-            "maps mastered, rust up to p1 two thirds done"
+            (progress.stages[1] - 2.0 / 3.0).abs() < 1e-9,
+            "rust up to p1 is two thirds done"
         );
 
         complete(&mut profile, &catalog, "go", "go.p0.hello");
@@ -463,11 +409,10 @@ mod tests {
             phase: "p0".into(),
         };
         assert_eq!(unknown.progress(&catalog, &profile), 0.0);
-        assert_eq!(skill_mastery(&catalog, &profile, "nobody.teaches"), 0.0);
     }
 
     #[test]
-    fn the_target_career_gap_comes_first_then_the_active_track() {
+    fn the_target_career_gap_outweighs_momentum() {
         let catalog = catalog();
         let mut profile = Profile::new(Settings::new("rust"));
         complete(&mut profile, &catalog, "rust", "rust.p0.setup");
@@ -484,9 +429,18 @@ mod tests {
             "no target: the active track first"
         );
 
+        // The current stage asks only for go; no track is active.
+        let mut needs_go = career();
+        needs_go.stages[1].requires = vec![CareerRequirement::TrackPhase {
+            track: "go".into(),
+            phase: "p0".into(),
+        }];
+        let top = recommend(&catalog, &[needs_go.clone()], &profile, "none", 3);
+        assert_eq!(top[0].node_id, "rust.p1.loops", "no target: momentum wins");
+
         profile.settings.target_career = Some("systems".into());
-        let top = recommend(&catalog, &[career()], &profile, "rust", 3);
-        assert_eq!(top[0].node_id, "rust.p1.maps", "the stage needs rust.maps");
+        let top = recommend(&catalog, &[needs_go], &profile, "none", 3);
+        assert_eq!(top[0].node_id, "go.p0.hello", "the stage needs go");
         assert!(top[0].reasons.contains(&Reason::CareerGap));
         assert_eq!(top.len(), 3);
     }

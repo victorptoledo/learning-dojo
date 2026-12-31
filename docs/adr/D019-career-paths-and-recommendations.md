@@ -21,3 +21,7 @@ Finishing a phase or track should point to what to study next.
 ## Alternatives considered
 
 - An onboarding screen: one more screen before starting. Mastery from quizzes: only checkpoint questions carry skills.
+
+## Revisions
+
+- **2026-12-31:** the "skill Y with N% of its nodes done" requirement and skill mastery were removed; no career used them. The career gap now weighs 0.175, which is what an open node of a needed track already scored, so recommendations do not change.

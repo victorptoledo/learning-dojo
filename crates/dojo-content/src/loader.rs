@@ -128,7 +128,6 @@ impl ContentReader<'_> {
             let skill = Skill {
                 id: entry.id.clone(),
                 title: entry.title,
-                maps_to: entry.maps_to,
             };
             skills.insert(entry.id, skill);
         }
@@ -936,7 +935,6 @@ fn to_career_requirement(manifest: CareerRequirementManifest) -> CareerRequireme
         CareerRequirementManifest::TrackPhase { track, phase } => {
             CareerRequirement::TrackPhase { track, phase }
         }
-        CareerRequirementManifest::Skill { skill, min } => CareerRequirement::Skill { skill, min },
         CareerRequirementManifest::AnyOf { any_of } => {
             CareerRequirement::AnyOf(any_of.into_iter().map(to_career_requirement).collect())
         }
