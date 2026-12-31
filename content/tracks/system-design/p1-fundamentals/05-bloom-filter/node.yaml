@@ -12,35 +12,167 @@ estimated_minutes: 40
 xp: 200
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      The whole filter is a bit array and a rule that turns an item into `k` positions. Write a private `position(h, i)` first; `add` sets the `k` positions and `mightContain` returns `false` as soon as one of them is 0. What must stay the same between `add` and `mightContain` for there to be no false negatives?
-    - |-
-      Keep a `BitSet bits`, the size `m`, `k` and a `long added`. The positions are `(int) Math.floorMod(h[0] + i * h[1], (long) m)` with `h = Hashing.hash128(item)`. Sizing: `m = (int) Math.ceil(-n * Math.log(p) / (Math.log(2) * Math.log(2)))` (check it fits an `int` first) and `k = max(1, Math.round(m / (double) n * Math.log(2)))`.
-    - |-
-      ```java
-      public boolean mightContain(String item) {
-          long[] h = Hashing.hash128(item);
-          for (int i = 0; i < hashes; i++) {
-              if (!bits.get(position(h, i))) return false;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          The whole filter is a bit array and a rule that turns an item into `k` positions. Write a private `position(h, i)` first; `add` sets the `k` positions and `mightContain` returns `false` as soon as one of them is 0. What must stay the same between `add` and `mightContain` for there to be no false negatives?
+        - |-
+          Keep a `BitSet bits`, the size `m`, `k` and a `long added`. The positions are `(int) Math.floorMod(h[0] + i * h[1], (long) m)` with `h = Hashing.hash128(item)`. Sizing: `m = (int) Math.ceil(-n * Math.log(p) / (Math.log(2) * Math.log(2)))` (check it fits an `int` first) and `k = max(1, Math.round(m / (double) n * Math.log(2)))`.
+        - |-
+          ```java
+          public boolean mightContain(String item) {
+              long[] h = Hashing.hash128(item);
+              for (int i = 0; i < hashes; i++) {
+                  if (!bits.get(position(h, i))) return false;
+              }
+              return true;
           }
-          return true;
-      }
 
-      public double expectedFalsePositiveRate() {
-          if (added == 0) return 0;
-          return Math.pow(1 - Math.exp(-hashes * (double) added / size), hashes);
-      }
+          public double expectedFalsePositiveRate() {
+              if (added == 0) return 0;
+              return Math.pow(1 - Math.exp(-hashes * (double) added / size), hashes);
+          }
 
-      private int position(long[] h, int i) {
-          return (int) Math.floorMod(h[0] + i * h[1], (long) size);
-      }
-      ```
+          private int position(long[] h, int i) {
+              return (int) Math.floorMod(h[0] + i * h[1], (long) size);
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          The whole filter is a bit array and a rule that turns an item into `k` positions. Write a private `position(h, i)` first; `add` sets the `k` positions and `might_contain` returns `False` as soon as one of them is 0. What must stay the same between `add` and `might_contain` for there to be no false negatives?
+        - |-
+          Keep `self._bits = bytearray((bits + 7) // 8)`, the size `m`, `k` and a counter of added items. The positions are `(h1 + i * h2) % m`; a generator that yields them serves both `add` and `might_contain`. Sizing: `m = math.ceil(-n * math.log(p) / math.log(2) ** 2)` (check that it fits first) and `k = max(1, round(m / n * ln 2))`.
+        - |-
+          ```python
+          def might_contain(self, item: str) -> bool:
+              """False: never added. True: probably added."""
+              return all(self._bits[p >> 3] & 1 << (p & 7) for p in self._positions(item))
+
+
+          def expected_false_positive_rate(self) -> float:
+              """(1 - e^(-k n / m))^k for the items added so far."""
+              return (1 - math.exp(-self._hashes * self._added / self._size)) ** self._hashes
+
+          def _positions(self, item: str) -> Iterator[int]:
+              h1, h2 = hash128(item)
+              return ((h1 + i * h2) % self._size for i in range(self._hashes))
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          The whole filter is a bit array and a rule that turns an item into `k` positions. Write a private `position(h, i)` first; `add` sets the `k` positions and `mightContain` returns `false` as soon as one of them is 0. What must stay the same between `add` and `mightContain` for there to be no false negatives?
+        - |-
+          Keep `private readonly bits: Uint8Array`, the size `m`, `k` and a counter of added items. The positions are `Number((h1 + BigInt(i) * h2) % BigInt(m))`; a private method that returns the `k` of them serves both `add` and `mightContain`. Sizing: `m = Math.ceil((-n * Math.log(p)) / Math.LN2 ** 2)` (check that it fits first) and `k = max(1, round(m / n * ln 2))`.
+        - |-
+          ```ts
+          /** false: never added. true: probably added. */
+          mightContain(item: string): boolean {
+            return this.positions(item).every((p) => (this.bits[p >> 3]! & (1 << (p & 7))) !== 0);
+          }
+
+
+          /** (1 - e^(-k n / m))^k for the items added so far. */
+          expectedFalsePositiveRate(): number {
+            return (1 - Math.exp((-this.hashes * this.added) / this.size)) ** this.hashes;
+          }
+
+          private positions(item: string): number[] {
+            const [h1, h2] = hash128(item);
+            const size = BigInt(this.size);
+            return Array.from({ length: this.hashes }, (_, i) => Number((h1 + BigInt(i) * h2) % size));
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          The whole filter is a bit array and a rule that turns an item into `k` positions. Write a private `position(h, i)` first; `add` sets the `k` positions and `mightContain` returns `false` as soon as one of them is 0. What must stay the same between `add` and `mightContain` for there to be no false negatives?
+        - |-
+          Keep a `BitArray bits`, the size `m`, `k` and a counter of added items. The positions are `(int)((h1 + (ulong)i * h2) % (ulong)m)`; an iterator method that yields them serves both `Add` and `MightContain`. Sizing: `m = Math.Ceiling(-n * Math.Log(p) / (Ln2 * Ln2))` (check that it fits first) and `k = max(1, round(m / n * ln 2))`.
+        - |-
+          ```csharp
+          /// <summary>False: never added. True: probably added.</summary>
+          public bool MightContain(string item)
+          {
+              return Positions(item).All(position => bits[position]);
+          }
+
+          /// <summary>(1 - e^(-k n / m))^k for the items added so far.</summary>
+          public double ExpectedFalsePositiveRate()
+          {
+              return Math.Pow(1 - Math.Exp(-HashCount * (double)ItemsAdded / BitCount), HashCount);
+          }
+
+          private IEnumerable<int> Positions(string item)
+          {
+              var (h1, h2) = Hashing.Hash128(item);
+              for (var i = 0; i < HashCount; i++)
+              {
+                  yield return (int)(unchecked(h1 + (ulong)i * h2) % (ulong)BitCount);
+              }
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          The whole filter is a bit array and a rule that turns an item into `k` positions. Write a private `position(h, i)` first; `add` sets the `k` positions and `mightContain` returns `false` as soon as one of them is 0. What must stay the same between `add` and `mightContain` for there to be no false negatives?
+        - |-
+          Keep `words []uint64`, the size `m`, `k` and a counter of added items. The positions are `(h1 + uint64(i)*h2) % uint64(m)`; one helper that returns the `k` of them serves both `Add` and `MightContain`. Sizing: `m = math.Ceil(-n * math.Log(p) / (math.Ln2 * math.Ln2))` (check that it fits first) and `k = max(1, round(m / n * ln 2))`.
+        - |-
+          ```go
+          // MightContain is false when the item was never added and true when it probably was.
+          func (f *BloomFilter) MightContain(item string) bool {
+          	for _, p := range f.positions(item) {
+          		if f.words[p/64]&(1<<(p%64)) == 0 {
+          			return false
+          		}
+          	}
+          	return true
+          }
+
+
+          // ExpectedFalsePositiveRate is (1 - e^(-k n / m))^k for the items added so far.
+          func (f *BloomFilter) ExpectedFalsePositiveRate() float64 {
+          	k := float64(f.hashes)
+          	return math.Pow(1-math.Exp(-k*float64(f.added)/float64(f.size)), k)
+          }
+
+          func (f *BloomFilter) positions(item string) []uint64 {
+          	h1, h2 := Hash128(item)
+          	result := make([]uint64, f.hashes)
+          	for i := range result {
+          		result[i] = (h1 + uint64(i)*h2) % uint64(f.size)
+          	}
+          	return result
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -49,7 +181,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: sparse-index
     title: "The Sparse Index"
