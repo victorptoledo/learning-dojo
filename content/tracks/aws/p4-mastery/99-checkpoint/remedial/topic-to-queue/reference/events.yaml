@@ -1,0 +1,40 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Orders for the stock team
+Resources:
+  OrderPlaced:
+    Type: AWS::SNS::Topic
+  StockDeadLetters:
+    Type: AWS::SQS::Queue
+    Properties:
+      SqsManagedSseEnabled: true
+      MessageRetentionPeriod: 1209600
+  StockQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt StockDeadLetters.Arn
+        maxReceiveCount: 3
+  StockQueuePolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref StockQueue]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: OrdersFromTheTopic
+            Effect: Allow
+            Principal: { Service: sns.amazonaws.com }
+            Action: sqs:SendMessage
+            Resource: !GetAtt StockQueue.Arn
+            Condition:
+              ArnEquals: { "aws:SourceArn": !Ref OrderPlaced }
+  StockSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref OrderPlaced
+      Protocol: sqs
+      Endpoint: !GetAtt StockQueue.Arn
+      RawMessageDelivery: true
+      FilterPolicy:
+        environment: [prod]

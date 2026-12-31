@@ -1,0 +1,25 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LogServiceWrites",
+      "Effect": "Allow",
+      "Principal": { "Service": "logging.s3.amazonaws.com" },
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::acme-log-archive/*",
+      "Condition": {
+        "StringEquals": { "aws:SourceAccount": "111122223333" }
+      }
+    },
+    {
+      "Sid": "OnlyTheAuditorDeletes",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": ["s3:DeleteObject", "s3:DeleteObjectVersion", "s3:PutLifecycleConfiguration"],
+      "Resource": ["arn:aws:s3:::acme-log-archive", "arn:aws:s3:::acme-log-archive/*"],
+      "Condition": {
+        "ArnNotEquals": { "aws:PrincipalArn": "arn:aws:iam::111122223333:role/Auditor" }
+      }
+    }
+  ]
+}

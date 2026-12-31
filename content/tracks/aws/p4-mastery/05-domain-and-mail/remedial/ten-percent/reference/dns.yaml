@@ -1,0 +1,45 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: The magazine moves to a new host
+Parameters:
+  Domain:
+    Type: String
+    Default: mag.example.com
+  OldHost:
+    Type: String
+    Default: old-host.example.net
+  NewHost:
+    Type: String
+    Default: new-host.example.net
+Resources:
+  Zone:
+    Type: AWS::Route53::HostedZone
+    Properties:
+      Name: !Ref Domain
+  WwwOld:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref Zone
+      Name: !Sub "www.${Domain}"
+      Type: CNAME
+      TTL: "60"
+      SetIdentifier: old
+      Weight: 90
+      ResourceRecords: [!Ref OldHost]
+  WwwNew:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref Zone
+      Name: !Sub "www.${Domain}"
+      Type: CNAME
+      TTL: "60"
+      SetIdentifier: new
+      Weight: 10
+      ResourceRecords: [!Ref NewHost]
+  NoMail:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref Zone
+      Name: !Ref Domain
+      Type: TXT
+      TTL: "3600"
+      ResourceRecords: ['"v=spf1 -all"']
