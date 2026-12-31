@@ -12,32 +12,164 @@ estimated_minutes: 60
 xp: 300
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      For the kernel, think of Kahn's algorithm: repeatedly pick the first registered plugin whose requirements have all been handled. If none can be picked while plugins remain, there is a cycle; work out the whole order before starting anything. For the view model, write `Observable` first, then make the constructor subscribe to `email` and `password` with one `update()` method that recomputes the three derived observables.
-    - |-
-      Keep the services a plugin provides in a map of its own while it starts, and copy them into the kernel's map only if `start` returns. A requirement that is not registered can be handled at once: the plugin is `SKIPPED`. In `Observable.set`, compare with `Objects.equals` and loop over `List.copyOf(listeners)` so a listener can unsubscribe during the loop. In `submit`, use a `busy` flag and `finally`.
-    - |-
-      ```java
-      while (!waiting.isEmpty()) {            // first pass: only the order, so a cycle fails early
-          Plugin next = null;
-          for (Plugin candidate : waiting) {
-              boolean ready = candidate.requires().stream().allMatch(handled::contains);
-              boolean missing = candidate.requires().stream().anyMatch(id -> !plugins.containsKey(id));
-              if (ready || missing) { next = candidate; break; }
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          For the kernel, think of Kahn's algorithm: repeatedly pick the first registered plugin whose requirements have all been handled. If none can be picked while plugins remain, there is a cycle; work out the whole order before starting anything. For the view model, write `Observable` first, then make the constructor subscribe to `email` and `password` with one `update()` method that recomputes the three derived observables.
+        - |-
+          Keep the services a plugin provides in a map of its own while it starts, and copy them into the kernel's map only if `start` returns. A requirement that is not registered can be handled at once: the plugin is `SKIPPED`. In `Observable.set`, compare with `Objects.equals` and loop over `List.copyOf(listeners)` so a listener can unsubscribe during the loop. In `submit`, use a `busy` flag and `finally`.
+        - |-
+          ```java
+          while (!waiting.isEmpty()) {            // first pass: only the order, so a cycle fails early
+              Plugin next = null;
+              for (Plugin candidate : waiting) {
+                  boolean ready = candidate.requires().stream().allMatch(handled::contains);
+                  boolean missing = candidate.requires().stream().anyMatch(id -> !plugins.containsKey(id));
+                  if (ready || missing) { next = candidate; break; }
+              }
+              if (next == null) throw new IllegalStateException("dependency cycle");
+              waiting.remove(next);
+              handled.add(next.id());
+              order.add(next);
           }
-          if (next == null) throw new IllegalStateException("dependency cycle");
-          waiting.remove(next);
-          handled.add(next.id());
-          order.add(next);
-      }
-      for (Plugin plugin : order) states.put(plugin.id(), run(plugin, states));   // SKIPPED, FAILED or STARTED
-      ```
+          for (Plugin plugin : order) states.put(plugin.id(), run(plugin, states));   // SKIPPED, FAILED or STARTED
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          For the kernel, think of Kahn's algorithm: repeatedly pick the first registered plugin whose requirements have all been handled. If none can be picked while plugins remain, there is a cycle; work out the whole order before starting anything. For the view model, write `Observable` first, then make the constructor subscribe to `email` and `password` with one `_update` method that recomputes the three derived observables.
+        - |-
+          Keep the services a plugin provides in a dict of its own while it starts, and copy them into the kernel's only if `start` returns. A requirement that is not registered can be handled at once: the plugin is skipped. When an observable changes, loop over a copy of the listeners, so that a listener can unsubscribe during the loop. In the submit, use a busy flag, recompute, and clear it in `finally`.
+        - |-
+          ```python
+          def _order(self) -> list[Plugin]:
+              """Works the whole order out first, so a cycle is reported before anything starts."""
+              waiting, order = list(self._plugins.values()), []
+              handled: set[str] = set()
+              while waiting:
+                  for plugin in waiting:
+                      if handled.issuperset(plugin.requires) or not self._plugins.keys() >= set(plugin.requires):
+                          break
+                  else:
+                      raise RuntimeError(f"dependency cycle among {[plugin.id for plugin in waiting]}")
+                  waiting.remove(plugin)
+                  handled.add(plugin.id)
+                  order.append(plugin)
+              return order
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          For the kernel, think of Kahn's algorithm: repeatedly pick the first registered plugin whose requirements have all been handled. If none can be picked while plugins remain, there is a cycle; work out the whole order before starting anything. For the view model, write `Observable` first, then make the constructor subscribe to `email` and `password` with one `#update` method that recomputes the three derived observables.
+        - |-
+          Keep the services a plugin provides in a map of its own while it starts, and copy them into the kernel's only if `start` returns. A requirement that is not registered can be handled at once: the plugin is skipped. When an observable changes, loop over a copy of the listeners, so that a listener can unsubscribe during the loop. In the submit, use a busy flag, recompute, and clear it in `finally`.
+        - |-
+          ```ts
+          /** Works the whole order out first, so a cycle is reported before anything starts. */
+          #order(): Plugin[] {
+            const waiting = [...this.#plugins.values()];
+            const handled = new Set<string>();
+            const order: Plugin[] = [];
+            while (waiting.length > 0) {
+              const next = waiting.findIndex(
+                ({ requires }) => requires.every((id) => handled.has(id)) || requires.some((id) => !this.#plugins.has(id)),
+              );
+              if (next < 0) throw new Error(`dependency cycle among ${waiting.map(({ id }) => id).join(", ")}`);
+              for (const plugin of waiting.splice(next, 1)) {
+                handled.add(plugin.id);
+                order.push(plugin);
+              }
+            }
+            return order;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          For the kernel, think of Kahn's algorithm: repeatedly pick the first registered plugin whose requirements have all been handled. If none can be picked while plugins remain, there is a cycle; work out the whole order before starting anything. For the view model, write `Observable` first, then make the constructor subscribe to `Email` and `Password` with one `Update` method that recomputes the three derived observables.
+        - |-
+          Keep the services a plugin provides in a dictionary of its own while it starts, and copy them into the kernel's only if `Start` returns. A requirement that is not registered can be handled at once: the plugin is skipped. When an observable changes, loop over a copy of the listeners, so that a listener can unsubscribe during the loop. In the submit, use a busy flag, recompute, and clear it in `finally`.
+        - |-
+          ```csharp
+          /// <summary>Works the whole order out first, so a cycle is reported before anything starts.</summary>
+          private List<IPlugin> Order()
+          {
+              var waiting = plugins.Values.ToList();
+              var handled = new HashSet<string>();
+              var order = new List<IPlugin>();
+              while (waiting.Count > 0)
+              {
+                  var next = waiting.Find(plugin =>
+                          plugin.Requires.All(handled.Contains) || plugin.Requires.Any(id => !plugins.ContainsKey(id)))
+                      ?? throw new InvalidOperationException($"dependency cycle among {string.Join(", ", waiting.Select(p => p.Id))}");
+                  waiting.Remove(next);
+                  handled.Add(next.Id);
+                  order.Add(next);
+              }
+
+              return order;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          For the kernel, think of Kahn's algorithm: repeatedly pick the first registered plugin whose requirements have all been handled. If none can be picked while plugins remain, there is a cycle; work out the whole order before starting anything. For the view model, write `Observable` first, then make the constructor subscribe to `Email` and `Password` with one `update` method that recomputes the three derived observables.
+        - |-
+          Keep the services a plugin provides in a map of its own while it starts, and copy them into the kernel's only if `Start` returns no error. A requirement that is not registered can be handled at once: the plugin is skipped. When an observable changes, loop over a copy of the listeners, so that a listener can unsubscribe during the loop. In the submit, use a busy flag, recompute, and clear it in a `defer`.
+        - |-
+          ```go
+          // order works the whole order out first, so a cycle is reported before anything starts.
+          func (k *Kernel) order() ([]Plugin, error) {
+          	waiting, handled := slices.Clone(k.plugins), map[string]bool{}
+          	var order []Plugin
+          	for len(waiting) > 0 {
+          		next := slices.IndexFunc(waiting, func(plugin Plugin) bool {
+          			ready := true
+          			for _, id := range plugin.Requires() {
+          				if !k.has(id) {
+          					return true
+          				}
+          				ready = ready && handled[id]
+          			}
+          			return ready
+          		})
+          		if next < 0 {
+          			return nil, fmt.Errorf("dependency cycle among %d plugins, %s first", len(waiting), waiting[0].ID())
+          		}
+          		handled[waiting[next].ID()] = true
+          		order = append(order, waiting[next])
+          		waiting = slices.Delete(waiting, next, next+1)
+          	}
+          	return order, nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -46,7 +178,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: pipes
     title: "Pipes and Filters"
