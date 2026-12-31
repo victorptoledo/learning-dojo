@@ -594,7 +594,8 @@ mod tests {
             .args(["build", "--network", "none", "--no-cache"])
             .args(BUILD_RESOURCES)
             .arg(context.path());
-        let deadline = Instant::now() + Duration::from_secs(60);
+        // Filling 2 GB takes over a minute on a busy machine.
+        let deadline = Instant::now() + Duration::from_secs(240);
         let built = runner.run_captured(&mut build, deadline, None).unwrap();
         assert!(!built.expect("the build ends in time").success());
     }

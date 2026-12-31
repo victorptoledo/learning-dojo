@@ -10,7 +10,7 @@ the Prepare screen builds a missing one on demand. Why Docker: [D009](adr/D009-k
   (`test name ... ok|FAILED` plus failure blocks), so `dojo-runner` has a single parser.
 - **Offline.** Every check runs with `--network none --cpus 2 --memory 1g --pids-limit 256
   --cap-drop ALL --security-opt=no-new-privileges --log-driver none`, as user `dojo` (uid 10001),
-  killed after the kata's `timeout_secs`. The image's command runs under `timeout` (so every image
+  killed after the kata's `timeout_secs`. The image's command runs under `--init` and `timeout` (so every image
   needs coreutils), which ends the container a few seconds later even if the dojo is gone. Of a very
   long output only the first and last 2 MiB are kept. Libraries and tools are baked in when the image is built; tools downloaded
   from the internet are pinned by SHA-256, and so are the base images. Dependabot proposes newer
