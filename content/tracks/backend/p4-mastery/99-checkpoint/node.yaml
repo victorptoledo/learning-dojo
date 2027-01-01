@@ -16,43 +16,237 @@ covers_skills: [backend.architecture, backend.delivery, backend.leadership, back
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 240 }
-  hints:
-    - |-
-      Three independent parts. Saga: what must be on disk before each remote call so that another run can carry on, and what makes repeating that call harmless? Migration: which code writes the old column, and which rows have no new value yet? Rollout: what makes the answer for one user the same on every request?
-    - |-
-      `CheckoutSaga`: save a `PENDING` order with both names, save `new SagaRecord(order.getId(), request)`, then one private `run(saga)` used by `start`, `resume` and `resumeStuck` (`findByStepIn` the four unfinished steps). No `@Transactional` on it. Compensation: refund when `failedAt` is `SHIPPING`, release when it is `SHIPPING` or `CHARGING`, then cancel the order and move to `COMPENSATED`. `LegacyCheckout`: pass `request.customerName()` for both columns. `OrderBackfill`: ids where `customer is null order by id` with `PageRequest.of(0, batchSize)`, then a `@Modifying` update of those ids that keeps `and o.customer is null`. `Rollout`: allow list first, then `bucket < percent`.
-    - |-
-      ```java
-      private CheckoutResult run(SagaRecord saga) {
-          while (!saga.getStep().finished()) {
-              try {
-                  switch (saga.getStep()) {
-                      case RESERVING -> { inventory.reserve(saga.getId(), saga.getSku(), saga.getQuantity()); save(saga, SagaStep.CHARGING); }
-                      case CHARGING -> { payments.charge(saga.getId(), saga.getTotalCents()); save(saga, SagaStep.SHIPPING); }
-                      case SHIPPING -> { shipping.schedule(saga.getId(), saga.getAddress()); /* confirm the order */ save(saga, SagaStep.DONE); }
-                      case COMPENSATING -> compensate(saga);
-                      default -> throw new IllegalStateException();
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 240 }
+      hints:
+        - |-
+          Three independent parts. Saga: what must be on disk before each remote call so that another run can carry on, and what makes repeating that call harmless? Migration: which code writes the old column, and which rows have no new value yet? Rollout: what makes the answer for one user the same on every request?
+        - |-
+          `CheckoutSaga`: save a `PENDING` order with both names, save `new SagaRecord(order.getId(), request)`, then one private `run(saga)` used by `start`, `resume` and `resumeStuck` (`findByStepIn` the four unfinished steps). No `@Transactional` on it. Compensation: refund when `failedAt` is `SHIPPING`, release when it is `SHIPPING` or `CHARGING`, then cancel the order and move to `COMPENSATED`. `LegacyCheckout`: pass `request.customerName()` for both columns. `OrderBackfill`: ids where `customer is null order by id` with `PageRequest.of(0, batchSize)`, then a `@Modifying` update of those ids that keeps `and o.customer is null`. `Rollout`: allow list first, then `bucket < percent`.
+        - |-
+          ```java
+          private CheckoutResult run(SagaRecord saga) {
+              while (!saga.getStep().finished()) {
+                  try {
+                      switch (saga.getStep()) {
+                          case RESERVING -> { inventory.reserve(saga.getId(), saga.getSku(), saga.getQuantity()); save(saga, SagaStep.CHARGING); }
+                          case CHARGING -> { payments.charge(saga.getId(), saga.getTotalCents()); save(saga, SagaStep.SHIPPING); }
+                          case SHIPPING -> { shipping.schedule(saga.getId(), saga.getAddress()); /* confirm the order */ save(saga, SagaStep.DONE); }
+                          case COMPENSATING -> compensate(saga);
+                          default -> throw new IllegalStateException();
+                      }
+                  } catch (StepFailedException failure) {
+                      saga.fail(failure.getMessage());
+                      sagas.save(saga);
                   }
-              } catch (StepFailedException failure) {
-                  saga.fail(failure.getMessage());
-                  sagas.save(saga);
               }
+              ShopOrder order = orders.findById(saga.getOrderId()).orElseThrow();
+              return new CheckoutResult(order.getId(), order.getStatus(), order.getReason(), "saga");
           }
-          ShopOrder order = orders.findById(saga.getOrderId()).orElseThrow();
-          return new CheckoutResult(order.getId(), order.getStatus(), order.getReason(), "saga");
-      }
 
-      static int bucket(String flag, String user) {
-          CRC32 crc = new CRC32();
-          crc.update((flag + ":" + user).getBytes(StandardCharsets.UTF_8));
-          return (int) (crc.getValue() % 100);
-      }
-      ```
+          static int bucket(String flag, String user) {
+              CRC32 crc = new CRC32();
+              crc.update((flag + ":" + user).getBytes(StandardCharsets.UTF_8));
+              return (int) (crc.getValue() % 100);
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Three independent parts. Saga: what must be on disk before each remote call so that another run can carry on, and what makes repeating that call harmless? Migration: which code writes the old column, and which rows have no new value yet? Rollout: what makes the answer for one user the same on every request?
+        - |-
+          The saga: add a `PENDING` order with both names, add the saga, then one private function runs it, and the three public ones share it. It has one case for each unfinished step: call the service, then save the next step; only the last one also confirms the order. Compensation: refund when the step that failed is shipping, release when it is shipping or charging, then cancel the order, and only then save `COMPENSATED`. The legacy checkout passes the same name for both columns. The backfill chooses ids where the new column is missing, ordered, limited, and changes only those. The rollout asks the allow list first, then compares the bucket.
+        - |-
+          ```python
+          def enabled(self, flag: str, user: str) -> bool:
+              """The same user always gets the same answer."""
+              rule = self._flags.get(flag)
+              if rule is None:
+                  return False
+              bucket = zlib.crc32(f"{flag}:{user}".encode()) % 100
+              return user in rule.allow or bucket < rule.percent
+
+          def _run(self, saga: Saga) -> CheckoutResult:
+              # Each save stands on its own, so a crash leaves the last saved step.
+              while not saga.step.finished:
+                  try:
+                      saga = saga.move_to(self._run_step(saga))
+                  except StepFailed as refusal:
+                      saga = saga.fail(str(refusal))
+                  self._sagas.save(saga)
+              order = self._orders.find(saga.order_id)
+              assert order is not None
+              return CheckoutResult(
+                  order_id=order.id, status=order.status, reason=order.reason, path="saga"
+              )
+
+          def _run_step(self, saga: Saga) -> SagaStep:
+              """Runs the current step and gives the next one."""
+              match saga.step:
+                  case SagaStep.RESERVING:
+                      self._inventory.reserve(saga.id, saga.request.sku, saga.request.quantity)
+                      return SagaStep.CHARGING
+                  # ... one case for each of the other steps
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Three independent parts. Saga: what must be on disk before each remote call so that another run can carry on, and what makes repeating that call harmless? Migration: which code writes the old column, and which rows have no new value yet? Rollout: what makes the answer for one user the same on every request?
+        - |-
+          The saga: add a `PENDING` order with both names, add the saga, then one private function runs it, and the three public ones share it. It has one case for each unfinished step: call the service, then save the next step; only the last one also confirms the order. Compensation: refund when the step that failed is shipping, release when it is shipping or charging, then cancel the order, and only then save `COMPENSATED`. The legacy checkout passes the same name for both columns. The backfill chooses ids where the new column is missing, ordered, limited, and changes only those. The rollout asks the allow list first, then compares the bucket.
+        - |-
+          ```ts
+          /** The same user always gets the same answer. */
+          enabled(flag: string, user: string): boolean {
+            const rule = this.flags.get(flag);
+            if (!rule) return false;
+            const bucket = crc32(`${flag}:${user}`) % 100; // a string is read as UTF-8
+            return rule.allow.has(user) || bucket < rule.percent;
+          }
+
+          async #run(saga: Saga): Promise<CheckoutResult> {
+            // Each save stands on its own, so a crash leaves the last saved step.
+            while (!isFinished(saga)) {
+              try {
+                saga = moveTo(saga, await this.#runStep(saga));
+              } catch (error) {
+                if (!(error instanceof StepFailed)) throw error;
+                saga = fail(saga, error.message);
+              }
+              this.sagas.save(saga);
+            }
+            const order = this.orders.find(saga.orderId);
+            if (!order) throw new Error(`no order ${saga.orderId}`);
+            return { orderId: order.id, status: order.status, reason: order.reason, path: "saga" };
+          }
+
+          /** Runs the current step and gives the next one. */
+          async #runStep({ id, orderId, request, step, failedAt, reason }: Saga): Promise<SagaStep> {
+            switch (step) {
+              case "RESERVING":
+                await this.inventory.reserve(id, request.sku, request.quantity);
+                return "CHARGING";
+              // ... one case for each of the other steps
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Three independent parts. Saga: what must be on disk before each remote call so that another run can carry on, and what makes repeating that call harmless? Migration: which code writes the old column, and which rows have no new value yet? Rollout: what makes the answer for one user the same on every request?
+        - |-
+          The saga: add a `PENDING` order with both names, add the saga, then one private function runs it, and the three public ones share it. It has one case for each unfinished step: call the service, then save the next step; only the last one also confirms the order. Compensation: refund when the step that failed is shipping, release when it is shipping or charging, then cancel the order, and only then save `COMPENSATED`. The legacy checkout passes the same name for both columns. The backfill chooses ids where the new column is missing, ordered, limited, and changes only those. The rollout asks the allow list first, then compares the bucket.
+        - |-
+          ```csharp
+          /// <summary>The same user always gets the same answer.</summary>
+          public bool Enabled(string flag, string user)
+          {
+              if (flags.Get(flag) is not { } rule)
+              {
+                  return false;
+              }
+
+              var bucket = Crc32.Of(Encoding.UTF8.GetBytes($"{flag}:{user}")) % 100;
+              return rule.Allow.Contains(user) || bucket < rule.Percent;
+          }
+
+          private async Task<CheckoutResult> RunAsync(Saga saga)
+          {
+              // Each save stands on its own, so a crash leaves the last saved step.
+              while (!saga.IsFinished)
+              {
+                  try
+                  {
+                      saga = saga.MoveTo(await RunStepAsync(saga));
+                  }
+                  catch (StepFailedException refusal)
+                  {
+                      saga = saga.Fail(refusal.Message);
+                  }
+
+                  sagas.Save(saga);
+              }
+
+              var order = orders.Find(saga.OrderId)!;
+              return new CheckoutResult(order.Id, order.Status, order.Reason, "saga");
+          }
+
+          /// <summary>Runs the current step and gives the next one.</summary>
+          private async Task<SagaStep> RunStepAsync(Saga saga)
+          {
+              switch (saga.Step)
+              {
+                  case SagaStep.Reserving:
+                      await inventory.ReserveAsync(saga.Id, saga.Request.Sku, saga.Request.Quantity);
+                      return SagaStep.Charging;
+                  // ... one case for each of the other steps
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Three independent parts. Saga: what must be on disk before each remote call so that another run can carry on, and what makes repeating that call harmless? Migration: which code writes the old column, and which rows have no new value yet? Rollout: what makes the answer for one user the same on every request?
+        - |-
+          The saga: add a `PENDING` order with both names, add the saga, then one private function runs it, and the three public ones share it. It has one case for each unfinished step: call the service, then save the next step; only the last one also confirms the order. Compensation: refund when the step that failed is shipping, release when it is shipping or charging, then cancel the order, and only then save `COMPENSATED`. The legacy checkout passes the same name for both columns. The backfill chooses ids where the new column is missing, ordered, limited, and changes only those. The rollout asks the allow list first, then compares the bucket.
+        - |-
+          ```go
+          // Enabled always gives the same user the same answer.
+          func (r *Rollout) Enabled(flag, user string) bool {
+          	rule, ok := r.flags.Get(flag)
+          	if !ok {
+          		return false
+          	}
+          	bucket := crc32.ChecksumIEEE([]byte(flag+":"+user)) % 100
+          	return slices.Contains(rule.Allow, user) || int(bucket) < rule.Percent
+          }
+
+          func (c *CheckoutSaga) run(ctx context.Context, saga Saga) (CheckoutResult, error) {
+          	// Each save stands on its own, so a crash leaves the last saved step.
+          	for !saga.Finished() {
+          		next, err := c.runStep(ctx, saga)
+          		if refusal, ok := errors.AsType[*StepFailedError](err); ok {
+          			saga = saga.Fail(refusal.Reason)
+          		} else if err != nil {
+          			return CheckoutResult{}, err
+          		} else {
+          			saga = saga.MoveTo(next)
+          		}
+          		c.sagas.Save(saga)
+          	}
+          	order, _ := c.orders.Find(saga.OrderID)
+          	return CheckoutResult{order.ID, order.Status, order.Reason, "saga"}, nil
+          }
+
+          // runStep runs the current step and returns the next one.
+          func (c *CheckoutSaga) runStep(ctx context.Context, saga Saga) (SagaStep, error) {
+          	switch saga.Step {
+          	case Reserving:
+          		return Charging, c.inventory.Reserve(ctx, saga.ID, saga.Request.SKU, saga.Request.Quantity)
+          	// ... one case for each of the other steps
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -61,7 +255,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: what-falls-over
     title: "What Falls Over?"

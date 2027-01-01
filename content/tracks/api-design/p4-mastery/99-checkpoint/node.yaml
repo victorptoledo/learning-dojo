@@ -15,30 +15,167 @@ covers_skills: [api-design.production, api-design.governance, api-design.version
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Read each incident as "what design rule was missing?". INC-1: the wire format is a contract, so the representation must not follow a refactoring; the domain already has `amountCents`, `LocalDate` and `Instant`, and Jackson writes them right if you stop converting them. INC-2: every collection has a default and a maximum size, and a keyset cursor (the last id, encoded) instead of "everything". INC-3: a catch-all `@ExceptionHandler(Exception.class)` that logs and says nothing. INC-4: look invoices up by id **and** tenant. INC-5 and INC-6: remember a successful payment by tenant and `Idempotency-Key`, and let failures leave the key free.
-    - |-
-      Put the ownership check in one place, `Invoice owned(String tenant, long id)`, and use it in `GET` and in the payment, so that a 404 for someone else's invoice cannot differ from a 404 for a missing one. For pages, ask the store for `limit + 1` invoices after the cursor's id: the extra one tells you there is a next page, and the cursor encodes the id of the **last invoice you return**. `ServletUriComponentsBuilder.fromCurrentRequest().replaceQueryParam("cursor", next)` builds the `Link`.
-    - |-
-      ```java
-      String scoped = tenant + "\n" + key;
-      String fingerprint = invoiceId + ":" + request.amountCents();
-      Stored stored = byKey.get(scoped);
-      if (stored != null) {
-          if (!stored.fingerprint().equals(fingerprint)) {
-              throw new KeyReusedException();                 // 422
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Read each incident as "what design rule was missing?". INC-1: the wire format is a contract, so the representation must not follow a refactoring; the domain already has `amountCents`, `LocalDate` and `Instant`, and Jackson writes them right if you stop converting them. INC-2: every collection has a default and a maximum size, and a keyset cursor (the last id, encoded) instead of "everything". INC-3: a catch-all `@ExceptionHandler(Exception.class)` that logs and says nothing. INC-4: look invoices up by id **and** tenant. INC-5 and INC-6: remember a successful payment by tenant and `Idempotency-Key`, and let failures leave the key free.
+        - |-
+          Put the ownership check in one place, `Invoice owned(String tenant, long id)`, and use it in `GET` and in the payment, so that a 404 for someone else's invoice cannot differ from a 404 for a missing one. For pages, ask the store for `limit + 1` invoices after the cursor's id: the extra one tells you there is a next page, and the cursor encodes the id of the **last invoice you return**. `ServletUriComponentsBuilder.fromCurrentRequest().replaceQueryParam("cursor", next)` builds the `Link`.
+        - |-
+          ```java
+          String scoped = tenant + "\n" + key;
+          String fingerprint = invoiceId + ":" + request.amountCents();
+          Stored stored = byKey.get(scoped);
+          if (stored != null) {
+              if (!stored.fingerprint().equals(fingerprint)) {
+                  throw new KeyReusedException();                 // 422
+              }
+              return created(stored.payment()).header("Idempotent-Replayed", "true").body(stored.payment());
           }
-          return created(stored.payment()).header("Idempotent-Replayed", "true").body(stored.payment());
-      }
-      Payment payment = charge(owned(tenant, invoiceId), request.amountCents());  // may throw: key stays free
-      byKey.put(scoped, new Stored(fingerprint, payment));
-      ```
+          Payment payment = charge(owned(tenant, invoiceId), request.amountCents());  // may throw: key stays free
+          byKey.put(scoped, new Stored(fingerprint, payment));
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Read each incident as "what design rule was missing?". INC-1: the wire format is a contract, so the representation must not follow a refactoring; the domain already has the cents, the day and the instant, and pydantic writes an `int`, a `date` and an aware `datetime` right if you stop converting them. INC-2: every collection has a default and a maximum size, and a keyset cursor (the last id, encoded) instead of "everything". INC-3: the handler for `Exception` logs everything and says nothing. INC-4: look invoices up by id **and** tenant. INC-5 and INC-6: remember a successful payment by tenant and `Idempotency-Key`, and let failures leave the key free.
+        - |-
+          Put the ownership check in one place, a function that takes the tenant and the id, and use it in `GET` and in the payment, so that a 404 for someone else's invoice cannot differ from a 404 for a missing one. For pages, ask the store for `limit + 1` invoices after the cursor's id: the extra one tells you there is a next page, and the cursor encodes the id of the **last invoice you return**. `request.url.include_query_params(cursor=following)` gives the URL for `Link`. A `threading.Lock` held from the look-up of the key until the payment is stored makes overlapping requests wait.
+        - |-
+          ```python
+          with lock:
+              payment = by_key.get((tenant, key))
+              if payment is None:
+                  # This may raise, and then the key stays free.
+                  payment = charge(owned(store, tenant, invoice_id), request.amount_cents)
+                  by_key[tenant, key] = payment
+              elif (payment.invoice_id, payment.amount_cents) != (invoice_id, request.amount_cents):
+                  raise KeyReused
+              else:
+                  response.headers["Idempotent-Replayed"] = "true"
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Read each incident as "what design rule was missing?". INC-1: the wire format is a contract, so the representation must not follow a refactoring; the domain already has the cents, the day and the instant: send the cents and the day as they are, and the instant with `toISOString()`. INC-2: every collection has a default and a maximum size, and a keyset cursor (the last id, encoded) instead of "everything". INC-3: the last return of `toProblem` logs everything and says nothing. INC-4: look invoices up by id **and** tenant. INC-5 and INC-6: remember a successful payment by tenant and `Idempotency-Key`, and let failures leave the key free.
+        - |-
+          Put the ownership check in one place, a function that takes the tenant and the id, and use it in `GET` and in the payment, so that a 404 for someone else's invoice cannot differ from a 404 for a missing one. For pages, ask the store for `limit + 1` invoices after the cursor's id: the extra one tells you there is a next page, and the cursor encodes the id of the **last invoice you return**. A copy of `request.url` with `searchParams.set("cursor", next)` gives the URL for `Link`. Every `await` lets another request in. Chain each payment on a promise of the one before, so that the look-up of the key, the charge and the store of the payment are not interrupted.
+        - |-
+          ```ts
+          /** One payment at a time: each waits for the one before, whether it succeeds or fails. */
+          pay(order: PaymentOrder): Promise<Reply> {
+            const reply = this.#last.then(() => this.#payNow(order));
+            this.#last = reply.catch(() => {});
+            return reply;
+          }
+
+          async #payNow({ tenant, invoiceId, key, amountCents }: PaymentOrder): Promise<Reply> {
+            const scoped = JSON.stringify([tenant, key]);
+            const known = this.#byKey.get(scoped);
+            if (known && (String(known.invoiceId) !== invoiceId || known.amountCents !== amountCents)) {
+              const detail = "this Idempotency-Key was already used for a different payment";
+              throw new ClientMistake(422, "idempotency-key-reused", "Idempotency key reused", detail);
+            }
+            // The charge may throw, and then the key stays free.
+            const payment = known ?? (await this.#charge(ownedInvoice(this.#store, tenant, invoiceId), amountCents));
+            this.#byKey.set(scoped, payment);
+            const location = { Location: `/invoices/${invoiceId}/payments/${payment.id}` };
+            return { status: 201, headers: known ? { ...location, "Idempotent-Replayed": "true" } : location, body: payment };
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Read each incident as "what design rule was missing?". INC-1: the wire format is a contract, so the representation must not follow a refactoring; the domain already has the cents, the day and the instant. `DateOnly` is written right as it is, but a `DateTimeOffset` is written with `+00:00`: the contract ends in `Z`, so format it yourself. INC-2: every collection has a default and a maximum size, and a keyset cursor (the last id, encoded) instead of "everything". INC-3: the default case of the handler logs everything and says nothing. INC-4: look invoices up by id **and** tenant. INC-5 and INC-6: remember a successful payment by tenant and `Idempotency-Key`, and let failures leave the key free.
+        - |-
+          Put the ownership check in one place, a function that takes the tenant and the id, and use it in `GET` and in the payment, so that a 404 for someone else's invoice cannot differ from a 404 for a missing one. For pages, ask the store for `limit + 1` invoices after the cursor's id: the extra one tells you there is a next page, and the cursor encodes the id of the **last invoice you return**. `UriHelper.BuildAbsolute` with a `QueryString.Create(...)` gives the URL for `Link`. A `SemaphoreSlim(1, 1)` held from the look-up of the key until the payment is stored makes overlapping requests wait.
+        - |-
+          ```csharp
+          public async Task<(Payment Payment, bool Replayed)> PayAsync(
+              string tenant, string key, long invoiceId, long amountCents)
+          {
+              await turn.WaitAsync();
+              try
+              {
+                  if (!byKey.TryGetValue((tenant, key), out var known))
+                  {
+                      // This may throw, and then the key stays free.
+                      var payment = await ChargeAsync(store.Owned(tenant, invoiceId), amountCents);
+                      byKey[(tenant, key)] = payment;
+                      return (payment, false);
+                  }
+
+                  return (known.InvoiceId, known.AmountCents) == (invoiceId, amountCents)
+                      ? (known, true)
+                      : throw new ClientMistakeException(
+                          422, "idempotency-key-reused", "Idempotency key reused",
+                          "this Idempotency-Key was already used for a different payment");
+              }
+              finally
+              {
+                  turn.Release();
+              }
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Read each incident as "what design rule was missing?". INC-1: the wire format is a contract, so the representation must not follow a refactoring; the domain already has the cents, the day and the instant, and `encoding/json` writes an `int64`, a `Day` and a UTC `time.Time` right if you stop converting them. INC-2: every collection has a default and a maximum size, and a keyset cursor (the last id, encoded) instead of "everything". INC-3: the default case of `writeError` logs everything and says nothing. INC-4: look invoices up by id **and** tenant. INC-5 and INC-6: remember a successful payment by tenant and `Idempotency-Key`, and let failures leave the key free.
+        - |-
+          Put the ownership check in one place, a function that takes the tenant and the id, and use it in `GET` and in the payment, so that a 404 for someone else's invoice cannot differ from a 404 for a missing one. For pages, ask the store for `limit + 1` invoices after the cursor's id: the extra one tells you there is a next page, and the cursor encodes the id of the **last invoice you return**. A copy of `r.URL.Query()` with `Set("cursor", next)` gives the URL for `Link`. A `sync.Mutex` held from the look-up of the key until the payment is stored makes overlapping requests wait.
+        - |-
+          ```go
+          func (a *paymentAPI) payOnce(key idempotencyKey, invoiceID string, amountCents int64) (p payment, replayed bool, err error) {
+          	a.mu.Lock()
+          	defer a.mu.Unlock()
+          	if known, ok := a.byKey[key]; ok {
+          		if strconv.FormatInt(known.InvoiceID, 10) != invoiceID || known.AmountCents != amountCents {
+          			detail := "this Idempotency-Key was already used for a different payment"
+          			return payment{}, false, problemError{
+          				http.StatusUnprocessableEntity, "idempotency-key-reused", "Idempotency key reused", detail,
+          			}
+          		}
+          		return known, true, nil
+          	}
+          	invoice, err := ownedInvoice(a.store, key.tenant, invoiceID)
+          	if err != nil {
+          		return payment{}, false, err
+          	}
+          	paid, err := a.charge(invoice, amountCents)
+          	if err != nil {
+          		return payment{}, false, err // the key stays free
+          	}
+          	a.byKey[key] = paid
+          	return paid, false, nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -47,7 +184,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the grading tests.
+    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: who-still-calls
     title: "Who Still Calls?"

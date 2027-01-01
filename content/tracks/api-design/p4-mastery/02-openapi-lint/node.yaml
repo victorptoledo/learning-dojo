@@ -12,30 +12,124 @@ estimated_minutes: 75
 xp: 350
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      The rules belong to four levels of the document: the root (version, contact), each path (its text), each operation (id, parameters, body, security, responses), and the component schemas. Walk the document once, level by level, and let each level add findings with the pointer it knows. What does an operation need from its parent levels? (The path text, the path item's parameters, the root security.)
-    - |-
-      Write two helpers first: `map(Object)` returns a `Map<String, Object>` with keys turned into strings (empty when the value is not a map) and `list(Object)` an empty list when absent; they remove every null check and the numeric `404` keys. `escape(token)` replaces `~` with `~0`, then `/` with `~1`. Keep a `Set<String>` of operation ids seen so far: `add` returns false for a duplicate. Sort at the end with `Comparator.comparing(Finding::pointer).thenComparing(Finding::rule).thenComparing(Finding::message)`.
-    - |-
-      ```java
-      Matcher template = Pattern.compile("\\{([^}]+)}").matcher(path);
-      while (template.find()) {
-          String name = template.group(1);
-          boolean declared = parameters.stream().map(Linter::map).anyMatch(parameter ->
-                  name.equals(parameter.get("name")) && "path".equals(parameter.get("in"))
-                          && Boolean.TRUE.equals(parameter.get("required")));
-          if (!declared) {
-              findings.add(new Finding("path-params-defined", pointer,
-                      "path parameter " + name + " is not declared as a required path parameter"));
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          The rules belong to four levels of the document: the root (version, contact), each path (its text), each operation (id, parameters, body, security, responses), and the component schemas. Walk the document once, level by level, and let each level add findings with the pointer it knows. What does an operation need from its parent levels? (The path text, the path item's parameters, the root security.)
+        - |-
+          Write two helpers first: `map(Object)` returns a `Map<String, Object>` with keys turned into strings (empty when the value is not a map) and `list(Object)` an empty list when absent; they remove every null check and the numeric `404` keys. `escape(token)` replaces `~` with `~0`, then `/` with `~1`. Keep a `Set<String>` of operation ids seen so far: `add` returns false for a duplicate. Sort at the end with `Comparator.comparing(Finding::pointer).thenComparing(Finding::rule).thenComparing(Finding::message)`.
+        - |-
+          ```java
+          Matcher template = Pattern.compile("\\{([^}]+)}").matcher(path);
+          while (template.find()) {
+              String name = template.group(1);
+              boolean declared = parameters.stream().map(Linter::map).anyMatch(parameter ->
+                      name.equals(parameter.get("name")) && "path".equals(parameter.get("in"))
+                              && Boolean.TRUE.equals(parameter.get("required")));
+              if (!declared) {
+                  findings.add(new Finding("path-params-defined", pointer,
+                          "path parameter " + name + " is not declared as a required path parameter"));
+              }
           }
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          The rules belong to four levels of the document: the root (version, contact), each path (its text), each operation (id, parameters, body, security, responses), and the component schemas. Walk the document once, level by level, and let each level add findings with the pointer it knows. What does an operation need from its parent levels? (The path text, the path item's parameters, the root security.)
+        - |-
+          Write one helper first: it escapes a token by replacing `~` with `~0`, **then** `/` with `~1`. Keep a set of the operation ids seen so far; an id that is already there is a duplicate. A regular expression with `re.fullmatch` checks a segment, a property or a version, and `re.findall(r"\{([^}]+)\}", path)` gives the names in a path. Collect the findings in any order, and sort once at the end with the key `(pointer, rule, message)`.
+        - |-
+          ```python
+          def _check_parameters(path: str, pointer: str, parameters: list[Json]) -> Iterator[Finding]:
+              declared = {
+                  parameter.get("name")
+                  for parameter in parameters
+                  if parameter.get("in") == "path" and parameter.get("required") is True
+              }
+              for name in re.findall(r"\{([^}]+)\}", path):
+                  if name not in declared:
+                      message = f"path parameter {name} is not declared as a required path parameter"
+                      yield Finding("path-params-defined", pointer, message)
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          The rules belong to four levels of the document: the root (version, contact), each path (its text), each operation (id, parameters, body, security, responses), and the component schemas. Walk the document once, level by level, and let each level add findings with the pointer it knows. What does an operation need from its parent levels? (The path text, the path item's parameters, the root security.)
+        - |-
+          Write one helper first: it escapes a token by replacing `~` with `~0`, **then** `/` with `~1`. Keep a set of the operation ids seen so far; an id that is already there is a duplicate. A regular expression with `^` and `$` checks a segment, a property or a version, and `path.matchAll(/\{([^}]+)\}/g)` gives the names in a path. Collect the findings in any order, and sort once at the end with a function that compares pointer, then rule, then message.
+        - |-
+          ```ts
+          function* checkParameters(path: string, pointer: string, parameters: readonly Parameter[]): Generator<Finding> {
+            for (const [, name] of path.matchAll(/\{([^}]+)\}/g)) {
+              const declared = parameters.some(
+                (parameter) => parameter.name === name && parameter.in === "path" && parameter.required === true,
+              );
+              if (!declared) {
+                const message = `path parameter ${name} is not declared as a required path parameter`;
+                yield { rule: "path-params-defined", pointer, message };
+              }
+            }
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          The rules belong to four levels of the document: the root (version, contact), each path (its text), each operation (id, parameters, body, security, responses), and the component schemas. Walk the document once, level by level, and let each level add findings with the pointer it knows. What does an operation need from its parent levels? (The path text, the path item's parameters, the root security.)
+        - |-
+          Write one helper first: it escapes a token by replacing `~` with `~0`, **then** `/` with `~1`. Keep a set of the operation ids seen so far; an id that is already there is a duplicate. A `Regex` with `^` and `$` checks a segment, a property or a version, and `Regex.Matches(path, @"\{([^}]+)\}")` gives the names in a path. Collect the findings in any order, and sort once at the end with `OrderBy` and `ThenBy`, and `StringComparer.Ordinal`.
+        - |-
+          ```csharp
+          private static IEnumerable<Finding> CheckParameters(string path, string pointer, List<Parameter> parameters) =>
+              from template in Template().Matches(path)
+              let name = template.Groups[1].Value
+              where !parameters.Contains(new Parameter(name, "path", true))
+              select new Finding(
+                  "path-params-defined", pointer, $"path parameter {name} is not declared as a required path parameter");
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          The rules belong to four levels of the document: the root (version, contact), each path (its text), each operation (id, parameters, body, security, responses), and the component schemas. Walk the document once, level by level, and let each level add findings with the pointer it knows. What does an operation need from its parent levels? (The path text, the path item's parameters, the root security.)
+        - |-
+          Write one helper first: it escapes a token by replacing `~` with `~0`, **then** `/` with `~1`. Keep a set of the operation ids seen so far; an id that is already there is a duplicate. A `regexp` with `^` and `$` checks a segment, a property or a version, and `FindAllStringSubmatch` with `\{([^}]+)\}` gives the names in a path. Collect the findings in any order, and sort once at the end with `slices.SortFunc` and `cmp.Or`.
+        - |-
+          ```go
+          func (l *linter) checkParameters(path, pointer string, parameters []parameter) {
+          	for _, match := range template.FindAllStringSubmatch(path, -1) {
+          		if name := match[1]; !slices.Contains(parameters, parameter{Name: name, In: "path", Required: true}) {
+          			l.report("path-params-defined", pointer,
+          				"path parameter %s is not declared as a required path parameter", name)
+          		}
+          	}
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -44,7 +138,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, JUnit 6 and SnakeYAML that runs the grading tests.
+    why: The container with JDK 25, JUnit 6 and SnakeYAML that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: honest-examples
     title: "Honest Examples"

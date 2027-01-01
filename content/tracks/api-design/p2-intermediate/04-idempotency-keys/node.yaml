@@ -12,34 +12,150 @@ estimated_minutes: 60
 xp: 300
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      For every request, the layer must answer one question before anything else: "have I seen this client's key before, and if so, in which state?" There are four answers: never, expired, still running, finished. What must happen in each, and what if the stored request is not the same as this one?
-    - |-
-      Keep a `ConcurrentHashMap<String, Slot>` keyed by `client + "\n" + key`, where a `Slot` holds the fingerprint (`operation + "\n" + request`), the time of first use, and the stored answer (null while running). `putIfAbsent` a new slot: if it returns null you own the key and run the action; otherwise check expiry (remove and retry), then the fingerprint (422), then the answer (null → 409, else replay with the extra header).
-    - |-
-      ```java
-      private ResponseEntity<?> run(String id, Slot mine, Supplier<ResponseEntity<?>> action) {
-          ResponseEntity<?> response;
-          try {
-              response = action.get();
-          } catch (RuntimeException e) {
-              slots.remove(id, mine);
-              throw e;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          For every request, the layer must answer one question before anything else: "have I seen this client's key before, and if so, in which state?" There are four answers: never, expired, still running, finished. What must happen in each, and what if the stored request is not the same as this one?
+        - |-
+          Keep a `ConcurrentHashMap<String, Slot>` keyed by `client + "\n" + key`, where a `Slot` holds the fingerprint (`operation + "\n" + request`), the time of first use, and the stored answer (null while running). `putIfAbsent` a new slot: if it returns null you own the key and run the action; otherwise check expiry (remove and retry), then the fingerprint (422), then the answer (null → 409, else replay with the extra header).
+        - |-
+          ```java
+          private ResponseEntity<?> run(String id, Slot mine, Supplier<ResponseEntity<?>> action) {
+              ResponseEntity<?> response;
+              try {
+                  response = action.get();
+              } catch (RuntimeException e) {
+                  slots.remove(id, mine);
+                  throw e;
+              }
+              if (response.getStatusCode().is5xxServerError()) {
+                  slots.remove(id, mine);
+              } else {
+                  slots.replace(id, mine, mine.done(response));
+              }
+              return response;
           }
-          if (response.getStatusCode().is5xxServerError()) {
-              slots.remove(id, mine);
-          } else {
-              slots.replace(id, mine, mine.done(response));
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          For every request, the layer must answer one question before anything else: "have I seen this client's key before, and if so, in which state?" There are four answers: never, expired, still running, finished. What must happen in each, and what if the stored request is not the same as this one?
+        - |-
+          Keep a dict keyed by `(client, key)`, whose values hold the fingerprint (`(operation, request)`), the time of first use, and the stored reply (`None` while running). Under the lock: if there is no entry, or it expired, put yours, and you own the key. Outside the lock, the owner runs the action; the others check the fingerprint (422) and then the reply (`None` is 409, else replay it with the extra header).
+        - |-
+          ```python
+          def _run(self, id: tuple[str, str], mine: _Slot, action: Callable[[], Reply]) -> Reply:
+              try:
+                  reply = action()
+              except BaseException:
+                  self._forget(id, mine)  # nothing happened: let the client retry
+                  raise
+              if reply.status >= 500:
+                  self._forget(id, mine)
+              else:
+                  mine.reply = reply
+              return reply
+
+          def _forget(self, id: tuple[str, str], mine: _Slot) -> None:
+              with self._lock:
+                  if self._slots.get(id) is mine:
+                      del self._slots[id]
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          For every request, the layer must answer one question before anything else: "have I seen this client's key before, and if so, in which state?" There are four answers: never, expired, still running, finished. What must happen in each, and what if the stored request is not the same as this one?
+        - |-
+          Keep a `Map` keyed by `JSON.stringify([client, key])`, whose values hold the fingerprint (`JSON.stringify([operation, request])`), the time of first use, and the stored reply (absent while running). If there is no entry, or it expired, set yours before the first `await`, and you own the key: run the action. Otherwise check the fingerprint (422) and then the reply (absent is 409, else replay it with the extra header).
+        - |-
+          ```ts
+          async #run(id: string, mine: Slot, action: () => Promise<Reply>): Promise<Reply> {
+            this.#slots.set(id, mine); // before the first await: no other request can get in between
+            try {
+              const reply = await action();
+              if (reply.status < 500) mine.reply = reply;
+              return reply;
+            } finally {
+              // It threw or answered 5xx, so nothing happened: let the client retry.
+              if (!mine.reply && this.#slots.get(id) === mine) this.#slots.delete(id);
+            }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          For every request, the layer must answer one question before anything else: "have I seen this client's key before, and if so, in which state?" There are four answers: never, expired, still running, finished. What must happen in each, and what if the stored request is not the same as this one?
+        - |-
+          Keep a `ConcurrentDictionary` keyed by `(client, key)`, whose values hold the fingerprint (`(operation, request)`), the time of first use, and the stored reply (null while running). `GetOrAdd` your entry: if you get it back, you own the key and run the action. Otherwise check expiry (remove it and try again), then the fingerprint (422), then the reply (null is 409, else replay it with the extra header).
+        - |-
+          ```csharp
+          private async Task<Reply> RunAsync((string, string) id, Slot mine, Func<Task<Reply>> action)
+          {
+              try
+              {
+                  var reply = await action();
+                  mine.Reply = reply.Status < 500 ? reply : null;
+                  return reply;
+              }
+              finally
+              {
+                  if (mine.Reply is null)
+                  {
+                      // It threw or answered 5xx, so nothing happened: let the client retry.
+                      slots.TryRemove(KeyValuePair.Create(id, mine));
+                  }
+              }
           }
-          return response;
-      }
-      ```
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          For every request, the layer must answer one question before anything else: "have I seen this client's key before, and if so, in which state?" There are four answers: never, expired, still running, finished. What must happen in each, and what if the stored request is not the same as this one?
+        - |-
+          Keep a map keyed by a struct of client and key, whose values hold the fingerprint (a struct of operation and request), the time of first use, and the stored reply (nil while running). Under the mutex: if there is no entry, or it expired, put yours, and you own the key. Outside the mutex, the owner runs the action. For the others, check the fingerprint (422) and then the reply (nil is 409, else replay it with the extra header).
+        - |-
+          ```go
+          func (i *Idempotency) run(id slotID, mine *slot, action func() (Reply, error)) (reply Reply, err error) {
+          	happened := false
+          	defer func() { // also when the action panics
+          		i.mu.Lock()
+          		defer i.mu.Unlock()
+          		if happened {
+          			mine.reply = &reply
+          		} else if i.slots[id] == mine {
+          			delete(i.slots, id) // nothing happened: let the client retry
+          		}
+          	}()
+          	reply, err = action()
+          	happened = err == nil && reply.Status < 500
+          	return reply, err
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -48,7 +164,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the grading tests.
+    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: merge-patch
     title: "Merge Patch"

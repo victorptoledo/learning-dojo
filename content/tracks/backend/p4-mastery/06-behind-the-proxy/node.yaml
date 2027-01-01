@@ -12,28 +12,174 @@ estimated_minutes: 60
 xp: 350
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Start with `Cidr`: an IPv4 address is a 32-bit number (`a << 24 | b << 16 | c << 8 | d`, kept in a `long` so it stays positive), and a network is that number with its host bits cleared. With `contains`, the trust checks of `Forwarding` become one line. For `Settings`, read each variable into a local, add a message to a list instead of throwing, and throw once at the end.
-    - |-
-      The mask of a prefix is `(0xFFFFFFFFL << (32 - prefix)) & 0xFFFFFFFFL`, and 0 for a /0. `X-Forwarded-For` is appended to by each proxy, so the right end is the most trustworthy: build the list `values + remoteAddr`, walk it backwards, and stop at the first address no trusted network contains. Collect header values by comparing names with `equalsIgnoreCase`.
-    - |-
-      ```java
-      static String redact(String url) {
-          int scheme = url.indexOf("://");
-          int at = url.indexOf('@', scheme + 3);
-          int colon = url.indexOf(':', scheme + 3);
-          if (scheme < 0 || at < 0 || colon < 0 || colon > at) {
-              return url;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Start with `Cidr`: an IPv4 address is a 32-bit number (`a << 24 | b << 16 | c << 8 | d`, kept in a `long` so it stays positive), and a network is that number with its host bits cleared. With `contains`, the trust checks of `Forwarding` become one line. For `Settings`, read each variable into a local, add a message to a list instead of throwing, and throw once at the end.
+        - |-
+          The mask of a prefix is `(0xFFFFFFFFL << (32 - prefix)) & 0xFFFFFFFFL`, and 0 for a /0. `X-Forwarded-For` is appended to by each proxy, so the right end is the most trustworthy: build the list `values + remoteAddr`, walk it backwards, and stop at the first address no trusted network contains. Collect header values by comparing names with `equalsIgnoreCase`.
+        - |-
+          ```java
+          static String redact(String url) {
+              int scheme = url.indexOf("://");
+              int at = url.indexOf('@', scheme + 3);
+              int colon = url.indexOf(':', scheme + 3);
+              if (scheme < 0 || at < 0 || colon < 0 || colon > at) {
+                  return url;
+              }
+              return url.substring(0, colon + 1) + "***" + url.substring(at);
           }
-          return url.substring(0, colon + 1) + "***" + url.substring(at);
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Start with the networks: an IPv4 address is a 32-bit number, and a network is that number with its host bits cleared. With them, the trust checks of the third part become one line. For the settings, read each variable into a local, add a message to a list instead of failing, and fail once at the end.
+        - |-
+          `X-Forwarded-For` is appended to by each proxy, so the right end is the most trustworthy: build the list of its values plus the remote address, walk it backwards, and stop at the first address that no trusted network contains. One helper that returns every value of a header (all lines, split at commas, trimmed, without the empty ones) serves all four headers. To hide the password, find the part between the first `:` after `://` and the **last** `@` before the next `/`.
+        - |-
+          ```python
+          def __repr__(self) -> str:
+              # [^/]* is greedy: it goes on to the last @ before the path.
+              url = re.sub(r"(://[^:/@]*:)[^/]*@", r"\1***@", self.database_url)
+              return f"Settings(port={self.port}, database_url={url!r}, ...)"
+
+          def resolve(
+              remote_addr: str, headers: Iterable[tuple[str, str]], trusted: Sequence[IPv4Network]
+          ) -> ClientInfo:
+              """The client, believing the X-Forwarded headers only when they come from a trusted proxy."""
+              values: dict[str, list[str]] = {}
+              for name, line in headers:
+                  values.setdefault(name.lower(), []).extend(split_values(line))
+
+              def last(name: str) -> str | None:
+                  return values[name][-1] if values.get(name) else None
+
+              if not is_trusted(remote_addr, trusted):
+                  return ClientInfo(remote_addr, "http", last("host"))
+
+              # ... then walk X-Forwarded-For plus remote_addr from the right
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Start with the networks: an IPv4 address is a 32-bit number, and a network is that number with its host bits cleared. With them, the trust checks of the third part become one line. For the settings, read each variable into a local, add a message to a list instead of failing, and fail once at the end.
+        - |-
+          `X-Forwarded-For` is appended to by each proxy, so the right end is the most trustworthy: build the list of its values plus the remote address, walk it backwards, and stop at the first address that no trusted network contains. One helper that returns every value of a header (all lines, split at commas, trimmed, without the empty ones) serves all four headers. To hide the password, find the part between the first `:` after `://` and the **last** `@` before the next `/`.
+        - |-
+          ```ts
+          /** Without the database password, so that it is safe to log. */
+          toString(): string {
+            // [^/]* is greedy: it goes on to the last @ before the path.
+            const url = this.databaseUrl.replace(/(:\/\/[^:/@]*:)[^/]*@/, "$1***@");
+            return `Settings(port=${this.port}, databaseUrl=${url}, logLevel=${this.logLevel})`;
+          }
+
+          /** What console.log shows. */
+          [inspect.custom](): string {
+            return this.toString();
+          }
+
+          /** Who sent a request, believing the X-Forwarded headers only when they come from a trusted proxy. */
+          export function resolve(remoteAddr: string, headers: Headers, trusted: readonly Cidr[]): ClientInfo {
+            const isTrusted = (ip: string) => trusted.some((network) => network.contains(ip));
+            const last = (name: string) => splitValues(headers.get(name)).at(-1);
+
+            const host = last("Host") ?? null;
+            if (!isTrusted(remoteAddr)) return { ip: remoteAddr, scheme: "http", host };
+
+            // ... then walk X-Forwarded-For plus remoteAddr from the right
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Start with the networks: an IPv4 address is a 32-bit number, and a network is that number with its host bits cleared. With them, the trust checks of the third part become one line. For the settings, read each variable into a local, add a message to a list instead of failing, and fail once at the end.
+        - |-
+          `X-Forwarded-For` is appended to by each proxy, so the right end is the most trustworthy: build the list of its values plus the remote address, walk it backwards, and stop at the first address that no trusted network contains. One helper that returns every value of a header (all lines, split at commas, trimmed, without the empty ones) serves all four headers. To hide the password, find the part between the first `:` after `://` and the **last** `@` before the next `/`.
+        - |-
+          ```csharp
+          /// <summary>Without the database password, so that it is safe to log.</summary>
+          public override string ToString() =>
+              $"Settings {{ Port = {Port}, DatabaseUrl = {Password.Replace(DatabaseUrl, "$1***@")}, LogLevel = {LogLevel} }}";
+
+          /// <summary>[^/]* is greedy: it goes on to the last @ before the path.</summary>
+          [GeneratedRegex("(://[^:/@]*:)[^/]*@")]
+          private static partial Regex Password { get; }
+
+          /// <summary>The client, believing the X-Forwarded headers only when they come from a trusted proxy.</summary>
+          public static ClientInfo Resolve(
+              string remoteAddr, IEnumerable<KeyValuePair<string, string>> headers, IReadOnlyList<IPNetwork> trusted)
+          {
+              var values = headers
+                  .SelectMany(header => Values(header.Value), (header, value) => (header.Key, Value: value))
+                  .ToLookup(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
+              var host = values["Host"].LastOrDefault();
+              if (!Networks.Contain(trusted, remoteAddr))
+              {
+                  return new ClientInfo(remoteAddr, "http", host);
+              }
+
+
+              // ... then walk X-Forwarded-For plus remoteAddr from the right
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Start with the networks: an IPv4 address is a 32-bit number, and a network is that number with its host bits cleared. With them, the trust checks of the third part become one line. For the settings, read each variable into a local, add a message to a list instead of failing, and fail once at the end.
+        - |-
+          `X-Forwarded-For` is appended to by each proxy, so the right end is the most trustworthy: build the list of its values plus the remote address, walk it backwards, and stop at the first address that no trusted network contains. One helper that returns every value of a header (all lines, split at commas, trimmed, without the empty ones) serves all four headers. To hide the password, find the part between the first `:` after `://` and the **last** `@` before the next `/`.
+        - |-
+          ```go
+          // String shows the settings without the database password, so that they are safe to log.
+          func (s Settings) String() string {
+          	url := password.ReplaceAllString(s.DatabaseURL, "${1}***@")
+          	return fmt.Sprintf("{port=%d database=%s level=%s grace=%s}", s.Port, url, s.LogLevel, s.ShutdownGrace)
+          }
+
+          // Resolve returns the client of a request, and believes the X-Forwarded headers only when they come
+          // from a trusted proxy.
+          func Resolve(r *http.Request, trusted []netip.Prefix) ClientInfo {
+          	remote, _, err := net.SplitHostPort(r.RemoteAddr)
+          	if err != nil {
+          		remote = r.RemoteAddr
+          	}
+          	client := ClientInfo{IP: remote, Scheme: "http", Host: r.Host}
+          	if !Trusted(trusted, remote) {
+          		return client
+          	}
+
+          	// ... then walk X-Forwarded-For plus the remote address from the right
+          	return client
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -42,7 +188,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: which-location
     title: "Which Location?"

@@ -63,7 +63,7 @@ DECISIONS = {
     "D083": (["prompt-engineering", "ai-engineer", "computer-science", "frontend", "api-design", "software-architect", "full-stack", "design-patterns"], "First sidequest (N1) of the eight tracks that had none; themes that repeated a kata were swapped ([rule](../adr/D083-sidequests-never-repeat-a-kata.md))."),
     "D084": (["backend", "data-engineer", "prompt-engineering", "computer-science", "design-patterns", "api-design", "software-architect", "ai-engineer", "full-stack"], "Backend completed and one N2 per track; themes that repeated katas were swapped."),
     "D094": (["observability"], "Observability is its own platform track; the two DevOps lessons stay as the introduction. Python katas build the mechanisms (registry, propagation, tail sampling), `dojo-devops` checks the configuration with promtool and amtool, and no kata needs a running backend."),
-    "D079": (["design-patterns", "system-design", "datastructures-and-algorithms", "software-architect"], "Every kata and checkpoint comes in five languages ([ADR](../adr/D079-katas-in-several-languages.md))."),
+    "D079": (["design-patterns", "system-design", "datastructures-and-algorithms", "software-architect", "api-design", "backend"], "Every kata and checkpoint comes in five languages ([ADR](../adr/D079-katas-in-several-languages.md))."),
     "D029": (["rust"], "Pilot of practice katas: one per kata and checkpoint ([ADR](../adr/D029-practice-katas-on-request.md))."),
 }
 

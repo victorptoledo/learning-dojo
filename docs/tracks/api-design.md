@@ -1,10 +1,10 @@
 # API Design
 
-Design HTTP APIs that clients can trust: HTTP semantics and status codes, resources and URLs, problem details (RFC 9457), pagination, versioning without breaking clients, idempotency keys, ETags and conditional requests, API keys and OAuth scopes, rate limits, OpenAPI as a contract, gRPC and GraphQL trade-offs, webhooks and API governance. Practised as Spring Boot katas checked with MockMvc.
+Design HTTP APIs that clients can trust: HTTP semantics and status codes, resources and URLs, problem details (RFC 9457), pagination, versioning without breaking clients, idempotency keys, ETags and conditional requests, API keys and OAuth scopes, rate limits, OpenAPI as a contract, gRPC and GraphQL trade-offs, webhooks and API governance. Every kata comes in Java (Spring Boot), Python (FastAPI), TypeScript (node:http), C# (ASP.NET Core) and Go (net/http).
 
 - **Id:** `api-design` · **Archetype:** `concept` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
 - **Size:** 5 phases, 30 nodes (18 lessons, 8 katas, 4 checkpoints), 7,300 XP; 0 nodes marked `reviewed`
-- **Runner images:** `dojo-java` ([catalogue](../runner-images.md))
+- **Runner images:** `dojo-dotnet`, `dojo-go`, `dojo-java`, `dojo-node`, `dojo-python` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/api-design/`](../../content/tracks/api-design/)
 
 ## Phases
@@ -45,6 +45,7 @@ Design HTTP APIs that clients can trust: HTTP semantics and status codes, resour
 Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D051** Checkpoints 3 and 4 without new phases: an exports API and the incidents of a billing API.
+- **D079** Every kata and checkpoint comes in five languages ([ADR](../adr/D079-katas-in-several-languages.md)).
 - **D083** First sidequest (N1) of the eight tracks that had none; themes that repeated a kata were swapped ([rule](../adr/D083-sidequests-never-repeat-a-kata.md)).
 - **D084** Backend completed and one N2 per track; themes that repeated katas were swapped.
 

@@ -13,34 +13,182 @@ estimated_minutes: 60
 xp: 300
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 120 }
-  hints:
-    - |-
-      For `Rbac`, compute each role's effective permissions once in the constructor and keep the roles on the current path to detect a cycle. For `RelationGraph`, write `check` as a recursive function: direct tuples first, then usersets, then the schema's rewrites. For the redactor, build a new `LinkedHashMap` field by field.
-    - |-
-      A cycle check needs the path, not just the roles already finished: push before recursing and pop after. In `check`, a subject containing `#` is a userset: split it into object and relation and recurse. Keep a `visited` set of `object#relation` pairs per check so cycles return false instead of overflowing the stack. `viewer` recurses into `editor` and into `viewer` of each subject of `object#parent`.
-    - |-
-      ```java
-      private boolean check(String object, String relation, String user, Set<String> visited) {
-          if (!visited.add(object + "#" + relation)) return false;
-          for (String subject : subjects.getOrDefault(object + "#" + relation, Set.of())) {
-              if (subject.equals(user)) return true;
-              int hash = subject.indexOf('#');
-              if (hash > 0 && check(subject.substring(0, hash), subject.substring(hash + 1), user, visited)) return true;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 120 }
+      hints:
+        - |-
+          For `Rbac`, compute each role's effective permissions once in the constructor and keep the roles on the current path to detect a cycle. For `RelationGraph`, write `check` as a recursive function: direct tuples first, then usersets, then the schema's rewrites. For the redactor, build a new `LinkedHashMap` field by field.
+        - |-
+          A cycle check needs the path, not just the roles already finished: push before recursing and pop after. In `check`, a subject containing `#` is a userset: split it into object and relation and recurse. Keep a `visited` set of `object#relation` pairs per check so cycles return false instead of overflowing the stack. `viewer` recurses into `editor` and into `viewer` of each subject of `object#parent`.
+        - |-
+          ```java
+          private boolean check(String object, String relation, String user, Set<String> visited) {
+              if (!visited.add(object + "#" + relation)) return false;
+              for (String subject : subjects.getOrDefault(object + "#" + relation, Set.of())) {
+                  if (subject.equals(user)) return true;
+                  int hash = subject.indexOf('#');
+                  if (hash > 0 && check(subject.substring(0, hash), subject.substring(hash + 1), user, visited)) return true;
+              }
+              return switch (relation) {
+                  case "editor" -> check(object, "owner", user, visited);
+                  case "viewer" -> check(object, "editor", user, visited)
+                          || subjects.getOrDefault(object + "#parent", Set.of()).stream()
+                                  .anyMatch(parent -> check(parent, "viewer", user, visited));
+                  default -> false;
+              };
           }
-          return switch (relation) {
-              case "editor" -> check(object, "owner", user, visited);
-              case "viewer" -> check(object, "editor", user, visited)
-                      || subjects.getOrDefault(object + "#parent", Set.of()).stream()
-                              .anyMatch(parent -> check(parent, "viewer", user, visited));
-              default -> false;
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          For the roles, compute each role's effective permissions once, when the object is created, and keep the roles on the current path to detect a cycle. For the graph, write the check as a recursive function: direct tuples first, then usersets, then the schema's rewrites. For the redaction, build a new dict field by field.
+        - |-
+          A cycle check needs the path, not just the roles already finished: pass the path plus the current role to each recursive call. In the graph's check, a subject containing `#` is a userset: split it into object and relation and recurse. Keep a set of visited pairs of object and relation per check, so cycles return false instead of recursing forever. `viewer` recurses into `editor` of the same object, and into `viewer` of each subject of the object's `parent`.
+        - |-
+          ```python
+          def _check(
+              self, object: str, relation: str, user: str, visited: set[tuple[str, str]]
+          ) -> bool:
+              if (object, relation) in visited:
+                  return False
+              visited.add((object, relation))
+              subjects = self._subjects.get((object, relation), set())
+              if user in subjects:
+                  return True
+              # (object, relation) pairs whose users have this relation too.
+              sources = [tuple(subject.split("#", 1)) for subject in subjects if "#" in subject]
+              if relation == "editor":
+                  sources.append((object, "owner"))
+              elif relation == "viewer":
+                  sources.append((object, "editor"))
+                  sources += [(parent, "viewer") for parent in self._subjects.get((object, "parent"), ())]
+              return any(self._check(*source, user, visited) for source in sources)
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          For the roles, compute each role's effective permissions once, when the object is created, and keep the roles on the current path to detect a cycle. For the graph, write the check as a recursive function: direct tuples first, then usersets, then the schema's rewrites. For the redaction, build a new object field by field.
+        - |-
+          A cycle check needs the path, not just the roles already finished: pass the path plus the current role to each recursive call. In the graph's check, a subject containing `#` is a userset: split it into object and relation and recurse. Keep a set of visited pairs of object and relation per check, so cycles return false instead of recursing forever. `viewer` recurses into `editor` of the same object, and into `viewer` of each subject of the object's `parent`.
+        - |-
+          ```ts
+          #check(userset: string, user: string, visited: Set<string>): boolean {
+            if (visited.has(userset)) return false;
+            visited.add(userset);
+            const subjects = this.#subjects.get(userset) ?? new Set();
+            if (subjects.has(user)) return true;
+            return [...subjects, ...this.#rewrites(userset)].some(
+              (subject) => subject.includes("#") && this.#check(subject, user, visited),
+            );
+          }
+
+          /** The usersets that have this relation because of the schema. */
+          #rewrites(userset: string): string[] {
+            const [object = "", relation] = userset.split("#");
+            if (relation === "editor") return [`${object}#owner`];
+            if (relation !== "viewer") return [];
+            const parents = this.#subjects.get(`${object}#parent`) ?? new Set();
+            return [`${object}#editor`, ...[...parents].map((parent) => `${parent}#viewer`)];
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          For the roles, compute each role's effective permissions once, when the object is created, and keep the roles on the current path to detect a cycle. For the graph, write the check as a recursive function: direct tuples first, then usersets, then the schema's rewrites. For the redaction, build a new dictionary field by field.
+        - |-
+          A cycle check needs the path, not just the roles already finished: pass the path plus the current role to each recursive call. In the graph's check, a subject containing `#` is a userset: split it into object and relation and recurse. Keep a set of visited pairs of object and relation per check, so cycles return false instead of recursing forever. `viewer` recurses into `editor` of the same object, and into `viewer` of each subject of the object's `parent`.
+        - |-
+          ```csharp
+          private bool Check((string Object, string Relation) userset, string user, HashSet<(string, string)> visited)
+          {
+              if (!visited.Add(userset))
+              {
+                  return false;
+              }
+
+              var direct = subjects.GetValueOrDefault(userset) ?? [];
+              return direct.Contains(user)
+                  || direct.Where(subject => subject.Contains('#'))
+                      .Select(subject => subject.Split('#', 2))
+                      .Select(parts => (parts[0], parts[1]))
+                      .Concat(Rewrites(userset.Object, userset.Relation))
+                      .Any(source => Check(source, user, visited));
+          }
+
+          /// <summary>The usersets that have this relation because of the schema.</summary>
+          private IEnumerable<(string, string)> Rewrites(string @object, string relation) => relation switch
+          {
+              "editor" => [(@object, "owner")],
+              "viewer" =>
+              [
+                  (@object, "editor"),
+                  .. (subjects.GetValueOrDefault((@object, "parent")) ?? []).Select(parent => (parent, "viewer")),
+              ],
+              _ => [],
           };
-      }
-      ```
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          For the roles, compute each role's effective permissions once, when the object is created, and keep the roles on the current path to detect a cycle. For the graph, write the check as a recursive function: direct tuples first, then usersets, then the schema's rewrites. For the redaction, build a new map field by field.
+        - |-
+          A cycle check needs the path, not just the roles already finished: pass the path plus the current role to each recursive call. In the graph's check, a subject containing `#` is a userset: split it into object and relation and recurse. Keep a set of visited pairs of object and relation per check, so cycles return false instead of recursing forever. `viewer` recurses into `editor` of the same object, and into `viewer` of each subject of the object's `parent`.
+        - |-
+          ```go
+          func (g *RelationGraph) check(set userset, user string, visited map[userset]bool) bool {
+          	if visited[set] {
+          		return false
+          	}
+          	visited[set] = true
+          	if g.subjects[set][user] {
+          		return true
+          	}
+          	for subject := range g.subjects[set] {
+          		object, relation, ok := strings.Cut(subject, "#")
+          		if ok && g.check(userset{object, relation}, user, visited) {
+          			return true
+          		}
+          	}
+          	switch set.relation {
+          	case "editor":
+          		return g.check(userset{set.object, "owner"}, user, visited)
+          	case "viewer":
+          		if g.check(userset{set.object, "editor"}, user, visited) {
+          			return true
+          		}
+          		for parent := range g.subjects[userset{set.object, "parent"}] {
+          			if g.check(userset{parent, "viewer"}, user, visited) {
+          				return true
+          			}
+          		}
+          	}
+          	return false
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -49,7 +197,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: deny-wins
     title: "Deny Wins"

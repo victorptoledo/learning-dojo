@@ -1,10 +1,10 @@
 # Backend Developer
 
-The backend role from the ground up: HTTP, API design, SQL, authentication, caching, messaging, reliability, security, scale and architecture, practised in Java and Spring Boot. Take the Java and Spring Boot tracks first.
+The backend role from the ground up: HTTP, API design, SQL, authentication, caching, messaging, reliability, security, scale and architecture, practised in Java (Spring Boot), Python (FastAPI), TypeScript (Node.js), C# (ASP.NET Core) or Go. Take the track of your language first.
 
 - **Id:** `backend` · **Archetype:** `role` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
 - **Size:** 5 phases, 31 nodes (17 lessons, 10 katas, 4 checkpoints), 9,150 XP; 0 nodes marked `reviewed`
-- **Runner images:** `dojo-java` ([catalogue](../runner-images.md))
+- **Runner images:** `dojo-dotnet`, `dojo-go`, `dojo-java`, `dojo-node`, `dojo-python` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/backend/`](../../content/tracks/backend/)
 
 ## Phases
@@ -46,6 +46,7 @@ Choices made for this track. The maintainer keeps the full text, in Portuguese, 
 
 - **D020** Java, Spring Boot and Backend tracks; Java 25, Spring Boot 4, katas on `dojo-java` (runner side in [D020](../adr/D020-java-runner-image.md)).
 - **D056** Checkpoints 3 and 4 without new phases: a hardened statements API and checkout leaving the monolith.
+- **D079** Every kata and checkpoint comes in five languages ([ADR](../adr/D079-katas-in-several-languages.md)).
 - **D081** The URL shortener in production is Backend N4, across three images (Go service, Docker image, Kubernetes manifests).
 - **D084** Backend completed and one N2 per track; themes that repeated katas were swapped.
 

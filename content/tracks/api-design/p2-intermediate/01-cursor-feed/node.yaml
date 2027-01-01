@@ -12,29 +12,140 @@ estimated_minutes: 60
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      An offset says "skip the first N", and N means something else as soon as an event is added. What could the second request say instead, that stays true however many events arrive? Which two fields of the last event you returned identify its position in newest-first order, even when two events share a time?
-    - |-
-      A `record Cursor(Instant occurredAt, long id, String type)` with `encode()` (join the fields and a version with `|`, then base64url) and a static `decode(text, expectedType)` that throws `InvalidCursorException` for anything it cannot parse or for a different type. An event comes after the cursor when its time is earlier, or equal with a smaller id. Filter, keep those after the cursor, sort with `Comparator.comparing(Event::occurredAt).thenComparingLong(Event::id).reversed()`, and take `limit + 1`.
-    - |-
-      ```java
-      Cursor after = cursor == null ? null : Cursor.decode(cursor, type);
-      List<Event> window = store.all().stream()
-              .filter(event -> type == null || event.type().equals(type))
-              .filter(event -> after == null || after.isBefore(event))
-              .sorted(NEWEST_FIRST)
-              .limit(limit + 1L)
-              .toList();
-      boolean more = window.size() > limit;
-      List<Event> data = more ? window.subList(0, limit) : window;
-      String next = more ? Cursor.after(data.getLast(), type).encode() : null;
-      ```
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          An offset says "skip the first N", and N means something else as soon as an event is added. What could the second request say instead, that stays true however many events arrive? Which two fields of the last event you returned identify its position in newest-first order, even when two events share a time?
+        - |-
+          A `record Cursor(Instant occurredAt, long id, String type)` with `encode()` (join the fields and a version with `|`, then base64url) and a static `decode(text, expectedType)` that throws `InvalidCursorException` for anything it cannot parse or for a different type. An event comes after the cursor when its time is earlier, or equal with a smaller id. Filter, keep those after the cursor, sort with `Comparator.comparing(Event::occurredAt).thenComparingLong(Event::id).reversed()`, and take `limit + 1`.
+        - |-
+          ```java
+          Cursor after = cursor == null ? null : Cursor.decode(cursor, type);
+          List<Event> window = store.all().stream()
+                  .filter(event -> type == null || event.type().equals(type))
+                  .filter(event -> after == null || after.isBefore(event))
+                  .sorted(NEWEST_FIRST)
+                  .limit(limit + 1L)
+                  .toList();
+          boolean more = window.size() > limit;
+          List<Event> data = more ? window.subList(0, limit) : window;
+          String next = more ? Cursor.after(data.getLast(), type).encode() : null;
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          An offset says "skip the first N", and N means something else as soon as an event is added. What could the second request say instead, that stays true however many events arrive? Which two fields of the last event you returned identify its position in newest-first order, even when two events share a time?
+        - |-
+          A frozen dataclass `Cursor` with `occurred_at`, `id` and `type`, an `encode()` (join the fields and a version with `❘`, then base64url) and a class method `decode(text, expected_type)` that raises `InvalidCursor` for anything it cannot parse or for a different type. Python compares tuples field by field, so `(event.occurred_at, event.id)` is a sort key, and an event comes after the cursor when its key is smaller. Filter, keep those after the cursor, sort with `reverse=True`, and take `limit + 1`.
+        - |-
+          ```python
+          after = None if cursor is None else Cursor.decode(cursor, type)
+          matching = [
+              event
+              for event in store.all()
+              if type in (None, event.type)
+              and (after is None or _position(event) < (after.occurred_at, after.id))
+          ]
+          # One more than asked tells whether another page exists.
+          window = heapq.nlargest(limit + 1, matching, key=_position)
+          data = window[:limit]
+          if len(window) <= limit:
+              return FeedPage(data=data, next_cursor=None)
+          next_cursor = Cursor.after(data[-1], type).encode()
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          An offset says "skip the first N", and N means something else as soon as an event is added. What could the second request say instead, that stays true however many events arrive? Which two fields of the last event you returned identify its position in newest-first order, even when two events share a time?
+        - |-
+          An interface `Cursor` with `occurredAt`, `id` and `type`, a function that encodes it (join the fields and a version with `❘`, then base64url) and one that decodes it for an expected type and throws `InvalidCursor` for anything that does not match its pattern, or for a different type. One comparison function, by time and then by id, both descending, does two jobs: it sorts the events, and it tells which ones come after the cursor. Filter, sort, and take `limit + 1`.
+        - |-
+          ```ts
+          const after = cursor === null ? null : decodeCursor(cursor, type);
+          const window = store
+            .all()
+            .filter((event) => type === null || event.type === type)
+            .filter((event) => after === null || newestFirst(after, event) < 0)
+            .sort(newestFirst)
+            .slice(0, limit + 1); // one more than asked tells whether another page exists
+          const data = window.slice(0, limit);
+          const last = data.at(-1);
+          if (window.length <= limit || !last) return { status: 200, body: { data, nextCursor: null } };
+          const nextCursor = encodeCursor({ ...last, type });
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          An offset says "skip the first N", and N means something else as soon as an event is added. What could the second request say instead, that stays true however many events arrive? Which two fields of the last event you returned identify its position in newest-first order, even when two events share a time?
+        - |-
+          A record `Cursor(DateTimeOffset OccurredAt, long Id, string? Type)` with `Encode()` (join the fields and a version with `❘`, then base64url) and a static `Decode(text, expectedType)` that throws `InvalidCursorException` for anything it cannot parse or for a different type. An event comes after the cursor when its time is earlier, or equal with a smaller id. Filter, keep those after the cursor, `OrderByDescending(...)`, `ThenByDescending(...)`, and `Take(limit + 1)`.
+        - |-
+          ```csharp
+          var after = cursor is null ? null : Cursor.Decode(cursor, type);
+          var window = store.All()
+              .Where(e => type is null || e.Type == type)
+              .Where(e => after is null || after.IsBefore(e))
+              .OrderByDescending(e => e.OccurredAt)
+              .ThenByDescending(e => e.Id)
+              .Take(limit + 1) // one more than asked tells whether another page exists
+              .ToList();
+          var data = window.Take(limit).ToList();
+          var next = window.Count > limit ? new Cursor(data[^1].OccurredAt, data[^1].Id, type).Encode() : null;
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          An offset says "skip the first N", and N means something else as soon as an event is added. What could the second request say instead, that stays true however many events arrive? Which two fields of the last event you returned identify its position in newest-first order, even when two events share a time?
+        - |-
+          A struct `cursor` with the time, the ID and the type, an `encode` method (join the fields and a version with `❘`, then base64url) and a function that decodes it for an expected type and returns `ErrInvalidCursor` for anything it cannot parse or for a different type. One comparison function, by time and then by ID, both descending, does two jobs: it sorts the events, and it tells which ones come after the cursor. Filter, sort, and take `limit + 1`, if there are that many.
+        - |-
+          ```go
+          events := slices.DeleteFunc(store.All(), func(event Event) bool {
+          	return eventType != "" && event.Type != eventType
+          })
+          if query.Has("cursor") {
+          	after, err := decodeCursor(query.Get("cursor"), eventType)
+          	if err != nil {
+          		return feedPage{}, err
+          	}
+          	events = slices.DeleteFunc(events, func(event Event) bool {
+          		return newestFirst(positionOf(event), after.position) <= 0
+          	})
+          }
+          slices.SortFunc(events, func(a, b Event) int { return newestFirst(positionOf(a), positionOf(b)) })
+          if len(events) <= limit {
+          	return feedPage{Data: events}, nil
+          }
+          next := cursor{positionOf(events[limit-1]), eventType}.encode()
+          return feedPage{events[:limit], &next}, nil
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -43,7 +154,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the grading tests.
+    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: follow-the-links
     title: "Follow the Links"

@@ -15,33 +15,157 @@ covers_skills: [api-design.rest-maturity, api-design.naming-urls, api-design.sta
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Split the collection request into steps that each can fail on their own: validate the parameters, filter, sort, cut out one page, then describe where the neighbouring pages are. Which steps produce a 400, and which parameter should each 400 name? Why must the sort end with a unique key?
-    - |-
-      Keep a `Map<String, Comparator<Order>>` of sortable fields; for each comma-separated key, look it up (unknown → `InvalidParameterException("sort", ...)`), reverse it on a leading `-`, and chain with `thenComparing`; finish with `id`. A page is `skip((page - 1) * size).limit(size)`. For links, `ServletUriComponentsBuilder.fromCurrentRequest().replaceQueryParam("page", n).toUriString()` keeps every other parameter. The cancellation is `@PostMapping("/{id}/cancellation")` returning `store.cancel(id)`.
-    - |-
-      ```java
-      private static String links(int page, int totalPages) {
-          List<String> links = new ArrayList<>();
-          int last = Math.max(totalPages, 1);
-          links.add(link(1, "first"));
-          if (page > 1) links.add(link(Math.min(page - 1, last), "prev"));
-          if (page < totalPages) links.add(link(page + 1, "next"));
-          links.add(link(last, "last"));
-          return String.join(", ", links);
-      }
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Split the collection request into steps that each can fail on their own: validate the parameters, filter, sort, cut out one page, then describe where the neighbouring pages are. Which steps produce a 400, and which parameter should each 400 name? Why must the sort end with a unique key?
+        - |-
+          Keep a `Map<String, Comparator<Order>>` of sortable fields; for each comma-separated key, look it up (unknown → `InvalidParameterException("sort", ...)`), reverse it on a leading `-`, and chain with `thenComparing`; finish with `id`. A page is `skip((page - 1) * size).limit(size)`. For links, `ServletUriComponentsBuilder.fromCurrentRequest().replaceQueryParam("page", n).toUriString()` keeps every other parameter. The cancellation is `@PostMapping("/{id}/cancellation")` returning `store.cancel(id)`.
+        - |-
+          ```java
+          private static String links(int page, int totalPages) {
+              List<String> links = new ArrayList<>();
+              int last = Math.max(totalPages, 1);
+              links.add(link(1, "first"));
+              if (page > 1) links.add(link(Math.min(page - 1, last), "prev"));
+              if (page < totalPages) links.add(link(page + 1, "next"));
+              links.add(link(last, "last"));
+              return String.join(", ", links);
+          }
 
-      private static String link(int page, String rel) {
-          String url = ServletUriComponentsBuilder.fromCurrentRequest().replaceQueryParam("page", page).toUriString();
-          return "<" + url + ">; rel=\"" + rel + "\"";
-      }
-      ```
+          private static String link(int page, String rel) {
+              String url = ServletUriComponentsBuilder.fromCurrentRequest().replaceQueryParam("page", page).toUriString();
+              return "<" + url + ">; rel=\"" + rel + "\"";
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Split the collection request into steps that each can fail on their own: validate the parameters, filter, sort, cut out one page, then describe where the neighbouring pages are. Which steps produce a 400, and which parameter should each 400 name? Why must the sort end with a unique key?
+        - |-
+          Keep a dict from each sortable name to the attribute it sorts by. Python's sort is stable, so sort by `id` first and then by the requested keys from the **last** to the first, each with its own `reverse`. A page is the slice `matching[(page - 1) * size : page * size]`. For links, `request.url.include_query_params(page=n)` keeps every other parameter. The cancellation is a route of its own that returns what the store's `cancel` gives.
+        - |-
+          ```python
+          def _links(request: Request, page: int, total_pages: int) -> str:
+              last = max(total_pages, 1)
+              pages = {"first": 1}
+              if page > 1:
+                  pages["prev"] = min(page - 1, last)
+              if page < total_pages:
+                  pages["next"] = page + 1
+              pages["last"] = last
+              return ", ".join(
+                  f'<{request.url.include_query_params(page=number)}>; rel="{rel}"'
+                  for rel, number in pages.items()
+              )
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Split the collection request into steps that each can fail on their own: validate the parameters, filter, sort, cut out one page, then describe where the neighbouring pages are. Which steps produce a 400, and which parameter should each 400 name? Why must the sort end with a unique key?
+        - |-
+          Keep a `Record` of comparison functions by sortable name. Turn the sort text into a list of them (an unknown name throws `InvalidParameter`), reverse one by swapping its arguments, and let the first that is not `0` decide; `id` goes last. A page is `matching.slice((page - 1) * size, page * size)`. For links, copy the URL with `new URL(request.url)` and use `searchParams.set("page", ...)`, which keeps every other parameter. The cancellation is a route of its own that returns what the store's `cancel` gives.
+        - |-
+          ```ts
+          function links(url: URL, page: number, totalPages: number): string {
+            const last = Math.max(totalPages, 1);
+            const link = (number: number, rel: string) => {
+              const target = new URL(url);
+              target.searchParams.set("page", String(number));
+              return `<${target.href}>; rel="${rel}"`;
+            };
+            return [
+              link(1, "first"),
+              ...(page > 1 ? [link(Math.min(page - 1, last), "prev")] : []),
+              ...(page < totalPages ? [link(page + 1, "next")] : []),
+              link(last, "last"),
+            ].join(", ");
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Split the collection request into steps that each can fail on their own: validate the parameters, filter, sort, cut out one page, then describe where the neighbouring pages are. Which steps produce a 400, and which parameter should each 400 name? Why must the sort end with a unique key?
+        - |-
+          Keep a dictionary from each sortable name to a `Func<Order, IComparable>`. For each comma-separated key, look it up (unknown → `InvalidParameterException`) and chain `ThenBy` or `ThenByDescending`; finish with the id. A page is `Skip((page - 1) * size).Take(size)`. For links, `QueryHelpers.ParseQuery` and `QueryHelpers.AddQueryString` rebuild the query with another page. The cancellation is a route of its own that returns what the store's `cancel` gives.
+        - |-
+          ```csharp
+          private static string Links(HttpRequest request, int page, int totalPages)
+          {
+              var last = Math.Max(totalPages, 1);
+              List<string> links = [Link(1, "first")];
+              if (page > 1)
+              {
+                  links.Add(Link(Math.Min(page - 1, last), "prev"));
+              }
+
+              if (page < totalPages)
+              {
+                  links.Add(Link(page + 1, "next"));
+              }
+
+              links.Add(Link(last, "last"));
+              return string.Join(", ", links);
+
+              string Link(int number, string rel)
+              {
+                  var query = QueryHelpers.ParseQuery(request.QueryString.Value);
+                  query["page"] = $"{number}";
+                  var url = QueryHelpers.AddQueryString($"{request.Scheme}://{request.Host}{request.Path}", query);
+                  return $"<{url}>; rel=\"{rel}\"";
+              }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Split the collection request into steps that each can fail on their own: validate the parameters, filter, sort, cut out one page, then describe where the neighbouring pages are. Which steps produce a 400, and which parameter should each 400 name? Why must the sort end with a unique key?
+        - |-
+          Keep a map of comparison functions by sortable name. Turn the sort text into a slice of them (an unknown name returns a `ParameterError`), reverse one by swapping its arguments, and let the first that is not `0` decide (`cmp.Or`); the ID goes last. Mind the end of the slice when you cut out a page. For links, take `r.URL.Query()`, `Set("page", ...)` and `Encode()`, which keep every other parameter. The cancellation is a route of its own that returns what the store's `cancel` gives.
+        - |-
+          ```go
+          func links(r *http.Request, number, totalPages int) string {
+          	link := func(number int, rel string) string {
+          		query := r.URL.Query()
+          		query.Set("page", strconv.Itoa(number))
+          		return fmt.Sprintf(`<http://%s%s?%s>; rel="%s"`, r.Host, r.URL.Path, query.Encode(), rel)
+          	}
+          	last := max(totalPages, 1)
+          	all := []string{link(1, "first")}
+          	if number > 1 {
+          		all = append(all, link(min(number-1, last), "prev"))
+          	}
+          	if number < totalPages {
+          		all = append(all, link(number+1, "next"))
+          	}
+          	return strings.Join(append(all, link(last, "last")), ", ")
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -50,7 +174,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the grading tests.
+    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: sort-and-filter
     title: "Sort and Filter"

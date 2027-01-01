@@ -13,34 +13,154 @@ estimated_minutes: 45
 xp: 300
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Take the README's rules one at a time and, for each, write down the values on both sides of the boundary: 9 and 10 units, 0 and 1, 100 and 101, a subtotal of 4 999 and 5 000, an amount of 2 999 and 3 000. Work out the expected totals by hand before you run anything. Then look for the two subtler ones: a case where the order of coupon and GOLD changes the answer, and one where rounding differs.
-    - |-
-      Exactly 3 000 must not pay shipping; 2 999 must. A GOLD order of 5 200 with SAVE5 is 4 465 (coupon first), but 4 940 if GOLD came first, because the coupon no longer applies. A bulk line of 10 × 15 cents is 135, but 130 if each unit were rounded. A GOLD amount of 3 010 is 2 859 when rounded down, 2 860 when rounded to nearest.
-    - |-
-      ```java
-      static long total(String coupon, Tier tier, Line... lines) {
-          return PricingFactory.create().total(List.of(lines), coupon, tier);
-      }
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Take the README's rules one at a time and, for each, write down the values on both sides of the boundary: 9 and 10 units, 0 and 1, 100 and 101, a subtotal of 4 999 and 5 000, an amount of 2 999 and 3 000. Work out the expected totals by hand before you run anything. Then look for the two subtler ones: a case where the order of coupon and GOLD changes the answer, and one where rounding differs.
+        - |-
+          Exactly 3 000 must not pay shipping; 2 999 must. A GOLD order of 5 200 with SAVE5 is 4 465 (coupon first), but 4 940 if GOLD came first, because the coupon no longer applies. A bulk line of 10 × 15 cents is 135, but 130 if each unit were rounded. A GOLD amount of 3 010 is 2 859 when rounded down, 2 860 when rounded to nearest.
+        - |-
+          ```java
+          static long total(String coupon, Tier tier, Line... lines) {
+              return PricingFactory.create().total(List.of(lines), coupon, tier);
+          }
 
-      @Test
-      void the_coupon_needs_a_subtotal_of_at_least_5000() {
-          assertEquals(4_999, total("SAVE5", Tier.STANDARD, new Line("lamp", 4_999, 1)));
-          assertEquals(4_500, total("SAVE5", Tier.STANDARD, new Line("lamp", 5_000, 1)));
-      }
+          @Test
+          void the_coupon_needs_a_subtotal_of_at_least_5000() {
+              assertEquals(4_999, total("SAVE5", Tier.STANDARD, new Line("lamp", 4_999, 1)));
+              assertEquals(4_500, total("SAVE5", Tier.STANDARD, new Line("lamp", 5_000, 1)));
+          }
 
-      @Test
-      void quantities_must_be_between_1_and_100() {
-          assertThrows(IllegalArgumentException.class, () -> total(null, Tier.STANDARD, new Line("pen", 100, 0)));
-          // ... 101, and 100 is fine
-      }
-      ```
+          @Test
+          void quantities_must_be_between_1_and_100() {
+              assertThrows(IllegalArgumentException.class, () -> total(null, Tier.STANDARD, new Line("pen", 100, 0)));
+              // ... 101, and 100 is fine
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Take the README's rules one at a time and, for each, write down the values on both sides of the boundary: 9 and 10 units, 0 and 1, 100 and 101, a subtotal of 4 999 and 5 000, an amount of 2 999 and 3 000. Work out the expected totals by hand before you run anything. Then look for the two subtler ones: a case where the order of coupon and GOLD changes the answer, and one where rounding differs.
+        - |-
+          Exactly 3 000 must not pay shipping; 2 999 must. A GOLD order of 5 200 with SAVE5 is 4 465 (coupon first), but 4 940 if GOLD came first, because the coupon no longer applies. A bulk line of 10 × 15 cents is 135, but 130 if each unit were rounded. A GOLD amount of 3 010 is 2 859 when rounded down, 2 860 when rounded to nearest.
+        - |-
+          ```python
+          @pytest.mark.parametrize("quantity", [0, 101])
+          def test_quantities_outside_1_to_100_are_refused(quantity):
+              with pytest.raises(ValueError, match="quantity"):
+                  total([Line("pen", 100, quantity)], None, Tier.STANDARD)
+
+
+          def test_a_quantity_of_100_is_fine():
+              assert total([Line("pen", 100, 100)], None, Tier.STANDARD) == 9_000
+
+          @pytest.mark.parametrize(("cents", "expected"), [(4_999, 4_999), (5_000, 4_500)])
+          def test_the_coupon_needs_a_subtotal_of_at_least_5000(cents, expected):
+              assert total([Line("lamp", cents, 1)], "SAVE5", Tier.STANDARD) == expected
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Take the README's rules one at a time and, for each, write down the values on both sides of the boundary: 9 and 10 units, 0 and 1, 100 and 101, a subtotal of 4 999 and 5 000, an amount of 2 999 and 3 000. Work out the expected totals by hand before you run anything. Then look for the two subtler ones: a case where the order of coupon and GOLD changes the answer, and one where rounding differs.
+        - |-
+          Exactly 3 000 must not pay shipping; 2 999 must. A GOLD order of 5 200 with SAVE5 is 4 465 (coupon first), but 4 940 if GOLD came first, because the coupon no longer applies. A bulk line of 10 × 15 cents is 135, but 130 if each unit were rounded. A GOLD amount of 3 010 is 2 859 when rounded down, 2 860 when rounded to nearest.
+        - |-
+          ```ts
+          test("quantities must be between 1 and 100", () => {
+            assert.throws(() => total([line(100, 0)], null, "STANDARD"), RangeError);
+            assert.throws(() => total([line(100, 101)], null, "STANDARD"), RangeError);
+            assert.equal(total([line(100, 100)], null, "STANDARD"), 9_000);
+          });
+
+          test("the coupon needs a subtotal of at least 5000", () => {
+            assert.equal(total([line(4_999)], "SAVE5", "STANDARD"), 4_999);
+            assert.equal(total([line(5_000)], "SAVE5", "STANDARD"), 4_500);
+          });
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Take the README's rules one at a time and, for each, write down the values on both sides of the boundary: 9 and 10 units, 0 and 1, 100 and 101, a subtotal of 4 999 and 5 000, an amount of 2 999 and 3 000. Work out the expected totals by hand before you run anything. Then look for the two subtler ones: a case where the order of coupon and GOLD changes the answer, and one where rounding differs.
+        - |-
+          Exactly 3 000 must not pay shipping; 2 999 must. A GOLD order of 5 200 with SAVE5 is 4 465 (coupon first), but 4 940 if GOLD came first, because the coupon no longer applies. A bulk line of 10 × 15 cents is 135, but 130 if each unit were rounded. A GOLD amount of 3 010 is 2 859 when rounded down, 2 860 when rounded to nearest.
+        - |-
+          ```csharp
+          [Theory]
+          [InlineData(0)]
+          [InlineData(101)]
+          public void QuantitiesOutside1To100AreRefused(int quantity) =>
+              Assert.Throws<ArgumentException>(() => Total(null, Tier.Standard, new Line("pen", 100, quantity)));
+
+          [Fact]
+          public void AQuantityOf100IsFine() =>
+              Assert.Equal(9_000, Total(null, Tier.Standard, new Line("pen", 100, 100)));
+
+          [Theory]
+          [InlineData(4_999, 4_999)]
+          [InlineData(5_000, 4_500)]
+          public void TheCouponNeedsASubtotalOfAtLeast5000(long cents, long expected) =>
+              Assert.Equal(expected, Total("SAVE5", Tier.Standard, new Line("lamp", cents, 1)));
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Take the README's rules one at a time and, for each, write down the values on both sides of the boundary: 9 and 10 units, 0 and 1, 100 and 101, a subtotal of 4 999 and 5 000, an amount of 2 999 and 3 000. Work out the expected totals by hand before you run anything. Then look for the two subtler ones: a case where the order of coupon and GOLD changes the answer, and one where rounding differs.
+        - |-
+          Exactly 3 000 must not pay shipping; 2 999 must. A GOLD order of 5 200 with SAVE5 is 4 465 (coupon first), but 4 940 if GOLD came first, because the coupon no longer applies. A bulk line of 10 × 15 cents is 135, but 130 if each unit were rounded. A GOLD amount of 3 010 is 2 859 when rounded down, 2 860 when rounded to nearest.
+        - |-
+          ```go
+          func TestTotal(t *testing.T) {
+          	tests := []struct {
+          		name     string
+          		cents    int64
+          		quantity int
+          		coupon   string
+          		tier     pricing.Tier
+          		want     int64
+          	}{
+          		{"a small order pays shipping", 1_000, 1, "", pricing.Standard, 1_499},
+          		{"the coupon does nothing below 5000", 4_999, 1, "SAVE5", pricing.Standard, 4_999},
+          		{"the coupon works from 5000", 5_000, 1, "SAVE5", pricing.Standard, 4_500},
+
+          	}
+          	for _, test := range tests {
+          		t.Run(test.name, func(t *testing.T) {
+          			lines := []pricing.Line{{SKU: "lamp", UnitCents: test.cents, Quantity: test.quantity}}
+          			got, err := pricing.Total(lines, test.coupon, test.tier)
+          			if err != nil || got != test.want {
+          				t.Errorf("Total = %d, %v, want %d", got, err, test.want)
+          			}
+          		})
+          	}
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -49,7 +169,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: smallest-failure
     title: "The Smallest Failure"

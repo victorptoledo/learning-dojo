@@ -33,9 +33,9 @@ of your choice.
   your own git repository.
 - **Rosetta bridges.** Every lesson explains its ideas from a language you already know: Java,
   Python, JavaScript/TypeScript, C# or Go. In subjects that are not about one language (Design
-  Patterns, System Design, Data Structures & Algorithms and Software Architecture so far) the
-  katas come in those five languages too: the dojo opens the one of your bridge language, `L`
-  switches it, and solving any of them completes the kata once ([D079](docs/adr/D079-katas-in-several-languages.md)).
+  Patterns, System Design, Data Structures & Algorithms, Software Architecture, API Design and
+  Backend so far) the katas come in those five languages too: the dojo opens the one of your
+  bridge language, `L` switches it, and solving any of them completes the kata once ([D079](docs/adr/D079-katas-in-several-languages.md)).
 - **Placement test.** If you already know part of a track, a short adaptive test lets you skip
   ahead. A Belt Exam then confirms the skip.
 - **Mentoring without AI.** Kata hints that cost a little XP, practice katas on the same skills
@@ -84,16 +84,16 @@ All 32 tracks are complete, with 944 nodes (lessons, katas and checkpoints) and 
 | AWS Cloud Architecture | IAM, VPC, EC2, S3, CloudFormation, serverless, containers, security, cost | 29 | 12 | `dojo-aws` (cfn-lint, cfn-guard, IAM policy evaluator, moto; no AWS account) |
 | SQL & Relational Databases | standard SQL on PostgreSQL 19 | 30 | 12 | `dojo-sql` (a throwaway PostgreSQL 19) |
 | PostgreSQL | PostgreSQL 19 internals and operations | 27 | 11 | `dojo-sql` (other sessions opened with dblink for lock katas) |
-| System Design | building blocks of large systems | 27 | 13 | `dojo-java` |
-| Data Structures & Algorithms | structures, techniques, interview problems | 33 | 16 | `dojo-java` (with time limits on large inputs) |
+| System Design | building blocks of large systems | 27 | 13 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet`, `dojo-go` (five languages) |
+| Data Structures & Algorithms | structures, techniques, interview problems | 33 | 16 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet`, `dojo-go` (five languages, with time limits on large inputs) |
 | Design Patterns | principles and patterns, with katas in Java, Python, TypeScript, C# and Go | 28 | 13 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet` (.NET 10, xUnit), `dojo-go` (refactoring katas in five languages) |
-| API Design | HTTP, REST, errors, evolution, contracts | 30 | 12 | `dojo-java` (Spring Boot and MockMvc, plus an OpenAPI linter) |
-| Software Architecture | modularity, hexagonal, DDD, events, fitness functions | 27 | 12 | `dojo-java` (fitness functions over compiled classes) |
+| API Design | HTTP, REST, errors, evolution, contracts | 30 | 12 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet`, `dojo-go` (five languages: Spring Boot, FastAPI, `node:http`, ASP.NET Core, `net/http`; plus an OpenAPI linter) |
+| Software Architecture | modularity, hexagonal, DDD, events, fitness functions | 27 | 12 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet`, `dojo-go` (five languages; fitness functions over the code) |
 | Computer Science | from bits and caches to compilers, computability and database internals | 30 | 13 | `dojo-python`, `dojo-rust` and `dojo-java` |
 | Computer Networking | Ethernet, IP, routing, TCP, DNS, TLS, firewalls, VPNs, BGP, cloud networks and troubleshooting | 28 | 12 | `dojo-python` (subnet planners, DNS and TLS parsers, firewalls, BGP and capture analysis in memory; sidequests over loopback) |
 | Cyber Security | defensive application and infrastructure security | 29 | 13 | `dojo-python`, `dojo-java` (JCA) and `dojo-linux` (bash, awk); defensive and offline |
 | Prompt Engineering | prompts for LLMs, from instructions to evals | 31 | 15 | `dojo-python` (prompt builders, parsers and eval harnesses; no model calls) |
-| Backend Developer | HTTP, auth, data, reliability | 31 | 14 | `dojo-java` |
+| Backend Developer | HTTP, auth, data, reliability | 31 | 14 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet`, `dojo-go` (five languages, with the same HTTP stacks; plus SQLite) |
 | Frontend Developer | HTML, CSS, the DOM and browser APIs, no framework | 29 | 12 | `dojo-web` (headless Chromium, axe-core, html-validate) |
 | Full Stack Developer | browser to database: contracts, auth, caching, deploys, observability | 28 | 12 | `dojo-node`, `dojo-java`, `dojo-sql`, `dojo-docker` |
 | DevOps & Cloud | CI/CD, Terraform, GitOps, releases, SLOs, DevSecOps | 30 | 12 | `dojo-devops` (actionlint, Terraform 1.17, promtool, amtool, bats), `dojo-linux`, `dojo-k8s` |
