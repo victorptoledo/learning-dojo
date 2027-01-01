@@ -33,8 +33,8 @@ of your choice.
   your own git repository.
 - **Rosetta bridges.** Every lesson explains its ideas from a language you already know: Java,
   Python, JavaScript/TypeScript, C# or Go. In subjects that are not about one language (Design
-  Patterns, System Design, Data Structures & Algorithms, Software Architecture, API Design and
-  Backend so far) the katas come in those five languages too: the dojo opens the one of your
+  Patterns, System Design, Data Structures & Algorithms, Software Architecture, API Design,
+  Backend and most of Computer Science so far) the katas come in those five languages too: the dojo opens the one of your
   bridge language, `L` switches it, and solving any of them completes the kata once ([D079](docs/adr/D079-katas-in-several-languages.md)).
 - **Placement test.** If you already know part of a track, a short adaptive test lets you skip
   ahead. A Belt Exam then confirms the skip.
@@ -89,7 +89,7 @@ All 32 tracks are complete, with 944 nodes (lessons, katas and checkpoints) and 
 | Design Patterns | principles and patterns, with katas in Java, Python, TypeScript, C# and Go | 28 | 13 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet` (.NET 10, xUnit), `dojo-go` (refactoring katas in five languages) |
 | API Design | HTTP, REST, errors, evolution, contracts | 30 | 12 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet`, `dojo-go` (five languages: Spring Boot, FastAPI, `node:http`, ASP.NET Core, `net/http`; plus an OpenAPI linter) |
 | Software Architecture | modularity, hexagonal, DDD, events, fitness functions | 27 | 12 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet`, `dojo-go` (five languages; fitness functions over the code) |
-| Computer Science | from bits and caches to compilers, computability and database internals | 30 | 13 | `dojo-python`, `dojo-rust` and `dojo-java` |
+| Computer Science | from bits and caches to compilers, computability and database internals | 30 | 13 | `dojo-java`, `dojo-python`, `dojo-node`, `dojo-dotnet`, `dojo-go` (eight katas in five languages), `dojo-rust` |
 | Computer Networking | Ethernet, IP, routing, TCP, DNS, TLS, firewalls, VPNs, BGP, cloud networks and troubleshooting | 28 | 12 | `dojo-python` (subnet planners, DNS and TLS parsers, firewalls, BGP and capture analysis in memory; sidequests over loopback) |
 | Cyber Security | defensive application and infrastructure security | 29 | 13 | `dojo-python`, `dojo-java` (JCA) and `dojo-linux` (bash, awk); defensive and offline |
 | Prompt Engineering | prompts for LLMs, from instructions to evals | 31 | 15 | `dojo-python` (prompt builders, parsers and eval harnesses; no model calls) |
