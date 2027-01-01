@@ -16,41 +16,250 @@ covers_skills: [backend.scalability, backend.api-security, backend.resilience, b
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 240 }
-  hints:
-    - |-
-      Three questions, one per part. Security: whose object is this, which fields may the client set, and which part of the SQL comes from the client? Resilience: which failures deserve another try, and what does the API answer when the rates service cannot? SRE: which answers are the server's fault, and how much of the hour's budget have they used?
-    - |-
-      `AccountService`: one `owned(user, id)` that throws `accountNotFound()` for both cases, called first in every method; `rename` is `@Transactional` and calls `account.rename(update.nickname())`. `EntrySearch`: a `Map.of("bookedOn", "booked_on asc", "-bookedOn", "booked_on desc", ...)`, `?` for the account, the `like` and the `limit`, and `q` escaped (`\` first, then `%` and `_`). `ResilientRates`: the loop from the Resilient Client kata catching only `TransientException`; catch `TransientException | CircuitOpenException` around it to fall back on `lastRates.findById(pair)`. `SloFilter`: `good = response.getStatus() < 500` after `chain.doFilter`, recorded in a `finally`.
-    - |-
-      ```java
-      public RateQuote rate(String from, String to) {
-          if (from.equals(to)) {
-              return new RateQuote(BigDecimal.ONE, false);
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 240 }
+      hints:
+        - |-
+          Three questions, one per part. Security: whose object is this, which fields may the client set, and which part of the SQL comes from the client? Resilience: which failures deserve another try, and what does the API answer when the rates service cannot? SRE: which answers are the server's fault, and how much of the hour's budget have they used?
+        - |-
+          `AccountService`: one `owned(user, id)` that throws `accountNotFound()` for both cases, called first in every method; `rename` is `@Transactional` and calls `account.rename(update.nickname())`. `EntrySearch`: a `Map.of("bookedOn", "booked_on asc", "-bookedOn", "booked_on desc", ...)`, `?` for the account, the `like` and the `limit`, and `q` escaped (`\` first, then `%` and `_`). `ResilientRates`: the loop from the Resilient Client kata catching only `TransientException`; catch `TransientException | CircuitOpenException` around it to fall back on `lastRates.findById(pair)`. `SloFilter`: `good = response.getStatus() < 500` after `chain.doFilter`, recorded in a `finally`.
+        - |-
+          ```java
+          public RateQuote rate(String from, String to) {
+              if (from.equals(to)) {
+                  return new RateQuote(BigDecimal.ONE, false);
+              }
+              String pair = from + ":" + to;
+              try {
+                  BigDecimal rate = fetch(from, to); // retries through the breaker
+                  lastRates.save(new LastRate(pair, rate, clock.instant()));
+                  return new RateQuote(rate, false);
+              } catch (TransientException | CircuitOpenException unavailable) {
+                  return lastRates.findById(pair)
+                          .map(last -> new RateQuote(last.getRate(), true))
+                          .orElseThrow(() -> StatementsException.ratesUnavailable(breaker.openDuration()));
+              }
           }
-          String pair = from + ":" + to;
-          try {
-              BigDecimal rate = fetch(from, to); // retries through the breaker
-              lastRates.save(new LastRate(pair, rate, clock.instant()));
-              return new RateQuote(rate, false);
-          } catch (TransientException | CircuitOpenException unavailable) {
-              return lastRates.findById(pair)
-                      .map(last -> new RateQuote(last.getRate(), true))
-                      .orElseThrow(() -> StatementsException.ratesUnavailable(breaker.openDuration()));
-          }
-      }
 
-      public synchronized SloReport report() {
-          // drop the samples at or before clock.instant().minus(WINDOW), then:
-          double burnRate = ((double) (total - good) / total) / (1 - OBJECTIVE);
-          return new SloReport(total, good, (double) good / total, burnRate, 1 - burnRate,
-                  burnRate >= PAGE_BURN_RATE);
-      }
-      ```
+          public synchronized SloReport report() {
+              // drop the samples at or before clock.instant().minus(WINDOW), then:
+              double burnRate = ((double) (total - good) / total) / (1 - OBJECTIVE);
+              return new SloReport(total, good, (double) good / total, burnRate, 1 - burnRate,
+                      burnRate >= PAGE_BURN_RATE);
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Three questions, one per part. Security: whose object is this, which fields may the client set, and which part of the SQL comes from the client? Resilience: which failures deserve another try, and what does the API answer when the rates service cannot? SRE: which answers are the server's fault, and how much of the hour's budget have they used?
+        - |-
+          The service starts every method with one private `owned`, which fails with the same 404 for a missing account and for someone else's. The search looks up `sort` in the allow-list, puts only that fixed text into the SQL, and binds the account, the pattern and the limit; in `q`, escape `\` first, then `%` and `_`. The rates are the loop from the Resilient Client kata that goes on only after a transient failure, and around it one place that handles "no answer" (retries used up or circuit open) with the saved rate. The tracker keeps pairs of a time and good or bad, oldest first, and drops the old ones when it reports.
+        - |-
+          ```python
+          def rate(self, source: str, target: str) -> RateQuote:
+              """The current rate, or the last known one while the service cannot answer."""
+              if source == target:
+                  return RateQuote(Decimal(1), stale=False)
+              pair = f"{source}:{target}"
+              try:
+                  rate = self._fetch(source, target)
+              except (TransientError, CircuitOpenError):
+                  last = self._database.last_rate(pair)
+                  if last is None:
+                      raise rates_unavailable(self._breaker.open_duration) from None
+                  return RateQuote(last, stale=True)
+              self._database.save_rate(pair, rate)
+              return RateQuote(rate, stale=False)
+
+          def report(self) -> SloReport:
+              """What the requests in the window say."""
+              with self._lock:
+                  cutoff = self._now() - WINDOW
+                  while self._samples and self._samples[0][0] <= cutoff:
+                      self._samples.popleft()
+                  total = len(self._samples)
+                  good = sum(good for _, good in self._samples)
+              burn_rate = (total - good) / total / (1 - OBJECTIVE) if total else 0.0
+              return SloReport(
+                  total=total,
+                  good=good,
+                  availability=good / total if total else 1.0,
+                  burn_rate=burn_rate,
+                  budget_remaining=1 - burn_rate,
+                  paging=burn_rate >= PAGE_BURN_RATE,
+              )
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Three questions, one per part. Security: whose object is this, which fields may the client set, and which part of the SQL comes from the client? Resilience: which failures deserve another try, and what does the API answer when the rates service cannot? SRE: which answers are the server's fault, and how much of the hour's budget have they used?
+        - |-
+          The service starts every method with one private `owned`, which fails with the same 404 for a missing account and for someone else's. The search looks up `sort` in the allow-list, puts only that fixed text into the SQL, and binds the account, the pattern and the limit; in `q`, escape `\` first, then `%` and `_`. The rates are the loop from the Resilient Client kata that goes on only after a transient failure, and around it one place that handles "no answer" (retries used up or circuit open) with the saved rate. The tracker keeps pairs of a time and good or bad, oldest first, and drops the old ones when it reports.
+        - |-
+          ```ts
+          /** The current rate, or the last known one while the service cannot answer. */
+          async rate(from: string, to: string): Promise<RateQuote> {
+            if (from === to) return { rate: ONE, stale: false };
+            const pair = `${from}:${to}`;
+            try {
+              const rate = await this.#fetch(from, to);
+              this.database.saveRate(pair, rate);
+              return { rate, stale: false };
+            } catch (error) {
+              if (!(error instanceof TransientError || error instanceof CircuitOpenError)) throw error;
+              const last = this.database.lastRate(pair);
+              if (last === undefined) throw ratesUnavailable(this.breaker.openMs);
+              return { rate: last, stale: true };
+            }
+          }
+
+          /** What the requests in the window say. */
+          report(): SloReport {
+            const cutoff = this.now() - WINDOW_MS;
+            this.#samples = this.#samples.filter(({ at }) => at > cutoff);
+            const total = this.#samples.length;
+            const good = this.#samples.filter((sample) => sample.good).length;
+            const burnRate = total === 0 ? 0 : (total - good) / total / (1 - OBJECTIVE);
+            return {
+              total,
+              good,
+              availability: total === 0 ? 1 : good / total,
+              burnRate,
+              budgetRemaining: 1 - burnRate,
+              paging: burnRate >= PAGE_BURN_RATE,
+            };
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Three questions, one per part. Security: whose object is this, which fields may the client set, and which part of the SQL comes from the client? Resilience: which failures deserve another try, and what does the API answer when the rates service cannot? SRE: which answers are the server's fault, and how much of the hour's budget have they used?
+        - |-
+          The service starts every method with one private `owned`, which fails with the same 404 for a missing account and for someone else's. The search looks up `sort` in the allow-list, puts only that fixed text into the SQL, and binds the account, the pattern and the limit; in `q`, escape `\` first, then `%` and `_`. The rates are the loop from the Resilient Client kata that goes on only after a transient failure, and around it one place that handles "no answer" (retries used up or circuit open) with the saved rate. The tracker keeps pairs of a time and good or bad, oldest first, and drops the old ones when it reports.
+        - |-
+          ```csharp
+          /// <summary>The current rate, or the last known one while the service cannot answer.</summary>
+          public async Task<RateQuote> RateAsync(string from, string to)
+          {
+              if (from == to)
+              {
+                  return new RateQuote(1, Stale: false);
+              }
+
+              var pair = $"{from}:{to}";
+              try
+              {
+                  var rate = await FetchAsync(from, to);
+                  database.SaveRate(pair, rate);
+                  return new RateQuote(rate, Stale: false);
+              }
+              catch (Exception unavailable) when (unavailable is TransientException or CircuitOpenException)
+              {
+                  return database.LastRate(pair) is { } last
+                      ? new RateQuote(last, Stale: true)
+                      : throw StatementsException.RatesUnavailable(breaker.OpenDuration);
+              }
+          }
+
+          /// <summary>What the requests in the window say.</summary>
+          public SloReport Report()
+          {
+              lock (gate)
+              {
+                  var cutoff = clock.GetUtcNow() - Window;
+                  while (samples.TryPeek(out var oldest) && oldest.At <= cutoff)
+                  {
+                      samples.Dequeue();
+                  }
+
+                  if (samples.Count == 0)
+                  {
+                      return new SloReport(0, 0, 1, 0, 1, Paging: false);
+                  }
+
+                  var total = samples.Count;
+                  var good = samples.Count(sample => sample.Good);
+                  var burnRate = (double)(total - good) / total / (1 - Objective);
+                  return new SloReport(total, good, (double)good / total, burnRate, 1 - burnRate, burnRate >= PageBurnRate);
+              }
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Three questions, one per part. Security: whose object is this, which fields may the client set, and which part of the SQL comes from the client? Resilience: which failures deserve another try, and what does the API answer when the rates service cannot? SRE: which answers are the server's fault, and how much of the hour's budget have they used?
+        - |-
+          The service starts every method with one private `owned`, which fails with the same 404 for a missing account and for someone else's. The search looks up `sort` in the allow-list, puts only that fixed text into the SQL, and binds the account, the pattern and the limit; in `q`, escape `\` first, then `%` and `_`. The rates are the loop from the Resilient Client kata that goes on only after a transient failure, and around it one place that handles "no answer" (retries used up or circuit open) with the saved rate. The tracker keeps pairs of a time and good or bad, oldest first, and drops the old ones when it reports.
+        - |-
+          ```go
+          // Rate returns the current rate, or the last known one while the service cannot answer.
+          func (r *ResilientRates) Rate(ctx context.Context, from, to string) (RateQuote, error) {
+          	if from == to {
+          		return RateQuote{Rate: One}, nil
+          	}
+          	pair := from + ":" + to
+          	rate, err := r.fetch(ctx, from, to)
+          	if err == nil {
+          		r.store.SaveRate(pair, rate)
+          		return RateQuote{Rate: rate}, nil
+          	}
+          	if !isTransient(err) && !errors.Is(err, ErrCircuitOpen) {
+          		return RateQuote{}, err
+          	}
+          	if last, ok := r.store.LastRate(pair); ok {
+          		return RateQuote{Rate: last, Stale: true}, nil
+          	}
+          	return RateQuote{}, ratesUnavailable(r.breaker.OpenFor)
+          }
+
+          // Report says what the requests in the window mean.
+          func (s *SloTracker) Report() SloReport {
+          	s.mu.Lock()
+          	defer s.mu.Unlock()
+          	cutoff := s.now().Add(-Window)
+          	s.samples = slices.DeleteFunc(s.samples, func(old sample) bool { return !old.at.After(cutoff) })
+          	total, good := len(s.samples), 0
+          	if total == 0 {
+          		return SloReport{Availability: 1, BudgetRemaining: 1}
+          	}
+          	for _, sample := range s.samples {
+          		if sample.good {
+          			good++
+          		}
+          	}
+          	burnRate := float64(total-good) / float64(total) / (1 - Objective)
+          	return SloReport{
+          		Total: total, Good: good, Availability: float64(good) / float64(total),
+          		BurnRate: burnRate, BudgetRemaining: 1 - burnRate, Paging: burnRate >= PageBurnRate,
+          	}
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -59,7 +268,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: error-budget
     title: "The Error Budget"
