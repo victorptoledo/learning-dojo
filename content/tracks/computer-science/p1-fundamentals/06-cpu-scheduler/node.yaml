@@ -12,35 +12,191 @@ estimated_minutes: 60
 xp: 200
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-python, timeout_secs: 60 }
-  hints:
-    - |-
-      Every policy is the same loop: keep a clock `t`, find the jobs that have arrived and still need time, pick one, run it for a while, advance `t`. If nothing is ready, jump `t` to the next arrival. What differs is only *which* job you pick and *for how long* it runs. For `srtf`, until when can a job run before the decision might change?
-    - |-
-      Write one helper that appends a slice and merges it with the previous one when the same job continues without a gap. For `round_robin`, sort the job indexes by arrival (sorted is stable), keep a `deque` of ready indexes and a pointer to the next job to admit, and admit every job with `arrival <= t` right after each slice and before you re-queue the preempted job. Remember which job ran last to decide whether to pay `switch_cost`.
-    - |-
-      ```python
-      def srtf(jobs):
-          _check(jobs)   # your validation helper: raise ValueError for bad input
-          remaining = [job.burst for job in jobs]
-          timeline, t = [], 0
-          while any(remaining):
-              ready = [i for i, left in enumerate(remaining) if left and jobs[i].arrival <= t]
-              future = [jobs[i].arrival for i, left in enumerate(remaining) if left and jobs[i].arrival > t]
-              if not ready:
-                  t = min(future)
-                  continue
-              i = min(ready, key=lambda i: (remaining[i], jobs[i].arrival, i))
-              until = min([t + remaining[i], *future])   # the next moment anything can change
-              _add(timeline, jobs[i].name, t, until)   # your append-and-merge helper
-              remaining[i] -= until - t
-              t = until
-          return timeline
-      ```
+  primary: python
+  variants:
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 60 }
+      hints:
+        - |-
+          Every policy is the same loop: keep a clock `t`, find the jobs that have arrived and still need time, pick one, run it for a while, advance `t`. If nothing is ready, jump `t` to the next arrival. What differs is only *which* job you pick and *for how long* it runs. For `srtf`, until when can a job run before the decision might change?
+        - |-
+          Write one helper that appends a slice and merges it with the previous one when the same job continues without a gap. For `round_robin`, sort the job indexes by arrival (sorted is stable), keep a `deque` of ready indexes and a pointer to the next job to admit, and admit every job with `arrival <= t` right after each slice and before you re-queue the preempted job. Remember which job ran last to decide whether to pay `switch_cost`.
+        - |-
+          ```python
+          def srtf(jobs):
+              _check(jobs)   # your validation helper: raise ValueError for bad input
+              remaining = [job.burst for job in jobs]
+              timeline, t = [], 0
+              while any(remaining):
+                  ready = [i for i, left in enumerate(remaining) if left and jobs[i].arrival <= t]
+                  future = [jobs[i].arrival for i, left in enumerate(remaining) if left and jobs[i].arrival > t]
+                  if not ready:
+                      t = min(future)
+                      continue
+                  i = min(ready, key=lambda i: (remaining[i], jobs[i].arrival, i))
+                  until = min([t + remaining[i], *future])   # the next moment anything can change
+                  _add(timeline, jobs[i].name, t, until)   # your append-and-merge helper
+                  remaining[i] -= until - t
+                  t = until
+              return timeline
+          ```
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Every policy is the same loop: keep a clock `t`, find the jobs that have arrived and still need time, pick one, run it for a while, advance `t`. If nothing is ready, jump `t` to the next arrival. What differs is only *which* job you pick and *for how long* it runs. For shortest remaining time first, until when can a job run before the decision might change?
+        - |-
+          Write one helper that appends a slice and merges it with the previous one when the same job continues without a gap. For round robin, sort the jobs by arrival (`List.sort` is stable), keep a queue of ready jobs and a list of the ones that are still to arrive, and admit every job that has arrived right after each slice and before you put the preempted job back. Remember which job ran last to decide whether to pay the switch cost.
+        - |-
+          ```java
+          Map<Job, Integer> remaining = new LinkedHashMap<>();   // keeps the input order
+          jobs.forEach(job -> remaining.put(job, job.burst()));
+          List<Slice> timeline = new ArrayList<>();
+          int t = 0;
+          while (!remaining.isEmpty()) {
+              int now = t;
+              int nextArrival = remaining.keySet().stream()
+                      .mapToInt(Job::arrival).filter(arrival -> arrival > now).min().orElse(Integer.MAX_VALUE);
+              Optional<Job> ready = remaining.keySet().stream()
+                      .filter(job -> job.arrival() <= now)
+                      .min(Comparator.<Job>comparingInt(remaining::get).thenComparingInt(Job::arrival));
+              if (ready.isEmpty()) {
+                  t = nextArrival;
+                  continue;
+              }
+              Job job = ready.get();
+              // run until it finishes or until somebody arrives: nothing can change before
+              int until = Math.min(t + remaining.get(job), nextArrival);
+              add(timeline, job, t, until);   // your append-and-merge helper
+              int left = remaining.get(job) - (until - t);
+              if (left == 0) {
+                  remaining.remove(job);
+              } else {
+                  remaining.put(job, left);
+              }
+              t = until;
+          }
+          return timeline;
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Every policy is the same loop: keep a clock `t`, find the jobs that have arrived and still need time, pick one, run it for a while, advance `t`. If nothing is ready, jump `t` to the next arrival. What differs is only *which* job you pick and *for how long* it runs. For shortest remaining time first, until when can a job run before the decision might change?
+        - |-
+          Write one helper that appends a slice and merges it with the previous one when the same job continues without a gap. For round robin, sort the jobs by arrival (`toSorted` is stable), keep a queue of ready jobs and a list of the ones that are still to arrive, and admit every job that has arrived right after each slice and before you put the preempted job back. Remember which job ran last to decide whether to pay the switch cost.
+        - |-
+          ```ts
+          let pending = jobs.map((job) => ({ ...job, left: job.burst }));
+          const timeline: Slice[] = [];
+          let t = 0;
+          while (pending.length > 0) {
+            const nextArrival = Math.min(...pending.map((job) => job.arrival).filter((arrival) => arrival > t));
+            // sort is stable, so equal jobs keep the input order
+            const [job] = pending
+              .filter((candidate) => candidate.arrival <= t)
+              .sort((a, b) => a.left - b.left || a.arrival - b.arrival);
+            if (!job) {
+              t = nextArrival;
+              continue;
+            }
+            // run until it finishes or until somebody arrives: nothing can change before
+            const until = Math.min(t + job.left, nextArrival);
+            add(timeline, job.name, t, until); // your append-and-merge helper
+            job.left -= until - t;
+            pending = pending.filter((candidate) => candidate.left > 0);
+            t = until;
+          }
+          return timeline;
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Every policy is the same loop: keep a clock `t`, find the jobs that have arrived and still need time, pick one, run it for a while, advance `t`. If nothing is ready, jump `t` to the next arrival. What differs is only *which* job you pick and *for how long* it runs. For shortest remaining time first, until when can a job run before the decision might change?
+        - |-
+          Write one helper that appends a slice and merges it with the previous one when the same job continues without a gap. For round robin, sort the jobs by arrival (`OrderBy` is stable, `Array.Sort` and `List.Sort` are not), keep a queue of ready jobs and a list of the ones that are still to arrive, and admit every job that has arrived right after each slice and before you put the preempted job back. Remember which job ran last to decide whether to pay the switch cost.
+        - |-
+          ```csharp
+          var remaining = jobs.ToDictionary(job => job, job => job.Burst);
+          var timeline = new List<Slice>();
+          var t = 0;
+          while (jobs.Where(job => remaining[job] > 0).ToList() is { Count: > 0 } pending)
+          {
+              var nextArrival = pending.Select(job => job.Arrival).Where(arrival => arrival > t)
+                  .DefaultIfEmpty(int.MaxValue).Min();
+              // MinBy returns the first of equal jobs, so they keep the input order
+              var next = pending.Where(job => job.Arrival <= t).MinBy(job => (remaining[job], job.Arrival));
+              if (next is null)
+              {
+                  t = nextArrival;
+                  continue;
+              }
+              // run until it finishes or until somebody arrives: nothing can change before
+              var until = Math.Min(t + remaining[next], nextArrival);
+              Add(timeline, next, t, until);   // your append-and-merge helper
+              remaining[next] -= until - t;
+              t = until;
+          }
+          return timeline;
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Every policy is the same loop: keep a clock `t`, find the jobs that have arrived and still need time, pick one, run it for a while, advance `t`. If nothing is ready, jump `t` to the next arrival. What differs is only *which* job you pick and *for how long* it runs. For shortest remaining time first, until when can a job run before the decision might change?
+        - |-
+          Write one helper that appends a slice and merges it with the previous one when the same job continues without a gap. For round robin, sort the jobs by arrival (use `slices.SortStableFunc`: `slices.SortFunc` may swap equal ones), keep a queue of ready jobs and a list of the ones that are still to arrive, and admit every job that has arrived right after each slice and before you put the preempted job back. Remember which job ran last to decide whether to pay the switch cost.
+        - |-
+          ```go
+          // in this copy, Burst is the time that is left
+          pending := slices.Clone(jobs)
+          var timeline []Slice
+          for t := 0; len(pending) > 0; {
+          	best, nextArrival := -1, math.MaxInt
+          	for i, job := range pending {
+          		if job.Arrival > t {
+          			nextArrival = min(nextArrival, job.Arrival)
+          		} else if best < 0 || cmp.Or(cmp.Compare(job.Burst, pending[best].Burst), byArrival(job, pending[best])) < 0 {
+          			best = i
+          		}
+          	}
+          	if best < 0 {
+          		t = nextArrival
+          		continue
+          	}
+          	// run until it finishes or until somebody arrives: nothing can change before
+          	job := &pending[best]
+          	until := min(t+job.Burst, nextArrival)
+          	timeline = add(timeline, job.Name, t, until) // your append-and-merge helper
+          	job.Burst -= until - t
+          	if job.Burst == 0 {
+          		pending = slices.Delete(pending, best, best+1)
+          	}
+          	t = until
+          }
+          return timeline, nil
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -49,7 +205,23 @@ requirements:
   - kind: docker-image
     name: dojo-python runner image
     image: dojo-python
-    why: The Python 3.15 container with pytest and ruff that runs the grading tests.
+    why: The Python 3.15 container with pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: aging
     title: "Growing Old in the Queue"
