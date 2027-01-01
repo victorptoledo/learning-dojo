@@ -118,8 +118,7 @@ export async function openSite(options = {}) {
       }
       if (clock) {
         // The fake clock flows at real pace until paused: from now on only the test moves it.
-        const now = await page.evaluate(() => Date.now());
-        await page.clock.pauseAt(now + 1);
+        await pauseClock(page);
         page.dojoClock = true;
       }
       const todo = page.dojoErrors.find(isPlaceholder);
@@ -129,6 +128,26 @@ export async function openSite(options = {}) {
       return page;
     },
   };
+}
+
+/**
+ * Stops the fake clock at the page's present time.
+ *
+ * The clock keeps running between reading the time and pausing. On a busy machine it moves past
+ * the time we ask for, and Playwright refuses to go back. By then it has already stopped the
+ * clock, so asking once more with a fresh reading works. A bigger margin would also avoid the
+ * error, but it would fire the page's timers early.
+ */
+async function pauseClock(page) {
+  const pause = async () => page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1);
+  try {
+    await pause();
+  } catch (error) {
+    if (!String(error).includes("Cannot fast-forward to the past")) {
+      throw error;
+    }
+    await pause();
+  }
 }
 
 /** Records uncaught errors and console errors on the page (page.dojoErrors, page.dojoConsole). */
