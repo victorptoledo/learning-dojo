@@ -13,37 +13,154 @@ estimated_minutes: 90
 xp: 400
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Split the work in two: a recursive `validate(type, selection, path, errors)` that knows the schema as data (a map from type to its fields and their types), and execution. For execution, think in lists: a resolver for `Book` receives **all** the books of a level and their output maps at once. What does that let you do for their authors?
-    - |-
-      Keep the schema in `Map.of("Book", Map.of("id", "ID", "title", "String", "year", "Int", "author", "Author"), ...)` and the scalar types in a set. Depth: `1 + depth(field.selection())`, the maximum over the fields. In `resolveBooks(books, outputs, selection)`, for `author`: collect `book.authorId()` into a `LinkedHashSet`, call `authorsByIds` once, put a child map (or null) in each output, and call `resolveAuthors(children, childOutputs, field.selection())`.
-    - |-
-      ```java
-      case "books" -> {
-          var ids = new LinkedHashSet<Long>();
-          authors.forEach(author -> ids.add(author.id()));
-          Map<Long, List<Book>> found = ids.isEmpty() ? Map.of() : store.booksByAuthorIds(ids);
-          var children = new ArrayList<Book>();
-          var childOutputs = new ArrayList<Map<String, Object>>();
-          for (int i = 0; i < authors.size(); i++) {
-              var list = new ArrayList<Map<String, Object>>();
-              for (var book : found.getOrDefault(authors.get(i).id(), List.of())) {
-                  var child = new LinkedHashMap<String, Object>();
-                  list.add(child);
-                  children.add(book);
-                  childOutputs.add(child);
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Split the work in two: a recursive `validate(type, selection, path, errors)` that knows the schema as data (a map from type to its fields and their types), and execution. For execution, think in lists: a resolver for `Book` receives **all** the books of a level and their output maps at once. What does that let you do for their authors?
+        - |-
+          Keep the schema in `Map.of("Book", Map.of("id", "ID", "title", "String", "year", "Int", "author", "Author"), ...)` and the scalar types in a set. Depth: `1 + depth(field.selection())`, the maximum over the fields. In `resolveBooks(books, outputs, selection)`, for `author`: collect `book.authorId()` into a `LinkedHashSet`, call `authorsByIds` once, put a child map (or null) in each output, and call `resolveAuthors(children, childOutputs, field.selection())`.
+        - |-
+          ```java
+          case "books" -> {
+              var ids = new LinkedHashSet<Long>();
+              authors.forEach(author -> ids.add(author.id()));
+              Map<Long, List<Book>> found = ids.isEmpty() ? Map.of() : store.booksByAuthorIds(ids);
+              var children = new ArrayList<Book>();
+              var childOutputs = new ArrayList<Map<String, Object>>();
+              for (int i = 0; i < authors.size(); i++) {
+                  var list = new ArrayList<Map<String, Object>>();
+                  for (var book : found.getOrDefault(authors.get(i).id(), List.of())) {
+                      var child = new LinkedHashMap<String, Object>();
+                      list.add(child);
+                      children.add(book);
+                      childOutputs.add(child);
+                  }
+                  outputs.get(i).put(key, list);
               }
-              outputs.get(i).put(key, list);
+              resolveBooks(children, childOutputs, field.selection());
           }
-          resolveBooks(children, childOutputs, field.selection());
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Split the work in two: a recursive validation that knows the schema as data (for each type, its fields and their types), and the execution. For the execution, think in lists: a resolver for `Book` receives **all** the books of a level at once and returns one output for each. What does that let you do for their authors?
+        - |-
+          Keep the schema in a map from type to fields, such as `Book` to `id: ID, title: String, year: Int, author: Author`, and the scalar types in a set. Depth: 1 + the depth of the selection, the maximum over the fields. To resolve a list of books, go over the selection: each field gives one value per book. For `author`, collect the different author ids, load them with one call, resolve that list of authors with the selection of the field, and give each book the output of its author, or null.
+        - |-
+          ```python
+          def _books_of(self, authors: list[Author], selection: Iterable[Field]) -> list[Any]:
+              """The list of books of each author."""
+              ids = {author.id for author in authors}
+              found = self._store.books_by_author_ids(ids) if ids else {}
+              every_book = [book for books in found.values() for book in books]
+              outputs = iter(self._books(every_book, selection))
+              by_author = {id: list(itertools.islice(outputs, len(books))) for id, books in found.items()}
+              return [by_author.get(author.id, []) for author in authors]
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Split the work in two: a recursive validation that knows the schema as data (for each type, its fields and their types), and the execution. For the execution, think in lists: a resolver for `Book` receives **all** the books of a level at once and returns one output for each. What does that let you do for their authors?
+        - |-
+          Keep the schema in a map from type to fields, such as `Book` to `id: ID, title: String, year: Int, author: Author`, and the scalar types in a set. Depth: 1 + the depth of the selection, the maximum over the fields. To resolve a list of books, go over the selection: each field gives one value per book. For `author`, collect the different author ids, load them with one call, resolve that list of authors with the selection of the field, and give each book the output of its author, or null.
+        - |-
+          ```ts
+          async #authorValues(authors: readonly Author[], field: Field): Promise<readonly unknown[]> {
+            switch (field.name) {
+              case "id":
+                return authors.map(({ id }) => String(id));
+              case "name":
+                return authors.map(({ name }) => name);
+              case "country":
+                return authors.map(({ country }) => country);
+              default: {
+                const ids = new Set(authors.map(({ id }) => id));
+                const found = ids.size > 0 ? [...(await this.#store.booksByAuthorIds(ids)).values()].flat() : [];
+                const books = await this.#books(found, field.selection);
+                const byAuthor = Map.groupBy(books.keys(), (i) => found[i]?.authorId);
+                return authors.map(({ id }) => (byAuthor.get(id) ?? []).map((i) => books[i]));
+              }
+            }
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Split the work in two: a recursive validation that knows the schema as data (for each type, its fields and their types), and the execution. For the execution, think in lists: a resolver for `Book` receives **all** the books of a level at once and returns one output for each. What does that let you do for their authors?
+        - |-
+          Keep the schema in a map from type to fields, such as `Book` to `id: ID, title: String, year: Int, author: Author`, and the scalar types in a set. Depth: 1 + the depth of the selection, the maximum over the fields. To resolve a list of books, go over the selection: each field gives one value per book. For `author`, collect the different author ids, load them with one call, resolve that list of authors with the selection of the field, and give each book the output of its author, or null.
+        - |-
+          ```csharp
+          /// <summary>The list of books of each author.</summary>
+          private async Task<IEnumerable<object?>> BooksOfAsync(IReadOnlyList<Author> authors, IReadOnlyList<Field> selection)
+          {
+              var ids = authors.Select(author => author.Id).ToHashSet();
+              if (ids.Count == 0)
+              {
+                  return [];
+              }
+
+              List<Book> found = [.. (await store.BooksByAuthorIdsAsync(ids)).Values.SelectMany(books => books)];
+              var outputs = found.Zip(await BooksAsync(found, selection)).ToLookup(pair => pair.First.AuthorId, pair => pair.Second);
+              return authors.Select(author => outputs[author.Id].ToList());
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Split the work in two: a recursive validation that knows the schema as data (for each type, its fields and their types), and the execution. For the execution, think in lists: a resolver for `Book` receives **all** the books of a level at once and returns one output for each. What does that let you do for their authors?
+        - |-
+          Keep the schema in a map from type to fields, such as `Book` to `id: ID, title: String, year: Int, author: Author`, and the scalar types in a set. Depth: 1 + the depth of the selection, the maximum over the fields. To resolve a list of books, go over the selection: each field gives one value per book. For `author`, collect the different author ids, load them with one call, resolve that list of authors with the selection of the field, and give each book the output of its author, or null.
+        - |-
+          ```go
+          func (e *Executor) booksOfEach(authors []Author, selection []Field) []any {
+          	ids := map[int64]bool{}
+          	for _, author := range authors {
+          		ids[author.ID] = true
+          	}
+          	if len(ids) == 0 {
+          		return nil
+          	}
+          	var found []Book
+          	for _, books := range e.store.BooksByAuthorIDs(slices.Collect(maps.Keys(ids))) {
+          		found = append(found, books...)
+          	}
+          	outputs := map[int64][]Object{}
+          	for i, output := range e.books(found, selection) {
+          		id := found[i].AuthorID
+          		outputs[id] = append(outputs[id], output)
+          	}
+          	// An author without books gets an empty list, not a nil one.
+          	return each(authors, func(a Author) any { return append([]Object{}, outputs[a.ID]...) })
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -52,7 +169,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: query-reader
     title: "The Query Reader"

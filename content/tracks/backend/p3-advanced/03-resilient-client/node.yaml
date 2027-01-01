@@ -12,37 +12,202 @@ estimated_minutes: 60
 xp: 300
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Three small pieces: a formula, a state machine and a loop. Draw the breaker's states and, for each one, write what `call` does and what moves it to another state. In the loop, which exceptions should end it immediately?
-    - |-
-      `delayBefore`: `Math.pow(multiplier, attempt - 2)` times the initial delay, then `Math.min` with the cap. Breaker: fields `state`, `failures`, `openedAt`; in `state()`, an OPEN circuit whose `openedAt + openDuration` is not after now becomes HALF_OPEN. In `call`: OPEN → throw `CircuitOpenException`; on success reset; on failure count, and open it when in HALF_OPEN or at the threshold. Client: `for` attempts, sleep before every attempt after the first, `catch (TransientException e)` only.
-    - |-
-      ```java
-      public synchronized <T> T call(Supplier<T> action) {
-          if (state() == State.OPEN) {
-              throw new CircuitOpenException();
-          }
-          try {
-              T result = action.get();
-              state = State.CLOSED;
-              failures = 0;
-              return result;
-          } catch (RuntimeException e) {
-              failures++;
-              if (/* half-open trial failed, or threshold reached */) {
-                  state = State.OPEN;
-                  openedAt = clock.instant();
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Three small pieces: a formula, a state machine and a loop. Draw the breaker's states and, for each one, write what `call` does and what moves it to another state. In the loop, which exceptions should end it immediately?
+        - |-
+          `delayBefore`: `Math.pow(multiplier, attempt - 2)` times the initial delay, then `Math.min` with the cap. Breaker: fields `state`, `failures`, `openedAt`; in `state()`, an OPEN circuit whose `openedAt + openDuration` is not after now becomes HALF_OPEN. In `call`: OPEN → throw `CircuitOpenException`; on success reset; on failure count, and open it when in HALF_OPEN or at the threshold. Client: `for` attempts, sleep before every attempt after the first, `catch (TransientException e)` only.
+        - |-
+          ```java
+          public synchronized <T> T call(Supplier<T> action) {
+              if (state() == State.OPEN) {
+                  throw new CircuitOpenException();
               }
-              throw e;
+              try {
+                  T result = action.get();
+                  state = State.CLOSED;
+                  failures = 0;
+                  return result;
+              } catch (RuntimeException e) {
+                  failures++;
+                  if (/* half-open trial failed, or threshold reached */) {
+                      state = State.OPEN;
+                      openedAt = clock.instant();
+                  }
+                  throw e;
+              }
           }
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Three small pieces: a formula, a state machine and a loop. Draw the breaker's states and, for each one, write what a call does and what moves it to another state. In the loop, which errors should end it immediately?
+        - |-
+          Delay: the multiplier to the power (attempt - 2), times the initial delay, then the minimum with the cap. Breaker: split a call in three steps. First **admit**: when OPEN and the time has passed, become HALF_OPEN; refuse when OPEN, or when a trial is already running; say if this call is the trial. Then run the action, with no lock. Then **record**: a success closes the circuit and resets the count; a failure opens it if it was the trial or reached the threshold. Client: a loop over the attempts that sleeps before every attempt after the first and goes on only after a transient failure.
+        - |-
+          ```python
+          def _admit(self) -> bool:
+              """Whether this call is the trial."""
+              with self._lock:
+                  state = self._current_state()
+                  if state is State.OPEN or self._trial_running:
+                      raise CircuitOpenError
+                  self._trial_running = state is State.HALF_OPEN
+                  return self._trial_running
+
+          def _record(self, trial: bool, failed: bool) -> None:
+              with self._lock:
+                  if trial:
+                      self._trial_running = False
+                  elif self._state is not State.CLOSED:
+                      return  # a call from before the circuit opened
+                  self._failures = self._failures + 1 if failed else 0
+                  if failed and (trial or self._failures >= self._failure_threshold):
+                      self._state = State.OPEN
+                      self._opened_at = self._now()
+                  else:
+                      self._state = State.CLOSED
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Three small pieces: a formula, a state machine and a loop. Draw the breaker's states and, for each one, write what a call does and what moves it to another state. In the loop, which errors should end it immediately?
+        - |-
+          Delay: the multiplier to the power (attempt - 2), times the initial delay, then the minimum with the cap. Breaker: split a call in three steps. First **admit**: when OPEN and the time has passed, become HALF_OPEN; refuse when OPEN, or when a trial is already running; say if this call is the trial. Then run the action, with no lock. Then **record**: a success closes the circuit and resets the count; a failure opens it if it was the trial or reached the threshold. Client: a loop over the attempts that sleeps before every attempt after the first and goes on only after a transient failure.
+        - |-
+          ```ts
+          /** Whether this call is the trial. */
+          #admit(): boolean {
+            const { state } = this;
+            if (state === "OPEN" || this.#trialRunning) throw new CircuitOpenError();
+            this.#trialRunning = state === "HALF_OPEN";
+            return this.#trialRunning;
+          }
+
+          #record(trial: boolean, failed: boolean): void {
+            if (trial) this.#trialRunning = false;
+            else if (this.#state !== "CLOSED") return; // a call from before the circuit opened
+            this.#failures = failed ? this.#failures + 1 : 0;
+            if (failed && (trial || this.#failures >= this.failureThreshold)) {
+              this.#state = "OPEN";
+              this.#openedAt = this.now();
+            } else {
+              this.#state = "CLOSED";
+            }
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Three small pieces: a formula, a state machine and a loop. Draw the breaker's states and, for each one, write what a call does and what moves it to another state. In the loop, which errors should end it immediately?
+        - |-
+          Delay: the multiplier to the power (attempt - 2), times the initial delay, then the minimum with the cap. Breaker: split a call in three steps. First **admit**: when OPEN and the time has passed, become HALF_OPEN; refuse when OPEN, or when a trial is already running; say if this call is the trial. Then run the action, with no lock. Then **record**: a success closes the circuit and resets the count; a failure opens it if it was the trial or reached the threshold. Client: a loop over the attempts that sleeps before every attempt after the first and goes on only after a transient failure.
+        - |-
+          ```csharp
+          /// <summary>Whether this call is the trial.</summary>
+          private bool Admit()
+          {
+              lock (gate)
+              {
+                  var current = State;
+                  if (current == CircuitState.Open || trialRunning)
+                  {
+                      throw new CircuitOpenException();
+                  }
+
+                  return trialRunning = current == CircuitState.HalfOpen;
+              }
+          }
+
+          private void Record(bool trial, bool failed)
+          {
+              lock (gate)
+              {
+                  if (trial)
+                  {
+                      trialRunning = false;
+                  }
+                  else if (state != CircuitState.Closed)
+                  {
+                      return; // a call from before the circuit opened
+                  }
+
+                  failures = failed ? failures + 1 : 0;
+                  state = CircuitState.Closed;
+                  if (failed && (trial || failures >= failureThreshold))
+                  {
+                      state = CircuitState.Open;
+                      openedAt = clock.GetUtcNow();
+                  }
+              }
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Three small pieces: a formula, a state machine and a loop. Draw the breaker's states and, for each one, write what a call does and what moves it to another state. In the loop, which errors should end it immediately?
+        - |-
+          Delay: the multiplier to the power (attempt - 2), times the initial delay, then the minimum with the cap. Breaker: split a call in three steps. First **admit**: when OPEN and the time has passed, become HALF_OPEN; refuse when OPEN, or when a trial is already running; say if this call is the trial. Then run the action, with no lock. Then **record**: a success closes the circuit and resets the count; a failure opens it if it was the trial or reached the threshold. Client: a loop over the attempts that sleeps before every attempt after the first and goes on only after a transient failure.
+        - |-
+          ```go
+          // admit reports whether this call is the trial, or returns ErrCircuitOpen.
+          func (b *CircuitBreaker) admit() (trial bool, err error) {
+          	b.mu.Lock()
+          	defer b.mu.Unlock()
+          	state := b.currentState()
+          	if state == Open || b.trialRunning {
+          		return false, ErrCircuitOpen
+          	}
+          	b.trialRunning = state == HalfOpen
+          	return b.trialRunning, nil
+          }
+
+          func (b *CircuitBreaker) record(trial, failed bool) {
+          	b.mu.Lock()
+          	defer b.mu.Unlock()
+          	if trial {
+          		b.trialRunning = false
+          	} else if b.state != Closed {
+          		return // a call from before the circuit opened
+          	}
+          	if !failed {
+          		b.state, b.failures = Closed, 0
+          		return
+          	}
+          	b.failures++
+          	if trial || b.failures >= b.failureThreshold {
+          		b.state, b.openedAt = Open, b.now()
+          	}
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -51,7 +216,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: time-budget
     title: "The Time Budget"
