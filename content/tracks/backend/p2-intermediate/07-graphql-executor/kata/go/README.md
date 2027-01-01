@@ -26,9 +26,9 @@ implements it and records its calls.
 
 ## Validation
 
-Before touching the store, walk the query depth-first and collect every problem, each as a
-`GraphQLError` with a message and a path: the response keys from the root to the field. If
-there is any, return `nil` as the data with all of them, in walk order:
+Before touching the store, walk the query depth-first and collect every problem, each as an
+`Error` with a message and a path: the response keys from the root to the field. If there is
+any, return `nil` as the data with all of them, in walk order:
 
 | Problem | Message |
 | --- | --- |

@@ -13,42 +13,203 @@ estimated_minutes: 60
 xp: 300
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 120 }
-  hints:
-    - |-
-      Read the README's rules for `judge` in order and turn each into one `if`; the order matters, because a canary with too little traffic is not judged at all. For `p99`, work out by hand which index nearest rank picks for 100, 101 and 3 values before you code it. For the translator, list every way a legacy field can be wrong.
-    - |-
-      `p99`: clone, sort, `rank = ceil(0.99 * n)`, return `sorted[rank - 1]`. The error-rate rule compares a difference (`canaryRate - baselineRate > maxErrorRateIncrease`); the latency rule compares a ratio (`canaryP99 > baselineP99 * (1 + maxLatencyIncrease)`). Format the rates with `String.format(Locale.ROOT, "%.2f%%", rate * 100)`. In `RolloutController`, keep an index into the steps (-1 for 0 %) and a `rolledBack` flag. In the translator, read each field through one helper that throws when it is missing, and match `AMT` against `\\d{9}` after removing one trailing `-`.
-    - |-
-      ```java
-      public static Verdict judge(Window baseline, Window canary, Thresholds t) {
-          check(baseline, "baseline");
-          check(canary, "canary");
-          if (baseline.requests() < t.minRequests() || canary.requests() < t.minRequests()) {
-              return new Verdict(Decision.HOLD, List.of("not enough traffic"));
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 120 }
+      hints:
+        - |-
+          Read the README's rules for `judge` in order and turn each into one `if`; the order matters, because a canary with too little traffic is not judged at all. For `p99`, work out by hand which index nearest rank picks for 100, 101 and 3 values before you code it. For the translator, list every way a legacy field can be wrong.
+        - |-
+          `p99`: clone, sort, `rank = ceil(0.99 * n)`, return `sorted[rank - 1]`. The error-rate rule compares a difference (`canaryRate - baselineRate > maxErrorRateIncrease`); the latency rule compares a ratio (`canaryP99 > baselineP99 * (1 + maxLatencyIncrease)`). Format the rates with `String.format(Locale.ROOT, "%.2f%%", rate * 100)`. In `RolloutController`, keep an index into the steps (-1 for 0 %) and a `rolledBack` flag. In the translator, read each field through one helper that throws when it is missing, and match `AMT` against `\\d{9}` after removing one trailing `-`.
+        - |-
+          ```java
+          public static Verdict judge(Window baseline, Window canary, Thresholds t) {
+              check(baseline, "baseline");
+              check(canary, "canary");
+              if (baseline.requests() < t.minRequests() || canary.requests() < t.minRequests()) {
+                  return new Verdict(Decision.HOLD, List.of("not enough traffic"));
+              }
+              List<String> reasons = new ArrayList<>();
+              double b = rate(baseline), c = rate(canary);
+              if (c - b > t.maxErrorRateIncrease()) {
+                  reasons.add(String.format(Locale.ROOT, "error rate %.2f%% vs %.2f%%", c * 100, b * 100));
+              }
+              // the same for p99 latency
+              return reasons.isEmpty() ? new Verdict(Decision.PROMOTE, List.of()) : new Verdict(Decision.ROLLBACK, List.copyOf(reasons));
           }
-          List<String> reasons = new ArrayList<>();
-          double b = rate(baseline), c = rate(canary);
-          if (c - b > t.maxErrorRateIncrease()) {
-              reasons.add(String.format(Locale.ROOT, "error rate %.2f%% vs %.2f%%", c * 100, b * 100));
-          }
-          // the same for p99 latency
-          return reasons.isEmpty() ? new Verdict(Decision.PROMOTE, List.of()) : new Verdict(Decision.ROLLBACK, List.copyOf(reasons));
-      }
 
-      private static OrderStatus status(String code) {
-          return switch (code) {
-              case "A" -> OrderStatus.OPEN;
-              case "C" -> OrderStatus.CLOSED;
-              case "X" -> OrderStatus.CANCELLED;
-              default -> throw new LegacyDataException("STAT_CD has an unknown code: " + code);
+          private static OrderStatus status(String code) {
+              return switch (code) {
+                  case "A" -> OrderStatus.OPEN;
+                  case "C" -> OrderStatus.CLOSED;
+                  case "X" -> OrderStatus.CANCELLED;
+                  default -> throw new LegacyDataException("STAT_CD has an unknown code: " + code);
+              };
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Read the README's rules for the judge in order and turn each into one `if`; the order matters, because a canary with too little traffic is not judged at all. For the percentile, work out by hand which index nearest rank picks for 100, 101 and 3 values before you code it. For the translator, list every way a legacy field can be wrong.
+        - |-
+          Percentile: sort a copy, rank = the ceiling of 0.99 × n, and take the value at rank - 1. The error-rate rule compares a **difference** with its limit; the latency rule compares with a **product**. In the controller, keep an index into the steps (-1 for 0 %) and a flag for the rollback. In the translator, read each field through one helper that fails when it is missing, and match the whole amount with a pattern of nine digits and an optional minus: be sure that it matches the **whole** text.
+        - |-
+          ```python
+          def judge(baseline: Window, canary: Window, thresholds: Thresholds) -> Verdict:
+              """Whether the canary should go further, and why not."""
+              for side in (baseline, canary):
+                  if not 0 <= side.errors <= side.requests:
+                      raise ValueError(f"errors must be between 0 and the requests: {side}")
+              if min(baseline.requests, canary.requests) < thresholds.min_requests:
+                  return Verdict(Decision.HOLD, ("not enough traffic",))
+              reasons = []
+              before, now = (side.errors / side.requests for side in (baseline, canary))
+              if now - before > thresholds.max_error_rate_increase:
+                  reasons.append(f"error rate {now:.2%} vs {before:.2%}")
+
+              # ... the same for the p99 latency
+              return Verdict(Decision.ROLLBACK if reasons else Decision.PROMOTE, tuple(reasons))
+
+          STATUSES = {"A": OrderStatus.OPEN, "C": OrderStatus.CLOSED, "X": OrderStatus.CANCELLED}
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Read the README's rules for the judge in order and turn each into one `if`; the order matters, because a canary with too little traffic is not judged at all. For the percentile, work out by hand which index nearest rank picks for 100, 101 and 3 values before you code it. For the translator, list every way a legacy field can be wrong.
+        - |-
+          Percentile: sort a copy, rank = the ceiling of 0.99 × n, and take the value at rank - 1. The error-rate rule compares a **difference** with its limit; the latency rule compares with a **product**. In the controller, keep an index into the steps (-1 for 0 %) and a flag for the rollback. In the translator, read each field through one helper that fails when it is missing, and match the whole amount with a pattern of nine digits and an optional minus: be sure that it matches the **whole** text.
+        - |-
+          ```ts
+          /** Whether the canary should go further, and why not. */
+          export function judge(baseline: Window, canary: Window, thresholds: Thresholds): Verdict {
+            for (const { requests, errors } of [baseline, canary]) {
+              if (errors < 0 || errors > requests) throw new RangeError("errors must be between 0 and the requests");
+            }
+            if (Math.min(baseline.requests, canary.requests) < thresholds.minRequests) {
+              return { decision: "HOLD", reasons: ["not enough traffic"] };
+            }
+            const reasons: string[] = [];
+            const errorsBefore = baseline.errors / baseline.requests;
+            const errorsNow = canary.errors / canary.requests;
+            if (errorsNow - errorsBefore > thresholds.maxErrorRateIncrease) {
+              reasons.push(`error rate ${percent(errorsNow)} vs ${percent(errorsBefore)}`);
+            }
+
+            // ... the same for the p99 latency
+            return { decision: reasons.length > 0 ? "ROLLBACK" : "PROMOTE", reasons };
+          }
+
+          const STATUSES: ReadonlyMap<string, OrderStatus> = new Map([
+            ["A", "OPEN"],
+            ["C", "CLOSED"],
+            ["X", "CANCELLED"],
+          ]);
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Read the README's rules for the judge in order and turn each into one `if`; the order matters, because a canary with too little traffic is not judged at all. For the percentile, work out by hand which index nearest rank picks for 100, 101 and 3 values before you code it. For the translator, list every way a legacy field can be wrong.
+        - |-
+          Percentile: sort a copy, rank = the ceiling of 0.99 × n, and take the value at rank - 1. The error-rate rule compares a **difference** with its limit; the latency rule compares with a **product**. In the controller, keep an index into the steps (-1 for 0 %) and a flag for the rollback. In the translator, read each field through one helper that fails when it is missing, and match the whole amount with a pattern of nine digits and an optional minus: be sure that it matches the **whole** text.
+        - |-
+          ```csharp
+          /// <summary>Whether the canary should go further, and why not.</summary>
+          public static Verdict Judge(Window baseline, Window canary, Thresholds thresholds)
+          {
+              foreach (var side in (Window[])[baseline, canary])
+              {
+                  if (side.Errors < 0 || side.Errors > side.Requests)
+                  {
+                      throw new ArgumentException("errors must be between 0 and the requests");
+                  }
+              }
+
+              if (Math.Min(baseline.Requests, canary.Requests) < thresholds.MinRequests)
+              {
+                  return new Verdict(Decision.Hold, ["not enough traffic"]);
+              }
+
+              List<string> reasons = [];
+              var errorsBefore = (double)baseline.Errors / baseline.Requests;
+              var errorsNow = (double)canary.Errors / canary.Requests;
+              if (errorsNow - errorsBefore > thresholds.MaxErrorRateIncrease)
+              {
+                  reasons.Add(string.Create(
+                      CultureInfo.InvariantCulture, $"error rate {errorsNow * 100:F2}% vs {errorsBefore * 100:F2}%"));
+              }
+
+
+              // ... the same for the p99 latency
+              return new Verdict(reasons.Count > 0 ? Decision.Rollback : Decision.Promote, reasons);
+          }
+
+          private static OrderStatus Status(string code) => code switch
+          {
+              "A" => OrderStatus.Open,
+              "C" => OrderStatus.Closed,
+              "X" => OrderStatus.Cancelled,
+              _ => throw new LegacyDataException($"STAT_CD has an unknown code: {code}"),
           };
-      }
-      ```
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Read the README's rules for the judge in order and turn each into one `if`; the order matters, because a canary with too little traffic is not judged at all. For the percentile, work out by hand which index nearest rank picks for 100, 101 and 3 values before you code it. For the translator, list every way a legacy field can be wrong.
+        - |-
+          Percentile: sort a copy, rank = the ceiling of 0.99 × n, and take the value at rank - 1. The error-rate rule compares a **difference** with its limit; the latency rule compares with a **product**. In the controller, keep an index into the steps (-1 for 0 %) and a flag for the rollback. In the translator, read each field through one helper that fails when it is missing, and match the whole amount with a pattern of nine digits and an optional minus: be sure that it matches the **whole** text.
+        - |-
+          ```go
+          // Judge says whether the canary should go further, and why not.
+          func Judge(baseline, canary Window, thresholds Thresholds) (Verdict, error) {
+          	for _, side := range []Window{baseline, canary} {
+          		if side.Errors < 0 || side.Errors > side.Requests {
+          			return Verdict{}, fmt.Errorf("%d errors, want between 0 and the %d requests", side.Errors, side.Requests)
+          		}
+          	}
+          	if min(baseline.Requests, canary.Requests) < thresholds.MinRequests {
+          		return Verdict{Hold, []string{"not enough traffic"}}, nil
+          	}
+          	var reasons []string
+          	errorsBefore := float64(baseline.Errors) / float64(baseline.Requests)
+          	errorsNow := float64(canary.Errors) / float64(canary.Requests)
+          	if errorsNow-errorsBefore > thresholds.MaxErrorRateIncrease {
+          		reasons = append(reasons, fmt.Sprintf("error rate %.2f%% vs %.2f%%", errorsNow*100, errorsBefore*100))
+          	}
+
+          	// ... the same for the p99 latency
+          	if len(reasons) > 0 {
+          		return Verdict{Rollback, reasons}, nil
+          	}
+          	return Verdict{Decision: Promote}, nil
+          }
+
+          var statuses = map[string]OrderStatus{"A": Open, "C": Closed, "X": Cancelled}
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -57,7 +218,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: migration-plan
     title: "The Migration Plan"
