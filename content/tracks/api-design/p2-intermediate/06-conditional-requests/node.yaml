@@ -12,29 +12,137 @@ estimated_minutes: 50
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Every answer needs a validator the client can send back: what in `Document` changes exactly when the content changes? Reads and writes use that validator in opposite ways: a read asks "send it only if it changed", a write says "change it only if it did not". Which header carries each question, and which comparison (weak or strong) does each use?
-    - |-
-      The ETag is the quoted version: `"\"" + version + "\""`. For `GET`, if `headers.getIfNoneMatch()` is not empty, answer 304 when any tag is `*` or equals the ETag after dropping a `W/` prefix; otherwise compare `headers.getIfModifiedSince()` with `updatedAt`. For `PUT` and `DELETE`, an empty `getIfMatch()` throws `PreconditionRequiredException`; no tag equal to the current ETag (or `*`) throws `PreconditionFailedException`.
-    - |-
-      ```java
-      private void requireMatch(String id, HttpHeaders headers) {
-          String current = etag(store.get(id));
-          List<String> ifMatch = headers.getIfMatch();
-          if (ifMatch.isEmpty()) {
-              throw new PreconditionRequiredException();
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Every answer needs a validator the client can send back: what in `Document` changes exactly when the content changes? Reads and writes use that validator in opposite ways: a read asks "send it only if it changed", a write says "change it only if it did not". Which header carries each question, and which comparison (weak or strong) does each use?
+        - |-
+          The ETag is the quoted version: `"\"" + version + "\""`. For `GET`, if `headers.getIfNoneMatch()` is not empty, answer 304 when any tag is `*` or equals the ETag after dropping a `W/` prefix; otherwise compare `headers.getIfModifiedSince()` with `updatedAt`. For `PUT` and `DELETE`, an empty `getIfMatch()` throws `PreconditionRequiredException`; no tag equal to the current ETag (or `*`) throws `PreconditionFailedException`.
+        - |-
+          ```java
+          private void requireMatch(String id, HttpHeaders headers) {
+              String current = etag(store.get(id));
+              List<String> ifMatch = headers.getIfMatch();
+              if (ifMatch.isEmpty()) {
+                  throw new PreconditionRequiredException();
+              }
+              if (ifMatch.stream().noneMatch(tag -> tag.equals("*") || tag.equals(current))) {
+                  throw new PreconditionFailedException(id);
+              }
           }
-          if (ifMatch.stream().noneMatch(tag -> tag.equals("*") || tag.equals(current))) {
-              throw new PreconditionFailedException(id);
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Every answer needs a validator the client can send back: what in a document changes exactly when its content changes? Reads and writes use that validator in opposite ways: a read asks "send it only if it changed", a write says "change it only if it did not". Which header carries each question, and which comparison (weak or strong) does each use?
+        - |-
+          The ETag is the quoted version. For `GET`, if there is an `If-None-Match`, answer 304 when any of its tags is `*` or equals the ETag after dropping a `W/` prefix; only without that header, compare `If-Modified-Since` with the time of the last update. For `PUT` and `DELETE`, write one function that reads the document and checks `If-Match`: without the header, 428; with no tag that is the current ETag (or `*`), 412; otherwise it returns the document, which is what the store wants.
+        - |-
+          ```python
+          def _matching(document: Document, if_match: str | None) -> Document:
+              """The document, if it is the one the client read. A weak tag never matches."""
+              if if_match is None:
+                  raise PreconditionRequired
+              if {"*", _etag(document)}.isdisjoint(ENTITY_TAG.findall(if_match)):
+                  raise PreconditionFailed(document.id)
+              return document
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Every answer needs a validator the client can send back: what in a document changes exactly when its content changes? Reads and writes use that validator in opposite ways: a read asks "send it only if it changed", a write says "change it only if it did not". Which header carries each question, and which comparison (weak or strong) does each use?
+        - |-
+          The ETag is the quoted version. For `GET`, if there is an `If-None-Match`, answer 304 when any of its tags is `*` or equals the ETag after dropping a `W/` prefix; only without that header, compare `If-Modified-Since` with the time of the last update. For `PUT` and `DELETE`, write one function that reads the document and checks `If-Match`: without the header, 428; with no tag that is the current ETag (or `*`), 412; otherwise it returns the document, which is what the store wants.
+        - |-
+          ```ts
+          /** The document, if it is the one the client read. A weak tag never matches. */
+          function matching(document: Document, headers: IncomingHttpHeaders): Document {
+            const ifMatch = headers["if-match"];
+            if (ifMatch === undefined) throw new PreconditionRequired();
+            if (!tagsIn(ifMatch).some((tag) => tag === "*" || tag === etagOf(document))) {
+              throw new PreconditionFailed(document.id);
+            }
+            return document;
           }
-      }
-      ```
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Every answer needs a validator the client can send back: what in a document changes exactly when its content changes? Reads and writes use that validator in opposite ways: a read asks "send it only if it changed", a write says "change it only if it did not". Which header carries each question, and which comparison (weak or strong) does each use?
+        - |-
+          The ETag is the quoted version. For `GET`, if there is an `If-None-Match`, answer 304 when any of its tags is `*` or equals the ETag by the weak comparison; only without that header, compare `If-Modified-Since` with the time of the last update. For `PUT` and `DELETE`, write one function that reads the document and checks `If-Match`: without the header, 428; with no tag that is the current ETag (or `*`), 412; otherwise it returns the document, which is what the store wants.
+        - |-
+          ```csharp
+          /// <summary>The document, if it is the one the client read. A weak tag never matches.</summary>
+          private static Document Matching(Document document, RequestHeaders headers)
+          {
+              if (headers.IfMatch.Count == 0)
+              {
+                  throw new PreconditionRequiredException();
+              }
+
+              return Lists(headers.IfMatch, document, useStrongComparison: true)
+                  ? document
+                  : throw new PreconditionFailedException(document.Id);
+          }
+
+          private static bool Lists(IList<EntityTagHeaderValue> tags, Document document, bool useStrongComparison) =>
+              tags.Any(tag => tag.Equals(EntityTagHeaderValue.Any) || tag.Compare(ETagOf(document), useStrongComparison));
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Every answer needs a validator the client can send back: what in a document changes exactly when its content changes? Reads and writes use that validator in opposite ways: a read asks "send it only if it changed", a write says "change it only if it did not". Which header carries each question, and which comparison (weak or strong) does each use?
+        - |-
+          The ETag is the quoted version. For `GET`, if there is an `If-None-Match`, answer 304 when any of its tags is `*` or equals the ETag after dropping a `W/` prefix; only without that header, compare `If-Modified-Since` with the time of the last update. For `PUT` and `DELETE`, write one function that reads the document and checks `If-Match`: without the header, 428; with no tag that is the current ETag (or `*`), 412; otherwise it returns the document, which is what the store wants.
+        - |-
+          ```go
+          // matching returns the document in the path, if it is the one the client read. A weak tag never
+          // matches.
+          func (a api) matching(r *http.Request) (Document, error) {
+          	document, err := a.store.Get(r.PathValue("id"))
+          	if err != nil {
+          		return Document{}, err
+          	}
+          	ifMatch := r.Header.Get("If-Match")
+          	if ifMatch == "" {
+          		return Document{}, ErrPreconditionRequired
+          	}
+          	for _, tag := range entityTag.FindAllString(ifMatch, -1) {
+          		if tag == "*" || tag == etag(document) {
+          			return document, nil
+          		}
+          	}
+          	return Document{}, ErrPreconditionFailed
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -43,7 +151,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the grading tests.
+    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: fresh-or-stale
     title: "Fresh or Stale?"
