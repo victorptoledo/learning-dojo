@@ -16,27 +16,112 @@ covers_skills: [api-design.auth, api-design.rate-limiting, api-design.openapi, a
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Four concerns run before every handler, in a fixed order: the key in the query string, authentication, the rate limit, the scope. That is one `HandlerInterceptor` (registered in a `WebMvcConfigurer`) that reads `Authorization`, asks `Partners.authenticate`, takes a token, checks a scope it finds on the handler method, and puts the partner in a request attribute. Throw small exceptions and let `ApiProblems` turn them into problems with their `WWW-Authenticate` or `Retry-After`. The slow part moves out of the request: `POST` stores a `RUNNING` export and calls `BackgroundJobs.submit`; the job finishes the export and publishes the webhook.
-    - |-
-      A token bucket needs two numbers per partner: tokens left and when you last looked. Refill by elapsed milliseconds (one token per 1000 ms, at most 10), then take one if there is a whole token. Counting in thousandths of a token (`long`) avoids rounding surprises: `r` is `left / 1000`, `t` is `ceil((10000 - left) / 1000)`, and `Retry-After` is `max(1, ceil((1000 - left) / 1000))`. A delivery is a method `attempt(partner, eventId, body, retries)` that signs with the current time and, when the status is not 2xx and `retries < 4`, schedules itself again after `10 << retries` seconds.
-    - |-
-      ```java
-      static String sign(String secret, String content) throws GeneralSecurityException {
-          byte[] key = Base64.getDecoder().decode(secret.substring("whsec_".length()));
-          Mac mac = Mac.getInstance("HmacSHA256");
-          mac.init(new SecretKeySpec(key, "HmacSHA256"));
-          byte[] signature = mac.doFinal(content.getBytes(StandardCharsets.UTF_8));
-          return "v1," + Base64.getEncoder().encodeToString(signature);
-      }
-      // content is id + "." + timestamp + "." + body, with the exact body you send
-      ```
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Four concerns run before every handler, in a fixed order: the key in the query string, authentication, the rate limit, the scope. That is one `HandlerInterceptor` (registered in a `WebMvcConfigurer`) that reads `Authorization`, asks `Partners.authenticate`, takes a token, checks a scope it finds on the handler method, and puts the partner in a request attribute. Throw small exceptions and let `ApiProblems` turn them into problems with their `WWW-Authenticate` or `Retry-After`. The slow part moves out of the request: `POST` stores a `RUNNING` export and calls `BackgroundJobs.submit`; the job finishes the export and publishes the webhook.
+        - |-
+          A token bucket needs two numbers per partner: tokens left and when you last looked. Refill by elapsed milliseconds (one token per 1000 ms, at most 10), then take one if there is a whole token. Counting in thousandths of a token (`long`) avoids rounding surprises: `r` is `left / 1000`, `t` is `ceil((10000 - left) / 1000)`, and `Retry-After` is `max(1, ceil((1000 - left) / 1000))`. A delivery is a method `attempt(partner, eventId, body, retries)` that signs with the current time and, when the status is not 2xx and `retries < 4`, schedules itself again after `10 << retries` seconds.
+        - |-
+          ```java
+          static String sign(String secret, String content) throws GeneralSecurityException {
+              byte[] key = Base64.getDecoder().decode(secret.substring("whsec_".length()));
+              Mac mac = Mac.getInstance("HmacSHA256");
+              mac.init(new SecretKeySpec(key, "HmacSHA256"));
+              byte[] signature = mac.doFinal(content.getBytes(StandardCharsets.UTF_8));
+              return "v1," + Base64.getEncoder().encodeToString(signature);
+          }
+          // content is id + "." + timestamp + "." + body, with the exact body you send
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Four concerns run before every handler, in a fixed order: the key in the query string, authentication, the rate limit, the scope. That is one middleware and a small dependency for the scope that reads `Authorization`, asks `Partners`, takes a token, checks the scope and hands the partner on. Raise small exceptions in the endpoints and let `problems.py` turn them into problems with their `WWW-Authenticate` or `Retry-After`. The slow part moves out of the request: `POST` stores a `RUNNING` export and submits a background job; the job finishes the export and publishes the webhook.
+        - |-
+          A token bucket needs two numbers per partner: tokens left and when you last looked. Refill by elapsed milliseconds (one token per 1000 ms, at most 10), then take one if there is a whole token. Counting in thousandths of a token (a whole number) avoids rounding surprises: `r` is `left / 1000` rounded down, `t` is `(10000 - left) / 1000` rounded up, and `Retry-After` is `(1000 - left) / 1000` rounded up, and at least 1. A delivery is a function of the partner, the event id, the body and the number of retries so far: it signs with the current time and, when the status is not 2xx and there were fewer than 4 retries, schedules itself again after 10, 20, 40 or 80 seconds.
+        - |-
+          ```python
+          def sign(secret: str, content: str) -> str:
+              """content is "<id>.<timestamp>.<body>", with the exact body you send."""
+              key = base64.b64decode(secret.removeprefix("whsec_"))
+              signature = hmac.digest(key, content.encode(), "sha256")
+              return f"v1,{base64.b64encode(signature).decode()}"
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Four concerns run before every handler, in a fixed order: the key in the query string, authentication, the rate limit, the scope. That is one function that wraps each handler that reads `Authorization`, asks `Partners`, takes a token, checks the scope and hands the partner on. Throw small errors and let `toProblem` turn them into problems with their `WWW-Authenticate` or `Retry-After`. The slow part moves out of the request: `POST` stores a `RUNNING` export and submits a background job; the job finishes the export and publishes the webhook.
+        - |-
+          A token bucket needs two numbers per partner: tokens left and when you last looked. Refill by elapsed milliseconds (one token per 1000 ms, at most 10), then take one if there is a whole token. Counting in thousandths of a token (a whole number) avoids rounding surprises: `r` is `left / 1000` rounded down, `t` is `(10000 - left) / 1000` rounded up, and `Retry-After` is `(1000 - left) / 1000` rounded up, and at least 1. A delivery is a function of the partner, the event id, the body and the number of retries so far: it signs with the current time and, when the status is not 2xx and there were fewer than 4 retries, schedules itself again after 10, 20, 40 or 80 seconds.
+        - |-
+          ```ts
+          /** `content` is "<id>.<timestamp>.<body>", with the exact body you send. */
+          function sign(secret: string, content: string): string {
+            const key = Buffer.from(secret.replace(/^whsec_/, ""), "base64");
+            return `v1,${createHmac("sha256", key).update(content).digest("base64")}`;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Four concerns run before every handler, in a fixed order: the key in the query string, authentication, the rate limit, the scope. That is one middleware that reads `Authorization`, asks `Partners`, takes a token, checks the scope and hands the partner on. Throw small exceptions and let `ApiProblems` turn them into problems with their `WWW-Authenticate` or `Retry-After`. The slow part moves out of the request: `POST` stores a `RUNNING` export and submits a background job; the job finishes the export and publishes the webhook.
+        - |-
+          A token bucket needs two numbers per partner: tokens left and when you last looked. Refill by elapsed milliseconds (one token per 1000 ms, at most 10), then take one if there is a whole token. Counting in thousandths of a token (a whole number) avoids rounding surprises: `r` is `left / 1000` rounded down, `t` is `(10000 - left) / 1000` rounded up, and `Retry-After` is `(1000 - left) / 1000` rounded up, and at least 1. A delivery is a function of the partner, the event id, the body and the number of retries so far: it signs with the current time and, when the status is not 2xx and there were fewer than 4 retries, schedules itself again after 10, 20, 40 or 80 seconds.
+        - |-
+          ```csharp
+          /// <summary>The content is "id.timestamp.body", with the exact body you send.</summary>
+          private static string Sign(string secret, string content)
+          {
+              var key = Convert.FromBase64String(secret["whsec_".Length..]);
+              return $"v1,{Convert.ToBase64String(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(content)))}";
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Four concerns run before every handler, in a fixed order: the key in the query string, authentication, the rate limit, the scope. That is one function that wraps each handler that reads `Authorization`, asks `Partners`, takes a token, checks the scope and hands the partner on. Return small errors and let `writeError` turn them into problems with their `WWW-Authenticate` or `Retry-After`. The slow part moves out of the request: `POST` stores a `RUNNING` export and submits a background job; the job finishes the export and publishes the webhook.
+        - |-
+          A token bucket needs two numbers per partner: tokens left and when you last looked. Refill by elapsed milliseconds (one token per 1000 ms, at most 10), then take one if there is a whole token. Counting in thousandths of a token (a whole number) avoids rounding surprises: `r` is `left / 1000` rounded down, `t` is `(10000 - left) / 1000` rounded up, and `Retry-After` is `(1000 - left) / 1000` rounded up, and at least 1. A delivery is a function of the partner, the event id, the body and the number of retries so far: it signs with the current time and, when the status is not 2xx and there were fewer than 4 retries, schedules itself again after 10, 20, 40 or 80 seconds.
+        - |-
+          ```go
+          // sign signs "<id>.<timestamp>.<body>", with the exact body you send.
+          func sign(secret, content string) (string, error) {
+          	key, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(secret, "whsec_"))
+          	if err != nil {
+          		return "", err
+          	}
+          	mac := hmac.New(sha256.New, key)
+          	mac.Write([]byte(content))
+          	return "v1," + base64.StdEncoding.EncodeToString(mac.Sum(nil)), nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -45,7 +130,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the grading tests.
+    why: The container with JDK 25, JUnit 6 and Spring Boot 4 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: sliding-window
     title: "The Sliding Window"
