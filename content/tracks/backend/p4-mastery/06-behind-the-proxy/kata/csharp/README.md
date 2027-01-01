@@ -16,8 +16,8 @@ logs record whatever address an attacker types. Write the three parts that get i
   `false` for anything that is not one.
 
 > Tip: the standard library knows networks, but `IPNetwork` refuses host bits, and
-> `IPAddress.TryParse` accepts more than four octets: `10.1` is `10.0.0.1` to it. Compare what
-> it read with the text.
+> `IPAddress.TryParse` also reads other notations: `10.1` is `10.0.0.1` to it. Compare what it
+> read with the text.
 
 ## 2. Settings: `Settings.FromEnv(env)`
 
