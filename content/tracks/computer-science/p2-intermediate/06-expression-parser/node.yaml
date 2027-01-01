@@ -13,40 +13,227 @@ estimated_minutes: 75
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-python, timeout_secs: 60 }
-  hints:
-    - |-
-      Do the lexer first and test it alone: one loop over the characters with a branch per token kind, and always an `eof` token at the end. Then the parser is a small class holding the token list and an index, with `peek()`, `advance()` and `expect(text)`, plus one method per grammar rule. Which rule does `parse` start from, and what must be true of the next token when it returns?
-    - |-
-      Each rule method returns a node. A left-associative level is a loop: `node = self.term(); while next is + or -: node = Binary(op, node, self.term())`. The right-associative `^` is not a loop: `base = self.atom(); if next is ^: return Binary("^", base, self.unary())`. Errors use the position of the token you are looking at: `ParseError("expected ')'", self.peek().pos)`. After `expr()` in `parse`, anything but `eof` is an error.
-    - |-
-      ```python
-      def atom(self):
-          token = self.advance()
-          if token.kind == "number":
-              return Num(float(token.text) if "." in token.text else int(token.text))
-          if token.kind == "ident":
-              if not self.at("("):
-                  return Var(token.text)
-              self.advance()
-              args = []
-              if not self.at(")"):
-                  args.append(self.expr())
-                  while self.at(","):
-                      self.advance()
+  primary: python
+  variants:
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 60 }
+      hints:
+        - |-
+          Do the lexer first and test it alone: one loop over the characters with a branch per token kind, and always an `eof` token at the end. Then the parser is a small class holding the token list and an index, with `peek()`, `advance()` and `expect(text)`, plus one method per grammar rule. Which rule does `parse` start from, and what must be true of the next token when it returns?
+        - |-
+          Each rule method returns a node. A left-associative level is a loop: `node = self.term(); while next is + or -: node = Binary(op, node, self.term())`. The right-associative `^` is not a loop: `base = self.atom(); if next is ^: return Binary("^", base, self.unary())`. Errors use the position of the token you are looking at: `ParseError("expected ')'", self.peek().pos)`. After `expr()` in `parse`, anything but `eof` is an error.
+        - |-
+          ```python
+          def atom(self):
+              token = self.advance()
+              if token.kind == "number":
+                  return Num(float(token.text) if "." in token.text else int(token.text))
+              if token.kind == "ident":
+                  if not self.at("("):
+                      return Var(token.text)
+                  self.advance()
+                  args = []
+                  if not self.at(")"):
                       args.append(self.expr())
-              self.expect(")")
-              return Call(token.text, tuple(args))
-          if token.kind == "op" and token.text == "(":
-              node = self.expr()
-              self.expect(")")
-              return node
-          raise ParseError("expected a number, a name or '('", token.pos)
-      ```
+                      while self.at(","):
+                          self.advance()
+                          args.append(self.expr())
+                  self.expect(")")
+                  return Call(token.text, tuple(args))
+              if token.kind == "op" and token.text == "(":
+                  node = self.expr()
+                  self.expect(")")
+                  return node
+              raise ParseError("expected a number, a name or '('", token.pos)
+          ```
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Do the lexer first and test it alone: one loop over the characters with a branch per token kind, and always the end token at the end. Then the parser is a small class that holds the tokens and an index, with a method to look at the current token, one to take it, and one to take it only if it has the expected text, plus one method per grammar rule. Which rule does parsing start from, and what must be true of the next token when it returns?
+        - |-
+          Each rule method returns a node. A left-associative level is a loop: read a term, and while the next token is `+` or `-`, take it, read another term, and make the node so far the left side of a new binary node. The right-associative `^` is not a loop: read an atom, and if the next token is `^`, the right side is the rule `unary`, which comes back to `power`. Errors use the position of the token you are looking at. After the whole expression, anything but the end token is an error. In the evaluator, a `switch` over the sealed interface `Node` with record patterns needs no `default`.
+        - |-
+          ```java
+          Node atom() {
+              if (at("(")) {
+                  advance();
+                  Node node = expr();
+                  expect(")");
+                  return node;
+              }
+              return switch (peek().kind()) {
+                  case NUMBER -> new Num(Double.parseDouble(advance().text()));
+                  case IDENT -> {
+                      String name = advance().text();
+                      yield at("(") ? new Call(name, arguments()) : new Var(name);
+                  }
+                  default -> throw unexpected("a number, a name or '('");
+              };
+          }
+
+          List<Node> arguments() {
+              List<Node> args = new ArrayList<>();
+              expect("(");
+              if (!at(")")) {
+                  args.add(expr());
+                  while (at(",")) {
+                      advance();
+                      args.add(expr());
+                  }
+              }
+              expect(")");
+              return args;
+          }
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Do the lexer first and test it alone: one loop over the characters with a branch per token kind, and always the end token at the end. Then the parser is a small class that holds the tokens and an index, with a method to look at the current token, one to take it, and one to take it only if it has the expected text, plus one method per grammar rule. Which rule does parsing start from, and what must be true of the next token when it returns?
+        - |-
+          Each rule method returns a node. A left-associative level is a loop: read a term, and while the next token is `+` or `-`, take it, read another term, and make the node so far the left side of a new binary node. The right-associative `^` is not a loop: read an atom, and if the next token is `^`, the right side is the rule `unary`, which comes back to `power`. Errors use the position of the token you are looking at. After the whole expression, anything but the end token is an error. In the evaluator, a `switch` on `node.kind` narrows the type of the node in each `case`.
+        - |-
+          ```ts
+          // take(...) moves on only if the next token is one of these operators
+          atom(): Node {
+            if (this.take("(")) {
+              const node = this.expr();
+              this.expect(")");
+              return node;
+            }
+            const { kind, text } = this.peek();
+            if (kind !== "number" && kind !== "ident") throw this.unexpected("a number, a name or '('");
+            this.#next++;
+            if (kind === "number") return { kind: "num", value: Number(text) };
+            return this.take("(") ? { kind: "call", name: text, args: this.args() } : { kind: "var", name: text };
+          }
+
+          /** The arguments of a call, after its opening parenthesis. */
+          args(): Node[] {
+            if (this.take(")")) return [];
+            const args = [this.expr()];
+            while (this.take(",")) args.push(this.expr());
+            this.expect(")");
+            return args;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Do the lexer first and test it alone: one loop over the characters with a branch per token kind, and always the end token at the end. Then the parser is a small class that holds the tokens and an index, with a method to look at the current token, one to take it, and one to take it only if it has the expected text, plus one method per grammar rule. Which rule does parsing start from, and what must be true of the next token when it returns?
+        - |-
+          Each rule method returns a node. A left-associative level is a loop: read a term, and while the next token is `+` or `-`, take it, read another term, and make the node so far the left side of a new binary node. The right-associative `^` is not a loop: read an atom, and if the next token is `^`, the right side is the rule `unary`, which comes back to `power`. Errors use the position of the token you are looking at. After the whole expression, anything but the end token is an error. In the evaluator, a `switch` expression with one positional pattern per record reads like the grammar.
+        - |-
+          ```csharp
+          private Node Atom()
+          {
+              if (At("("))
+              {
+                  next++;
+                  var node = Sum();   // the rule expr
+                  Expect(")");
+                  return node;
+              }
+              switch (Current.Kind)
+              {
+                  case TokenKind.Number:
+                      return new Num(double.Parse(Advance().Text, CultureInfo.InvariantCulture));
+                  case TokenKind.Ident:
+                      var name = Advance().Text;
+                      return At("(") ? new Call(name, Arguments()) : new Var(name);
+                  default:
+                      throw Unexpected("a number, a name or '('");
+              }
+          }
+
+          private List<Node> Arguments()
+          {
+              var args = new List<Node>();
+              Expect("(");
+              if (!At(")"))
+              {
+                  args.Add(Sum());
+                  while (At(","))
+                  {
+                      next++;
+                      args.Add(Sum());
+                  }
+              }
+              Expect(")");
+              return args;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Do the lexer first and test it alone: one loop over the characters with a branch per token kind, and always the end token at the end. Then the parser is a small struct that holds the tokens and an index, with a method to look at the current token, one to take it, and one to take it only if it has the expected text, plus one method per grammar rule. Which rule does parsing start from, and what must be true of the next token when it returns?
+        - |-
+          Each rule method returns a node. A left-associative level is a loop: read a term, and while the next token is `+` or `-`, take it, read another term, and make the node so far the left side of a new binary node. The right-associative `^` is not a loop: read an atom, and if the next token is `^`, the right side is the rule `unary`, which comes back to `power`. Errors use the position of the token you are looking at. After the whole expression, anything but the end token is an error. In the evaluator, a type switch gives you each node with its own type.
+        - |-
+          ```go
+          func (p *parser) atom() (Node, error) {
+          	switch {
+          	case p.at("("):
+          		p.advance()
+          		node, err := p.expr()
+          		if err != nil {
+          			return nil, err
+          		}
+          		return node, p.expect(")")
+          	case p.peek().Kind == Number:
+          		value, err := strconv.ParseFloat(p.advance().Text, 64)
+          		return Num{value}, err
+          	case p.peek().Kind == Ident:
+          		name := p.advance().Text
+          		if !p.at("(") {
+          			return Var{name}, nil
+          		}
+          		args, err := p.arguments()
+          		return Call{name, args}, err
+          	}
+          	return nil, p.unexpected("a number, a name or '('")
+          }
+
+          func (p *parser) arguments() ([]Node, error) {
+          	var args []Node
+          	p.advance() // the opening parenthesis
+          	for !p.at(")") || len(args) > 0 {
+          		arg, err := p.expr()
+          		if err != nil {
+          			return nil, err
+          		}
+          		args = append(args, arg)
+          		if !p.at(",") {
+          			break
+          		}
+          		p.advance()
+          	}
+          	return args, p.expect(")")
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -55,7 +242,23 @@ requirements:
   - kind: docker-image
     name: dojo-python runner image
     image: dojo-python
-    why: The Python 3.15 container with pytest and ruff that runs the grading tests.
+    why: The Python 3.15 container with pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: shunting-yard
     title: "The Shunting Yard"
