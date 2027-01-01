@@ -11,32 +11,138 @@ estimated_minutes: 25
 xp: 100
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Two headers carry the conversation: the server **sends** `ETag` with every article, and the client **echoes** it back in `If-None-Match` ("I have this version, is it still current?") or `If-Match` ("only change it if it is still this version"). For each one, which status answers "yes" and which answers "no"?
-    - |-
-      Build the ETag as `"\"v" + version + "\""`. In GET, compare it with `If-None-Match`: equal → `304` with the ETag and no body; otherwise `200` with `.eTag(...)` and `.cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)))`. In PUT, a non-null `If-Match` that differs → `412`; else update and answer the new ETag. Unmapped `DELETE` and the `consumes` attribute give 405 and 415 for free.
-    - |-
-      ```java
-      @GetMapping(value = "/articles/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-      public ResponseEntity<Article> get(@PathVariable long id,
-                                         @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch) {
-          return store.find(id).map(article -> {
-              String etag = "\"v" + article.version() + "\"";
-              if (etag.equals(ifNoneMatch)) {
-                  return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(etag).<Article>build();
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Two headers carry the conversation: the server **sends** `ETag` with every article, and the client **echoes** it back in `If-None-Match` ("I have this version, is it still current?") or `If-Match` ("only change it if it is still this version"). For each one, which status answers "yes" and which answers "no"?
+        - |-
+          Build the ETag as `"\"v" + version + "\""`. In GET, compare it with `If-None-Match`: equal → `304` with the ETag and no body; otherwise `200` with `.eTag(...)` and `.cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)))`. In PUT, a non-null `If-Match` that differs → `412`; else update and answer the new ETag. Unmapped `DELETE` and the `consumes` attribute give 405 and 415 for free.
+        - |-
+          ```java
+          @GetMapping(value = "/articles/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
+          public ResponseEntity<Article> get(@PathVariable long id,
+                                             @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch) {
+              return store.find(id).map(article -> {
+                  String etag = "\"v" + article.version() + "\"";
+                  if (etag.equals(ifNoneMatch)) {
+                      return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(etag).<Article>build();
+                  }
+                  return ResponseEntity.ok().eTag(etag)
+                          .cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)))
+                          .body(article);
+              }).orElse(ResponseEntity.notFound().build());
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Two headers carry the conversation: the server **sends** `ETag` with every article, and the client **echoes** it back in `If-None-Match` ("I have this version, is it still current?") or `If-Match` ("only change it if it is still this version"). For each one, which status answers "yes" and which answers "no"?
+        - |-
+          Build the ETag from the version: `v` and the number, inside double quotes that are part of the value. In `GET`, compare it with `If-None-Match`: equal → `304` with the ETag and no body; otherwise `200` with the `ETag` and the `Cache-Control`. In `PUT`, an `If-Match` that is there and differs → `412`; else update and answer the new ETag. The `405` comes for free; the `415` is a dependency of the `PUT` route and `HEAD` a second method of the `GET` one.
+        - |-
+          ```python
+          @app.api_route("/articles/{id}", methods=["GET", "HEAD"], response_model=Article)
+          def read(
+              id: int, response: Response, if_none_match: Annotated[str | None, Header()] = None
+          ) -> Article | Response:
+              article = _found(store, id)
+              etag = _etag(article)
+              if if_none_match == etag:
+                  return Response(status_code=304, headers={"ETag": etag})
+              response.headers["ETag"] = etag
+              response.headers["Cache-Control"] = "max-age=60"
+              return article
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Two headers carry the conversation: the server **sends** `ETag` with every article, and the client **echoes** it back in `If-None-Match` ("I have this version, is it still current?") or `If-Match` ("only change it if it is still this version"). For each one, which status answers "yes" and which answers "no"?
+        - |-
+          Build the ETag from the version: `v` and the number, inside double quotes that are part of the value. In `GET`, compare it with `If-None-Match`: equal → `304` with the ETag and no body; otherwise `200` with the `ETag` and the `Cache-Control`. In `PUT`, an `If-Match` that is there and differs → `412`; else update and answer the new ETag. The `405` comes for free; the `415` is a check at the start of `PUT`.
+        - |-
+          ```ts
+          .on("GET", "/articles/:id", ({ params, headers }): Reply => {
+            const article = find(params.id);
+            const ETag = etagOf(article);
+            if (headers["if-none-match"] === ETag) return { status: 304, headers: { ETag } };
+            return { status: 200, headers: { ETag, "Cache-Control": "max-age=60" }, body: article };
+          })
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Two headers carry the conversation: the server **sends** `ETag` with every article, and the client **echoes** it back in `If-None-Match` ("I have this version, is it still current?") or `If-Match` ("only change it if it is still this version"). For each one, which status answers "yes" and which answers "no"?
+        - |-
+          Build the ETag from the version: `v` and the number, inside double quotes that are part of the value. In `GET`, compare it with `If-None-Match`: equal → `304` with the ETag and no body; otherwise `200` with the `ETag` and the `Cache-Control`. In `PUT`, an `If-Match` that is there and differs → `412`; else update and answer the new ETag. The `405` comes for free; so does the `415`, and `HEAD` is a second method of the `GET` handler.
+        - |-
+          ```csharp
+          app.MapMethods("/articles/{id:long}", ["GET", "HEAD"], (long id, HttpContext context) =>
+          {
+              if (store.Find(id) is not { } article)
+              {
+                  return Results.NotFound();
               }
-              return ResponseEntity.ok().eTag(etag)
-                      .cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)))
-                      .body(article);
-          }).orElse(ResponseEntity.notFound().build());
-      }
-      ```
+
+              context.Response.Headers.ETag = ETagOf(article);
+              if (context.Request.Headers.IfNoneMatch == ETagOf(article))
+              {
+                  return Results.StatusCode(StatusCodes.Status304NotModified);
+              }
+
+              context.Response.Headers.CacheControl = "max-age=60";
+              return Results.Ok(article);
+          });
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Two headers carry the conversation: the server **sends** `ETag` with every article, and the client **echoes** it back in `If-None-Match` ("I have this version, is it still current?") or `If-Match` ("only change it if it is still this version"). For each one, which status answers "yes" and which answers "no"?
+        - |-
+          Build the ETag from the version: `v` and the number, inside double quotes that are part of the value. In `GET`, compare it with `If-None-Match`: equal → `304` with the ETag and no body; otherwise `200` with the `ETag` and the `Cache-Control`. In `PUT`, an `If-Match` that is there and differs → `412`; else update and answer the new ETag. The `405` comes for free; the `415` is a check at the start of `PUT`.
+        - |-
+          ```go
+          func (a *api) get(w http.ResponseWriter, r *http.Request) {
+          	article, ok := a.find(r)
+          	if !ok {
+          		http.NotFound(w, r)
+          		return
+          	}
+          	w.Header().Set("ETag", etag(article))
+          	if r.Header.Get("If-None-Match") == etag(article) {
+          		w.WriteHeader(http.StatusNotModified)
+          		return
+          	}
+          	w.Header().Set("Cache-Control", "max-age=60")
+          	writeJSON(w, http.StatusOK, article)
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -45,7 +151,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: film-ranges
     title: "Film Ranges"

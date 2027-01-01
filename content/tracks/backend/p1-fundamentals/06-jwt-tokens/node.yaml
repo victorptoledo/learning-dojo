@@ -12,31 +12,141 @@ estimated_minutes: 50
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Issuing is three encodings and one HMAC. Verifying is the same computation on the received header and payload, compared with the received signature. Why must the algorithm be checked before anything is trusted, and why must the comparison not stop at the first different byte?
-    - |-
-      `Base64.getUrlEncoder().withoutPadding()` encodes; `Base64.getUrlDecoder()` decodes and throws `IllegalArgumentException` on bad input (that is `malformed`). Build the payload with `MiniJson.write` of a `LinkedHashMap` (`sub`, `exp`, `roles`). Sign `header + "." + payload` with `Mac` HmacSHA256; verify with `MessageDigest.isEqual(expected, received)`; expiry is `!clock.instant().isBefore(Instant.ofEpochSecond(exp))`.
-    - |-
-      ```java
-      public Claims verify(String token) {
-          String[] parts = token == null ? new String[0] : token.split("\\.", -1);
-          if (parts.length != 3) throw new InvalidTokenException("malformed");
-          Map<String, Object> header = json(parts[0]);              // decode + MiniJson.read, or "malformed"
-          if (!"HS256".equals(header.get("alg"))) throw new InvalidTokenException("unsupported algorithm");
-          byte[] received = /* decode parts[2], or "malformed" */;
-          if (!MessageDigest.isEqual(sign(parts[0] + "." + parts[1]), received)) {
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Issuing is three encodings and one HMAC. Verifying is the same computation on the received header and payload, compared with the received signature. Why must the algorithm be checked before anything is trusted, and why must the comparison not stop at the first different byte?
+        - |-
+          `Base64.getUrlEncoder().withoutPadding()` encodes; `Base64.getUrlDecoder()` decodes and throws `IllegalArgumentException` on bad input (that is `malformed`). Build the payload with `MiniJson.write` of a `LinkedHashMap` (`sub`, `exp`, `roles`). Sign `header + "." + payload` with `Mac` HmacSHA256; verify with `MessageDigest.isEqual(expected, received)`; expiry is `!clock.instant().isBefore(Instant.ofEpochSecond(exp))`.
+        - |-
+          ```java
+          public Claims verify(String token) {
+              String[] parts = token == null ? new String[0] : token.split("\\.", -1);
+              if (parts.length != 3) throw new InvalidTokenException("malformed");
+              Map<String, Object> header = json(parts[0]);              // decode + MiniJson.read, or "malformed"
+              if (!"HS256".equals(header.get("alg"))) throw new InvalidTokenException("unsupported algorithm");
+              byte[] received = /* decode parts[2], or "malformed" */;
+              if (!MessageDigest.isEqual(sign(parts[0] + "." + parts[1]), received)) {
+                  throw new InvalidTokenException("bad signature");
+              }
+              Map<String, Object> payload = json(parts[1]);
+              // sub (String) and exp (Long) must be there; then the expiry check; then new Claims(...)
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Issuing is three encodings and one HMAC. Verifying is the same computation on the received header and payload, compared with the received signature. Why must the algorithm be checked before anything is trusted, and why must the comparison not stop at the first different byte?
+        - |-
+          Write two small helpers first: one that signs a text, and one that turns a part of the token into a JSON object or reports `malformed`. Issue: encode the header and the payload, join them with a dot, sign that text and append the encoded signature. Verify: split into three parts, decode the header and check `alg`, decode the signature and compare it with your own signature of `header.payload`, and only then decode the payload and look at `sub`, `exp` and the roles. The token is expired when now is not **before** `exp`.
+        - |-
+          ```python
+          match (token or "").split("."):
+              case [header, payload, signature]:
+                  pass
+              case _:
+                  raise InvalidToken("malformed")
+          if _decode_json(header).get("alg") != "HS256":
+              raise InvalidToken("unsupported algorithm")
+          if not hmac.compare_digest(self._sign(f"{header}.{payload}"), _decode(signature)):
+              raise InvalidToken("bad signature")
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Issuing is three encodings and one HMAC. Verifying is the same computation on the received header and payload, compared with the received signature. Why must the algorithm be checked before anything is trusted, and why must the comparison not stop at the first different byte?
+        - |-
+          Write two small helpers first: one that signs a text, and one that turns a part of the token into a JSON object or reports `malformed`. Issue: encode the header and the payload, join them with a dot, sign that text and append the encoded signature. Verify: split into three parts, decode the header and check `alg`, decode the signature and compare it with your own signature of `header.payload`, and only then decode the payload and look at `sub`, `exp` and the roles. The token is expired when now is not **before** `exp`.
+        - |-
+          ```ts
+          const [header, payload, signature, ...rest] = (token ?? "").split(".");
+          if (header === undefined || payload === undefined || signature === undefined || rest.length > 0) {
+            throw new InvalidToken("malformed");
+          }
+          if (decodeJson(header)["alg"] !== "HS256") throw new InvalidToken("unsupported algorithm");
+          const expected = this.#sign(`${header}.${payload}`);
+          const received = decode(signature);
+          if (received.length !== expected.length || !timingSafeEqual(received, expected)) {
+            throw new InvalidToken("bad signature");
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Issuing is three encodings and one HMAC. Verifying is the same computation on the received header and payload, compared with the received signature. Why must the algorithm be checked before anything is trusted, and why must the comparison not stop at the first different byte?
+        - |-
+          Write two small helpers first: one that signs a text, and one that turns a part of the token into a JSON object or reports `malformed`. Issue: encode the header and the payload, join them with a dot, sign that text and append the encoded signature. Verify: split into three parts, decode the header and check `alg`, decode the signature and compare it with your own signature of `header.payload`, and only then decode the payload and look at `sub`, `exp` and the roles. The token is expired when now is not **before** `exp`.
+        - |-
+          ```csharp
+          if (token?.Split('.') is not [var header, var payload, var signature])
+          {
+              throw new InvalidTokenException("malformed");
+          }
+
+          if (Decode<Header>(header).Alg != "HS256")
+          {
+              throw new InvalidTokenException("unsupported algorithm");
+          }
+
+          if (!CryptographicOperations.FixedTimeEquals(Sign($"{header}.{payload}"), Decode(signature)))
+          {
               throw new InvalidTokenException("bad signature");
           }
-          Map<String, Object> payload = json(parts[1]);
-          // sub (String) and exp (Long) must be there; then the expiry check; then new Claims(...)
-      }
-      ```
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Issuing is three encodings and one HMAC. Verifying is the same computation on the received header and payload, compared with the received signature. Why must the algorithm be checked before anything is trusted, and why must the comparison not stop at the first different byte?
+        - |-
+          Write two small helpers first: one that signs a text, and one that turns a part of the token into a JSON object or reports `malformed`. Issue: encode the header and the payload, join them with a dot, sign that text and append the encoded signature. Verify: split into three parts, decode the header and check `alg`, decode the signature and compare it with your own signature of `header.payload`, and only then decode the payload and look at `sub`, `exp` and the roles. The token is expired when now is not **before** `exp`.
+        - |-
+          ```go
+          parts := strings.Split(token, ".")
+          if len(parts) != 3 {
+          	return Claims{}, ErrMalformed
+          }
+          var head header
+          if err := decode(parts[0], &head); err != nil {
+          	return Claims{}, err
+          }
+          if head.Algorithm != "HS256" {
+          	return Claims{}, ErrUnsupportedAlgorithm
+          }
+          signature, err := encoding.DecodeString(parts[2])
+          if err != nil {
+          	return Claims{}, ErrMalformed
+          }
+          if !hmac.Equal(s.sign(parts[0]+"."+parts[1]), signature) {
+          	return Claims{}, ErrBadSignature
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -45,7 +155,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: six-digits
     title: "Six Digits"

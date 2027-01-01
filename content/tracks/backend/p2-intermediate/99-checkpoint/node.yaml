@@ -15,47 +15,268 @@ covers_skills: [backend.caching-queues, backend.databases-sql-nosql, backend.mes
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Three parts, three guarantees: the order and its event commit together (atomicity), events leave in the order they were written and a failure never lets a later one overtake (ordering), and processing an event twice has no extra effect (idempotency). For each part, which database feature gives that guarantee?
-    - |-
-      `place`: `@Transactional`, save the order, save the outbox event with the formatted payload, then check for `blocked`: the exception rolls back both. Relay: load pending events ordered by id, and on the first `RuntimeException` call `event.failed()` and return (the change to the managed event is saved at commit). Consumer: inside `transaction.execute(...)` do `processed.saveAndFlush(new ProcessedEvent(eventId))` then save the shipment; catch `DataIntegrityViolationException` outside it and return false.
-    - |-
-      ```java
-      @Transactional
-      public RelayResult publishPending(int batchSize) {
-          int published = 0;
-          for (OutboxEvent event : outbox.pending(PageRequest.of(0, batchSize))) {
-              try {
-                  broker.publish(event.getEventId(), event.getType(), event.getPayload());
-              } catch (RuntimeException e) {
-                  event.failed();
-                  return new RelayResult(published, true);
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Three parts, three guarantees: the order and its event commit together (atomicity), events leave in the order they were written and a failure never lets a later one overtake (ordering), and processing an event twice has no extra effect (idempotency). For each part, which database feature gives that guarantee?
+        - |-
+          `place`: `@Transactional`, save the order, save the outbox event with the formatted payload, then check for `blocked`: the exception rolls back both. Relay: load pending events ordered by id, and on the first `RuntimeException` call `event.failed()` and return (the change to the managed event is saved at commit). Consumer: inside `transaction.execute(...)` do `processed.saveAndFlush(new ProcessedEvent(eventId))` then save the shipment; catch `DataIntegrityViolationException` outside it and return false.
+        - |-
+          ```java
+          @Transactional
+          public RelayResult publishPending(int batchSize) {
+              int published = 0;
+              for (OutboxEvent event : outbox.pending(PageRequest.of(0, batchSize))) {
+                  try {
+                      broker.publish(event.getEventId(), event.getType(), event.getPayload());
+                  } catch (RuntimeException e) {
+                      event.failed();
+                      return new RelayResult(published, true);
+                  }
+                  event.published(clock.instant());
+                  published++;
               }
-              event.published(clock.instant());
-              published++;
+              return new RelayResult(published, false);
           }
-          return new RelayResult(published, false);
-      }
 
-      public boolean on(String eventId, String type, String payload) {
-          long orderId = /* read "orderId" from the payload */;
-          try {
-              return Boolean.TRUE.equals(transaction.execute(status -> {
-                  processed.saveAndFlush(new ProcessedEvent(eventId));
-                  shipments.save(new Shipment(orderId));
-                  return true;
-              }));
-          } catch (DataIntegrityViolationException duplicate) {
-              return false;
+          public boolean on(String eventId, String type, String payload) {
+              long orderId = /* read "orderId" from the payload */;
+              try {
+                  return Boolean.TRUE.equals(transaction.execute(status -> {
+                      processed.saveAndFlush(new ProcessedEvent(eventId));
+                      shipments.save(new Shipment(orderId));
+                      return true;
+                  }));
+              } catch (DataIntegrityViolationException duplicate) {
+                  return false;
+              }
           }
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Three parts, three guarantees: the order and its event commit together (atomicity), events leave in the order they were written and a failure never lets a later one overtake (ordering), and processing an event twice has no extra effect (idempotency). For each part, which feature of a database gives that guarantee?
+        - |-
+          Placing: one transaction that inserts the order, inserts the event, and only then checks for `blocked`; the failure undoes both. Relay: one transaction that takes the first pending events; for each, try to publish, and save it as published or as failed. A failure of the broker must not leave the transaction as an error, or the failed attempt would be undone too: save it, and end the run normally. Consumer: read the `orderId` first, then one transaction that inserts the processed id and the shipment; a duplicate id is handled outside the transaction.
+        - |-
+          ```python
+          def publish_pending(self, batch_size: int) -> RelayResult:
+              """Publishes the next pending events in order, and stops at the first failure."""
+              with self._db.transaction() as tables:
+                  pending = [e for e in tables.events() if e.published_at is None and not e.is_dead]
+                  published = 0
+                  for event in pending[:batch_size]:
+                      try:
+                          self._broker.publish(event.event_id, event.type, event.payload)
+                      except BrokerUnavailable:
+                          tables.save_event(event.failed())
+                          return RelayResult(published, failed=True)
+                      tables.save_event(event.published(self._now()))
+                      published += 1
+                  return RelayResult(published, failed=False)
+
+          def handle(self, event_id: str, type: str, payload: str) -> bool:
+              """True when the event was processed now, False when there was nothing to do."""
+              if type != "OrderPlaced":
+                  return False
+              order_id = int(json.loads(payload)["orderId"])
+              try:
+                  with self._db.transaction() as tables:
+                      tables.insert_processed(event_id)
+                      tables.insert_shipment(order_id)
+              except DuplicateEvent:
+                  return False
+              return True
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Three parts, three guarantees: the order and its event commit together (atomicity), events leave in the order they were written and a failure never lets a later one overtake (ordering), and processing an event twice has no extra effect (idempotency). For each part, which feature of a database gives that guarantee?
+        - |-
+          Placing: one transaction that inserts the order, inserts the event, and only then checks for `blocked`; the failure undoes both. Relay: one transaction that takes the first pending events; for each, try to publish, and save it as published or as failed. A failure of the broker must not leave the transaction as an error, or the failed attempt would be undone too: save it, and end the run normally. Consumer: read the `orderId` first, then one transaction that inserts the processed id and the shipment; a duplicate id is handled outside the transaction.
+        - |-
+          ```ts
+          /** Publishes the next pending events in order, and stops at the first failure. */
+          async publishPending(batchSize: number): Promise<RelayResult> {
+            return this.db.transaction(async (tables) => {
+              const pending = tables.events().filter((event) => event.publishedAt === null && !isDead(event));
+              let published = 0;
+              for (const event of pending.slice(0, batchSize)) {
+                const { eventId, type, payload } = event;
+                try {
+                  await this.broker.publish({ eventId, type, payload });
+                } catch {
+                  tables.saveEvent(markFailed(event));
+                  return { published, failed: true };
+                }
+                tables.saveEvent(markPublished(event, this.now()));
+                published++;
+              }
+              return { published, failed: false };
+            });
+          }
+
+          /** True when the event was processed now, false when there was nothing to do. */
+          async handle(eventId: string, type: string, payload: string): Promise<boolean> {
+            if (type !== "OrderPlaced") return false;
+            const { orderId } = JSON.parse(payload) as { orderId?: unknown };
+            if (typeof orderId !== "number") throw new Error(`no orderId in ${payload}`);
+            try {
+              await this.db.transaction((tables) => {
+                tables.insertProcessed(eventId);
+                tables.insertShipment(orderId);
+              });
+            } catch (error) {
+              if (error instanceof DuplicateEvent) return false;
+              throw error;
+            }
+            return true;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Three parts, three guarantees: the order and its event commit together (atomicity), events leave in the order they were written and a failure never lets a later one overtake (ordering), and processing an event twice has no extra effect (idempotency). For each part, which feature of a database gives that guarantee?
+        - |-
+          Placing: one transaction that inserts the order, inserts the event, and only then checks for `blocked`; the failure undoes both. Relay: one transaction that takes the first pending events; for each, try to publish, and save it as published or as failed. A failure of the broker must not leave the transaction as an error, or the failed attempt would be undone too: save it, and end the run normally. Consumer: read the `orderId` first, then one transaction that inserts the processed id and the shipment; a duplicate id is handled outside the transaction.
+        - |-
+          ```csharp
+          /// <summary>Publishes the next pending events in order, and stops at the first failure.</summary>
+          public Task<RelayResult> PublishPendingAsync(int batchSize) =>
+              db.TransactionAsync(async tables =>
+              {
+                  var pending = tables.Events.Where(waiting => waiting is { PublishedAt: null, IsDead: false });
+                  var published = 0;
+                  foreach (var next in pending.Take(batchSize))
+                  {
+                      try
+                      {
+                          await broker.PublishAsync(new Message(next.EventId, next.Type, next.Payload));
+                      }
+                      catch (BrokerUnavailableException)
+                      {
+                          tables.SaveEvent(next.Failed());
+                          return new RelayResult(published, Failed: true);
+                      }
+
+                      tables.SaveEvent(next.Published(clock.GetUtcNow()));
+                      published++;
+                  }
+
+                  return new RelayResult(published, Failed: false);
+              });
+
+          /// <summary>True when the event was processed now, false when there was nothing to do.</summary>
+          public async Task<bool> HandleAsync(string eventId, string type, string payload)
+          {
+              if (type != "OrderPlaced")
+              {
+                  return false;
+              }
+
+              using var json = JsonDocument.Parse(payload);
+              var orderId = json.RootElement.GetProperty("orderId").GetInt64();
+              try
+              {
+                  return await db.TransactionAsync(tables =>
+                  {
+                      tables.InsertProcessed(eventId);
+                      tables.InsertShipment(orderId);
+                      return true;
+                  });
+              }
+              catch (DuplicateEventException)
+              {
+                  return false;
+              }
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Three parts, three guarantees: the order and its event commit together (atomicity), events leave in the order they were written and a failure never lets a later one overtake (ordering), and processing an event twice has no extra effect (idempotency). For each part, which feature of a database gives that guarantee?
+        - |-
+          Placing: one transaction that inserts the order, inserts the event, and only then checks for `blocked`; the failure undoes both. Relay: one transaction that takes the first pending events; for each, try to publish, and save it as published or as failed. A failure of the broker must not leave the transaction as an error, or the failed attempt would be undone too: save it, and end the run normally. Consumer: read the `orderId` first, then one transaction that inserts the processed id and the shipment; a duplicate id is handled outside the transaction.
+        - |-
+          ```go
+          // PublishPending publishes the next pending events in order, and stops at the first failure.
+          func (r *OutboxRelay) PublishPending(batchSize int) (RelayResult, error) {
+          	var result RelayResult
+          	err := r.db.Transaction(func(tables *Tables) error {
+          		for _, event := range tables.Events() {
+          			if !event.PublishedAt.IsZero() || event.Dead() {
+          				continue
+          			}
+          			if result.Published == batchSize {
+          				break
+          			}
+          			if err := r.broker.Publish(Message{event.EventID, event.Type, event.Payload}); err != nil {
+          				tables.SaveEvent(event.Failed())
+          				result.Failed = true
+          				break
+          			}
+          			tables.SaveEvent(event.Published(r.now()))
+          			result.Published++
+          		}
+          		return nil
+          	})
+          	return result, err
+          }
+
+          // Handle returns true when the event was processed now, and false when there was nothing to do.
+          func (c *ShippingConsumer) Handle(eventID, eventType, payload string) (bool, error) {
+          	if eventType != "OrderPlaced" {
+          		return false, nil
+          	}
+          	var order struct {
+          		ID *int64 `json:"orderId"`
+          	}
+          	if err := json.Unmarshal([]byte(payload), &order); err != nil {
+          		return false, err
+          	}
+          	if order.ID == nil {
+          		return false, fmt.Errorf("no orderId in %s", payload)
+          	}
+          	err := c.db.Transaction(func(tables *Tables) error {
+          		if err := tables.InsertProcessed(eventID); err != nil {
+          			return err
+          		}
+          		tables.InsertShipment(*order.ID)
+          		return nil
+          	})
+          	if errors.Is(err, ErrDuplicateEvent) {
+          		return false, nil
+          	}
+          	return err == nil, err
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -64,7 +285,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: come-back-later
     title: "Come Back Later"

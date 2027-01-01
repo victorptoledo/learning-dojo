@@ -15,30 +15,153 @@ covers_skills: [backend.api-design, backend.auth-security, backend.protocols, ba
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Sort the endpoints by what they need: creation needs the next number, the list needs optional filters and a page, and the patch needs three checks before touching the entity (is there an If-Match, does it match the version, are the fields allowed). In which order must those checks happen so a refused patch changes nothing?
-    - |-
-      `select coalesce(max(i.number), 0) from Issue i where i.project = :project` gives the highest number. Optional filters fit in one JPQL query: `(:status is null or i.status = :status)`. Parse `If-Match` by removing the quotes; compare it with `issue.getVersion()` before applying the patch. Map keys tell you which fields are present: `patch.containsKey("assignee")` with a null value means clear it. `saveAndFlush` returns the entity with the incremented `@Version`.
-    - |-
-      ```java
-      @Transactional
-      public IssueView patch(String projectKey, int number, Long expectedVersion, Map<String, Object> patch) {
-          Issue issue = issue(projectKey, number);                      // 404s
-          if (expectedVersion == null) throw TrackerException.ifMatchRequired();
-          if (expectedVersion != issue.getVersion()) throw TrackerException.stale(issue.getVersion());
-          // refuse keys other than title, status and assignee
-          if (patch.containsKey("title")) { /* not blank, then setTitle */ }
-          if (patch.containsKey("status")) { /* IssueStatus.valueOf, or badRequest */ }
-          if (patch.containsKey("assignee")) { /* null clears it */ }
-          return IssueView.of(issues.saveAndFlush(issue));
-      }
-      ```
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Sort the endpoints by what they need: creation needs the next number, the list needs optional filters and a page, and the patch needs three checks before touching the entity (is there an If-Match, does it match the version, are the fields allowed). In which order must those checks happen so a refused patch changes nothing?
+        - |-
+          `select coalesce(max(i.number), 0) from Issue i where i.project = :project` gives the highest number. Optional filters fit in one JPQL query: `(:status is null or i.status = :status)`. Parse `If-Match` by removing the quotes; compare it with `issue.getVersion()` before applying the patch. Map keys tell you which fields are present: `patch.containsKey("assignee")` with a null value means clear it. `saveAndFlush` returns the entity with the incremented `@Version`.
+        - |-
+          ```java
+          @Transactional
+          public IssueView patch(String projectKey, int number, Long expectedVersion, Map<String, Object> patch) {
+              Issue issue = issue(projectKey, number);                      // 404s
+              if (expectedVersion == null) throw TrackerException.ifMatchRequired();
+              if (expectedVersion != issue.getVersion()) throw TrackerException.stale(issue.getVersion());
+              // refuse keys other than title, status and assignee
+              if (patch.containsKey("title")) { /* not blank, then setTitle */ }
+              if (patch.containsKey("status")) { /* IssueStatus.valueOf, or badRequest */ }
+              if (patch.containsKey("assignee")) { /* null clears it */ }
+              return IssueView.of(issues.saveAndFlush(issue));
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Sort the endpoints by what they need: creation needs the next number, the list needs optional filters and a page, and the patch needs three checks before touching the entity (is there an If-Match, does it match the version, are the fields allowed). In which order must those checks happen so a refused patch changes nothing?
+        - |-
+          Keep the issues of a project in a list: issue number n is at position n - 1, and the next number is the length plus one. Parse `If-Match` by removing the quotes; no header is "required", and a text that is not a number is a version that never matches. In `patch`, find the issue, then check the version, then work out **all** the changes (so a bad field refuses the whole patch), and only then store the changed copy with the version plus one, all in one block under the lock.
+        - |-
+          ```python
+          def patch(
+              self, project_key: str, number: int, expected_version: int | None, patch: dict[str, Any]
+          ) -> Issue:
+              """Applies a merge patch if `expected_version` is the issue's current version."""
+              with self._lock:
+                  issue = self.get(project_key, number)
+                  if expected_version is None:
+                      raise IfMatchRequired
+                  if expected_version != issue.version:
+                      raise StaleIssue(issue.version)
+                  changes = _checked(patch) | {"version": issue.version + 1}
+                  changed = issue.model_copy(update=changes)
+                  self._of(project_key)[number - 1] = changed
+                  return changed
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Sort the endpoints by what they need: creation needs the next number, the list needs optional filters and a page, and the patch needs three checks before touching the entity (is there an If-Match, does it match the version, are the fields allowed). In which order must those checks happen so a refused patch changes nothing?
+        - |-
+          Keep the issues of a project in a list: issue number n is at position n - 1, and the next number is the length plus one. Parse `If-Match` by removing the quotes; no header is "required", and a text that is not a number is a version that never matches. In `patch`, find the issue, then check the version, then work out **all** the changes (so a bad field refuses the whole patch), and only then store the changed copy with the version plus one, all in one synchronous function.
+        - |-
+          ```ts
+          /** Applies a merge patch if `expectedVersion` is the issue's current version. */
+          patch(projectKey: string, number: number, expectedVersion: number | undefined, patch: Patch): Issue {
+            const issue = this.get(projectKey, number);
+            if (expectedVersion === undefined) throw new IfMatchRequired();
+            if (expectedVersion !== issue.version) throw new StaleIssue(issue.version);
+            const changed = { ...issue, ...checked(patch), version: issue.version + 1 };
+            this.#issuesOf(projectKey)[number - 1] = changed;
+            return changed;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Sort the endpoints by what they need: creation needs the next number, the list needs optional filters and a page, and the patch needs three checks before touching the entity (is there an If-Match, does it match the version, are the fields allowed). In which order must those checks happen so a refused patch changes nothing?
+        - |-
+          Keep the issues of a project in a list: issue number n is at position n - 1, and the next number is the length plus one. Parse `If-Match` by removing the quotes; no header is "required", and a text that is not a number is a version that never matches. In `patch`, find the issue, then check the version, then work out **all** the changes (so a bad field refuses the whole patch), and only then store the changed copy with the version plus one, all in one block under the lock.
+        - |-
+          ```csharp
+          /// <summary>Applies a merge patch if the expected version is the issue's current version.</summary>
+          public Issue Patch(string projectKey, int number, int? expectedVersion, JsonObject patch)
+          {
+              lock (gate)
+              {
+                  var issue = Get(projectKey, number);
+                  if (expectedVersion is null)
+                  {
+                      throw TrackerException.IfMatchRequired();
+                  }
+
+                  if (expectedVersion != issue.Version)
+                  {
+                      throw TrackerException.Stale(issue.Version);
+                  }
+
+                  return IssuesOf(projectKey)[number - 1] = Apply(patch, issue) with { Version = issue.Version + 1 };
+              }
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Sort the endpoints by what they need: creation needs the next number, the list needs optional filters and a page, and the patch needs three checks before touching the entity (is there an If-Match, does it match the version, are the fields allowed). In which order must those checks happen so a refused patch changes nothing?
+        - |-
+          Keep the issues of a project in a list: issue number n is at position n - 1, and the next number is the length plus one. Parse `If-Match` by removing the quotes; no header is "required", and a text that is not a number is a version that never matches. In `patch`, find the issue, then check the version, then work out **all** the changes (so a bad field refuses the whole patch), and only then store the changed copy with the version plus one, all in one critical section.
+        - |-
+          ```go
+          // Patch applies a merge patch if expectedVersion is the issue's current version.
+          func (t *Tracker) Patch(projectKey string, number int, expectedVersion *int, patch map[string]any) (Issue, error) {
+          	t.mu.Lock()
+          	defer t.mu.Unlock()
+          	issue, err := t.find(projectKey, number)
+          	if err != nil {
+          		return Issue{}, err
+          	}
+          	if expectedVersion == nil {
+          		return Issue{}, errIfMatchRequired
+          	}
+          	if *expectedVersion != issue.Version {
+          		return Issue{}, staleIssue(issue.Version)
+          	}
+          	changed, err := patched(*issue, patch)
+          	if err != nil {
+          		return Issue{}, err
+          	}
+          	changed.Version++
+          	*issue = changed
+          	return changed, nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -47,7 +170,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: what-do-you-accept
     title: "What Do You Accept?"

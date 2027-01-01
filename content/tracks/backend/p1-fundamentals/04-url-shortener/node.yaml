@@ -12,37 +12,160 @@ estimated_minutes: 50
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Three separate concerns: is the input safe to redirect to, is the code valid and free, and does each click get counted exactly once. For the last one, what happens when two requests both read `clicks = 5`, add one and save?
-    - |-
-      Parse with `URI.create(url.strip())` and accept only `http`/`https` with a non-null host; catch `IllegalArgumentException`. For clicks, a `@Modifying @Query("update ShortLink l set l.clicks = l.clicks + 1 where l.code = :code")` returning `int` does the increment atomically in one statement and returns 0 for an unknown code. Redirect with `ResponseEntity.status(HttpStatus.FOUND).location(URI.create(target)).build()`.
-    - |-
-      ```java
-      @Transactional
-      public String follow(String code) {
-          if (links.addClick(code) == 0) {
-              throw LinkException.notFound(code);
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Three separate concerns: is the input safe to redirect to, is the code valid and free, and does each click get counted exactly once. For the last one, what happens when two requests both read `clicks = 5`, add one and save?
+        - |-
+          Parse with `URI.create(url.strip())` and accept only `http`/`https` with a non-null host; catch `IllegalArgumentException`. For clicks, a `@Modifying @Query("update ShortLink l set l.clicks = l.clicks + 1 where l.code = :code")` returning `int` does the increment atomically in one statement and returns 0 for an unknown code. Redirect with `ResponseEntity.status(HttpStatus.FOUND).location(URI.create(target)).build()`.
+        - |-
+          ```java
+          @Transactional
+          public String follow(String code) {
+              if (links.addClick(code) == 0) {
+                  throw LinkException.notFound(code);
+              }
+              return links.findByCode(code).orElseThrow().getTargetUrl();
           }
-          return links.findByCode(code).orElseThrow().getTargetUrl();
-      }
 
-      private static String validUrl(String url) {
-          if (url == null) throw LinkException.invalidUrl(null);
-          try {
-              URI uri = URI.create(url.strip());
-              // scheme must be http or https, and there must be a host
-              return uri.toString();
-          } catch (IllegalArgumentException e) {
-              throw LinkException.invalidUrl(url);
+          private static String validUrl(String url) {
+              if (url == null) throw LinkException.invalidUrl(null);
+              try {
+                  URI uri = URI.create(url.strip());
+                  // scheme must be http or https, and there must be a host
+                  return uri.toString();
+              } catch (IllegalArgumentException e) {
+                  throw LinkException.invalidUrl(url);
+              }
           }
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Three separate concerns: is the input safe to redirect to, is the code valid and free, and does each click get counted exactly once. For the last one, what happens when two requests both read `clicks = 5`, add one and save?
+        - |-
+          Strip the url, parse it, and accept only `http` and `https` with a host. For the clicks, `follow` does everything in one block under the lock: find the link (or raise `LinkNotFound`), store it with one more click, and return its url. `create` needs the same protection around "is it free?" and "take it".
+        - |-
+          ```python
+              def follow(self, code: str) -> str:
+                  """Counts one click and returns the target url."""
+                  with self._lock:
+                      link = self.find(code)
+                      self._links[code] = link.model_copy(update={"clicks": link.clicks + 1})
+                      return link.url
+
+          def _valid_url(url: str | None) -> str:
+              text = (url or "").strip()
+              try:
+                  parts = urlsplit(text)
+              except ValueError:
+                  raise InvalidUrl(url) from None
+              if parts.scheme not in ("http", "https") or not parts.hostname or re.search(r"\s", text):
+                  raise InvalidUrl(url)
+              return text
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Three separate concerns: is the input safe to redirect to, is the code valid and free, and does each click get counted exactly once. For the last one, what happens when two requests both read `clicks = 5`, add one and save?
+        - |-
+          Strip the url, parse it, and accept only `http` and `https` with a host. For the clicks, `follow` does everything in one synchronous step: find the link (or throw `LinkNotFound`), store it with one more click, and return its url. `create` needs the same protection around "is it free?" and "take it".
+        - |-
+          ```ts
+            /** Counts one click and returns the target url. */
+            follow(code: string): string {
+              const link = this.find(code);
+              this.#links.set(code, { ...link, clicks: link.clicks + 1 });
+              return link.url;
+            }
+
+          function validUrl(text: string | undefined): string {
+            const url = URL.parse(text ?? "");
+            if (!url || !["http:", "https:"].includes(url.protocol)) throw new InvalidUrl(text);
+            return url.href;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Three separate concerns: is the input safe to redirect to, is the code valid and free, and does each click get counted exactly once. For the last one, what happens when two requests both read `clicks = 5`, add one and save?
+        - |-
+          Strip the url, parse it, and accept only `http` and `https` with a host. For the clicks, `follow` does everything in one block under the lock: find the link (or throw), store it with one more click, and return its url. `create` needs the same protection around "is it free?" and "take it".
+        - |-
+          ```csharp
+          /// <summary>Counts one click and returns the target url.</summary>
+          public string Follow(string code)
+          {
+              lock (gate)
+              {
+                  var link = Find(code);
+                  links[code] = link with { Clicks = link.Clicks + 1 };
+                  return link.Url;
+              }
+          }
+
+          private static string ValidUrl(string? text) =>
+              Uri.TryCreate(text?.Trim(), UriKind.Absolute, out var uri)
+              && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+                  ? uri.AbsoluteUri
+                  : throw LinkException.InvalidUrl(text);
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Three separate concerns: is the input safe to redirect to, is the code valid and free, and does each click get counted exactly once. For the last one, what happens when two requests both read `clicks = 5`, add one and save?
+        - |-
+          Strip the url, parse it, and accept only `http` and `https` with a host. For the clicks, `follow` does everything in one critical section: find the link (or return `ErrNotFound`), store it with one more click, and return its url. `create` needs the same protection around "is it free?" and "take it".
+        - |-
+          ```go
+          // Follow counts one click and returns the target url.
+          func (s *Shortener) Follow(code string) (string, error) {
+          	s.mu.Lock()
+          	defer s.mu.Unlock()
+          	link, ok := s.links[code]
+          	if !ok {
+          		return "", fmt.Errorf("%w: %s", ErrNotFound, code)
+          	}
+          	link.Clicks++
+          	s.links[code] = link
+          	return link.URL, nil
+          }
+
+          func validURL(text string) (string, error) {
+          	target, err := url.Parse(strings.TrimSpace(text))
+          	if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Hostname() == "" {
+          		return "", fmt.Errorf("%w: %s", ErrInvalidURL, text)
+          	}
+          	return target.String(), nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -51,7 +174,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: row-of-seats
     title: "A Row of Seats"

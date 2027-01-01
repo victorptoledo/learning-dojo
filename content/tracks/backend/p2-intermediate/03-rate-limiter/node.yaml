@@ -12,41 +12,179 @@ estimated_minutes: 50
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Do not run a timer that adds tokens. Instead, every time someone asks, work out how many tokens the time since the last call has added, cap it at the capacity, and then answer. What do you need to remember between calls for that?
-    - |-
-      Remember two things: the token amount and the instant of the last refill. Keep tokens as a `long` in exact units (one token = `periodNanos`, each elapsed nanosecond adds `refillTokens`), cap at `capacity * periodNanos`, and make every method `synchronized`. In the limiter, `buckets.computeIfAbsent(client, k -> new TokenBucket(...))`, then acquire and read `available()` and `retryAfter()` while holding that bucket's lock, so the decision is consistent.
-    - |-
-      ```java
-      private void refill() {
-          Instant now = clock.instant();
-          long elapsed = Duration.between(last, now).toNanos();
-          if (elapsed > 0) {
-              units = Math.min(capacityUnits, units + elapsed * refillTokens);   // watch overflow for huge gaps
-              last = now;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Do not run a timer that adds tokens. Instead, every time someone asks, work out how many tokens the time since the last call has added, cap it at the capacity, and then answer. What do you need to remember between calls for that?
+        - |-
+          Remember two things: the token amount and the instant of the last refill. Keep tokens as a `long` in exact units (one token = `periodNanos`, each elapsed nanosecond adds `refillTokens`), cap at `capacity * periodNanos`, and make every method `synchronized`. In the limiter, `buckets.computeIfAbsent(client, k -> new TokenBucket(...))`, then acquire and read `available()` and `retryAfter()` while holding that bucket's lock, so the decision is consistent.
+        - |-
+          ```java
+          private void refill() {
+              Instant now = clock.instant();
+              long elapsed = Duration.between(last, now).toNanos();
+              if (elapsed > 0) {
+                  units = Math.min(capacityUnits, units + elapsed * refillTokens);   // watch overflow for huge gaps
+                  last = now;
+              }
           }
-      }
 
-      public synchronized boolean tryAcquire(long tokens) {
-          refill();
-          long needed = tokens * periodNanos;
-          if (units < needed) return false;
-          units -= needed;
-          return true;
-      }
+          public synchronized boolean tryAcquire(long tokens) {
+              refill();
+              long needed = tokens * periodNanos;
+              if (units < needed) return false;
+              units -= needed;
+              return true;
+          }
 
-      public synchronized Duration retryAfter() {
-          refill();
-          long missing = periodNanos - units;
-          return missing <= 0 ? Duration.ZERO : Duration.ofNanos(/* ceil(missing / refillTokens) */);
-      }
-      ```
+          public synchronized Duration retryAfter() {
+              refill();
+              long missing = periodNanos - units;
+              return missing <= 0 ? Duration.ZERO : Duration.ofNanos(/* ceil(missing / refillTokens) */);
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Do not run a timer that adds tokens. Instead, every time someone asks, work out how many tokens the time since the last call has added, cap it at the capacity, and then answer. What do you need to remember between calls for that?
+        - |-
+          Remember two things: the units now and the time of the last refill. Write one private method that refills: work out the elapsed time, add `elapsed * refill` units, cap them at `capacity * period`, and remember the time. Every public method calls it first. Each one does its work under the lock of the bucket, so let the private method expect the lock to be held. In the limiter, find or create the bucket of the client, take a token, and read what remains and the wait in one block under the limiter's own lock, so the three answers belong together.
+        - |-
+          ```python
+          def try_acquire(self, tokens: int = 1) -> bool:
+              """Takes the tokens if they are all there; otherwise takes nothing."""
+              with self._lock:
+                  needed = tokens * self._period
+                  if self._refilled() < needed:
+                      return False
+                  self._units -= needed
+                  return True
+
+          def _refilled(self) -> int:
+              """The units now. Needs the lock."""
+              now = self._now()
+              self._units = min(self._full, self._units + (now - self._last) * self._refill)
+              self._last = now
+              return self._units
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Do not run a timer that adds tokens. Instead, every time someone asks, work out how many tokens the time since the last call has added, cap it at the capacity, and then answer. What do you need to remember between calls for that?
+        - |-
+          Remember two things: the units now and the time of the last refill. Write one private method that refills: work out the elapsed time, add `elapsed * refill` units, cap them at `capacity * period`, and remember the time. Every public method calls it first. In the limiter, find or create the bucket of the client, take a token, and read what remains and the wait in the same function, so the three answers belong together.
+        - |-
+          ```ts
+          /** Takes the tokens if they are all there; otherwise takes nothing. */
+          tryAcquire(tokens = 1): boolean {
+            const needed = BigInt(tokens) * this.#period;
+            if (this.#refilled() < needed) return false;
+            this.#units -= needed;
+            return true;
+          }
+
+          /** The units now. */
+          #refilled(): bigint {
+            const now = this.#now();
+            const units = this.#units + (now - this.#last) * this.#refill;
+            this.#units = units < this.#full ? units : this.#full;
+            this.#last = now;
+            return this.#units;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Do not run a timer that adds tokens. Instead, every time someone asks, work out how many tokens the time since the last call has added, cap it at the capacity, and then answer. What do you need to remember between calls for that?
+        - |-
+          Remember two things: the units now and the time of the last refill. Write one private method that refills: work out the elapsed time, add `elapsed * refill` units, cap them at `capacity * period`, and remember the time. Every public method calls it first. Each one does its work under the lock of the bucket, so let the private method expect the lock to be held. In the limiter, find or create the bucket of the client, take a token, and read what remains and the wait in one block under the limiter's own lock, so the three answers belong together.
+        - |-
+          ```csharp
+          /// <summary>Takes the tokens if they are all there; otherwise takes nothing.</summary>
+          public bool TryAcquire(long tokens = 1)
+          {
+              lock (gate)
+              {
+                  var needed = checked(tokens * period);
+                  if (Refilled() < needed)
+                  {
+                      return false;
+                  }
+
+                  units -= needed;
+                  return true;
+              }
+          }
+
+          /// <summary>The units now. Needs the lock.</summary>
+          private long Refilled()
+          {
+              var now = clock.GetTimestamp();
+              var elapsed = clock.GetElapsedTime(last, now).Ticks;
+              units = elapsed > (full - units) / refill ? full : units + (elapsed * refill);
+              last = now;
+              return units;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Do not run a timer that adds tokens. Instead, every time someone asks, work out how many tokens the time since the last call has added, cap it at the capacity, and then answer. What do you need to remember between calls for that?
+        - |-
+          Remember two things: the units now and the time of the last refill. Write one private method that refills: work out the elapsed time, add `elapsed * refill` units, cap them at `capacity * period`, and remember the time. Every public method calls it first. Each one does its work under the mutex of the bucket, so let the private method expect the mutex to be held. In the limiter, find or create the bucket of the client, take a token, and read what remains and the wait under the limiter's own mutex, so the three answers belong together.
+        - |-
+          ```go
+          // TryAcquire takes the tokens if they are all there; otherwise it takes nothing.
+          func (b *TokenBucket) TryAcquire(tokens int64) bool {
+          	b.mu.Lock()
+          	defer b.mu.Unlock()
+          	b.refill()
+          	if tokens > b.units/int64(b.rate.Period) {
+          		return false
+          	}
+          	b.units -= tokens * int64(b.rate.Period)
+          	return true
+          }
+
+          // refill adds the units of the time since the last call. It needs the mutex.
+          func (b *TokenBucket) refill() {
+          	now := b.now()
+          	elapsed := int64(now.Sub(b.last))
+          	if elapsed > (b.full-b.units)/b.rate.Tokens {
+          		b.units = b.full
+          	} else {
+          		b.units += elapsed * b.rate.Tokens
+          	}
+          	b.last = now
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -55,7 +193,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25, Spring Boot 4 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: am-i-well
     title: "Am I Well?"
