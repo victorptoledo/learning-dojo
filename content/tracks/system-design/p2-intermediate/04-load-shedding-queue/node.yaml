@@ -12,39 +12,179 @@ estimated_minutes: 45
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Keep one FIFO per priority; `poll` looks at the critical one first. Every public method starts the same way: drop the jobs that waited too long. After that, `offer` is a small decision table: how many jobs are queued, which priority arrives, and is there a sheddable job that could make room?
-    - |-
-      Store `record Job(String id, Instant offeredAt)` in two `ArrayDeque`s. Because the clock never goes back, expired jobs are always at the head: drop them with a `while` on `peekFirst()` while `now` is not before `offeredAt + maxWait`. For a critical offer into a full queue, `sheddable.pollLast()` removes the newest sheddable job (count it as shed). Make every method `synchronized`.
-    - |-
-      ```java
-      public synchronized boolean offer(String job, Priority priority) {
-          Instant now = clock.instant();
-          dropExpired(now);
-          int queued = critical.size() + sheddable.size();
-          boolean ok;
-          if (priority == Priority.SHEDDABLE) {
-              ok = queued < sheddableLimit;
-              if (ok) sheddable.addLast(new Job(job, now));
-          } else {
-              if (queued >= capacity && !sheddable.isEmpty()) {
-                  sheddable.pollLast();
-                  shed++;
-                  queued--;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Keep one FIFO per priority; `poll` looks at the critical one first. Every public method starts the same way: drop the jobs that waited too long. After that, `offer` is a small decision table: how many jobs are queued, which priority arrives, and is there a sheddable job that could make room?
+        - |-
+          Store `record Job(String id, Instant offeredAt)` in two `ArrayDeque`s. Because the clock never goes back, expired jobs are always at the head: drop them with a `while` on `peekFirst()` while `now` is not before `offeredAt + maxWait`. For a critical offer into a full queue, `sheddable.pollLast()` removes the newest sheddable job (count it as shed). Make every method `synchronized`.
+        - |-
+          ```java
+          public synchronized boolean offer(String job, Priority priority) {
+              Instant now = clock.instant();
+              dropExpired(now);
+              int queued = critical.size() + sheddable.size();
+              boolean ok;
+              if (priority == Priority.SHEDDABLE) {
+                  ok = queued < sheddableLimit;
+                  if (ok) sheddable.addLast(new Job(job, now));
+              } else {
+                  if (queued >= capacity && !sheddable.isEmpty()) {
+                      sheddable.pollLast();
+                      shed++;
+                      queued--;
+                  }
+                  ok = queued < capacity;
+                  if (ok) critical.addLast(new Job(job, now));
               }
-              ok = queued < capacity;
-              if (ok) critical.addLast(new Job(job, now));
+              if (ok) accepted++; else rejected++;
+              return ok;
           }
-          if (ok) accepted++; else rejected++;
-          return ok;
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Keep one first-in-first-out list per priority; a poll looks at the critical one first. Every public operation starts the same way: drop the jobs that waited too long. After that, an offer is a small decision table: how many jobs are queued, which priority arrives, and is there a sheddable job that could make room?
+        - |-
+          Store each job with the time it was offered in one of two `deque`s. Because the clock never goes back, expired jobs are always at the head: drop them while `now - offered at` is at least the longest wait. For a critical offer into a full queue, remove the newest sheddable job (the last one) and count it as shed. Hold one `threading.Lock` in every public method; helpers expect it to be held.
+        - |-
+          ```python
+          def offer(self, job: str, priority: Priority) -> bool:
+              """True if the job was queued."""
+              with self._lock:
+                  now = self._now()
+                  self._drop_expired(now)
+                  queued = len(self._critical) + len(self._sheddable)
+                  if priority is Priority.SHEDDABLE:
+                      queue, ok = self._sheddable, queued < self._sheddable_limit
+                  else:
+                      if queued >= self._capacity and self._sheddable:
+                          self._sheddable.pop()  # the newest one
+                          self._shed += 1
+                          queued -= 1
+                      queue, ok = self._critical, queued < self._capacity
+                  if ok:
+                      queue.append((job, now))
+                      self._accepted += 1
+                  else:
+                      self._rejected += 1
+                  return ok
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Keep one first-in-first-out list per priority; a poll looks at the critical one first. Every public operation starts the same way: drop the jobs that waited too long. After that, an offer is a small decision table: how many jobs are queued, which priority arrives, and is there a sheddable job that could make room?
+        - |-
+          Store each job with the time it was offered in one of two arrays. Because the clock never goes back, expired jobs are always at the head: drop them while `now - offered at` is at least the longest wait. For a critical offer into a full queue, remove the newest sheddable job (the last one) and count it as shed. JavaScript runs one call at a time, so no lock is needed.
+        - |-
+          ```ts
+          /** True if the job was queued. */
+          offer(job: string, priority: Priority): boolean {
+            this.dropExpired();
+            let queued = this.critical.length + this.sheddable.length;
+            if (priority === "critical" && queued >= this.capacity && this.sheddable.pop() !== undefined) {
+              this.counts.shed++; // the newest sheddable job made room
+              queued--;
+            }
+            if (queued >= (priority === "critical" ? this.capacity : this.sheddableLimit)) {
+              this.counts.rejected++;
+              return false;
+            }
+            this[priority].push({ id: job, offeredAt: this.now() });
+            this.counts.accepted++;
+            return true;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Keep one first-in-first-out list per priority; a poll looks at the critical one first. Every public operation starts the same way: drop the jobs that waited too long. After that, an offer is a small decision table: how many jobs are queued, which priority arrives, and is there a sheddable job that could make room?
+        - |-
+          Store each job with the time it was offered in one of two `LinkedList<Job>`s. Because the clock never goes back, expired jobs are always at the head: drop them while `now - offered at` is at least the longest wait. For a critical offer into a full queue, remove the newest sheddable job (the last one) and count it as shed. Hold one `Lock` in every public member; helpers expect it to be held.
+        - |-
+          ```csharp
+          /// <summary>True if the job was queued.</summary>
+          public bool Offer(string job, Priority priority)
+          {
+              lock (gate)
+              {
+                  var now = clock.GetUtcNow();
+                  DropExpired(now);
+                  if (priority == Priority.Critical && critical.Count + sheddable.Count >= capacity && sheddable.Count > 0)
+                  {
+                      sheddable.RemoveLast(); // the newest one makes room
+                      stats = stats with { Shed = stats.Shed + 1 };
+                  }
+                  var limit = priority == Priority.Critical ? capacity : sheddableLimit;
+                  if (critical.Count + sheddable.Count >= limit)
+                  {
+                      stats = stats with { Rejected = stats.Rejected + 1 };
+                      return false;
+                  }
+                  (priority == Priority.Critical ? critical : sheddable).AddLast(new Job(job, now));
+                  stats = stats with { Accepted = stats.Accepted + 1 };
+                  return true;
+              }
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Keep one first-in-first-out list per priority; a poll looks at the critical one first. Every public operation starts the same way: drop the jobs that waited too long. After that, an offer is a small decision table: how many jobs are queued, which priority arrives, and is there a sheddable job that could make room?
+        - |-
+          Store each job with the time it was offered in one of two slices. Because the clock never goes back, expired jobs are always at the head: drop them while `now - offered at` is at least the longest wait. For a critical offer into a full queue, remove the newest sheddable job (the last one) and count it as shed. Hold one `sync.Mutex` in every exported method; helpers expect it to be held.
+        - |-
+          ```go
+          // Offer tells whether the job was queued.
+          func (q *Queue) Offer(id string, priority Priority) bool {
+          	q.mu.Lock()
+          	defer q.mu.Unlock()
+          	now := q.now()
+          	q.dropExpired(now)
+          	queue, limit := &q.sheddable, q.sheddableLimit
+          	if priority == Critical {
+          		queue, limit = &q.critical, q.capacity
+          		if newest := len(q.sheddable) - 1; q.queued() >= q.capacity && newest >= 0 {
+          			q.sheddable = q.sheddable[:newest]
+          			q.stats.Shed++
+          		}
+          	}
+          	if q.queued() >= limit {
+          		q.stats.Rejected++
+          		return false
+          	}
+          	*queue = append(*queue, job{id, now})
+          	q.stats.Accepted++
+          	return true
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -53,7 +193,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: elastic-limit
     title: "The Elastic Limit"

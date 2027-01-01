@@ -12,32 +12,199 @@ estimated_minutes: 75
 xp: 300
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Three different questions: "how many steps" when every step costs the same, "how far" when edges have weights, and "which edges connect everything most cheaply". Which traversal answers the first with a plain queue, what has to replace the queue for the second, and what structure tells you quickly whether an edge would close a cycle in the third?
-    - |-
-      `UnionFind`: two `int[]` arrays, `parent` and `size`. `find` walks to the root, then walks the path again pointing each node at the root. `union` attaches the smaller root under the larger. Dijkstra: an adjacency list, `long[] distance` filled with `Long.MAX_VALUE`, and a `PriorityQueue<long[]>` of `{distance, node}`; when you poll an entry whose distance is larger than `distance[node]`, skip it. Keep `previous[node]` for every improvement and walk it back from the target. Kruskal: sort a copy of the edges by weight and keep those for which `union` returns `true`.
-    - |-
-      ```java
-      while (!queue.isEmpty()) {
-          long[] entry = queue.poll();
-          int node = (int) entry[1];
-          if (entry[0] > distance[node]) continue;      // outdated: a shorter one was found
-          for (Edge e : graph.get(node)) {
-              long candidate = distance[node] + e.weight();
-              if (candidate < distance[e.to()]) {
-                  distance[e.to()] = candidate;
-                  previous[e.to()] = node;
-                  queue.add(new long[] {candidate, e.to()});
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Three different questions: "how many steps" when every step costs the same, "how far" when edges have weights, and "which edges connect everything most cheaply". Which traversal answers the first with a plain queue, what has to replace the queue for the second, and what structure tells you quickly whether an edge would close a cycle in the third?
+        - |-
+          `UnionFind`: two `int[]` arrays, `parent` and `size`. `find` walks to the root, then walks the path again pointing each node at the root. `union` attaches the smaller root under the larger. Dijkstra: an adjacency list, `long[] distance` filled with `Long.MAX_VALUE`, and a `PriorityQueue<long[]>` of `{distance, node}`; when you poll an entry whose distance is larger than `distance[node]`, skip it. Keep `previous[node]` for every improvement and walk it back from the target. Kruskal: sort a copy of the edges by weight and keep those for which `union` returns `true`.
+        - |-
+          ```java
+          while (!queue.isEmpty()) {
+              long[] entry = queue.poll();
+              int node = (int) entry[1];
+              if (entry[0] > distance[node]) continue;      // outdated: a shorter one was found
+              for (Edge e : graph.get(node)) {
+                  long candidate = distance[node] + e.weight();
+                  if (candidate < distance[e.to()]) {
+                      distance[e.to()] = candidate;
+                      previous[e.to()] = node;
+                      queue.add(new long[] {candidate, e.to()});
+                  }
               }
           }
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Three different questions: "how many steps" when every step costs the same, "how far" when edges have weights, and "which edges connect everything most cheaply". Which traversal answers the first with a plain queue, what has to replace the queue for the second, and what structure tells you quickly whether an edge would close a cycle in the third?
+        - |-
+          Union-find: two arrays, the parent and the size of each element. `find` walks to the root, then walks the path again pointing each node at the root. `union` attaches the smaller root under the larger. Dijkstra: an adjacency list, a distance per node that starts at infinity, and a priority queue of tuples `(distance, node)`; when you take an entry whose distance is larger than the best known one, skip it. Keep the previous node for every improvement and walk it back from the target. Kruskal: sort a copy of the edges by weight and keep those for which `union` returns `True`.
+        - |-
+          ```python
+          def _dijkstra(n: int, edges: Sequence[Edge], source: int) -> tuple[list[float], dict[int, int]]:
+              _check_weights(edges)
+              graph: list[list[tuple[int, int]]] = [[] for _ in range(n)]
+              for start, to, weight in edges:
+                  graph[start].append((to, weight))
+              distance = [math.inf] * n
+              distance[source] = 0
+              previous: dict[int, int] = {}
+              queue = [(0, source)]
+              while queue:
+                  so_far, node = heapq.heappop(queue)
+                  if so_far > distance[node]:
+                      continue  # an outdated entry: a shorter path was found
+                  for to, weight in graph[node]:
+                      candidate = so_far + weight
+                      if candidate < distance[to]:
+                          distance[to] = candidate
+                          previous[to] = node
+                          heapq.heappush(queue, (candidate, to))
+              return distance, previous
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Three different questions: "how many steps" when every step costs the same, "how far" when edges have weights, and "which edges connect everything most cheaply". Which traversal answers the first with a plain queue, what has to replace the queue for the second, and what structure tells you quickly whether an edge would close a cycle in the third?
+        - |-
+          Union-find: two arrays, the parent and the size of each element. `find` walks to the root, then walks the path again pointing each node at the root. `union` attaches the smaller root under the larger. Dijkstra: an adjacency list, a distance per node that starts at infinity, and a priority queue of pairs `[distance, node]`; when you take an entry whose distance is larger than the best known one, skip it. Keep the previous node for every improvement and walk it back from the target. Kruskal: sort a copy of the edges by weight and keep those for which `union` returns `true`.
+        - |-
+          ```ts
+          function dijkstra(n: number, edges: readonly Edge[], source: number) {
+            checkWeights(edges);
+            const graph = Array.from({ length: n }, (): [to: number, weight: number][] => []);
+            for (const [from, to, weight] of edges) {
+              graph[from]!.push([to, weight]);
+            }
+            const distance = new Array<number>(n).fill(Infinity);
+            const previous = new Array<number>(n).fill(-1);
+            distance[source] = 0;
+            const queue = new MinHeap<[distance: number, node: number]>((a, b) => a[0] - b[0]);
+            queue.add([0, source]);
+            for (let entry = queue.poll(); entry; entry = queue.poll()) {
+              const [soFar, node] = entry;
+              if (soFar > distance[node]!) {
+                continue; // an outdated entry: a shorter path was found
+              }
+              for (const [to, weight] of graph[node]!) {
+                const candidate = soFar + weight;
+                if (candidate < distance[to]!) {
+                  distance[to] = candidate;
+                  previous[to] = node;
+                  queue.add([candidate, to]);
+                }
+              }
+            }
+            return { distance, previous };
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Three different questions: "how many steps" when every step costs the same, "how far" when edges have weights, and "which edges connect everything most cheaply". Which traversal answers the first with a plain queue, what has to replace the queue for the second, and what structure tells you quickly whether an edge would close a cycle in the third?
+        - |-
+          Union-find: two arrays, the parent and the size of each element. `find` walks to the root, then walks the path again pointing each node at the root. `union` attaches the smaller root under the larger. Dijkstra: an adjacency list, a distance per node that starts at infinity, and a priority queue of nodes with the distance as their priority; when you take an entry whose distance is larger than the best known one, skip it. Keep the previous node for every improvement and walk it back from the target. Kruskal: sort a copy of the edges by weight and keep those for which `union` returns `true`.
+        - |-
+          ```csharp
+          private static (long[] Distance, int[] Previous) Dijkstra(
+              int n, IReadOnlyCollection<Edge> edges, int source)
+          {
+              CheckWeights(edges);
+              var graph = edges.ToLookup(edge => edge.From);
+              var distance = new long[n];
+              var previous = new int[n];
+              Array.Fill(distance, long.MaxValue);
+              Array.Fill(previous, -1);
+              distance[source] = 0;
+              var queue = new PriorityQueue<int, long>();
+              queue.Enqueue(source, 0);
+              while (queue.TryDequeue(out var node, out var soFar))
+              {
+                  if (soFar > distance[node])
+                  {
+                      continue; // an outdated entry: a shorter path was found
+                  }
+                  foreach (var edge in graph[node])
+                  {
+                      var candidate = soFar + edge.Weight;
+                      if (candidate < distance[edge.To])
+                      {
+                          distance[edge.To] = candidate;
+                          previous[edge.To] = node;
+                          queue.Enqueue(edge.To, candidate);
+                      }
+                  }
+              }
+              return (distance, previous);
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Three different questions: "how many steps" when every step costs the same, "how far" when edges have weights, and "which edges connect everything most cheaply". Which traversal answers the first with a plain queue, what has to replace the queue for the second, and what structure tells you quickly whether an edge would close a cycle in the third?
+        - |-
+          Union-find: two arrays, the parent and the size of each element. `find` walks to the root, then walks the path again pointing each node at the root. `union` attaches the smaller root under the larger. Dijkstra: an adjacency list, a distance per node that starts at infinity, and a priority queue of structs with a distance and a node; when you take an entry whose distance is larger than the best known one, skip it. Keep the previous node for every improvement and walk it back from the target. Kruskal: sort a copy of the edges by weight and keep those for which `union` returns `true`.
+        - |-
+          ```go
+          // dijkstra returns the distances from the source and the node before each one on its path.
+          func dijkstra(n int, edges []Edge, source int) (distance, previous []int, err error) {
+          	if err := checkWeights(edges); err != nil {
+          		return nil, nil, err
+          	}
+          	graph := make([][]Edge, n)
+          	for _, edge := range edges {
+          		graph[edge.From] = append(graph[edge.From], edge)
+          	}
+          	distance, previous = make([]int, n), make([]int, n)
+          	for i := range distance {
+          		distance[i] = -1
+          	}
+          	distance[source] = 0
+          	queue := &entryHeap{{0, source}}
+          	for queue.Len() > 0 {
+          		nearest := heap.Pop(queue).(entry)
+          		if nearest.distance > distance[nearest.node] {
+          			continue // an outdated entry: a shorter path was found
+          		}
+          		for _, edge := range graph[nearest.node] {
+          			candidate := nearest.distance + edge.Weight
+          			if distance[edge.To] < 0 || candidate < distance[edge.To] {
+          				distance[edge.To], previous[edge.To] = candidate, nearest.node
+          				heap.Push(queue, entry{candidate, edge.To})
+          			}
+          		}
+          	}
+          	return distance, previous, nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -46,7 +213,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: wall-breaker
     title: "The Wall Breaker"

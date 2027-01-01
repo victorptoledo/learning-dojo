@@ -12,39 +12,175 @@ estimated_minutes: 60
 xp: 300
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      `OrderService` must not see the broker at all. Inside the same `inTransaction` that writes the order row, append `new OutboxMessage(event, false)` to `tx.outbox()`. If anything throws, the database throws both writes away together, so there is never an order without its event or an event without its order.
-    - |-
-      `OutboxRelay.relay()` reads `db.outbox()`, and for each message that is not sent, in order: `broker.publish(event)`, then a small transaction that replaces that message with a sent copy. If `publish` throws, stop and return how many were published: the rest stay unsent for the next call. `OrderSummaryProjection` keeps a `Set<String>` of event ids it has applied and returns early for one it has seen.
-    - |-
-      ```java
-      public int relay() {
-          int published = 0;
-          for (OutboxMessage message : db.outbox()) {
-              if (message.sent()) {
-                  continue;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          `OrderService` must not see the broker at all. Inside the same `inTransaction` that writes the order row, append `new OutboxMessage(event, false)` to `tx.outbox()`. If anything throws, the database throws both writes away together, so there is never an order without its event or an event without its order.
+        - |-
+          `OutboxRelay.relay()` reads `db.outbox()`, and for each message that is not sent, in order: `broker.publish(event)`, then a small transaction that replaces that message with a sent copy. If `publish` throws, stop and return how many were published: the rest stay unsent for the next call. `OrderSummaryProjection` keeps a `Set<String>` of event ids it has applied and returns early for one it has seen.
+        - |-
+          ```java
+          public int relay() {
+              int published = 0;
+              for (OutboxMessage message : db.outbox()) {
+                  if (message.sent()) {
+                      continue;
+                  }
+                  try {
+                      broker.publish(message.event());
+                  } catch (RuntimeException brokerDown) {
+                      return published;
+                  }
+                  String id = message.event().id();
+                  db.inTransaction(tx -> {
+                      tx.outbox().replaceAll(m -> m.event().id().equals(id) ? new OutboxMessage(m.event(), true) : m);
+                      return null;
+                  });
+                  published++;
               }
-              try {
-                  broker.publish(message.event());
-              } catch (RuntimeException brokerDown) {
-                  return published;
-              }
-              String id = message.event().id();
-              db.inTransaction(tx -> {
-                  tx.outbox().replaceAll(m -> m.event().id().equals(id) ? new OutboxMessage(m.event(), true) : m);
-                  return null;
-              });
-              published++;
+              return published;
           }
-          return published;
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          The order service must not see the broker at all. Inside the same transaction that writes the order row, append the unsent message to the outbox of the transaction. If anything raises, the database throws both writes away together, so there is never an order without its event or an event without its order.
+        - |-
+          The relay reads the committed outbox and, for each message that is not sent, in order, publishes the event and then runs a small transaction that replaces that message with a sent copy. If the broker fails, stop and return how many were published: the rest stay unsent for the next call. The projection keeps a set of the event ids it has applied and returns early for one it has seen.
+        - |-
+          ```python
+          def relay(self) -> int:
+              """Publishes the unsent messages and returns how many were published."""
+              published = 0
+              for position, message in enumerate(self._db.outbox()):
+                  if message.sent:
+                      continue
+                  try:
+                      self._broker.publish(message.event)
+                  except Exception:
+                      break
+                  with self._db.transaction() as tx:
+                      tx.outbox[position] = replace(message, sent=True)
+                  published += 1
+              return published
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          The order service must not see the broker at all. Inside the same transaction that writes the order row, append the unsent message to the outbox of the transaction. If anything throws, the database throws both writes away together, so there is never an order without its event or an event without its order.
+        - |-
+          The relay reads the committed outbox and, for each message that is not sent, in order, publishes the event and then runs a small transaction that replaces that message with a sent copy. If the broker fails, stop and return how many were published: the rest stay unsent for the next call. The projection keeps a set of the event ids it has applied and returns early for one it has seen.
+        - |-
+          ```ts
+          /** Publishes the unsent messages and returns how many were published. */
+          relay(): number {
+            let published = 0;
+            for (const [position, message] of this.#db.outbox().entries()) {
+              if (message.sent) continue;
+              try {
+                this.#broker.publish(message.event);
+              } catch {
+                break;
+              }
+              this.#db.inTransaction((tx) => {
+                tx.outbox[position] = { ...message, sent: true };
+              });
+              published += 1;
+            }
+            return published;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          The order service must not see the broker at all. Inside the same transaction that writes the order row, append the unsent message to the outbox of the transaction. If anything throws, the database throws both writes away together, so there is never an order without its event or an event without its order.
+        - |-
+          The relay reads the committed outbox and, for each message that is not sent, in order, publishes the event and then runs a small transaction that replaces that message with a sent copy. If the broker fails, stop and return how many were published: the rest stay unsent for the next call. The projection keeps a set of the event ids it has applied and returns early for one it has seen.
+        - |-
+          ```csharp
+          public int Relay()
+          {
+              var published = 0;
+              foreach (var (position, message) in db.Outbox.Index())
+              {
+                  if (message.Sent)
+                  {
+                      continue;
+                  }
+
+                  try
+                  {
+                      broker.Publish(message.Event);
+                  }
+                  catch (Exception)
+                  {
+                      break;
+                  }
+
+                  db.InTransaction(tx => tx.Outbox[position] = message with { Sent = true });
+                  published++;
+              }
+
+              return published;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          The order service must not see the broker at all. Inside the same transaction that writes the order row, append the unsent message to the outbox of the transaction. If anything returns an error, the database throws both writes away together, so there is never an order without its event or an event without its order.
+        - |-
+          The relay reads the committed outbox and, for each message that is not sent, in order, publishes the event and then runs a small transaction that replaces that message with a sent copy. If the broker fails, stop and return how many were published: the rest stay unsent for the next call. The projection keeps a set of the event ids it has applied and returns early for one it has seen.
+        - |-
+          ```go
+          // Relay publishes the unsent messages and returns how many were published. When the broker
+          // fails, it stops and returns the broker's error too.
+          func (r *Relay) Relay() (published int, err error) {
+          	for position, message := range r.db.Outbox() {
+          		if message.Sent {
+          			continue
+          		}
+          		if err := r.broker.Publish(message.Event); err != nil {
+          			return published, fmt.Errorf("publish %s: %w", message.Event.ID, err)
+          		}
+          		err := r.db.InTransaction(func(tx *Tx) error {
+          			tx.Outbox[position].Sent = true
+          			return nil
+          		})
+          		if err != nil {
+          			return published, err
+          		}
+          		published++
+          	}
+          	return published, nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -53,7 +189,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: old-events-new-code
     title: "Old Events, New Code"

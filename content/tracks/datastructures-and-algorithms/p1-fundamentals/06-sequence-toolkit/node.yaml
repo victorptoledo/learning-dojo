@@ -12,31 +12,141 @@ estimated_minutes: 60
 xp: 200
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Each method has an obvious O(n²) answer with two nested loops, and the hidden tests use 200,000 elements, so that answer runs out of time. For each one, ask: what do I know after looking at index i that lets me never look at an earlier index again? Sorted input, a window that only grows on the right and shrinks on the left, and a stack of "still waiting" indexes are the three usual answers.
-    - |-
-      `pairWithSum`: one pointer at each end; move the left one right when the sum is too small, the right one left when it is too big. `longestUniqueRun`: remember the last index of each character; when you see a repeat inside the window, jump the left edge past it. `nextGreater`: keep a stack of indexes whose answer is unknown; a new value pops (and answers) every smaller value on top. `countSubarraysWithSum`: a subarray `(i, j]` sums to `k` when `prefix[j] - prefix[i] == k`, so count earlier prefixes equal to `prefix - k` in a `HashMap<Long, Integer>`.
-    - |-
-      ```java
-      public static int[] nextGreater(int[] values) {
-          int[] answer = new int[values.length];
-          Arrays.fill(answer, -1);
-          Deque<Integer> waiting = new ArrayDeque<>(); // indexes, values decreasing from bottom to top
-          for (int i = 0; i < values.length; i++) {
-              while (!waiting.isEmpty() && values[waiting.peek()] < values[i]) {
-                  answer[waiting.pop()] = values[i];
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Each method has an obvious O(n²) answer with two nested loops, and the hidden tests use 200,000 elements, so that answer runs out of time. For each one, ask: what do I know after looking at index i that lets me never look at an earlier index again? Sorted input, a window that only grows on the right and shrinks on the left, and a stack of "still waiting" indexes are the three usual answers.
+        - |-
+          `pairWithSum`: one pointer at each end; move the left one right when the sum is too small, the right one left when it is too big. `longestUniqueRun`: remember the last index of each character; when you see a repeat inside the window, jump the left edge past it. `nextGreater`: keep a stack of indexes whose answer is unknown; a new value pops (and answers) every smaller value on top. `countSubarraysWithSum`: a subarray `(i, j]` sums to `k` when `prefix[j] - prefix[i] == k`, so count earlier prefixes equal to `prefix - k` in a `HashMap<Long, Integer>`.
+        - |-
+          ```java
+          public static int[] nextGreater(int[] values) {
+              int[] answer = new int[values.length];
+              Arrays.fill(answer, -1);
+              Deque<Integer> waiting = new ArrayDeque<>(); // indexes, values decreasing from bottom to top
+              for (int i = 0; i < values.length; i++) {
+                  while (!waiting.isEmpty() && values[waiting.peek()] < values[i]) {
+                      answer[waiting.pop()] = values[i];
+                  }
+                  waiting.push(i);
+              }
+              return answer;
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Each method has an obvious O(n²) answer with two nested loops, and the hidden tests use 200,000 elements, so that answer runs out of time. For each one, ask: what do I know after looking at index i that lets me never look at an earlier index again? Sorted input, a window that only grows on the right and shrinks on the left, and a stack of "still waiting" indexes are the three usual answers.
+        - |-
+          Pairs: one pointer at each end; move the left one right when the sum is too small, the right one left when it is too big. Unique run: remember the last index of each character; when you see a repeat inside the window, jump the left edge past it. Next greater: keep a stack of indexes whose answer is unknown; a new value pops (and answers) every smaller value on top. Subarray sums: a subarray `(i, j]` sums to `k` when `prefix[j] - prefix[i] == k`, so count earlier prefixes equal to `prefix - k` in a `Counter`.
+        - |-
+          ```python
+          def next_greater(values: Sequence[int]) -> list[int]:
+              """For every index, the first greater value to its right, or -1."""
+              answer = [-1] * len(values)
+              waiting: list[int] = []  # indexes; their values decrease from bottom to top
+              for i, value in enumerate(values):
+                  while waiting and values[waiting[-1]] < value:
+                      answer[waiting.pop()] = value
+                  waiting.append(i)
+              return answer
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Each method has an obvious O(n²) answer with two nested loops, and the hidden tests use 200,000 elements, so that answer runs out of time. For each one, ask: what do I know after looking at index i that lets me never look at an earlier index again? Sorted input, a window that only grows on the right and shrinks on the left, and a stack of "still waiting" indexes are the three usual answers.
+        - |-
+          Pairs: one pointer at each end; move the left one right when the sum is too small, the right one left when it is too big. Unique run: remember the last index of each character; when you see a repeat inside the window, jump the left edge past it. Next greater: keep a stack of indexes whose answer is unknown; a new value pops (and answers) every smaller value on top. Subarray sums: a subarray `(i, j]` sums to `k` when `prefix[j] - prefix[i] == k`, so count earlier prefixes equal to `prefix - k` in a `Map<number, number>`.
+        - |-
+          ```ts
+          /** For every index, the first greater value to its right, or -1. */
+          export function nextGreater(values: readonly number[]): number[] {
+            const answer = values.map(() => -1);
+            const waiting: number[] = []; // indexes; their values decrease from bottom to top
+            for (const [i, value] of values.entries()) {
+              while (waiting.length > 0 && values[waiting.at(-1)!]! < value) {
+                answer[waiting.pop()!] = value;
               }
               waiting.push(i);
+            }
+            return answer;
           }
-          return answer;
-      }
-      ```
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Each method has an obvious O(n²) answer with two nested loops, and the hidden tests use 200,000 elements, so that answer runs out of time. For each one, ask: what do I know after looking at index i that lets me never look at an earlier index again? Sorted input, a window that only grows on the right and shrinks on the left, and a stack of "still waiting" indexes are the three usual answers.
+        - |-
+          Pairs: one pointer at each end; move the left one right when the sum is too small, the right one left when it is too big. Unique run: remember the last index of each character; when you see a repeat inside the window, jump the left edge past it. Next greater: keep a stack of indexes whose answer is unknown; a new value pops (and answers) every smaller value on top. Subarray sums: a subarray `(i, j]` sums to `k` when `prefix[j] - prefix[i] == k`, so count earlier prefixes equal to `prefix - k` in a `Dictionary<long, int>`.
+        - |-
+          ```csharp
+          /// <summary>For every index, the first greater value to its right, or -1.</summary>
+          public static int[] NextGreater(int[] values)
+          {
+              var answer = new int[values.Length];
+              Array.Fill(answer, -1);
+              var waiting = new Stack<int>(); // indexes; their values decrease from bottom to top
+              for (var i = 0; i < values.Length; i++)
+              {
+                  while (waiting.TryPeek(out var top) && values[top] < values[i])
+                  {
+                      answer[waiting.Pop()] = values[i];
+                  }
+                  waiting.Push(i);
+              }
+              return answer;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Each method has an obvious O(n²) answer with two nested loops, and the hidden tests use 200,000 elements, so that answer runs out of time. For each one, ask: what do I know after looking at index i that lets me never look at an earlier index again? Sorted input, a window that only grows on the right and shrinks on the left, and a stack of "still waiting" indexes are the three usual answers.
+        - |-
+          Pairs: one pointer at each end; move the left one right when the sum is too small, the right one left when it is too big. Unique run: remember the last index of each character; when you see a repeat inside the window, jump the left edge past it. Next greater: keep a stack of indexes whose answer is unknown; a new value pops (and answers) every smaller value on top. Subarray sums: a subarray `(i, j]` sums to `k` when `prefix[j] - prefix[i] == k`, so count earlier prefixes equal to `prefix - k` in a `map[int]int`.
+        - |-
+          ```go
+          // NextGreater returns, for every index, the first greater value to its right, or -1.
+          func NextGreater(values []int) []int {
+          	answer := make([]int, len(values))
+          	var waiting []int // indexes; their values decrease from bottom to top
+          	for i, value := range values {
+          		answer[i] = -1
+          		for len(waiting) > 0 && values[waiting[len(waiting)-1]] < value {
+          			answer[waiting[len(waiting)-1]] = value
+          			waiting = waiting[:len(waiting)-1]
+          		}
+          		waiting = append(waiting, i)
+          	}
+          	return answer
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -45,7 +155,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: in-place
     title: "In the Same Array"

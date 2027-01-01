@@ -15,31 +15,232 @@ covers_skills: [datastructures-and-algorithms.sorting-searching, datastructures-
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Draw the tasks as a graph with an edge from each dependency to the task that needs it. "In which order can they run" is a topological sort; "is there a cycle" is the case where the sort gets stuck; "when can it finish" is the longest path to the task, which is easy once you visit tasks in topological order. What do you have to keep so that the next ready task is always the alphabetically smallest?
-    - |-
-      Compute one cached analysis per change: a `Map<String, List<String>>` of dependents, a count of unfinished dependencies per task, and Kahn's algorithm with a `PriorityQueue<String>` of ready names. While you pop a task, its finish time is its duration plus the maximum finish of its dependencies, which are all done already. If the order has fewer tasks than the planner, there is a cycle. For `findCycle`, run a DFS with an explicit stack and a map from each task on the current path to its position in it.
-    - |-
-      ```java
-      PriorityQueue<String> ready = new PriorityQueue<>();
-      waiting.forEach((name, count) -> { if (count == 0) ready.add(name); });
-      while (!ready.isEmpty()) {
-          String name = ready.poll();
-          long start = 0;
-          for (String dep : tasks.get(name).dependsOn()) start = Math.max(start, finish.get(dep));
-          finish.put(name, start + tasks.get(name).duration());
-          order.add(name);
-          for (String next : dependents.getOrDefault(name, List.of())) {
-              if (waiting.merge(next, -1, Integer::sum) == 0) ready.add(next);
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Draw the tasks as a graph with an edge from each dependency to the task that needs it. "In which order can they run" is a topological sort; "is there a cycle" is the case where the sort gets stuck; "when can it finish" is the longest path to the task, which is easy once you visit tasks in topological order. What do you have to keep so that the next ready task is always the alphabetically smallest?
+        - |-
+          Compute one cached analysis per change: a `Map<String, List<String>>` of dependents, a count of unfinished dependencies per task, and Kahn's algorithm with a `PriorityQueue<String>` of ready names. While you pop a task, its finish time is its duration plus the maximum finish of its dependencies, which are all done already. If the order has fewer tasks than the planner, there is a cycle. For `findCycle`, run a DFS with an explicit stack and a map from each task on the current path to its position in it.
+        - |-
+          ```java
+          PriorityQueue<String> ready = new PriorityQueue<>();
+          waiting.forEach((name, count) -> { if (count == 0) ready.add(name); });
+          while (!ready.isEmpty()) {
+              String name = ready.poll();
+              long start = 0;
+              for (String dep : tasks.get(name).dependsOn()) start = Math.max(start, finish.get(dep));
+              finish.put(name, start + tasks.get(name).duration());
+              order.add(name);
+              for (String next : dependents.getOrDefault(name, List.of())) {
+                  if (waiting.merge(next, -1, Integer::sum) == 0) ready.add(next);
+              }
           }
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Draw the tasks as a graph with an edge from each dependency to the task that needs it. "In which order can they run" is a topological sort; "is there a cycle" is the case where the sort gets stuck; "when can it finish" is the longest path to the task, which is easy once you visit tasks in topological order. What do you have to keep so that the next ready task is always the alphabetically smallest?
+        - |-
+          Compute one cached analysis per change: a map from each task to its dependents, a count of unfinished dependencies per task, and Kahn's algorithm with a priority queue of ready names. While you take a task from the queue, its finish time is its duration plus the maximum finish of its dependencies, which are all done already. If the order has fewer tasks than the planner, there is a cycle. To find the cycle, run a DFS with an explicit stack and a map from each task on the current path to its position in it. An iterator over the dependencies of each task on the path remembers where to go on.
+        - |-
+          ```python
+          def _analyse(self) -> _Analysis:
+              dependents: dict[str, list[str]] = {name: [] for name in self._tasks}
+              for name, task in self._tasks.items():
+                  for dependency in task.depends_on:
+                      if dependency not in dependents:
+                          raise RuntimeError(f"{name} depends on the unknown task {dependency}")
+                      dependents[dependency].append(name)
+              waiting = {name: len(task.depends_on) for name, task in self._tasks.items()}
+              ready = [name for name, count in waiting.items() if count == 0]
+              heapq.heapify(ready)
+              order: list[str] = []
+              finish: dict[str, int] = {}
+              while ready:
+                  name = heapq.heappop(ready)
+                  task = self._tasks[name]
+                  start = max((finish[dependency] for dependency in task.depends_on), default=0)
+                  finish[name] = start + task.duration
+                  order.append(name)
+                  for dependent in dependents[name]:
+                      waiting[dependent] -= 1
+                      if waiting[dependent] == 0:
+                          heapq.heappush(ready, dependent)
+              return _Analysis(dependents, order, finish)
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Draw the tasks as a graph with an edge from each dependency to the task that needs it. "In which order can they run" is a topological sort; "is there a cycle" is the case where the sort gets stuck; "when can it finish" is the longest path to the task, which is easy once you visit tasks in topological order. What do you have to keep so that the next ready task is always the alphabetically smallest?
+        - |-
+          Compute one cached analysis per change: a map from each task to its dependents, a count of unfinished dependencies per task, and Kahn's algorithm with a priority queue of ready names. While you take a task from the queue, its finish time is its duration plus the maximum finish of its dependencies, which are all done already. If the order has fewer tasks than the planner, there is a cycle. To find the cycle, run a DFS with an explicit stack and a map from each task on the current path to its position in it. An iterator over the dependencies of each task on the path remembers where to go on.
+        - |-
+          ```ts
+          private analyse(): Analysis {
+            const dependents = new Map<string, string[]>();
+            for (const name of this.tasks.keys()) {
+              dependents.set(name, []);
+            }
+            const waiting = new Map<string, number>();
+            const ready = new MinHeap<string>((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+            for (const [name, { dependsOn }] of this.tasks) {
+              for (const dependency of dependsOn) {
+                const others = dependents.get(dependency);
+                if (!others) {
+                  throw new Error(`${name} depends on the unknown task ${dependency}`);
+                }
+                others.push(name);
+              }
+              waiting.set(name, dependsOn.size);
+              if (dependsOn.size === 0) {
+                ready.add(name);
+              }
+            }
+            const order: string[] = [];
+            const finish = new Map<string, number>();
+            for (let name = ready.poll(); name !== undefined; name = ready.poll()) {
+              const { duration, dependsOn } = this.task(name);
+              let start = 0;
+              for (const dependency of dependsOn) {
+                start = Math.max(start, finish.get(dependency)!);
+              }
+              finish.set(name, start + duration);
+              order.push(name);
+              for (const dependent of dependents.get(name)!) {
+                const left = waiting.get(dependent)! - 1;
+                waiting.set(dependent, left);
+                if (left === 0) {
+                  ready.add(dependent);
+                }
+              }
+            }
+            return { dependents, order, finish };
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Draw the tasks as a graph with an edge from each dependency to the task that needs it. "In which order can they run" is a topological sort; "is there a cycle" is the case where the sort gets stuck; "when can it finish" is the longest path to the task, which is easy once you visit tasks in topological order. What do you have to keep so that the next ready task is always the alphabetically smallest?
+        - |-
+          Compute one cached analysis per change: a map from each task to its dependents, a count of unfinished dependencies per task, and Kahn's algorithm with a priority queue of ready names. While you take a task from the queue, its finish time is its duration plus the maximum finish of its dependencies, which are all done already. If the order has fewer tasks than the planner, there is a cycle. To find the cycle, run a DFS with an explicit stack and a map from each task on the current path to its position in it.
+        - |-
+          ```csharp
+          private Analysis Analyse()
+          {
+              if (cached is not null)
+              {
+                  return cached;
+              }
+              var dependents = tasks.Keys.ToDictionary(name => name, _ => new List<string>());
+              var waiting = new Dictionary<string, int>();
+              var ready = new PriorityQueue<string, string>(StringComparer.Ordinal);
+              foreach (var (name, task) in tasks)
+              {
+                  foreach (var dependency in task.DependsOn)
+                  {
+                      if (!dependents.TryGetValue(dependency, out var others))
+                      {
+                          throw new InvalidOperationException($"{name} depends on the unknown task {dependency}");
+                      }
+                      others.Add(name);
+                  }
+                  waiting[name] = task.DependsOn.Length;
+                  if (task.DependsOn.Length == 0)
+                  {
+                      ready.Enqueue(name, name);
+                  }
+              }
+              var order = new List<string>(tasks.Count);
+              var finish = new Dictionary<string, long>();
+              while (ready.TryDequeue(out var name, out _))
+              {
+                  var (duration, dependsOn) = tasks[name];
+                  finish[name] = dependsOn.Select(dependency => finish[dependency]).DefaultIfEmpty(0).Max() + duration;
+                  order.Add(name);
+                  foreach (var dependent in dependents[name])
+                  {
+                      if (--waiting[dependent] == 0)
+                      {
+                          ready.Enqueue(dependent, dependent);
+                      }
+                  }
+              }
+              return cached = new Analysis(dependents, order, finish);
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Draw the tasks as a graph with an edge from each dependency to the task that needs it. "In which order can they run" is a topological sort; "is there a cycle" is the case where the sort gets stuck; "when can it finish" is the longest path to the task, which is easy once you visit tasks in topological order. What do you have to keep so that the next ready task is always the alphabetically smallest?
+        - |-
+          Compute one cached analysis per change: a map from each task to its dependents, a count of unfinished dependencies per task, and Kahn's algorithm with a priority queue of ready names. While you take a task from the queue, its finish time is its duration plus the maximum finish of its dependencies, which are all done already. If the order has fewer tasks than the planner, there is a cycle. To find the cycle, run a DFS with an explicit stack and a map from each task on the current path to its position in it.
+        - |-
+          ```go
+          func (p *Planner) analyse() (*analysis, error) {
+          	if p.cached != nil {
+          		return p.cached, nil
+          	}
+          	a := &analysis{dependents: map[string][]string{}, finish: map[string]int{}}
+          	waiting := map[string]int{}
+          	ready := &nameHeap{}
+          	for name, t := range p.tasks {
+          		for _, dependency := range t.dependsOn {
+          			if _, known := p.tasks[dependency]; !known {
+          				return nil, fmt.Errorf("%q depends on the unknown task %q", name, dependency)
+          			}
+          			a.dependents[dependency] = append(a.dependents[dependency], name)
+          		}
+          		waiting[name] = len(t.dependsOn)
+          		if len(t.dependsOn) == 0 {
+          			heap.Push(ready, name)
+          		}
+          	}
+          	for ready.Len() > 0 {
+          		name := heap.Pop(ready).(string)
+          		start := 0
+          		for _, dependency := range p.tasks[name].dependsOn {
+          			start = max(start, a.finish[dependency])
+          		}
+          		a.finish[name] = start + p.tasks[name].duration
+          		a.order = append(a.order, name)
+          		for _, dependent := range a.dependents[name] {
+          			waiting[dependent]--
+          			if waiting[dependent] == 0 {
+          				heap.Push(ready, dependent)
+          			}
+          		}
+          	}
+          	p.cached = a
+          	return a, nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -48,7 +249,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: islands
     title: "Count the Islands"

@@ -12,34 +12,153 @@ estimated_minutes: 45
 xp: 200
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      A ring is a sorted map from a point (a `long`) to the node that sits there. Which Java collection keeps keys sorted and can answer "the first key at or after h"? What do you do when there is none, because the key's point is past the last node point?
-    - |-
-      Use a `TreeMap<Long, String>` for the points and a `TreeSet<String>` for the names. `add` puts `hash64(node + "#" + i)` for every `i`; `remove` deletes the same points with `points.remove(point, node)` (only if that node still owns it). `nodeFor`: `ceilingEntry(hash64(key))`, or `firstEntry()` when it is `null`.
-    - |-
-      ```java
-      public List<String> nodesFor(String key, int count) {
-          if (count < 0) throw new IllegalArgumentException("count cannot be negative");
-          int wanted = Math.min(count, nodes.size());
-          Set<String> found = new LinkedHashSet<>();
-          long h = Hashing.hash64(key);
-          for (String node : points.tailMap(h, true).values()) {
-              if (found.size() == wanted) break;
-              found.add(node);
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          A ring is a sorted map from a point (a `long`) to the node that sits there. Which Java collection keeps keys sorted and can answer "the first key at or after h"? What do you do when there is none, because the key's point is past the last node point?
+        - |-
+          Use a `TreeMap<Long, String>` for the points and a `TreeSet<String>` for the names. `add` puts `hash64(node + "#" + i)` for every `i`; `remove` deletes the same points with `points.remove(point, node)` (only if that node still owns it). `nodeFor`: `ceilingEntry(hash64(key))`, or `firstEntry()` when it is `null`.
+        - |-
+          ```java
+          public List<String> nodesFor(String key, int count) {
+              if (count < 0) throw new IllegalArgumentException("count cannot be negative");
+              int wanted = Math.min(count, nodes.size());
+              Set<String> found = new LinkedHashSet<>();
+              long h = Hashing.hash64(key);
+              for (String node : points.tailMap(h, true).values()) {
+                  if (found.size() == wanted) break;
+                  found.add(node);
+              }
+              for (String node : points.headMap(h, false).values()) {
+                  if (found.size() == wanted) break;
+                  found.add(node);
+              }
+              return List.copyOf(found);
           }
-          for (String node : points.headMap(h, false).values()) {
-              if (found.size() == wanted) break;
-              found.add(node);
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          A ring is a sorted sequence of points, each with the node that sits there. Which module of the standard library searches a sorted list? What do you do when no point is at or after `h`, because the key is past the last node point?
+        - |-
+          Keep `self._points: list[tuple[int, str]]`, always sorted, and a set of names. `add` extends the list with `(hash64(f"{node}#{i}"), node)` for every `i` and sorts it once; `remove` rebuilds it without that node's entries. The start of a walk is `bisect_left(self._points, (h, ""))`. A private `start(key)` returns the index of the owner, wrapping to 0 at the end; both lookups use it.
+        - |-
+          ```python
+          def nodes_for(self, key: str, count: int) -> list[str]:
+              """The owner and the next distinct nodes clockwise: the replicas of the key."""
+              if count < 0:
+                  raise ValueError("count cannot be negative")
+              wanted = min(count, len(self._nodes))
+              found: list[str] = []
+              start = self._start(key)
+              for step in range(len(self._points)):
+                  if len(found) == wanted:
+                      break
+                  node = self._points[(start + step) % len(self._points)][1]
+                  if node not in found:
+                      found.append(node)
+              return found
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          A ring is a sorted sequence of points, each with the node that sits there. What does a binary search over a sorted array give you that a `Map` cannot? What do you do when no point is at or after `h`, because the key is past the last node point?
+        - |-
+          Keep `points: { hash: bigint; node: string }[]`, always sorted, and a `Set` of names. `add` pushes `hash64(node + "#" + i)` for every `i` and sorts once (a comparator of `bigint`s must return -1, 0 or 1, not a subtraction); `remove` filters out that node's entries. A private `start(key)` returns the index of the owner, wrapping to 0 at the end; both lookups use it.
+        - |-
+          ```ts
+          /** The owner and the next distinct nodes clockwise: the replicas of the key. */
+          nodesFor(key: string, count: number): string[] {
+            if (count < 0) {
+              throw new RangeError("count cannot be negative");
+            }
+            const wanted = Math.min(count, this.names.size);
+            const found = new Set<string>();
+            const start = this.start(key);
+            for (let step = 0; found.size < wanted; step++) {
+              found.add(this.points[(start + step) % this.points.length]!.node);
+            }
+            return [...found];
           }
-          return List.copyOf(found);
-      }
-      ```
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          A ring is a sorted sequence of points, each with the node that sits there. Which collection keeps its keys sorted, and how do you find "the first key at or after h" in it? What do you do when no point is at or after `h`, because the key is past the last node point?
+        - |-
+          Keep a `SortedList<ulong, string> points` and a `SortedSet<string>` of names with `StringComparer.Ordinal`. `Add` stores `Hashing.Hash64($"{node}#{i}")` for every `i`; `Remove` deletes the same points. A private `Start(key)` returns the index of the owner, wrapping to 0 at the end; both lookups use it.
+        - |-
+          ```csharp
+          /// <summary>The owner and the next distinct nodes clockwise: the replicas of the key.</summary>
+          public IReadOnlyList<string> NodesFor(string key, int count)
+          {
+              ArgumentOutOfRangeException.ThrowIfNegative(count);
+              var wanted = Math.Min(count, nodes.Count);
+              var found = new List<string>(wanted);
+              var start = Start(key);
+              for (var step = 0; found.Count < wanted; step++)
+              {
+                  var node = points.Values[(start + step) % points.Count];
+                  if (!found.Contains(node))
+                  {
+                      found.Add(node);
+                  }
+              }
+              return found;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          A ring is a sorted sequence of points, each with the node that sits there. Which function of `slices` or `sort` searches a sorted slice? What do you do when no point is at or after `h`, because the key is past the last node point?
+        - |-
+          Keep `points []point`, where `type point struct { hash uint64; node string }`, always sorted. `Add` appends `Hash64(fmt.Sprintf("%s#%d", node, i))` for every `i` and sorts once with `slices.SortFunc`; `Remove` uses `slices.DeleteFunc`. A private `Start(key)` returns the index of the owner, wrapping to 0 at the end; both lookups use it.
+        - |-
+          ```go
+          // NodesFor returns the owner and the next distinct nodes clockwise: the replicas of the key.
+          func (r *HashRing) NodesFor(key string, count int) ([]string, error) {
+          	if count < 0 {
+          		return nil, errors.New("count cannot be negative")
+          	}
+          	wanted := min(count, len(r.nodes))
+          	found := make([]string, 0, wanted)
+          	start := r.start(key)
+          	for step := 0; len(found) < wanted; step++ {
+          		node := r.points[(start+step)%len(r.points)].node
+          		if !slices.Contains(found, node) {
+          			found = append(found, node)
+          		}
+          	}
+          	return found, nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -48,7 +167,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: two-choices
     title: "Two Choices"

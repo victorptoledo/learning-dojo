@@ -12,30 +12,179 @@ estimated_minutes: 75
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Three of the five functions are the prefix function in disguise: search runs it over the text without moving back, and the period is what is left of the string after its longest border. The other two compare many windows of one length: what can you compute for a window in O(1) from the window just before it? And if a substring of length L repeats, what do you know about length L - 1?
-    - |-
-      `findAll`: after a full match, continue with `k = pi[m - 1]`, not 0. `smallestPeriod`: `p = n - pi[n - 1]`, and it is a period only if `n % p == 0`. `countAll`: a `Map<Long, List<String>>` from pattern hash to patterns, one window hash rolled across the text, and `text.regionMatches` to confirm each hit. `longestRepeated`: binary search on the length in `[0, n - 1]`; for each length, slide the hash, keep the first start of each hash in a `HashMap<Long, Integer>`, and confirm a repeat with `regionMatches` before you believe it.
-    - |-
-      ```java
-      static final long MOD = (1L << 61) - 1;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Three of the five functions are the prefix function in disguise: search runs it over the text without moving back, and the period is what is left of the string after its longest border. The other two compare many windows of one length: what can you compute for a window in O(1) from the window just before it? And if a substring of length L repeats, what do you know about length L - 1?
+        - |-
+          `findAll`: after a full match, continue with `k = pi[m - 1]`, not 0. `smallestPeriod`: `p = n - pi[n - 1]`, and it is a period only if `n % p == 0`. `countAll`: a `Map<Long, List<String>>` from pattern hash to patterns, one window hash rolled across the text, and `text.regionMatches` to confirm each hit. `longestRepeated`: binary search on the length in `[0, n - 1]`; for each length, slide the hash, keep the first start of each hash in a `HashMap<Long, Integer>`, and confirm a repeat with `regionMatches` before you believe it.
+        - |-
+          ```java
+          static final long MOD = (1L << 61) - 1;
 
-      static long mul(long a, long b) {           // a, b < MOD
-          long low = a * b, high = Math.multiplyHigh(a, b);
-          long r = (low & MOD) + ((low >>> 61) | (high << 3));   // 2^61 ≡ 1 (mod MOD)
-          return r >= MOD ? r - MOD : r;
-      }
+          static long mul(long a, long b) {           // a, b < MOD
+              long low = a * b, high = Math.multiplyHigh(a, b);
+              long r = (low & MOD) + ((low >>> 61) | (high << 3));   // 2^61 ≡ 1 (mod MOD)
+              return r >= MOD ? r - MOD : r;
+          }
 
-      // slide the window [start, start + m) one step right:
-      // h = (h - text[start] * BASE^(m-1)) * BASE + text[start + m]   (mod MOD)
-      h = add(mul(add(h, MOD - mul(text.charAt(start), high)), BASE), text.charAt(start + m));
-      ```
+          // slide the window [start, start + m) one step right:
+          // h = (h - text[start] * BASE^(m-1)) * BASE + text[start + m]   (mod MOD)
+          h = add(mul(add(h, MOD - mul(text.charAt(start), high)), BASE), text.charAt(start + m));
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Three of the five functions are the prefix function in disguise: search runs it over the text without moving back, and the period is what is left of the string after its longest border. The other two compare many windows of one length: what can you compute for a window in O(1) from the window just before it? And if a substring of length L repeats, what do you know about length L - 1?
+        - |-
+          `find_all`: after a full match, continue with the last number of the prefix function, not with 0. `smallest_period`: the length minus the last number of the prefix function, and it is a period only if it divides the length. `count_all`: a `dict` from the hash of a pattern to the patterns with that hash, one window hash rolled across the text, and `text.startswith(pattern, start)` to confirm each hit. `longest_repeated`: binary search on the length; for each length, slide the hash, keep the first start of each hash, and compare the characters before you believe a repeat.
+        - |-
+          ```python
+          def _window_hashes(s: str, length: int) -> Iterator[int]:
+              """The hash of s[0:length], s[1:length + 1], and so on: O(1) for each one."""
+              if length > len(s):
+                  return
+              codes = [ord(c) for c in s]
+              h = 0
+              for code in codes[:length]:
+                  h = (h * BASE + code) % MOD
+              yield h
+              high = pow(BASE, length - 1, MOD)  # the weight of the character that leaves
+              for leaving, entering in zip(codes, codes[length:], strict=False):
+                  h = ((h - leaving * high) * BASE + entering) % MOD
+                  yield h
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Three of the five functions are the prefix function in disguise: search runs it over the text without moving back, and the period is what is left of the string after its longest border. The other two compare many windows of one length: what can you compute for a window in O(1) from the window just before it? And if a substring of length L repeats, what do you know about length L - 1?
+        - |-
+          `findAll`: after a full match, continue with the last number of the prefix function, not with 0. `smallestPeriod`: the length minus the last number of the prefix function, and it is a period only if it divides the length. `countAll`: a `Map` from the hash of a pattern to the patterns with that hash, one window hash rolled across the text, and `text.startsWith(pattern, start)` to confirm each hit. `longestRepeated`: binary search on the length; for each length, slide the hash, keep the first start of each hash, and compare the characters before you believe a repeat.
+        - |-
+          ```ts
+          /** Calls visit with the hash of every window of this length, each found in O(1) from the last. */
+          function slideHash(s: string, length: number, visit: (hash: number, start: number) => void): void {
+            // the weights of the character that leaves the window
+            let [highP, highQ] = [1, 1];
+            for (let i = 1; i < length; i++) {
+              highP = (highP * B) % P;
+              highQ = (highQ * C) % Q;
+            }
+            let [p, q] = [0, 0];
+            for (let end = 0; end < s.length; end++) {
+              if (end >= length) {
+                const leaving = s.charCodeAt(end - length);
+                p = (p + P - ((leaving * highP) % P)) % P;
+                q = (q + Q - ((leaving * highQ) % Q)) % Q;
+              }
+              p = (p * B + s.charCodeAt(end)) % P;
+              q = (q * C + s.charCodeAt(end)) % Q;
+              if (end >= length - 1) {
+                visit(p * Q + q, end - length + 1); // both hashes in one number below 2^52
+              }
+            }
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Three of the five functions are the prefix function in disguise: search runs it over the text without moving back, and the period is what is left of the string after its longest border. The other two compare many windows of one length: what can you compute for a window in O(1) from the window just before it? And if a substring of length L repeats, what do you know about length L - 1?
+        - |-
+          `findAll`: after a full match, continue with the last number of the prefix function, not with 0. `smallestPeriod`: the length minus the last number of the prefix function, and it is a period only if it divides the length. `countAll`: a `Dictionary` from the hash of a pattern to the patterns with that hash, one window hash rolled across the text, and `string.CompareOrdinal` or a comparison of spans to confirm each hit. `longestRepeated`: binary search on the length; for each length, slide the hash, keep the first start of each hash, and compare the characters before you believe a repeat.
+        - |-
+          ```csharp
+          /// <summary>The hash of every window of this length, each found in O(1) from the one before.</summary>
+          private static IEnumerable<ulong> WindowHashes(string s, int length)
+          {
+              var high = 1UL; // the weight of the character that leaves the window
+              for (var i = 1; i < length; i++)
+              {
+                  high = Multiply(high, Base);
+              }
+              var hash = 0UL;
+              for (var end = 0; end < s.Length; end++)
+              {
+                  if (end >= length)
+                  {
+                      hash = (hash + Mod - Multiply(s[end - length], high)) % Mod;
+                  }
+                  hash = (Multiply(hash, Base) + s[end]) % Mod;
+                  if (end >= length - 1)
+                  {
+                      yield return hash;
+                  }
+              }
+          }
+
+          /// <summary>a · b modulo 2^61 - 1: as 2^61 counts as 1, the bits above 61 are added to the ones below.</summary>
+          private static ulong Multiply(ulong a, ulong b)
+          {
+              var high = Math.BigMul(a, b, out var low);
+              return ((low & Mod) + ((low >> 61) | (high << 3))) % Mod;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Three of the five functions are the prefix function in disguise: search runs it over the text without moving back, and the period is what is left of the string after its longest border. The other two compare many windows of one length: what can you compute for a window in O(1) from the window just before it? And if a substring of length L repeats, what do you know about length L - 1?
+        - |-
+          `findAll`: after a full match, continue with the last number of the prefix function, not with 0. `smallestPeriod`: the length minus the last number of the prefix function, and it is a period only if it divides the length. `countAll`: a `map` from the hash of a pattern to the patterns with that hash, one window hash rolled across the text, and `==` between two slices of the strings to confirm each hit. `longestRepeated`: binary search on the length; for each length, slide the hash, keep the first start of each hash, and compare the characters before you believe a repeat.
+        - |-
+          ```go
+          // windowHashes yields the start and the hash of every window of this length, each hash found
+          // in O(1) from the one before.
+          func windowHashes(s string, length int) iter.Seq2[int, uint64] {
+          	return func(yield func(int, uint64) bool) {
+          		high := uint64(1) // the weight of the byte that leaves the window
+          		for range length - 1 {
+          			high = multiply(high, base)
+          		}
+          		hash := uint64(0)
+          		for end := range len(s) {
+          			if end >= length {
+          				hash = (hash + mod - multiply(uint64(s[end-length]), high)) % mod
+          			}
+          			hash = (multiply(hash, base) + uint64(s[end])) % mod
+          			if end >= length-1 && !yield(end-length+1, hash) {
+          				return
+          			}
+          		}
+          	}
+          }
+
+          // multiply is a·b modulo 2^61-1: as 2^61 counts as 1, the bits above 61 are added to the ones below.
+          func multiply(a, b uint64) uint64 {
+          	high, low := bits.Mul64(a, b)
+          	return (low&mod + (low>>61 | high<<3)) % mod
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -44,7 +193,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: carousel
     title: "The Carousel"

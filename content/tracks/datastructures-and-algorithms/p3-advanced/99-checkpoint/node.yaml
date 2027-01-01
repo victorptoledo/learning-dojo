@@ -15,33 +15,196 @@ covers_skills: [datastructures-and-algorithms.shortest-paths, datastructures-and
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 240 }
-  hints:
-    - |-
-      Five questions, five tools from this phase. Which one answers "same region?" while routes keep arriving, which one finds a cheapest fare when prices are never negative, and which one picks the cheapest edges that close no cycle? For the flight limit, think of the brute-force recursion "cheapest from here with f flights left": what are its arguments, and in which order can you fill them?
-    - |-
-      Give every airport an `int` id on first sight and keep `parent`, `size` and `degree` arrays that grow with it; `addRoute` does the union right away, so `connected` is two `find` calls. `cheapest` is Dijkstra with a `PriorityQueue<long[]>` and lazy deletion. `cheapestWithin` keeps `best[airport]` for "at most f flights" and runs f rounds over all routes, each round writing into a copy of the previous one; since a cheapest route never repeats an airport, a limit of n − 1 or more is just `cheapest`. `suggest` walks a trie of `Node[26]` to the prefix and keeps the best `limit` airports below it in a heap whose head is the worst. `networkCost` is Kruskal with a fresh union-find.
-    - |-
-      ```java
-      long[] best = new long[n];
-      Arrays.fill(best, Long.MAX_VALUE);
-      best[source] = 0;
-      for (int flights = 1; flights <= maxFlights; flights++) {
-          long[] next = best.clone();            // read the previous round only
-          boolean changed = false;
-          for (Route r : routes) {
-              if (best[r.from()] == Long.MAX_VALUE) continue;
-              long candidate = best[r.from()] + r.price();
-              if (candidate < next[r.to()]) { next[r.to()] = candidate; changed = true; }
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 240 }
+      hints:
+        - |-
+          Five questions, five tools from this phase. Which one answers "same region?" while routes keep arriving, which one finds a cheapest fare when prices are never negative, and which one picks the cheapest edges that close no cycle? For the flight limit, think of the brute-force recursion "cheapest from here with f flights left": what are its arguments, and in which order can you fill them?
+        - |-
+          Give every airport an `int` id on first sight and keep `parent`, `size` and `degree` arrays that grow with it; `addRoute` does the union right away, so `connected` is two `find` calls. `cheapest` is Dijkstra with a `PriorityQueue<long[]>` and lazy deletion. `cheapestWithin` keeps `best[airport]` for "at most f flights" and runs f rounds over all routes, each round writing into a copy of the previous one; since a cheapest route never repeats an airport, a limit of n − 1 or more is just `cheapest`. `suggest` walks a trie of `Node[26]` to the prefix and keeps the best `limit` airports below it in a heap whose head is the worst. `networkCost` is Kruskal with a fresh union-find.
+        - |-
+          ```java
+          long[] best = new long[n];
+          Arrays.fill(best, Long.MAX_VALUE);
+          best[source] = 0;
+          for (int flights = 1; flights <= maxFlights; flights++) {
+              long[] next = best.clone();            // read the previous round only
+              boolean changed = false;
+              for (Route r : routes) {
+                  if (best[r.from()] == Long.MAX_VALUE) continue;
+                  long candidate = best[r.from()] + r.price();
+                  if (candidate < next[r.to()]) { next[r.to()] = candidate; changed = true; }
+              }
+              best = next;
+              if (!changed) break;
           }
-          best = next;
-          if (!changed) break;
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Five questions, five tools from this phase. Which one answers "same region?" while routes keep arriving, which one finds a cheapest fare when prices are never negative, and which one picks the cheapest edges that close no cycle? For the flight limit, think of the brute-force recursion "cheapest from here with f flights left": what are its arguments, and in which order can you fill them?
+        - |-
+          Give every airport a number on first sight and put it in a union-find that can grow; adding a route does the union right away, so asking whether two airports are connected is two `find` calls. The cheapest fare is Dijkstra with lazy deletion. For the flight limit, work in rounds: round f knows the best price of every airport with at most f flights, and only the airports that got cheaper in the last round can make others cheaper in the next one. Collect the improvements of a round apart, or one round could use two flights; stop when a round improves nothing. For suggestions, a trie works, and so does a `dict` from every prefix of every code to its airports, which is a trie written flat. The network cost is Kruskal with a fresh union-find.
+        - |-
+          ```python
+          def cheapest_within(self, start: str, to: str, max_flights: int) -> int:
+              """The lowest total price with at most this number of flights, or -1."""
+              source, target = self._known(start), self._known(to)
+              if max_flights < 0:
+                  raise ValueError(f"negative flight limit {max_flights}")
+              best = {source: 0}
+              latest = {source: 0}  # what the last round made cheaper
+              for _ in range(max_flights):
+                  improved: dict[int, int] = {}  # apart: each round adds one flight only
+                  for airport, so_far in latest.items():
+                      for neighbour, price in self._outgoing[airport]:
+                          candidate = so_far + price
+                          known = improved.get(neighbour, best.get(neighbour))
+                          if known is None or candidate < known:
+                              improved[neighbour] = candidate
+                  if not improved:
+                      break
+                  best |= improved
+                  latest = improved
+              return best.get(target, -1)
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Five questions, five tools from this phase. Which one answers "same region?" while routes keep arriving, which one finds a cheapest fare when prices are never negative, and which one picks the cheapest edges that close no cycle? For the flight limit, think of the brute-force recursion "cheapest from here with f flights left": what are its arguments, and in which order can you fill them?
+        - |-
+          Give every airport a number on first sight and put it in a union-find that can grow; adding a route does the union right away, so asking whether two airports are connected is two `find` calls. The cheapest fare is Dijkstra with lazy deletion. For the flight limit, work in rounds: round f knows the best price of every airport with at most f flights, and only the airports that got cheaper in the last round can make others cheaper in the next one. Collect the improvements of a round apart, or one round could use two flights; stop when a round improves nothing. For suggestions, a trie works, and so does a `Map` from every prefix of every code to its airports, which is a trie written flat. The network cost is Kruskal with a fresh union-find.
+        - |-
+          ```ts
+          /** The lowest total price with at most this number of flights, or -1. */
+          cheapestWithin(from: string, to: string, maxFlights: number): number {
+            const [source, target] = [this.known(from), this.known(to)];
+            if (maxFlights < 0) {
+              throw new RangeError(`negative flight limit ${maxFlights}`);
+            }
+            const best = new Map([[source, 0]]);
+            let latest = new Map(best); // what the last round made cheaper
+            for (let flights = 0; flights < maxFlights && latest.size > 0; flights++) {
+              const improved = new Map<Airport, number>(); // apart: each round adds one flight only
+              for (const [airport, soFar] of latest) {
+                for (const route of airport.outgoing) {
+                  const candidate = soFar + route.price;
+                  if (candidate < (improved.get(route.to) ?? best.get(route.to) ?? Infinity)) {
+                    improved.set(route.to, candidate);
+                  }
+                }
+              }
+              improved.forEach((price, airport) => best.set(airport, price));
+              latest = improved;
+            }
+            return best.get(target) ?? -1;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Five questions, five tools from this phase. Which one answers "same region?" while routes keep arriving, which one finds a cheapest fare when prices are never negative, and which one picks the cheapest edges that close no cycle? For the flight limit, think of the brute-force recursion "cheapest from here with f flights left": what are its arguments, and in which order can you fill them?
+        - |-
+          Give every airport a number on first sight and put it in a union-find that can grow; adding a route does the union right away, so asking whether two airports are connected is two `find` calls. The cheapest fare is Dijkstra with lazy deletion. For the flight limit, work in rounds: round f knows the best price of every airport with at most f flights, and only the airports that got cheaper in the last round can make others cheaper in the next one. Collect the improvements of a round apart, or one round could use two flights; stop when a round improves nothing. For suggestions, a trie works, and so does a `Dictionary` from every prefix of every code to its airports, which is a trie written flat. The network cost is Kruskal with a fresh union-find.
+        - |-
+          ```csharp
+          /// <summary>The lowest total price with at most this number of flights, or -1.</summary>
+          public long CheapestWithin(string from, string to, int maxFlights)
+          {
+              var (source, target) = (Known(from), Known(to));
+              ArgumentOutOfRangeException.ThrowIfNegative(maxFlights);
+              var best = new Dictionary<Airport, long> { [source] = 0 };
+              var latest = new Dictionary<Airport, long>(best); // what the last round made cheaper
+              for (var flights = 0; flights < maxFlights && latest.Count > 0; flights++)
+              {
+                  var improved = new Dictionary<Airport, long>(); // apart: each round adds one flight only
+                  foreach (var (airport, soFar) in latest)
+                  {
+                      foreach (var (neighbour, price) in airport.Outgoing)
+                      {
+                          var known = improved.GetValueOrDefault(neighbour, best.GetValueOrDefault(neighbour, long.MaxValue));
+                          if (soFar + price < known)
+                          {
+                              improved[neighbour] = soFar + price;
+                          }
+                      }
+                  }
+                  foreach (var (airport, price) in improved)
+                  {
+                      best[airport] = price;
+                  }
+                  latest = improved;
+              }
+              return best.GetValueOrDefault(target, -1);
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Five questions, five tools from this phase. Which one answers "same region?" while routes keep arriving, which one finds a cheapest fare when prices are never negative, and which one picks the cheapest edges that close no cycle? For the flight limit, think of the brute-force recursion "cheapest from here with f flights left": what are its arguments, and in which order can you fill them?
+        - |-
+          Give every airport a number on first sight and put it in a union-find that can grow; adding a route does the union right away, so asking whether two airports are connected is two `find` calls. The cheapest fare is Dijkstra with lazy deletion. For the flight limit, work in rounds: round f knows the best price of every airport with at most f flights, and only the airports that got cheaper in the last round can make others cheaper in the next one. Collect the improvements of a round apart, or one round could use two flights; stop when a round improves nothing. For suggestions, a trie works, and so does a `map` from every prefix of every code to its airports, which is a trie written flat. The network cost is Kruskal with a fresh union-find.
+        - |-
+          ```go
+          // CheapestWithin is the lowest total price with at most this number of flights, or -1.
+          func (n *Network) CheapestWithin(from, to string, maxFlights int) (int, error) {
+          	source, target, err := n.both(from, to)
+          	if err != nil {
+          		return 0, err
+          	}
+          	if maxFlights < 0 {
+          		return 0, fmt.Errorf("negative flight limit %d", maxFlights)
+          	}
+          	best := map[*airport]int{source: 0}
+          	latest := maps.Clone(best) // what the last round made cheaper
+          	for flight := 0; flight < maxFlights && len(latest) > 0; flight++ {
+          		improved := map[*airport]int{} // apart: each round adds one flight only
+          		for a, soFar := range latest {
+          			for _, r := range a.outgoing {
+          				known, ok := improved[r.to]
+          				if !ok {
+          					known, ok = best[r.to]
+          				}
+          				if !ok || soFar+r.price < known {
+          					improved[r.to] = soFar + r.price
+          				}
+          			}
+          		}
+          		maps.Copy(best, improved)
+          		latest = improved
+          	}
+          	if price, ok := best[target]; ok {
+          		return price, nil
+          	}
+          	return -1, nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -50,7 +213,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: nearest-hospital
     title: "The Nearest Hospital"

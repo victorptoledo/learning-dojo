@@ -15,39 +15,190 @@ covers_skills: [software-architect.modularity, software-architect.layered, softw
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      List what the domain and the use cases reach for that they should be **given** instead: the static `InMemoryLoans.INSTANCE`, `new InMemoryBooks()`, `ConsoleNotifier.send`, and `LocalDate.now()` (the clock is a dependency too). Each one becomes a port in `domain` or a constructor parameter (`java.time.Clock`). Write `HexagonalRules` first, so the test tells you when you are done.
-    - |-
-      Ports in `domain`: `Books { Optional<Book> find(String isbn); }`, `Loans { List<Loan> byMember(String memberId); Optional<Loan> byIsbn(String isbn); void add(Loan loan); void remove(String isbn); }`, `Notifier { void send(String memberId, String message); }`. `LoanPolicy` becomes pure: it receives the current loans and today's date. `BorrowBook(Books, Loans, Notifier, Clock)` and `ReturnBook(Loans, Notifier, Clock)` compute today with `LocalDate.now(clock)`. `InMemoryLoans` loses its `INSTANCE`; `App.create` makes one and passes it to both use cases.
-    - |-
-      ```java
-      public static List<String> violations(Map<String, Set<String>> graph, String root) {
-          List<String> found = new ArrayList<>();
-          graph.forEach((from, uses) -> {
-              for (String to : uses) {
-                  boolean forbidden =
-                          isIn(from, root + ".domain") && (isIn(to, root + ".application") || outerRing(to, root))
-                          || isIn(from, root + ".application") && outerRing(to, root)
-                          || (isIn(from, root + ".domain") || isIn(from, root + ".application"))
-                             && to.equals("java.lang.System");
-                  if (forbidden) {
-                      found.add(from + " -> " + to);
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          List what the domain and the use cases reach for that they should be **given** instead: the static `InMemoryLoans.INSTANCE`, `new InMemoryBooks()`, `ConsoleNotifier.send`, and `LocalDate.now()` (the clock is a dependency too). Each one becomes a port in `domain` or a constructor parameter (`java.time.Clock`). Write `HexagonalRules` first, so the test tells you when you are done.
+        - |-
+          Ports in `domain`: `Books { Optional<Book> find(String isbn); }`, `Loans { List<Loan> byMember(String memberId); Optional<Loan> byIsbn(String isbn); void add(Loan loan); void remove(String isbn); }`, `Notifier { void send(String memberId, String message); }`. `LoanPolicy` becomes pure: it receives the current loans and today's date. `BorrowBook(Books, Loans, Notifier, Clock)` and `ReturnBook(Loans, Notifier, Clock)` compute today with `LocalDate.now(clock)`. `InMemoryLoans` loses its `INSTANCE`; `App.create` makes one and passes it to both use cases.
+        - |-
+          ```java
+          public static List<String> violations(Map<String, Set<String>> graph, String root) {
+              List<String> found = new ArrayList<>();
+              graph.forEach((from, uses) -> {
+                  for (String to : uses) {
+                      boolean forbidden =
+                              isIn(from, root + ".domain") && (isIn(to, root + ".application") || outerRing(to, root))
+                              || isIn(from, root + ".application") && outerRing(to, root)
+                              || (isIn(from, root + ".domain") || isIn(from, root + ".application"))
+                                 && to.equals("java.lang.System");
+                      if (forbidden) {
+                          found.add(from + " -> " + to);
+                      }
                   }
-              }
-          });
-          return found.stream().distinct().sorted().toList();
-      }
+              });
+              return found.stream().distinct().sorted().toList();
+          }
 
-      private static boolean outerRing(String className, String root) {
-          return isIn(className, root + ".adapters") || ClassGraph.packageOf(className).equals(root);
-      }
-      ```
+          private static boolean outerRing(String className, String root) {
+              return isIn(className, root + ".adapters") || ClassGraph.packageOf(className).equals(root);
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          List what the domain and the use cases reach for that they should be **given** instead: the global loans, the books and the notifier they create or call, and today's date (the clock is a dependency too). Each one becomes a port in the domain or a constructor parameter. Write the rule first, so the test tells you when you are done.
+        - |-
+          The three ports go in the domain. The policy becomes pure: it receives the current loans and today's date. `BorrowBook(books, loans, notifier, today)` and `ReturnBook(loans, notifier, today)` call `today()` once per command. `InMemoryLoans` loses its global instance: the composition root makes one and passes it to both use cases.
+        - |-
+          ```python
+          def violations(graph: Mapping[str, set[str]], root: str) -> list[str]:
+              """Every forbidden use under `root`, as sorted "from -> to" lines."""
+              return sorted(
+                  f"{module} -> {used}"
+                  for module, uses in graph.items()
+                  for used in uses
+                  if _is_forbidden(module, used, root)
+              )
+
+
+          def _is_forbidden(module: str, used: str, root: str) -> bool:
+              in_domain = _is_in(module, f"{root}.domain")
+              if not in_domain and not _is_in(module, f"{root}.application"):
+                  return False
+              outer_ring = _is_in(used, f"{root}.adapters") or package_of(used) == root and not _is_layer(used, root)
+              return used == AMBIENT or outer_ring or in_domain and _is_in(used, f"{root}.application")
+
+
+          def _is_layer(name: str, root: str) -> bool:
+              """`root.domain` itself has the package `root`, but it is a ring, not the composition root."""
+              return name in {f"{root}.domain", f"{root}.application"}
+
+
+          def _is_in(module: str, package: str) -> bool:
+              return module == package or module.startswith(package + ".")
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          List what the domain and the use cases reach for that they should be **given** instead: the global loans, the books and the notifier they create or call, and today's date (the clock is a dependency too). Each one becomes a port in the domain or a constructor parameter. Write the rule first, so the test tells you when you are done.
+        - |-
+          The three ports go in the domain. The policy becomes pure: it receives the current loans and today's date. `BorrowBook` and `ReturnBook` take `today` and call it once per command. `InMemoryLoans` loses its global instance: the composition root makes one and passes it to both use cases.
+        - |-
+          ```ts
+          /** Every forbidden use under `root`, as sorted "from -> to" lines. */
+          export function violations(graph: ImportGraph, root: string): string[] {
+            const isIn = (file: string, folder: string): boolean => file.startsWith(`${root}/${folder}/`);
+            const isOuter = (file: string): boolean => isIn(file, "adapters") || folderOf(file) === root;
+            const isForbidden = (file: string, used: string): boolean => {
+              const inDomain = isIn(file, "domain");
+              if (!inDomain && !isIn(file, "application")) return false;
+              return used === "ambient" || isOuter(used) || (inDomain && isIn(used, "application"));
+            };
+            return [...graph]
+              .flatMap(([file, uses]) => [...uses].filter((used) => isForbidden(file, used)).map((used) => `${file} -> ${used}`))
+              .sort();
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          List what the domain and the use cases reach for that they should be **given** instead: the global loans, the books and the notifier they create or call, and today's date (the clock is a dependency too). Each one becomes a port in the domain or a constructor parameter. Write the rule first, so the test tells you when you are done.
+        - |-
+          The three ports go in the domain. The policy becomes pure: it receives the current loans and today's date. `BorrowBook` and `ReturnBook` take a `TimeProvider` and compute today with `DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime)`. `InMemoryLoans` loses its global instance: the composition root makes one and passes it to both use cases.
+        - |-
+          ```csharp
+          /// <summary>Every forbidden use under <paramref name="root"/>, as "from -> to" lines in ordinal order.</summary>
+          public static IReadOnlyList<string> Violations(
+              IReadOnlyDictionary<string, IReadOnlySet<string>> graph, string root)
+          {
+              var found =
+                  from entry in graph
+                  from used in entry.Value
+                  where IsForbidden(entry.Key, used, root)
+                  select $"{entry.Key} -> {used}";
+              return [.. found.Order(StringComparer.Ordinal)];
+          }
+
+          private static bool IsForbidden(string type, string used, string root)
+          {
+              var inDomain = IsIn(type, $"{root}.Domain");
+              if (!inDomain && !IsIn(type, $"{root}.Application"))
+              {
+                  return false;
+              }
+
+              return used == "ambient"
+                  || IsIn(used, $"{root}.Adapters")
+                  || ClassGraph.NamespaceOf(used) == root
+                  || inDomain && IsIn(used, $"{root}.Application");
+          }
+
+          private static bool IsIn(string type, string name) => type.StartsWith(name + ".", StringComparison.Ordinal);
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          List what the domain and the use cases reach for that they should be **given** instead: the global loans, the books and the notifier they create or call, and today's date (the clock is a dependency too). Each one becomes a port in the domain or a constructor parameter. Write the rule first, so the test tells you when you are done.
+        - |-
+          The three ports go in the domain. The policy becomes pure: it receives the current loans and today's date. `NewBorrowBook` and `NewReturnBook` take `now` and compute today with `domain.Day(now())`. `InMemoryLoans` loses its global instance: the composition root makes one and passes it to both use cases.
+        - |-
+          ```go
+          // HexagonalViolations lists every forbidden import under root, as sorted "from -> to" lines.
+          func HexagonalViolations(graph Graph, root string) []string {
+          	var found []string
+          	for pkg, uses := range graph {
+          		inDomain := isIn(pkg, root+"/domain")
+          		if !inDomain && !isIn(pkg, root+"/application") {
+          			continue
+          		}
+          		for _, used := range uses {
+          			outer := used == root || isIn(used, root+"/adapters")
+          			if used == "ambient" || outer || inDomain && isIn(used, root+"/application") {
+          				found = append(found, pkg+" -> "+used)
+          			}
+          		}
+          	}
+          	slices.Sort(found)
+          	return slices.Compact(found)
+          }
+
+          // isIn reports whether pkg is parent or one of the packages below it.
+          func isIn(pkg, parent string) bool {
+          	return pkg == parent || strings.HasPrefix(pkg, parent+"/")
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -56,7 +207,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: the-night-bell
     title: "The Night Bell"

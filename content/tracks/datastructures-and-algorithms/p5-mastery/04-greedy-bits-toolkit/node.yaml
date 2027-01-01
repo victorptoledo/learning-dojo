@@ -12,34 +12,228 @@ estimated_minutes: 75
 xp: 300
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      For each greedy method, ask which interval (or digit) you can commit to first without ever regretting it. Is it the one that starts first, the shortest, or the one that ends first? For digits, when is it always better to drop the digit you just kept? For the assignment, a brute force tries n! orders; what is the state that two different orders reaching the same set of filled jobs share?
-    - |-
-      `maxNonOverlapping` and `minArrows`: sort by end and keep the end of the last chosen one (the two differ only in `<` versus `<=` because one is half-open and the other closed). `minRooms`: sort the starts and the ends separately and sweep with two indexes, releasing a room when the next end is `<=` the next start. `removeKDigits`: a `StringBuilder` used as a stack that pops while the top is larger than the new digit and `k > 0`. `singleNumber`: XOR everything. `nextSameBitCount`: Gosper's hack. `minAssignmentCost`: `dp[mask]` is the cheapest way to give the jobs in `mask` to the first `bitCount(mask)` workers.
-    - |-
-      ```java
-      long lowest = x & -x;          // the lowest set bit
-      long ripple = x + lowest;      // carries it into the first 0 above the lowest block of 1s
-      long ones = ((x ^ ripple) >>> 2) / lowest;   // the 1s that must move back to the bottom
-      long next = ripple | ones;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          For each greedy method, ask which interval (or digit) you can commit to first without ever regretting it. Is it the one that starts first, the shortest, or the one that ends first? For digits, when is it always better to drop the digit you just kept? For the assignment, a brute force tries n! orders; what is the state that two different orders reaching the same set of filled jobs share?
+        - |-
+          `maxNonOverlapping` and `minArrows`: sort by end and keep the end of the last chosen one (the two differ only in `<` versus `<=` because one is half-open and the other closed). `minRooms`: sort the starts and the ends separately and sweep with two indexes, releasing a room when the next end is `<=` the next start. `removeKDigits`: a `StringBuilder` used as a stack that pops while the top is larger than the new digit and `k > 0`. `singleNumber`: XOR everything. `nextSameBitCount`: Gosper's hack. `minAssignmentCost`: `dp[mask]` is the cheapest way to give the jobs in `mask` to the first `bitCount(mask)` workers.
+        - |-
+          ```java
+          long lowest = x & -x;          // the lowest set bit
+          long ripple = x + lowest;      // carries it into the first 0 above the lowest block of 1s
+          long ones = ((x ^ ripple) >>> 2) / lowest;   // the 1s that must move back to the bottom
+          long next = ripple | ones;
 
-      int[] dp = new int[1 << n];
-      Arrays.fill(dp, Integer.MAX_VALUE);
-      dp[0] = 0;
-      for (int mask = 0; mask < (1 << n); mask++) {
-          int worker = Integer.bitCount(mask);
-          if (dp[mask] == Integer.MAX_VALUE || worker == n) continue;
-          for (int job = 0; job < n; job++) {
-              if ((mask & (1 << job)) == 0) { /* relax dp[mask | 1 << job] */ }
+          int[] dp = new int[1 << n];
+          Arrays.fill(dp, Integer.MAX_VALUE);
+          dp[0] = 0;
+          for (int mask = 0; mask < (1 << n); mask++) {
+              int worker = Integer.bitCount(mask);
+              if (dp[mask] == Integer.MAX_VALUE || worker == n) continue;
+              for (int job = 0; job < n; job++) {
+                  if ((mask & (1 << job)) == 0) { /* relax dp[mask | 1 << job] */ }
+              }
           }
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          For each greedy method, ask which interval (or digit) you can commit to first without ever regretting it. Is it the one that starts first, the shortest, or the one that ends first? For digits, when is it always better to drop the digit you just kept? For the assignment, a brute force tries n! orders; what is the state that two different orders reaching the same set of filled jobs share?
+        - |-
+          `max_non_overlapping` and `min_arrows`: sort by end and keep the end of the last chosen one (the two differ only in `<` versus `<=` because one is half-open and the other closed). `min_rooms`: sort the starts and the ends separately and sweep over the starts, releasing a room when the next end is `<=` the start. `remove_kDigits`: use a `list` as a stack that pops while the top is larger than the new digit and there are digits left to remove. `single_number`: XOR everything. `next_same_bit_count`: carry the lowest block of 1s one place up, then put the 1s it lost back at the bottom. `min_assignment_cost`: `best[mask]` is the cheapest way to give the jobs in `mask` to the first workers, as many as `mask` has 1 bits.
+        - |-
+          ```python
+          def next_same_bit_count(x: int) -> int:
+              """The smallest int above x with the same number of 1 bits."""
+              if x <= 0:
+                  raise ValueError(f"{x} is not positive")
+              lowest = x & -x  # the lowest 1 bit
+              ripple = x + lowest  # carries the lowest block of 1s into the first 0 above it
+              ones = ((x ^ ripple) >> 2) // lowest  # the 1s that must move back to the bottom
+              return ripple | ones
+
+
+          def min_assignment_cost(cost: Sequence[Sequence[int]]) -> int:
+              """The cheapest way to give n workers one of n jobs each, n at most 16."""
+              n = len(cost)
+              if n > 16 or any(len(row) != n for row in cost):
+                  raise ValueError("need a square matrix of at most 16 rows")
+              best = [0] + [math.inf] * ((1 << n) - 1)  # per set of jobs that are taken
+              for mask in range((1 << n) - 1):
+                  row = cost[mask.bit_count()]  # the next worker
+                  for job in range(n):
+                      if not mask >> job & 1:
+                          taken = mask | 1 << job
+                          best[taken] = min(best[taken], best[mask] + row[job])
+              return best[-1]
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          For each greedy method, ask which interval (or digit) you can commit to first without ever regretting it. Is it the one that starts first, the shortest, or the one that ends first? For digits, when is it always better to drop the digit you just kept? For the assignment, a brute force tries n! orders; what is the state that two different orders reaching the same set of filled jobs share?
+        - |-
+          `maxNonOverlapping` and `minArrows`: sort by end and keep the end of the last chosen one (the two differ only in `<` versus `<=` because one is half-open and the other closed). `minRooms`: sort the starts and the ends separately and sweep over the starts, releasing a room when the next end is `<=` the start. `removeKDigits`: use a array as a stack that pops while the top is larger than the new digit and there are digits left to remove. `singleNumber`: XOR everything. `nextSameBitCount`: carry the lowest block of 1s one place up, then put the 1s it lost back at the bottom. `minAssignmentCost`: `best[mask]` is the cheapest way to give the jobs in `mask` to the first workers, as many as `mask` has 1 bits.
+        - |-
+          ```ts
+          /** The smallest integer above x with the same number of 1 bits, both in 32 bits. */
+          export function nextSameBitCount(x: number): number {
+            if (!Number.isInteger(x) || x < 1 || x >= 2 ** 32) {
+              throw new RangeError(`${x} is not an integer from 1 to 2^32 - 1`);
+            }
+            const lowest = (x & -x) >>> 0; // the lowest 1 bit
+            const ripple = x + lowest; // carries the lowest block of 1s into the first 0 above it
+            if (ripple >= 2 ** 32) {
+              throw new RangeError(`no larger 32-bit integer has as many 1 bits as ${x}`);
+            }
+            const ones = ((x ^ ripple) >>> 2) / lowest; // the 1s that must move back to the bottom
+            return (ripple | ones) >>> 0;
+          }
+
+          /** The cheapest way to give n workers one of n jobs each, n at most 16. */
+          export function minAssignmentCost(cost: readonly (readonly number[])[]): number {
+            const n = cost.length;
+            if (n > 16 || cost.some((row) => row.length !== n)) {
+              throw new RangeError("need a square matrix of at most 16 rows");
+            }
+            // each entry is a set of jobs that are taken, by the first workers
+            let layer = new Map([[0, 0]]);
+            for (const row of cost) {
+              const next = new Map<number, number>();
+              for (const [mask, soFar] of layer) {
+                for (let job = 0; job < n; job++) {
+                  const taken = mask | (1 << job);
+                  if (taken !== mask) {
+                    next.set(taken, Math.min(next.get(taken) ?? Infinity, soFar + row[job]!));
+                  }
+                }
+              }
+              layer = next;
+            }
+            return layer.get((1 << n) - 1)!;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          For each greedy method, ask which interval (or digit) you can commit to first without ever regretting it. Is it the one that starts first, the shortest, or the one that ends first? For digits, when is it always better to drop the digit you just kept? For the assignment, a brute force tries n! orders; what is the state that two different orders reaching the same set of filled jobs share?
+        - |-
+          `maxNonOverlapping` and `minArrows`: sort by end and keep the end of the last chosen one (the two differ only in `<` versus `<=` because one is half-open and the other closed). `minRooms`: sort the starts and the ends separately and sweep over the starts, releasing a room when the next end is `<=` the start. `removeKDigits`: use a `StringBuilder` as a stack that pops while the top is larger than the new digit and there are digits left to remove. `singleNumber`: XOR everything. `nextSameBitCount`: carry the lowest block of 1s one place up, then put the 1s it lost back at the bottom. `minAssignmentCost`: `best[mask]` is the cheapest way to give the jobs in `mask` to the first workers, as many as `mask` has 1 bits.
+        - |-
+          ```csharp
+          /// <summary>The smallest long above x with the same number of 1 bits.</summary>
+          public static long NextSameBitCount(long x)
+          {
+              ArgumentOutOfRangeException.ThrowIfNegativeOrZero(x);
+              var lowest = x & -x; // the lowest 1 bit
+              var ripple = unchecked(x + lowest); // carries the lowest block of 1s into the first 0 above it
+              if (ripple < 0)
+              {
+                  throw new ArgumentOutOfRangeException(nameof(x), "no larger long has as many 1 bits");
+              }
+              var ones = ((x ^ ripple) >> 2) / lowest; // the 1s that must move back to the bottom
+              return ripple | ones;
+          }
+
+          /// <summary>The cheapest way to give n workers one of n jobs each, n at most 16.</summary>
+          public static int MinAssignmentCost(int[,] cost)
+          {
+              ArgumentNullException.ThrowIfNull(cost);
+              var n = cost.GetLength(0);
+              if (n > 16 || cost.GetLength(1) != n)
+              {
+                  throw new ArgumentException("need a square matrix of at most 16 rows", nameof(cost));
+              }
+              var best = new int[1 << n]; // per set of jobs that are taken
+              Array.Fill(best, int.MaxValue, 1, best.Length - 1);
+              for (var mask = 0; mask < best.Length - 1; mask++)
+              {
+                  var worker = BitOperations.PopCount((uint)mask);
+                  for (var job = 0; job < n; job++)
+                  {
+                      var taken = mask | (1 << job);
+                      if (taken != mask)
+                      {
+                          best[taken] = Math.Min(best[taken], best[mask] + cost[worker, job]);
+                      }
+                  }
+              }
+              return best[^1];
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          For each greedy method, ask which interval (or digit) you can commit to first without ever regretting it. Is it the one that starts first, the shortest, or the one that ends first? For digits, when is it always better to drop the digit you just kept? For the assignment, a brute force tries n! orders; what is the state that two different orders reaching the same set of filled jobs share?
+        - |-
+          `maxNonOverlapping` and `minArrows`: sort by end and keep the end of the last chosen one (the two differ only in `<` versus `<=` because one is half-open and the other closed). `minRooms`: sort the starts and the ends separately and sweep over the starts, releasing a room when the next end is `<=` the start. `removeKDigits`: use a `[]byte` as a stack that pops while the top is larger than the new digit and there are digits left to remove. `singleNumber`: XOR everything. `nextSameBitCount`: carry the lowest block of 1s one place up, then put the 1s it lost back at the bottom. `minAssignmentCost`: `best[mask]` is the cheapest way to give the jobs in `mask` to the first workers, as many as `mask` has 1 bits.
+        - |-
+          ```go
+          // NextSameBitCount is the smallest int above x with the same number of 1 bits.
+          func NextSameBitCount(x int) (int, error) {
+          	if x <= 0 {
+          		return 0, fmt.Errorf("%d is not positive", x)
+          	}
+          	lowest := x & -x     // the lowest 1 bit
+          	ripple := x + lowest // carries the lowest block of 1s into the first 0 above it
+          	if ripple < 0 {
+          		return 0, fmt.Errorf("no larger int has as many 1 bits as %d", x)
+          	}
+          	ones := ((x ^ ripple) >> 2) / lowest // the 1s that must move back to the bottom
+          	return ripple | ones, nil
+          }
+
+          // MinAssignmentCost is the cheapest way to give n workers one of n jobs each, n at most 16.
+          func MinAssignmentCost(cost [][]int) (int, error) {
+          	n := len(cost)
+          	if n > 16 {
+          		return 0, fmt.Errorf("%d workers are more than 16", n)
+          	}
+          	for _, row := range cost {
+          		if len(row) != n {
+          			return 0, errors.New("the matrix is not square")
+          		}
+          	}
+          	best := make([]int, 1<<n) // per set of jobs that are taken
+          	for mask := 1; mask < len(best); mask++ {
+          		row := cost[bits.OnesCount(uint(mask))-1] // the last worker who took a job
+          		best[mask] = math.MaxInt
+          		for job := range n {
+          			if mask&(1<<job) != 0 {
+          				best[mask] = min(best[mask], best[mask&^(1<<job)]+row[job])
+          			}
+          		}
+          	}
+          	return best[len(best)-1], nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -48,7 +242,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: small-set
     title: "A Set in One Number"

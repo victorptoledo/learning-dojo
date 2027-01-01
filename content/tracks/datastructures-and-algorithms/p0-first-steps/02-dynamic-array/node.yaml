@@ -12,35 +12,190 @@ estimated_minutes: 40
 xp: 100
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Keep two fields: an `Object[]` for the slots and an `int size` for how many are used. The capacity is just the length of the array. What must happen in `add` when `size == elements.length`, and how much bigger must the new array be so that a million appends copy only about a million elements in total?
-    - |-
-      Write one private `resize(int newCapacity)` that copies with `Arrays.copyOf(elements, newCapacity)`. `add` calls `resize(elements.length * 2)` when full. `removeLast` and `remove` call `resize(elements.length / 2)` when, after removing, `size <= elements.length / 4` and the capacity is above 4. Shrinking at a half instead of a quarter would resize on every add/remove pair at the boundary.
-    - |-
-      ```java
-      public void add(int index, T value) {
-          if (index < 0 || index > size) throw new IndexOutOfBoundsException(index);
-          if (size == elements.length) resize(elements.length * 2);
-          System.arraycopy(elements, index, elements, index + 1, size - index);
-          elements[index] = value;
-          size++;
-      }
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Keep two fields: an `Object[]` for the slots and an `int size` for how many are used. The capacity is just the length of the array. What must happen in `add` when `size == elements.length`, and how much bigger must the new array be so that a million appends copy only about a million elements in total?
+        - |-
+          Write one private `resize(int newCapacity)` that copies with `Arrays.copyOf(elements, newCapacity)`. `add` calls `resize(elements.length * 2)` when full. `removeLast` and `remove` call `resize(elements.length / 2)` when, after removing, `size <= elements.length / 4` and the capacity is above 4. Shrinking at a half instead of a quarter would resize on every add/remove pair at the boundary.
+        - |-
+          ```java
+          public void add(int index, T value) {
+              if (index < 0 || index > size) throw new IndexOutOfBoundsException(index);
+              if (size == elements.length) resize(elements.length * 2);
+              System.arraycopy(elements, index, elements, index + 1, size - index);
+              elements[index] = value;
+              size++;
+          }
 
-      public T remove(int index) {
-          checkIndex(index);
-          T old = elementAt(index);
-          System.arraycopy(elements, index + 1, elements, index, size - index - 1);
-          elements[--size] = null; // do not keep the object alive
-          shrinkIfSparse();
-          return old;
-      }
-      ```
+          public T remove(int index) {
+              checkIndex(index);
+              T old = elementAt(index);
+              System.arraycopy(elements, index + 1, elements, index, size - index - 1);
+              elements[--size] = null; // do not keep the object alive
+              shrinkIfSparse();
+              return old;
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Keep two fields: the block of slots and a count of how many are used. The capacity is just the length of the block. What must happen in an append when every slot is used, and how much bigger must the new block be so that a million appends copy only about a million elements in total?
+        - |-
+          Write one private `_resize(capacity)` that makes a new block and copies the used slots. Adding calls it with twice the capacity when the array is full. Both kinds of removal call it with half the capacity when, after removing, `size <= capacity / 4` and the capacity is above 4. Shrinking at a half instead of a quarter would resize on every add/remove pair at the boundary.
+        - |-
+          ```python
+          def insert(self, index: int, value: T) -> None:
+              """Adds a value before the element at index, and shifts the rest right."""
+              self._check(index, self._size + 1)
+              size, self._size = self._size, self._size + 1
+              if size == len(self._slots):
+                  self._resize(size * 2)
+              self._slots[index + 1 : size + 1] = self._slots[index:size]
+              self._slots[index] = value
+
+          def pop(self, index: int | None = None) -> T:
+              """Removes and returns the element at index, or the last one."""
+              if index is None:
+                  index = self._size - 1
+              self._check(index, self._size)
+              value = self._slots[index]
+              self._size -= 1
+              if index < self._size:
+                  self._slots[index : self._size] = self._slots[index + 1 : self._size + 1]
+              self._slots[self._size] = None  # do not keep the object alive
+              if len(self._slots) > MIN_CAPACITY and self._size <= len(self._slots) // 4:
+                  self._resize(len(self._slots) // 2)
+              return value
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Keep two fields: the block of slots and a count of how many are used. The capacity is just the length of the block. What must happen in an append when every slot is used, and how much bigger must the new block be so that a million appends copy only about a million elements in total?
+        - |-
+          Write one private `resize(capacity)` that makes a new block and copies the used slots. Adding calls it with twice the capacity when the array is full. Both kinds of removal call it with half the capacity when, after removing, `size <= capacity / 4` and the capacity is above 4. Shrinking at a half instead of a quarter would resize on every add/remove pair at the boundary.
+        - |-
+          ```ts
+          /** Adds a value before the element at index, and shifts the rest right. */
+          insert(index: number, value: T): void {
+            checkIndex(index, this.used + 1);
+            if (this.used === this.slots.length) {
+              this.resize(this.used * 2);
+            }
+            if (index < this.used) {
+              this.slots.copyWithin(index + 1, index, this.used);
+            }
+            this.slots[index] = value;
+            this.used++;
+          }
+
+          /** Removes and returns the element at index, and shifts the rest left. */
+          removeAt(index: number): T {
+            const old = this.get(index);
+            this.used--;
+            if (index < this.used) {
+              this.slots.copyWithin(index, index + 1, this.used + 1);
+            }
+            this.slots[this.used] = undefined; // do not keep the object alive
+            if (this.slots.length > MIN_CAPACITY && this.used <= this.slots.length / 4) {
+              this.resize(this.slots.length / 2);
+            }
+            return old;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Keep two fields: the block of slots and a count of how many are used. The capacity is just the length of the block. What must happen in an append when every slot is used, and how much bigger must the new block be so that a million appends copy only about a million elements in total?
+        - |-
+          Write one private `Resize(capacity)` that makes a new block and copies the used slots. Adding calls it with twice the capacity when the array is full. Both kinds of removal call it with half the capacity when, after removing, `size <= capacity / 4` and the capacity is above 4. Shrinking at a half instead of a quarter would resize on every add/remove pair at the boundary.
+        - |-
+          ```csharp
+          /// <summary>Adds a value before the element at index, and shifts the rest right.</summary>
+          public void Insert(int index, T value)
+          {
+              CheckIndex(index, Count + 1);
+              if (Count == slots.Length)
+              {
+                  Array.Resize(ref slots, slots.Length * 2);
+              }
+              Array.Copy(slots, index, slots, index + 1, Count - index);
+              slots[index] = value;
+              Count++;
+          }
+
+          /// <summary>Removes and returns the element at index, and shifts the rest left.</summary>
+          public T RemoveAt(int index)
+          {
+              var old = this[index];
+              Count--;
+              Array.Copy(slots, index + 1, slots, index, Count - index);
+              slots[Count] = default!; // do not keep the object alive
+              if (slots.Length > MinCapacity && Count <= slots.Length / 4)
+              {
+                  Array.Resize(ref slots, slots.Length / 2);
+              }
+              return old;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Keep two fields: the block of slots and a count of how many are used. The capacity is just the length of the block. What must happen in an append when every slot is used, and how much bigger must the new block be so that a million appends copy only about a million elements in total?
+        - |-
+          Write one private `Resize(capacity)` that makes a new block and copies the used slots. Adding calls it with twice the capacity when the array is full. Both kinds of removal call it with half the capacity when, after removing, `size <= capacity / 4` and the capacity is above 4. Shrinking at a half instead of a quarter would resize on every add/remove pair at the boundary.
+        - |-
+          ```go
+          // Insert adds a value before the element at index, and shifts the rest right.
+          func (a *Array[T]) Insert(index int, value T) {
+          	a.check(index, a.length+1)
+          	if a.length == len(a.slots) {
+          		a.resize(2 * a.length)
+          	}
+          	copy(a.slots[index+1:], a.slots[index:a.length])
+          	a.slots[index] = value
+          	a.length++
+          }
+
+          // Remove removes and returns the element at index, and shifts the rest left.
+          func (a *Array[T]) Remove(index int) T {
+          	old := a.At(index)
+          	copy(a.slots[index:], a.slots[index+1:a.length])
+          	a.length--
+          	clear(a.slots[a.length : a.length+1]) // do not keep the old value alive
+          	if len(a.slots) > minCapacity && a.length <= len(a.slots)/4 {
+          		a.resize(len(a.slots) / 2)
+          	}
+          	return old
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -49,7 +204,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: last-few
     title: "The Last Few"

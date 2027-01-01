@@ -1,10 +1,10 @@
 # Data Structures & Algorithms
 
-The data structures and algorithmic techniques behind every library and every coding interview: Big-O and amortised cost, arrays, hashing, lists, stacks and queues, two pointers and sliding windows, sorting and binary search, recursion and backtracking, trees and heaps, graphs, union-find, tries, dynamic programming, range queries with Fenwick and segment trees, string matching with KMP and rolling hashes, greedy algorithms and bits. Each structure is tied to where the JDK and real systems use it, and practised as Java katas whose hidden tests also check the running time.
+The data structures and algorithmic techniques behind every library and every coding interview: Big-O and amortised cost, arrays, hashing, lists, stacks and queues, two pointers and sliding windows, sorting and binary search, recursion and backtracking, trees and heaps, graphs, union-find, tries, dynamic programming, range queries with Fenwick and segment trees, string matching with KMP and rolling hashes, greedy algorithms and bits. Each structure is tied to where the JDK and real systems use it, and practised as katas in Java, Python, TypeScript, C# or Go whose hidden tests also check the running time.
 
 - **Id:** `datastructures-and-algorithms` · **Archetype:** `language` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
 - **Size:** 6 phases, 33 nodes (17 lessons, 11 katas, 5 checkpoints), 7,750 XP; 0 nodes marked `reviewed`
-- **Runner images:** `dojo-java` ([catalogue](../runner-images.md))
+- **Runner images:** `dojo-dotnet`, `dojo-go`, `dojo-java`, `dojo-node`, `dojo-python` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/datastructures-and-algorithms/`](../../content/tracks/datastructures-and-algorithms/)
 
 ## Phases
@@ -48,6 +48,7 @@ Choices made for this track. The maintainer keeps the full text, in Portuguese, 
 
 - **D045** DSA sidequests: four themes, with cost checked by measured operation budgets.
 - **D075** Six phases: a new Range Queries and Strings phase.
+- **D079** Every kata and checkpoint comes in five languages ([ADR](../adr/D079-katas-in-several-languages.md)).
 
 ---
 

@@ -15,36 +15,259 @@ covers_skills: [datastructures-and-algorithms.range-queries, datastructures-and-
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 240 }
-  hints:
-    - |-
-      Separate the two halves of the problem. Turning a line into a number (how many times does the pattern occur in it?) is string matching, done once per line and pattern when the line arrives or changes. After that, every question is about an array of numbers indexed by line: which range structures answer a sum, "the first position where the running total grows" and "the position of the maximum" while single positions change?
-    - |-
-      Keep one `Watch` per pattern with its prefix function, a `long[] count`, a 1-based `long[] fenwick` and an `int[] best` segment tree of positions (leaves at `capacity + i`). `append` and `replace` run KMP on the line, then `set(line, value)` updates both trees with the difference. `count` is `prefix(to) - prefix(from)`; `firstLineWith` searches for the first position whose running total reaches `prefix(from) + 1`; `busiestLine` is the iterative range query over `best`. When the number of lines reaches the capacity, double it and rebuild both trees from `count` in O(n).
-    - |-
-      ```java
-      long occurrences(String text) {           // KMP: overlapping matches, no restart
-          long found = 0;
-          for (int i = 0, k = 0; i < text.length(); i++) {
-              char c = text.charAt(i);
-              while (k > 0 && c != pattern.charAt(k)) k = pi[k - 1];
-              if (c == pattern.charAt(k)) k++;
-              if (k == pattern.length()) { found++; k = pi[k - 1]; }
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 240 }
+      hints:
+        - |-
+          Separate the two halves of the problem. Turning a line into a number (how many times does the pattern occur in it?) is string matching, done once per line and pattern when the line arrives or changes. After that, every question is about an array of numbers indexed by line: which range structures answer a sum, "the first position where the running total grows" and "the position of the maximum" while single positions change?
+        - |-
+          Keep one `Watch` per pattern with its prefix function, a `long[] count`, a 1-based `long[] fenwick` and an `int[] best` segment tree of positions (leaves at `capacity + i`). `append` and `replace` run KMP on the line, then `set(line, value)` updates both trees with the difference. `count` is `prefix(to) - prefix(from)`; `firstLineWith` searches for the first position whose running total reaches `prefix(from) + 1`; `busiestLine` is the iterative range query over `best`. When the number of lines reaches the capacity, double it and rebuild both trees from `count` in O(n).
+        - |-
+          ```java
+          long occurrences(String text) {           // KMP: overlapping matches, no restart
+              long found = 0;
+              for (int i = 0, k = 0; i < text.length(); i++) {
+                  char c = text.charAt(i);
+                  while (k > 0 && c != pattern.charAt(k)) k = pi[k - 1];
+                  if (c == pattern.charAt(k)) k++;
+                  if (k == pattern.length()) { found++; k = pi[k - 1]; }
+              }
+              return found;
           }
-          return found;
-      }
 
-      void set(int line, long value) {
-          long delta = value - count[line];
-          count[line] = value;
-          for (int i = line + 1; i <= capacity; i += i & -i) fenwick[i] += delta;
-          for (int i = (line + capacity) / 2; i >= 1; i /= 2) best[i] = better(best[2 * i], best[2 * i + 1]);
-      }
-      ```
+          void set(int line, long value) {
+              long delta = value - count[line];
+              count[line] = value;
+              for (int i = line + 1; i <= capacity; i += i & -i) fenwick[i] += delta;
+              for (int i = (line + capacity) / 2; i >= 1; i /= 2) best[i] = better(best[2 * i], best[2 * i + 1]);
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Separate the two halves of the problem. Turning a line into a number (how many times does the pattern occur in it?) is string matching, done once per line and pattern when the line arrives or changes. After that, every question is about a sequence of numbers indexed by line: which range structures answer a sum, "the first position where the running total grows" and "the position of the maximum" while single positions change?
+        - |-
+          Keep one object per watched pattern with its prefix function, the number of matches of each line, a 1-based Fenwick tree over those numbers and a segment tree of positions (leaves at `capacity + i`). Appending and replacing a line run KMP on it, then update both trees with the difference. A count is the difference of two prefix sums; `first_line_with` searches for the first position whose running total reaches the total before the range plus 1; `busiest_line` is the iterative range query over the segment tree. When the number of lines reaches the capacity, double it and rebuild both trees from the numbers in O(n).
+        - |-
+          ```python
+          def set(self, line: int, value: int) -> None:
+              delta = value - self._values[line]
+              if delta == 0:
+                  return
+              self._values[line] = value
+              i = line + 1
+              while i <= self._capacity:
+                  self._sums[i] += delta
+                  i += i & -i
+              i = (line + self._capacity) // 2
+              while i:
+                  self._best[i] = self._better(self._best[2 * i], self._best[2 * i + 1])
+                  i //= 2
+
+          def prefix(self, lines: int) -> int:
+              """The sum of the first lines."""
+              total = 0
+              while lines:
+                  total += self._sums[lines]
+                  lines &= lines - 1
+              return total
+
+          def count(self, line: str) -> int:
+              pattern, pi = self._pattern, self._pi
+              found = k = 0
+              for c in line:
+                  while k and c != pattern[k]:
+                      k = pi[k - 1]
+                  if c == pattern[k]:
+                      k += 1
+                      if k == len(pattern):
+                          found += 1
+                          k = pi[k - 1]
+              return found
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Separate the two halves of the problem. Turning a line into a number (how many times does the pattern occur in it?) is string matching, done once per line and pattern when the line arrives or changes. After that, every question is about a sequence of numbers indexed by line: which range structures answer a sum, "the first position where the running total grows" and "the position of the maximum" while single positions change?
+        - |-
+          Keep one object per watched pattern with its prefix function, the number of matches of each line, a 1-based Fenwick tree over those numbers and a segment tree of positions (leaves at `capacity + i`). Appending and replacing a line run KMP on it, then update both trees with the difference. A count is the difference of two prefix sums; `firstLineWith` searches for the first position whose running total reaches the total before the range plus 1; `busiestLine` is the iterative range query over the segment tree. When the number of lines reaches the capacity, double it and rebuild both trees from the numbers in O(n).
+        - |-
+          ```ts
+          set(line: number, value: number): void {
+            const delta = value - this.values[line]!;
+            if (delta === 0) {
+              return;
+            }
+            this.values[line] = value;
+            for (let i = line + 1; i <= this.capacity; i += i & -i) {
+              this.sums[i]! += delta;
+            }
+            for (let i = (line + this.capacity) >> 1; i > 0; i >>= 1) {
+              this.best[i] = this.better(this.best[2 * i]!, this.best[2 * i + 1]!);
+            }
+          }
+
+          /** The sum of the first lines. */
+          prefix(lines: number): number {
+            let sum = 0;
+            for (let i = lines; i > 0; i &= i - 1) {
+              sum += this.sums[i]!;
+            }
+            return sum;
+          }
+
+          count(line: string): number {
+            const { pattern, pi } = this;
+            let found = 0;
+            for (let i = 0, k = 0; i < line.length; i++) {
+              while (k > 0 && line[i] !== pattern[k]) {
+                k = pi[k - 1]!;
+              }
+              if (line[i] === pattern[k]) {
+                k++;
+              }
+              if (k === pattern.length) {
+                found++;
+                k = pi[k - 1]!;
+              }
+            }
+            return found;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Separate the two halves of the problem. Turning a line into a number (how many times does the pattern occur in it?) is string matching, done once per line and pattern when the line arrives or changes. After that, every question is about a sequence of numbers indexed by line: which range structures answer a sum, "the first position where the running total grows" and "the position of the maximum" while single positions change?
+        - |-
+          Keep one object per watched pattern with its prefix function, the number of matches of each line, a 1-based Fenwick tree over those numbers and a segment tree of positions (leaves at `capacity + i`). Appending and replacing a line run KMP on it, then update both trees with the difference. A count is the difference of two prefix sums; `firstLineWith` searches for the first position whose running total reaches the total before the range plus 1; `busiestLine` is the iterative range query over the segment tree. When the number of lines reaches the capacity, double it and rebuild both trees from the numbers in O(n).
+        - |-
+          ```csharp
+          public long Count(string line)
+          {
+              var (found, k) = (0L, 0);
+              foreach (var c in line)
+              {
+                  while (k > 0 && c != pattern[k])
+                  {
+                      k = pi[k - 1];
+                  }
+                  if (c == pattern[k])
+                  {
+                      k++;
+                  }
+                  if (k == pattern.Length)
+                  {
+                      found++;
+                      k = pi[k - 1];
+                  }
+              }
+              return found;
+          }
+
+          public void Set(int line, long value)
+          {
+              var delta = value - values[line];
+              if (delta == 0)
+              {
+                  return;
+              }
+              values[line] = value;
+              for (var i = line + 1; i <= capacity; i += i & -i)
+              {
+                  sums[i] += delta;
+              }
+              for (var i = (line + capacity) / 2; i > 0; i /= 2)
+              {
+                  best[i] = Better(best[2 * i], best[2 * i + 1]);
+              }
+          }
+
+          /// <summary>The sum of the first lines.</summary>
+          public long Prefix(int lines)
+          {
+              var sum = 0L;
+              for (var i = lines; i > 0; i &= i - 1)
+              {
+                  sum += sums[i];
+              }
+              return sum;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Separate the two halves of the problem. Turning a line into a number (how many times does the pattern occur in it?) is string matching, done once per line and pattern when the line arrives or changes. After that, every question is about a sequence of numbers indexed by line: which range structures answer a sum, "the first position where the running total grows" and "the position of the maximum" while single positions change?
+        - |-
+          Keep one object per watched pattern with its prefix function, the number of matches of each line, a 1-based Fenwick tree over those numbers and a segment tree of positions (leaves at `capacity + i`). Appending and replacing a line run KMP on it, then update both trees with the difference. A count is the difference of two prefix sums; `firstLineWith` searches for the first position whose running total reaches the total before the range plus 1; `busiestLine` is the iterative range query over the segment tree. When the number of lines reaches the capacity, double it and rebuild both trees from the numbers in O(n).
+        - |-
+          ```go
+          func (c *counts) set(line, value int) {
+          	delta := value - c.values[line]
+          	if delta == 0 {
+          		return
+          	}
+          	c.values[line] = value
+          	for i := line + 1; i < len(c.sums); i += i & -i {
+          		c.sums[i] += delta
+          	}
+          	for i := (line + len(c.values)) / 2; i > 0; i /= 2 {
+          		c.best[i] = c.better(c.best[2*i], c.best[2*i+1])
+          	}
+          }
+
+          // prefix is the sum of the first lines.
+          func (c *counts) prefix(lines int) int {
+          	sum := 0
+          	for i := lines; i > 0; i &= i - 1 {
+          		sum += c.sums[i]
+          	}
+          	return sum
+          }
+
+          // matches counts the pattern in a line with KMP.
+          func (w *watch) matches(line string) int {
+          	found, k := 0, 0
+          	for i := range len(line) {
+          		for k > 0 && line[i] != w.pattern[k] {
+          			k = w.pi[k-1]
+          		}
+          		if line[i] == w.pattern[k] {
+          			k++
+          		}
+          		if k == len(w.pattern) {
+          			found++
+          			k = w.pi[k-1]
+          		}
+          	}
+          	return found
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -53,7 +276,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: live-ranking
     title: "The Live Ranking"

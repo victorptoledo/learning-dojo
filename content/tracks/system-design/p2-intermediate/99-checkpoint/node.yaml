@@ -15,33 +15,150 @@ covers_skills: [system-design.caching-strategies, system-design.overload, system
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Decide everything at the moment of posting: count the author's followers; below the threshold, push the post into each follower's inbox; otherwise, keep it in the author's pulled list. Reading is then a merge of two sources. Which filter must the inbox part pass so that unfollows need no rewrite?
-    - |-
-      Keep `followers` and `following` as maps of sets, `inboxes` as `Map<String, ArrayDeque<Post>>` and `pulled` as `Map<String, List<Post>>`. On push: `addLast`, and `removeFirst` when the inbox exceeds `inboxSize`; count every insertion. On read: inbox posts whose author is in `following(user)`, plus the last `limit` posts of each followee's pulled list, sorted newest first with ties by higher id.
-    - |-
-      ```java
-      public List<Post> timeline(String user, int limit) {
-          if (limit < 0) throw new IllegalArgumentException("limit cannot be negative");
-          Set<String> followees = following.getOrDefault(user, Set.of());
-          List<Post> candidates = new ArrayList<>();
-          for (Post post : inboxes.getOrDefault(user, new ArrayDeque<>())) {
-              if (followees.contains(post.author())) candidates.add(post);
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Decide everything at the moment of posting: count the author's followers; below the threshold, push the post into each follower's inbox; otherwise, keep it in the author's pulled list. Reading is then a merge of two sources. Which filter must the inbox part pass so that unfollows need no rewrite?
+        - |-
+          Keep `followers` and `following` as maps of sets, `inboxes` as `Map<String, ArrayDeque<Post>>` and `pulled` as `Map<String, List<Post>>`. On push: `addLast`, and `removeFirst` when the inbox exceeds `inboxSize`; count every insertion. On read: inbox posts whose author is in `following(user)`, plus the last `limit` posts of each followee's pulled list, sorted newest first with ties by higher id.
+        - |-
+          ```java
+          public List<Post> timeline(String user, int limit) {
+              if (limit < 0) throw new IllegalArgumentException("limit cannot be negative");
+              Set<String> followees = following.getOrDefault(user, Set.of());
+              List<Post> candidates = new ArrayList<>();
+              for (Post post : inboxes.getOrDefault(user, new ArrayDeque<>())) {
+                  if (followees.contains(post.author())) candidates.add(post);
+              }
+              for (String followee : followees) {
+                  List<Post> posts = pulled.getOrDefault(followee, List.of());
+                  candidates.addAll(posts.subList(Math.max(0, posts.size() - limit), posts.size()));
+              }
+              candidates.sort(Comparator.comparing(Post::at).thenComparingLong(Post::id).reversed());
+              return List.copyOf(candidates.subList(0, Math.min(limit, candidates.size())));
           }
-          for (String followee : followees) {
-              List<Post> posts = pulled.getOrDefault(followee, List.of());
-              candidates.addAll(posts.subList(Math.max(0, posts.size() - limit), posts.size()));
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Decide everything at the moment of posting: count the author's followers; below the threshold, push the post into each follower's inbox; otherwise, keep it in the author's pulled list. Reading is then a merge of two sources. Which filter must the inbox part pass so that unfollows need no rewrite?
+        - |-
+          Keep the followers and the followees of each user as sets, an inbox per user and a list of pulled posts per celebrity. On a push, add the post at the end of each inbox and drop its oldest post when it exceeds the inbox size; count every insertion. On a read, take the inbox posts whose author the user follows **now**, plus the last `limit` posts of each followee's pulled list, sorted newest first with ties by higher id. Mind `posts[-limit:]` when `limit` is 0: it is the whole list.
+        - |-
+          ```python
+          def timeline(self, user: str, limit: int) -> list[Post]:
+              """The newest posts of the accounts the user currently follows."""
+              if limit < 0:
+                  raise ValueError("limit cannot be negative")
+              if limit == 0:
+                  return []
+              followees = self._following.get(user, set())
+              candidates = [post for post in self._inboxes.get(user, ()) if post.author in followees]
+              for followee in followees:
+                  candidates += self._pulled.get(followee, [])[-limit:]
+              candidates.sort(key=lambda post: (post.at, post.id), reverse=True)
+              return candidates[:limit]
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Decide everything at the moment of posting: count the author's followers; below the threshold, push the post into each follower's inbox; otherwise, keep it in the author's pulled list. Reading is then a merge of two sources. Which filter must the inbox part pass so that unfollows need no rewrite?
+        - |-
+          Keep the followers and the followees of each user as sets, an inbox per user and a list of pulled posts per celebrity. On a push, add the post at the end of each inbox and drop its oldest post when it exceeds the inbox size; count every insertion. On a read, take the inbox posts whose author the user follows **now**, plus the last `limit` posts of each followee's pulled list, sorted newest first with ties by higher id. Mind `posts.slice(-limit)` when `limit` is 0: it is the whole array.
+        - |-
+          ```ts
+          /** The newest posts of the accounts the user currently follows. */
+          timeline(user: string, limit: number): Post[] {
+            if (limit < 0) {
+              throw new RangeError("limit cannot be negative");
+            }
+            const followees = this.followeesOf.get(user) ?? new Set<string>();
+            const candidates = (this.inboxes.get(user) ?? []).filter((post) => followees.has(post.author));
+            for (const followee of followees) {
+              const posts = this.pulled.get(followee) ?? [];
+              candidates.push(...posts.slice(Math.max(0, posts.length - limit)));
+            }
+            return candidates.sort((a, b) => b.at - a.at || b.id - a.id).slice(0, limit);
           }
-          candidates.sort(Comparator.comparing(Post::at).thenComparingLong(Post::id).reversed());
-          return List.copyOf(candidates.subList(0, Math.min(limit, candidates.size())));
-      }
-      ```
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Decide everything at the moment of posting: count the author's followers; below the threshold, push the post into each follower's inbox; otherwise, keep it in the author's pulled list. Reading is then a merge of two sources. Which filter must the inbox part pass so that unfollows need no rewrite?
+        - |-
+          Keep the followers and the followees of each user as sets, an inbox per user and a list of pulled posts per celebrity. On a push, add the post at the end of each inbox and drop its oldest post when it exceeds the inbox size; count every insertion. On a read, take the inbox posts whose author the user follows **now**, plus the last `limit` posts of each followee's pulled list, sorted newest first with ties by higher id. `TakeLast(limit)` gives the newest pulled posts.
+        - |-
+          ```csharp
+          /// <summary>The newest posts of the accounts the user currently follows.</summary>
+          public IReadOnlyList<Post> Timeline(string user, int limit)
+          {
+              ArgumentOutOfRangeException.ThrowIfNegative(limit);
+              var followees = following.GetValueOrDefault(user) ?? [];
+              var pushed = (inboxes.GetValueOrDefault(user) ?? []).Where(post => followees.Contains(post.Author));
+              var toPull = followees.SelectMany(followee => (pulled.GetValueOrDefault(followee) ?? []).TakeLast(limit));
+              return [.. pushed.Concat(toPull)
+                  .OrderByDescending(post => post.At)
+                  .ThenByDescending(post => post.Id)
+                  .Take(limit)];
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Decide everything at the moment of posting: count the author's followers; below the threshold, push the post into each follower's inbox; otherwise, keep it in the author's pulled list. Reading is then a merge of two sources. Which filter must the inbox part pass so that unfollows need no rewrite?
+        - |-
+          Keep the followers and the followees of each user as sets, an inbox per user and a list of pulled posts per celebrity. On a push, add the post at the end of each inbox and drop its oldest post when it exceeds the inbox size; count every insertion. On a read, take the inbox posts whose author the user follows **now**, plus the last `limit` posts of each followee's pulled list, sorted newest first with ties by higher id. `posts[max(0, len(posts)-limit):]` gives the newest pulled posts.
+        - |-
+          ```go
+          // Timeline returns the newest posts of the accounts the user currently follows.
+          func (s *Service) Timeline(user string, limit int) ([]Post, error) {
+          	if limit < 0 {
+          		return nil, errors.New("limit cannot be negative")
+          	}
+          	followees := s.following[user]
+          	var posts []Post
+          	for _, post := range s.inboxes[user] {
+          		if followees[post.Author] {
+          			posts = append(posts, post)
+          		}
+          	}
+          	for followee := range followees {
+          		pulled := s.pulled[followee]
+          		posts = append(posts, pulled[max(0, len(pulled)-limit):]...)
+          	}
+          	slices.SortFunc(posts, func(a, b Post) int {
+          		return cmp.Or(b.At.Compare(a.At), cmp.Compare(b.ID, a.ID))
+          	})
+          	return posts[:min(limit, len(posts))], nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -50,7 +167,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: busy-counter
     title: "The Busy Counter"

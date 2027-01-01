@@ -12,32 +12,203 @@ estimated_minutes: 50
 xp: 300
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      A write is a loop over all replicas counting acknowledgements; a read is a loop that stops as soon as it has `r` answers. Both treat `ReplicaDownException` as "no answer" and move on. After the read loop you know every answer: which one is the newest, and which replicas are behind it?
-    - |-
-      Number versions with a `long` field: `new Versioned(value, ++lastVersion)` (before checking the quorum, so failed writes use a version too). For reads, collect `record Answer(Replica replica, Optional<Versioned> value)` in list order, skipping replicas that throw, stopping at `r`. The newest is `answers.stream().flatMap(a -> a.value().stream()).max(Comparator.comparingLong(Versioned::version))`.
-    - |-
-      ```java
-      private void repair(String key, Versioned latest, List<Answer> answers) {
-          for (Answer answer : answers) {
-              boolean stale = answer.value().map(v -> v.version() < latest.version()).orElse(true);
-              if (stale) {
-                  try {
-                      answer.replica().write(key, latest);
-                      repairs++;
-                  } catch (ReplicaDownException e) {
-                      // a later read will repair it
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          A write is a loop over all replicas counting acknowledgements; a read is a loop that stops as soon as it has `r` answers. Both treat `ReplicaDownException` as "no answer" and move on. After the read loop you know every answer: which one is the newest, and which replicas are behind it?
+        - |-
+          Number versions with a `long` field: `new Versioned(value, ++lastVersion)` (before checking the quorum, so failed writes use a version too). For reads, collect `record Answer(Replica replica, Optional<Versioned> value)` in list order, skipping replicas that throw, stopping at `r`. The newest is `answers.stream().flatMap(a -> a.value().stream()).max(Comparator.comparingLong(Versioned::version))`.
+        - |-
+          ```java
+          private void repair(String key, Versioned latest, List<Answer> answers) {
+              for (Answer answer : answers) {
+                  boolean stale = answer.value().map(v -> v.version() < latest.version()).orElse(true);
+                  if (stale) {
+                      try {
+                          answer.replica().write(key, latest);
+                          repairs++;
+                      } catch (ReplicaDownException e) {
+                          // a later read will repair it
+                      }
                   }
               }
           }
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          A write is a loop over all replicas counting acknowledgements; a read is a loop that stops as soon as it has `r` answers. Both treat a replica that is down as "no answer" and move on. After the read loop you know every answer: which one is the newest, and which replicas are behind it?
+        - |-
+          Number versions with a counter that you increase **before** checking the quorum, so a failed write uses up its version too. For reads, collect the answers in list order, each with the replica that gave it, skip replicas that are down and stop at `r`. The newest is the answer with the highest version; every answer that is missing or older gets that newest value written back, and each of those writes counts as a repair.
+        - |-
+          ```python
+          def get(self, key: str) -> str | None:
+              """Reads R replicas, returns the newest value and repairs the stale ones."""
+              answers: list[tuple[Replica, Versioned | None]] = []
+              for replica in self._replicas:
+                  if len(answers) == self._r:
+                      break
+                  try:
+                      answers.append((replica, replica.read(key)))
+                  except ReplicaDownError:
+                      continue  # try the next replica
+              if len(answers) < self._r:
+                  raise QuorumNotReachedError(f"read of {key}: {len(answers)} of {self._r} answers")
+              found = [versioned for _, versioned in answers if versioned is not None]
+              if not found:
+                  return None
+              newest = max(found, key=lambda versioned: versioned.version)
+              for replica, versioned in answers:
+                  if versioned is None or versioned.version < newest.version:
+                      self._repairs += self._write(replica, key, newest)
+              return newest.value
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          A write is a loop over all replicas counting acknowledgements; a read is a loop that stops as soon as it has `r` answers. Both treat a replica that is down as "no answer" and move on. After the read loop you know every answer: which one is the newest, and which replicas are behind it?
+        - |-
+          Number versions with a counter that you increase **before** checking the quorum, so a failed write uses up its version too. For reads, collect the answers in list order, each with the replica that gave it, skip replicas that are down and stop at `r`. The newest is the answer with the highest version; every answer that is missing or older gets that newest value written back, and each of those writes counts as a repair.
+        - |-
+          ```ts
+          /** Reads R replicas, resolves to the newest value and repairs the stale ones. */
+          async get(key: string): Promise<string | undefined> {
+            const answers: { replica: Replica; versioned: Versioned | undefined }[] = [];
+            for (const replica of this.replicas) {
+              if (answers.length === this.r) {
+                break;
+              }
+              try {
+                answers.push({ replica, versioned: await replica.read(key) });
+              } catch (error) {
+                ignoreDown(error); // try the next replica
+              }
+            }
+            if (answers.length < this.r) {
+              throw new QuorumNotReachedError(`read of ${key}: ${answers.length} of ${this.r} answers`);
+            }
+            const newest = answers
+              .map(({ versioned }) => versioned)
+              .reduce((best, versioned) => ((versioned?.version ?? 0) > (best?.version ?? 0) ? versioned : best));
+            if (newest === undefined) {
+              return undefined;
+            }
+            for (const { replica, versioned } of answers) {
+              if ((versioned?.version ?? 0) < newest.version && (await write(replica, key, newest))) {
+                this.repairs++;
+              }
+            }
+            return newest.value;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          A write is a loop over all replicas counting acknowledgements; a read is a loop that stops as soon as it has `r` answers. Both treat a replica that is down as "no answer" and move on. After the read loop you know every answer: which one is the newest, and which replicas are behind it?
+        - |-
+          Number versions with a counter that you increase **before** checking the quorum, so a failed write uses up its version too. For reads, collect the answers in list order, each with the replica that gave it, skip replicas that are down and stop at `r`. The newest is the answer with the highest version; every answer that is missing or older gets that newest value written back, and each of those writes counts as a repair.
+        - |-
+          ```csharp
+          /// <summary>Reads R replicas, returns the newest value and repairs the stale ones.</summary>
+          public string? Get(string key)
+          {
+              var answers = new List<(Replica Replica, Versioned? Versioned)>();
+              foreach (var replica in replicas)
+              {
+                  if (answers.Count == r)
+                  {
+                      break;
+                  }
+                  try
+                  {
+                      answers.Add((replica, replica.Read(key)));
+                  }
+                  catch (ReplicaDownException)
+                  {
+                      // try the next replica
+                  }
+              }
+              if (answers.Count < r)
+              {
+                  throw new QuorumNotReachedException($"read of {key}: {answers.Count} of {r} answers");
+              }
+              var newest = answers.MaxBy(answer => answer.Versioned?.Version ?? 0).Versioned;
+              if (newest is null)
+              {
+                  return null;
+              }
+              var stale = answers.Where(answer => (answer.Versioned?.Version ?? 0) < newest.Version);
+              ReadRepairs += stale.Count(answer => TryWrite(answer.Replica, key, newest));
+              return newest.Value;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          A write is a loop over all replicas counting acknowledgements; a read is a loop that stops as soon as it has `r` answers. Both treat a replica that is down as "no answer" and move on. After the read loop you know every answer: which one is the newest, and which replicas are behind it?
+        - |-
+          Number versions with a counter that you increase **before** checking the quorum, so a failed write uses up its version too. For reads, collect the answers in list order, each with the replica that gave it, skip replicas that are down and stop at `r`. The newest is the answer with the highest version; every answer that is missing or older gets that newest value written back, and each of those writes counts as a repair.
+        - |-
+          ```go
+          // Get reads R replicas, returns the newest value and repairs the stale ones.
+          func (s *Store) Get(key string) (value string, found bool, err error) {
+          	type answer struct {
+          		replica   *Replica
+          		versioned Versioned // version 0 when the replica had nothing
+          	}
+          	var answers []answer
+          	var newest Versioned
+          	for _, replica := range s.replicas {
+          		if len(answers) == s.r {
+          			break
+          		}
+          		versioned, _, err := replica.Read(key)
+          		if err != nil {
+          			continue // try the next replica
+          		}
+          		answers = append(answers, answer{replica, versioned})
+          		if versioned.Version > newest.Version {
+          			newest = versioned
+          		}
+          	}
+          	if len(answers) < s.r {
+          		return "", false, fmt.Errorf("read of %s, %d of %d answers: %w", key, len(answers), s.r, ErrQuorumNotReached)
+          	}
+          	for _, a := range answers {
+          		if a.versioned.Version < newest.Version && a.replica.Write(key, newest) == nil {
+          			s.repairs++
+          		}
+          	}
+          	return newest.Value, newest.Version > 0, nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -46,7 +217,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: who-was-first
     title: "Who Was First?"

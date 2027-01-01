@@ -12,30 +12,142 @@ estimated_minutes: 50
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Keep `orders -> billing` (an order needs an invoice) and remove the two arrows back. Billing reaches into orders for two reasons: to **read** an order when it writes the invoice, and to **tell** orders that an invoice was paid. Each needs a different technique.
-    - |-
-      For reading: billing defines what it needs, `record InvoiceRequest(String orderId, String customer, long netCents)`, and `OrderService` fills it in. For telling: billing declares `interface PaymentListener { void invoicePaid(String orderId); }`, `PaymentService` calls it, and `orders.MarkOrderPaid` implements it with the repository. `App.create` passes a `MarkOrderPaid` to the `PaymentService`.
-    - |-
-      ```java
-      public void recordPayment(String invoiceId, long cents) {
-          Invoice invoice = invoices.find(invoiceId)
-                  .orElseThrow(() -> new IllegalArgumentException("unknown invoice " + invoiceId));
-          if (cents != invoice.totalCents()) {
-              throw new IllegalArgumentException("amount does not match invoice " + invoiceId);
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Keep `orders -> billing` (an order needs an invoice) and remove the two arrows back. Billing reaches into orders for two reasons: to **read** an order when it writes the invoice, and to **tell** orders that an invoice was paid. Each needs a different technique.
+        - |-
+          For reading: billing defines what it needs, `record InvoiceRequest(String orderId, String customer, long netCents)`, and `OrderService` fills it in. For telling: billing declares `interface PaymentListener { void invoicePaid(String orderId); }`, `PaymentService` calls it, and `orders.MarkOrderPaid` implements it with the repository. `App.create` passes a `MarkOrderPaid` to the `PaymentService`.
+        - |-
+          ```java
+          public void recordPayment(String invoiceId, long cents) {
+              Invoice invoice = invoices.find(invoiceId)
+                      .orElseThrow(() -> new IllegalArgumentException("unknown invoice " + invoiceId));
+              if (cents != invoice.totalCents()) {
+                  throw new IllegalArgumentException("amount does not match invoice " + invoiceId);
+              }
+              if (!paid.add(invoiceId)) {
+                  throw new IllegalStateException("invoice already paid: " + invoiceId);
+              }
+              listener.invoicePaid(invoice.orderId());
           }
-          if (!paid.add(invoiceId)) {
-              throw new IllegalStateException("invoice already paid: " + invoiceId);
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Keep `orders -> billing` (an order needs an invoice) and remove the two arrows back. Billing reaches into orders for two reasons: to **read** an order when it writes the invoice, and to **tell** orders that an invoice was paid. Each needs a different technique.
+        - |-
+          For reading: billing defines what it needs, an `InvoiceRequest` with the order's id, the customer and the net amount, and the order service fills it in. For telling: billing declares the protocol `PaymentListener` with `invoice_paid`, the payment service calls it, and orders provides one that looks the order up in the repository and marks it paid. The composition root passes it in.
+        - |-
+          ```python
+          def record_payment(self, invoice_id: str, cents: int) -> None:
+              invoice = self._invoices.find(invoice_id)
+              if invoice is None:
+                  raise ValueError(f"unknown invoice {invoice_id}")
+              if cents != invoice.total_cents:
+                  raise ValueError(f"amount does not match invoice {invoice_id}")
+              if invoice_id in self._paid:
+                  raise RuntimeError(f"invoice already paid: {invoice_id}")
+              self._paid.add(invoice_id)
+              self._listener.invoice_paid(invoice.order_id)
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Keep `orders -> billing` (an order needs an invoice) and remove the two arrows back. Billing reaches into orders for two reasons: to **read** an order when it writes the invoice, and to **tell** orders that an invoice was paid. Each needs a different technique.
+        - |-
+          For reading: billing defines what it needs, an `InvoiceRequest` with the order's id, the customer and the net amount, and the order service fills it in. For telling: billing declares the interface `PaymentListener` with `invoicePaid`, the payment service calls it, and orders provides one that looks the order up in the repository and marks it paid. The composition root passes it in.
+        - |-
+          ```ts
+          recordPayment(invoiceId: string, cents: number): void {
+            const invoice = this.#invoices.find(invoiceId);
+            if (!invoice) throw new RangeError(`unknown invoice ${invoiceId}`);
+            if (cents !== invoice.netCents + invoice.vatCents) {
+              throw new RangeError(`amount does not match invoice ${invoiceId}`);
+            }
+            if (this.#paid.has(invoiceId)) throw new Error(`invoice already paid: ${invoiceId}`);
+            this.#paid.add(invoiceId);
+            this.#listener.invoicePaid(invoice.orderId);
           }
-          listener.invoicePaid(invoice.orderId());
-      }
-      ```
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Keep `orders -> billing` (an order needs an invoice) and remove the two arrows back. Billing reaches into orders for two reasons: to **read** an order when it writes the invoice, and to **tell** orders that an invoice was paid. Each needs a different technique.
+        - |-
+          For reading: billing defines what it needs, an `InvoiceRequest` with the order's id, the customer and the net amount, and the order service fills it in. For telling: billing declares the interface `IPaymentListener` with `InvoicePaid`, the payment service calls it, and orders provides one that looks the order up in the repository and marks it paid. The composition root passes it in.
+        - |-
+          ```csharp
+          public void RecordPayment(string invoiceId, long cents)
+          {
+              var invoice = invoices.Find(invoiceId) ?? throw new ArgumentException($"unknown invoice {invoiceId}");
+              if (cents != invoice.TotalCents)
+              {
+                  throw new ArgumentException($"amount does not match invoice {invoiceId}");
+              }
+
+              if (!paid.Add(invoiceId))
+              {
+                  throw new InvalidOperationException($"invoice already paid: {invoiceId}");
+              }
+
+              listener.InvoicePaid(invoice.OrderId);
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Keep `orders -> billing` (an order needs an invoice) and remove the two arrows back. Billing reaches into orders for two reasons: to **read** an order when it writes the invoice, and to **tell** orders that an invoice was paid. Each needs a different technique.
+        - |-
+          For reading: billing defines what it needs, an `InvoiceRequest` with the order's id, the customer and the net amount, and the order service fills it in. For telling: billing declares the interface `payments.Listener` with `InvoicePaid`, the payment service calls it, and orders provides one that looks the order up in the repository and marks it paid. The composition root passes it in.
+        - |-
+          ```go
+          func (s *Service) RecordPayment(invoiceID string, cents int64) error {
+          	invoice, ok := s.invoices.Find(invoiceID)
+          	if !ok {
+          		return fmt.Errorf("unknown invoice %s", invoiceID)
+          	}
+          	if cents != invoice.TotalCents() {
+          		return fmt.Errorf("amount does not match invoice %s", invoiceID)
+          	}
+          	if s.paid[invoiceID] {
+          		return fmt.Errorf("%w: %s", ErrAlreadyPaid, invoiceID)
+          	}
+          	s.paid[invoiceID] = true
+          	return s.listener.InvoicePaid(invoice.OrderID)
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -44,7 +156,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: two-in-one
     title: "Two Classes in One"

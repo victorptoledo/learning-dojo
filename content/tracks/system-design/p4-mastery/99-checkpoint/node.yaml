@@ -15,38 +15,178 @@ covers_skills: [system-design.consensus, system-design.resilience, system-design
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Split the router into the slow path and the fast path. `refresh` and `probe` change state, and `route` only reads it. Which state does `route` need? The map, the ejected cells and the panic flag. So which call may never appear in `route`? Then write the three decisions of `route` in order: which cells are available, whether to shed, and which cell answers.
-    - |-
-      A map is valid when `version >= 1`, the list is not empty, `new HashSet<>(cells).size() == cells.size()`, every name is a key of the router's cell map, and `1 <= shardSize <= cells.size()`. In `refresh`, catch only `ControlPlaneDownException`. Compare versions before validating, so stale maps are ignored and never counted. In `probe`, collect the unhealthy names first, then decide: `panicking = unhealthy.size() * 2 > map.cells().size()`, and `ejected` is either empty or exactly that set.
-    - |-
-      ```java
-      public Response route(Request request) {
-          List<String> shard = shardOf(request.tenant());
-          List<String> available = new ArrayList<>();
-          for (String cell : shard) {
-              if (!ejected.contains(cell)) available.add(cell);
-          }
-          boolean degraded = available.size() < shard.size();
-          boolean shed = panicking ? request.priority() != Priority.CRITICAL
-                                   : degraded && request.priority() == Priority.BATCH;
-          if (shed) return new Response(Outcome.SHED, null, null);
-          for (String name : available) {
-              try {
-                  return new Response(Outcome.SERVED, name, cells.get(name).handle(request));
-              } catch (CellDownException e) {
-                  // the next cell of the shard, never one outside it
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Split the router into the slow path and the fast path. `refresh` and `probe` change state, and `route` only reads it. Which state does `route` need? The map, the ejected cells and the panic flag. So which call may never appear in `route`? Then write the three decisions of `route` in order: which cells are available, whether to shed, and which cell answers.
+        - |-
+          A map is valid when `version >= 1`, the list is not empty, `new HashSet<>(cells).size() == cells.size()`, every name is a key of the router's cell map, and `1 <= shardSize <= cells.size()`. In `refresh`, catch only `ControlPlaneDownException`. Compare versions before validating, so stale maps are ignored and never counted. In `probe`, collect the unhealthy names first, then decide: `panicking = unhealthy.size() * 2 > map.cells().size()`, and `ejected` is either empty or exactly that set.
+        - |-
+          ```java
+          public Response route(Request request) {
+              List<String> shard = shardOf(request.tenant());
+              List<String> available = new ArrayList<>();
+              for (String cell : shard) {
+                  if (!ejected.contains(cell)) available.add(cell);
               }
+              boolean degraded = available.size() < shard.size();
+              boolean shed = panicking ? request.priority() != Priority.CRITICAL
+                                       : degraded && request.priority() == Priority.BATCH;
+              if (shed) return new Response(Outcome.SHED, null, null);
+              for (String name : available) {
+                  try {
+                      return new Response(Outcome.SERVED, name, cells.get(name).handle(request));
+                  } catch (CellDownException e) {
+                      // the next cell of the shard, never one outside it
+                  }
+              }
+              return new Response(Outcome.UNAVAILABLE, null, null);
           }
-          return new Response(Outcome.UNAVAILABLE, null, null);
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Split the router into the slow path and the fast path. `refresh` and `probe` change state, and `route` only reads it. Which state does `route` need? The map, the ejected cells and the panic flag. So which call may never appear in `route`? Then write the three decisions of `route` in order: which cells are available, whether to shed, and which cell answers.
+        - |-
+          A map is valid when its version is at least 1, it has cells, a set of its cells has as many elements as the list, the router knows every name, and the shard size is between 1 and the number of cells. In `refresh`, catch only `ControlPlaneDownError`. Compare versions before validating, so old maps are ignored and never counted. In `probe`, collect the unhealthy names first, then decide: more than half of the map means panic and nothing ejected; otherwise the ejected cells are exactly those names.
+        - |-
+          ```python
+          def route(self, request: Request) -> Response:
+              """Serves the request from its tenant's shard, or sheds it."""
+              shard = self.shard_of(request.tenant)
+              available = [cell for cell in shard if cell not in self._ejected]
+              if self._panicking:
+                  shed = request.priority != Priority.CRITICAL
+              else:
+                  shed = len(available) < len(shard) and request.priority == Priority.BATCH
+              if shed:
+                  return Response(Outcome.SHED)
+              for name in available:
+                  try:
+                      return Response(Outcome.SERVED, name, self._cells[name].handle(request))
+                  except CellDownError:
+                      continue  # the next cell of the shard, never one outside it
+              return Response(Outcome.UNAVAILABLE)
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Split the router into the slow path and the fast path. `refresh` and `probe` change state, and `route` only reads it. Which state does `route` need? The map, the ejected cells and the panic flag. So which call may never appear in `route`? Then write the three decisions of `route` in order: which cells are available, whether to shed, and which cell answers.
+        - |-
+          A map is valid when its version is at least 1, it has cells, a set of its cells has as many elements as the list, the router knows every name, and the shard size is between 1 and the number of cells. In `refresh`, catch only `ControlPlaneDownError`. Compare versions before validating, so old maps are ignored and never counted. In `probe`, collect the unhealthy names first, then decide: more than half of the map means panic and nothing ejected; otherwise the ejected cells are exactly those names.
+        - |-
+          ```ts
+          /** Serves the request from its tenant's shard, or sheds it. */
+          async route(request: Request): Promise<Response> {
+            const shard = this.shardOf(request.tenant);
+            const available = shard.filter((cell) => !this.out.has(cell));
+            if (this.sheds(request.priority, available.length < shard.length)) {
+              return { outcome: "shed" };
+            }
+            for (const cell of available) {
+              try {
+                return { outcome: "served", cell, body: await this.cells.get(cell)!.handle(request) };
+              } catch (error) {
+                if (!(error instanceof CellDownError)) {
+                  throw error;
+                }
+                // the next cell of the shard, never one outside it
+              }
+            }
+            return { outcome: "unavailable" };
+          }
+
+          private sheds(priority: Priority, degraded: boolean): boolean {
+            return this.panic ? priority !== "critical" : degraded && priority === "batch";
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Split the router into the slow path and the fast path. `refresh` and `probe` change state, and `route` only reads it. Which state does `route` need? The map, the ejected cells and the panic flag. So which call may never appear in `route`? Then write the three decisions of `route` in order: which cells are available, whether to shed, and which cell answers.
+        - |-
+          A map is valid when its version is at least 1, it has cells, a set of its cells has as many elements as the list, the router knows every name, and the shard size is between 1 and the number of cells. In `refresh`, catch only `ControlPlaneDownException`. Compare versions before validating, so old maps are ignored and never counted. In `probe`, collect the unhealthy names first, then decide: more than half of the map means panic and nothing ejected; otherwise the ejected cells are exactly those names.
+        - |-
+          ```csharp
+          /// <summary>Serves the request from its tenant's shard, or sheds it.</summary>
+          public Response Route(Request request)
+          {
+              var shard = ShardOf(request.Tenant);
+              var available = shard.Where(cell => !ejected.Contains(cell)).ToList();
+              var shed = Panicking
+                  ? request.Priority != Priority.Critical
+                  : available.Count < shard.Count && request.Priority == Priority.Batch;
+              if (shed)
+              {
+                  return new Response(Outcome.Shed);
+              }
+              foreach (var name in available)
+              {
+                  try
+                  {
+                      return new Response(Outcome.Served, name, cells[name].Handle(request));
+                  }
+                  catch (CellDownException)
+                  {
+                      // the next cell of the shard, never one outside it
+                  }
+              }
+              return new Response(Outcome.Unavailable);
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Split the router into the slow path and the fast path. `refresh` and `probe` change state, and `route` only reads it. Which state does `route` need? The map, the ejected cells and the panic flag. So which call may never appear in `route`? Then write the three decisions of `route` in order: which cells are available, whether to shed, and which cell answers.
+        - |-
+          A map is valid when its version is at least 1, it has cells, a set of its cells has as many elements as the list, the router knows every name, and the shard size is between 1 and the number of cells. In `refresh`, an error keeps the map. Compare versions before validating, so old maps are ignored and never counted. In `probe`, collect the unhealthy names first, then decide: more than half of the map means panic and nothing ejected; otherwise the ejected cells are exactly those names.
+        - |-
+          ```go
+          // Route serves the request from its tenant's shard, or sheds it.
+          func (r *Router) Route(request Request) Response {
+          	shard := r.ShardOf(request.Tenant)
+          	available := slices.DeleteFunc(slices.Clone(shard), func(cell string) bool { return r.ejected[cell] })
+          	degraded := len(available) < len(shard)
+          	if r.panicking && request.Priority != Critical || degraded && request.Priority == Batch {
+          		return Response{Outcome: Shed}
+          	}
+          	for _, name := range available {
+          		body, err := r.cells[name].Handle(request)
+          		if err != nil {
+          			continue // the next cell of the shard, never one outside it
+          		}
+          		return Response{Served, name, body}
+          	}
+          	return Response{Outcome: Unavailable}
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -55,7 +195,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: leave-it-alone
     title: "Leave It Alone"

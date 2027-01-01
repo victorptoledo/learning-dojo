@@ -15,37 +15,184 @@ covers_skills: [software-architect.ddd-tactical, software-architect.event-driven
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Split the work by responsibility. The **trip** knows which leg comes next, refuses a reservation for any other leg, and on cancellation decides what to release (the reserved legs, latest first). The **saga** only translates messages: it looks up the trip, asks it, saves it, sends commands and publishes the events the trip recorded. Remembering which message ids it has processed belongs to the saga, because duplicates are a property of the channel, not of the domain.
-    - |-
-      `Trip` becomes final with a private constructor and `static Trip request(TripId, String, List<Leg>)`, `Optional<Leg> nextLeg()`, `void reserved(Leg, String)`, `List<Leg> cancel(String)` and `List<TripEvent> pullEvents()`; it no longer imports `SupplierReply`. Add the `Trips` port next to it and let `InMemoryTrips` implement it. In `handle`, check in this order: a processed message id (return), an unknown trip (dead letter), then `switch (trip.status())` with one small method per status.
-    - |-
-      ```java
-      private void onPending(Trip trip, SupplierReply reply) {
-          if (trip.nextLeg().orElseThrow() != reply.leg()) {
-              deadLetters.deadLetter(reply, "unexpected reply for " + reply.leg());
-          } else if (reply.reserved()) {
-              trip.reserved(reply.leg(), reply.detail());
-              trips.save(trip);
-              trip.nextLeg().ifPresent(leg -> bus.send(SupplierCommand.reserve(trip.id().value(), leg)));
-              trip.pullEvents().forEach(events);
-          } else {
-              cancel(trip, reply.leg() + " refused: " + reply.detail());
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Split the work by responsibility. The **trip** knows which leg comes next, refuses a reservation for any other leg, and on cancellation decides what to release (the reserved legs, latest first). The **saga** only translates messages: it looks up the trip, asks it, saves it, sends commands and publishes the events the trip recorded. Remembering which message ids it has processed belongs to the saga, because duplicates are a property of the channel, not of the domain.
+        - |-
+          `Trip` becomes final with a private constructor and `static Trip request(TripId, String, List<Leg>)`, `Optional<Leg> nextLeg()`, `void reserved(Leg, String)`, `List<Leg> cancel(String)` and `List<TripEvent> pullEvents()`; it no longer imports `SupplierReply`. Add the `Trips` port next to it and let `InMemoryTrips` implement it. In `handle`, check in this order: a processed message id (return), an unknown trip (dead letter), then `switch (trip.status())` with one small method per status.
+        - |-
+          ```java
+          private void onPending(Trip trip, SupplierReply reply) {
+              if (trip.nextLeg().orElseThrow() != reply.leg()) {
+                  deadLetters.deadLetter(reply, "unexpected reply for " + reply.leg());
+              } else if (reply.reserved()) {
+                  trip.reserved(reply.leg(), reply.detail());
+                  trips.save(trip);
+                  trip.nextLeg().ifPresent(leg -> bus.send(SupplierCommand.reserve(trip.id().value(), leg)));
+                  trip.pullEvents().forEach(events);
+              } else {
+                  cancel(trip, reply.leg() + " refused: " + reply.detail());
+              }
           }
-      }
 
-      private void onCancelled(Trip trip, SupplierReply reply) {
-          if (reply.reserved() && trip.confirmation(reply.leg()).isEmpty()) {
-              bus.send(SupplierCommand.release(trip.id().value(), reply.leg()));
+          private void onCancelled(Trip trip, SupplierReply reply) {
+              if (reply.reserved() && trip.confirmation(reply.leg()).isEmpty()) {
+                  bus.send(SupplierCommand.release(trip.id().value(), reply.leg()));
+              }
           }
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Split the work by responsibility. The **trip** knows which leg comes next, refuses a reservation for any other leg, and on cancellation decides what to release (the reserved legs, latest first). The **saga** only translates messages: it looks up the trip, asks it, saves it, sends commands and publishes the events the trip recorded. Remembering which message ids it has processed belongs to the saga, because duplicates are a property of the channel, not of the domain.
+        - |-
+          `Trip` keeps its legs, a private map from leg to confirmation, its status and the recorded events; it no longer knows about supplier replies. The saga gets the repository through the port, and only the composition root knows the in-memory one. When a reply arrives, check in this order: a processed message id (return), an unknown trip (dead letter), then the status of the trip, with one small method per status.
+        - |-
+          ```python
+          def _on_pending(self, trip: Trip, reply: SupplierReply) -> None:
+              if reply.leg is not trip.next_leg:
+                  self._dead_letters(reply, f"unexpected reply for {reply.leg}")
+              elif reply.reserved:
+                  trip.reserved(reply.leg, reply.detail)
+                  self._trips.save(trip)
+                  self._reserve_next(trip)
+                  self._publish_events(trip)
+              else:
+                  self._cancel(trip, f"{reply.leg} refused: {reply.detail}")
+
+          def _on_cancelled(self, trip: Trip, reply: SupplierReply) -> None:
+              """A reservation that arrives after the cancellation would be orphaned: release it."""
+              if reply.reserved and trip.confirmation(reply.leg) is None:
+                  self._bus(SupplierCommand(Action.RELEASE, trip.id.value, reply.leg))
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Split the work by responsibility. The **trip** knows which leg comes next, refuses a reservation for any other leg, and on cancellation decides what to release (the reserved legs, latest first). The **saga** only translates messages: it looks up the trip, asks it, saves it, sends commands and publishes the events the trip recorded. Remembering which message ids it has processed belongs to the saga, because duplicates are a property of the channel, not of the domain.
+        - |-
+          `Trip` keeps its legs, a private map from leg to confirmation, its status and the recorded events; it no longer knows about supplier replies. The saga gets the repository through the port, and only the composition root knows the in-memory one. When a reply arrives, check in this order: a processed message id (return), an unknown trip (dead letter), then the status of the trip, with one small method per status.
+        - |-
+          ```ts
+          #onPending(trip: Trip, reply: SupplierReply): void {
+            if (reply.leg !== trip.nextLeg) {
+              this.#deadLetters(reply, `unexpected reply for ${reply.leg}`);
+            } else if (reply.reserved) {
+              trip.reserved(reply.leg, reply.detail);
+              this.#trips.save(trip);
+              this.#reserveNext(trip);
+              this.#publishEvents(trip);
+            } else {
+              this.#cancel(trip, `${reply.leg} refused: ${reply.detail}`);
+            }
+          }
+
+          /** A reservation that arrives after the cancellation would be orphaned: release it. */
+          #onCancelled(trip: Trip, reply: SupplierReply): void {
+            if (reply.reserved && trip.confirmation(reply.leg) === undefined) {
+              this.#bus({ action: "release", tripId: trip.id, leg: reply.leg });
+            }
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Split the work by responsibility. The **trip** knows which leg comes next, refuses a reservation for any other leg, and on cancellation decides what to release (the reserved legs, latest first). The **saga** only translates messages: it looks up the trip, asks it, saves it, sends commands and publishes the events the trip recorded. Remembering which message ids it has processed belongs to the saga, because duplicates are a property of the channel, not of the domain.
+        - |-
+          `Trip` keeps its legs, a private map from leg to confirmation, its status and the recorded events; it no longer knows about supplier replies. The saga gets the repository through the port, and only the composition root knows the in-memory one. When a reply arrives, check in this order: a processed message id (return), an unknown trip (dead letter), then the status of the trip, with one small method per status.
+        - |-
+          ```csharp
+          private void OnPending(Trip trip, SupplierReply reply)
+          {
+              if (reply.Leg != trip.NextLeg)
+              {
+                  deadLetters(reply, $"unexpected reply for {reply.Leg}");
+              }
+              else if (reply.Reserved)
+              {
+                  trip.Reserved(reply.Leg, reply.Detail);
+                  trips.Save(trip);
+                  ReserveNext(trip);
+                  Publish(trip);
+              }
+              else
+              {
+                  Cancel(trip, $"{reply.Leg} refused: {reply.Detail}");
+              }
+          }
+
+          /// <summary>A reservation that arrives after the cancellation would be orphaned: release it.</summary>
+          private void OnCancelled(Trip trip, SupplierReply reply)
+          {
+              if (reply.Reserved && trip.Confirmation(reply.Leg) is null)
+              {
+                  bus(new SupplierCommand(SupplierAction.Release, trip.Id.Value, reply.Leg));
+              }
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Split the work by responsibility. The **trip** knows which leg comes next, refuses a reservation for any other leg, and on cancellation decides what to release (the reserved legs, latest first). The **saga** only translates messages: it looks up the trip, asks it, saves it, sends commands and publishes the events the trip recorded. Remembering which message ids it has processed belongs to the saga, because duplicates are a property of the channel, not of the domain.
+        - |-
+          `Trip` keeps its legs, a private map from leg to confirmation, its status and the recorded events; it no longer knows about supplier replies. The saga gets the repository through the port, and only the composition root knows the in-memory one. When a reply arrives, check in this order: a processed message id (return), an unknown trip (dead letter), then the status of the trip, with one small method per status.
+        - |-
+          ```go
+          func (s *Saga) onPending(found *trip.Trip, reply suppliers.Reply) error {
+          	if next, _ := found.NextLeg(); reply.Leg != next {
+          		s.deadLetters(reply, fmt.Sprintf("unexpected reply for %s", reply.Leg))
+          		return nil
+          	}
+          	if !reply.Reserved {
+          		return s.cancel(found, fmt.Sprintf("%s refused: %s", reply.Leg, reply.Detail))
+          	}
+          	if err := found.Reserved(reply.Leg, reply.Detail); err != nil {
+          		return err
+          	}
+          	s.trips.Save(found)
+          	s.reserveNext(found)
+          	s.publishEvents(found)
+          	return nil
+          }
+
+          // onCancelled releases a reservation that arrives after the cancellation: it would be orphaned.
+          func (s *Saga) onCancelled(found *trip.Trip, reply suppliers.Reply) {
+          	if _, confirmed := found.Confirmation(reply.Leg); reply.Reserved && !confirmed {
+          		s.bus(suppliers.Command{Action: suppliers.Release, TripID: reply.TripID, Leg: reply.Leg})
+          	}
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -54,7 +201,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: the-aggregator
     title: "Three Offers, One Answer"

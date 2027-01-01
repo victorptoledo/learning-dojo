@@ -12,34 +12,152 @@ estimated_minutes: 50
 xp: 200
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Each bucket holds a small singly linked list of entries (key, value, next). Every operation has the same first two steps: which bucket does this key go to, and is there already an entry in that chain whose key `equals` this one? Which of the two steps uses `hashCode` and which uses `equals`?
-    - |-
-      With a power-of-two bucket count, `index = spread(key.hashCode()) & (buckets.length - 1)` where `spread(h) = h ^ (h >>> 16)`. Without the spread, keys like `i * 65536` all share their low 16 bits and land in bucket 0. After a `put` that adds a new key, if `size > buckets.length * 3 / 4`, allocate twice the buckets and move every entry to its new index.
-    - |-
-      ```java
-      public V put(K key, V value) {
-          requireKey(key);
-          int index = indexFor(key, buckets.length);
-          for (Entry<K, V> e = buckets[index]; e != null; e = e.next) {
-              if (e.key.equals(key)) {
-                  V old = e.value;
-                  e.value = value;
-                  return old;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Each bucket holds a small singly linked list of entries (key, value, next). Every operation has the same first two steps: which bucket does this key go to, and is there already an entry in that chain whose key `equals` this one? Which of the two steps uses `hashCode` and which uses `equals`?
+        - |-
+          With a power-of-two bucket count, `index = spread(key.hashCode()) & (buckets.length - 1)` where `spread(h) = h ^ (h >>> 16)`. Without the spread, keys like `i * 65536` all share their low 16 bits and land in bucket 0. After a `put` that adds a new key, if `size > buckets.length * 3 / 4`, allocate twice the buckets and move every entry to its new index.
+        - |-
+          ```java
+          public V put(K key, V value) {
+              requireKey(key);
+              int index = indexFor(key, buckets.length);
+              for (Entry<K, V> e = buckets[index]; e != null; e = e.next) {
+                  if (e.key.equals(key)) {
+                      V old = e.value;
+                      e.value = value;
+                      return old;
+                  }
               }
+              buckets[index] = new Entry<>(key, value, buckets[index]);
+              size++;
+              if (size > buckets.length * 3L / 4) resize();
+              return null;
           }
-          buckets[index] = new Entry<>(key, value, buckets[index]);
-          size++;
-          if (size > buckets.length * 3L / 4) resize();
-          return null;
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Each bucket holds a small singly linked list of entries (key, value, next). Every operation has the same first two steps: which bucket does this key go to, and is there already an entry in that chain with an equal key? Which of the two steps uses the hash and which one compares keys?
+        - |-
+          With a power-of-two bucket count, the index is `(h ^ (h >> 16)) & (len(buckets) - 1)`. Without the spread, keys like `i * 65536` all share their low 16 bits and land in bucket 0. After adding a new key, if the size is above three quarters of the bucket count, allocate twice the buckets and move every entry to its new index.
+        - |-
+          ```python
+          def put(self, key: K, value: V) -> V | None:
+              """Adds or replaces, and returns the previous value."""
+              entry = self._find(key)
+              if entry is not None:
+                  old, entry.value = entry.value, value
+                  return old
+              index = self._index(key)
+              self._buckets[index] = _Entry(key, value, self._buckets[index])
+              self._size += 1
+              if self._size > len(self._buckets) * 0.75:
+                  self._grow()
+              return None
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Each bucket holds a small singly linked list of entries (key, value, next). Every operation has the same first two steps: which bucket does this key go to, and is there already an entry in that chain with an equal key? Which of the two steps uses the hash and which one compares keys?
+        - |-
+          With a power-of-two bucket count, the index is `(h ^ (h >>> 16)) & (buckets.length - 1)`. Without the spread, keys like `i * 65536` all share their low 16 bits and land in bucket 0. After adding a new key, if the size is above three quarters of the bucket count, allocate twice the buckets and move every entry to its new index.
+        - |-
+          ```ts
+          /** Adds or replaces, and returns the previous value. */
+          set(key: K, value: V): V | undefined {
+            const entry = this.find(key);
+            if (entry) {
+              const old = entry.value;
+              entry.value = value;
+              return old;
+            }
+            const index = this.indexOf(key);
+            this.buckets[index] = { key, value, next: this.buckets[index] };
+            this.entries++;
+            if (this.entries > this.buckets.length * 0.75) {
+              this.grow();
+            }
+            return undefined;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Each bucket holds a small singly linked list of entries (key, value, next). Every operation has the same first two steps: which bucket does this key go to, and is there already an entry in that chain with an equal key? Which of the two steps uses the hash and which one compares keys?
+        - |-
+          With a power-of-two bucket count, the index is `(h ^ (h >>> 16)) & (buckets.Length - 1)`. Without the spread, keys like `i * 65536` all share their low 16 bits and land in bucket 0. After adding a new key, if the size is above three quarters of the bucket count, allocate twice the buckets and move every entry to its new index.
+        - |-
+          ```csharp
+          /// <summary>Returns true when it added the key, false when it replaced the value.</summary>
+          public bool Set(TKey key, TValue value)
+          {
+              if (Find(key) is { } existing)
+              {
+                  existing.Value = value;
+                  return false;
+              }
+              ref var head = ref buckets[IndexOf(key)];
+              head = new Entry(key, value) { Next = head };
+              Count++;
+              if (Count > buckets.Length * 0.75)
+              {
+                  Grow();
+              }
+              return true;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Each bucket holds a small singly linked list of entries (key, value, next). Every operation has the same first two steps: which bucket does this key go to, and is there already an entry in that chain with an equal key? Which of the two steps uses the hash and which one compares keys?
+        - |-
+          With a power-of-two bucket count, the index is `(h ^ h>>16) & uint64(len(buckets)-1)`. Without the spread, keys like `i * 65536` all share their low 16 bits and land in bucket 0. After adding a new key, if the size is above three quarters of the bucket count, allocate twice the buckets and move every entry to its new index.
+        - |-
+          ```go
+          // Put adds or replaces, and returns the previous value if there was one.
+          func (m *Map[K, V]) Put(key K, value V) (previous V, replaced bool) {
+          	if e := *m.find(key); e != nil {
+          		previous, e.value = e.value, value
+          		return previous, true
+          	}
+          	head := m.bucket(key)
+          	*head = &entry[K, V]{key, value, *head}
+          	m.length++
+          	if m.length > len(m.buckets)*3/4 {
+          		m.grow()
+          	}
+          	return previous, false
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -48,7 +166,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: next-door
     title: "The Next Free Place"

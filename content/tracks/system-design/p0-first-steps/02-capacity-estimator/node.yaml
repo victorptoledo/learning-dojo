@@ -2,7 +2,7 @@ id: system-design.p0.capacity-estimator
 kind: kata
 status: draft
 title: "Capacity Estimator"
-summary: "Back-of-the-envelope arithmetic in Java: requests per second, peaks, storage, servers with headroom, Little's law and availability in nines."
+summary: "Back-of-the-envelope arithmetic in code: requests per second, peaks, storage, servers with headroom, Little's law and availability in nines."
 objectives:
   - { id: o1, text: "Compute traffic, storage and servers with correct rounding and overflow checks", skills: [system-design.fundamentals] }
   - { id: o2, text: "Compute availability in series and in parallel, and downtime per year", skills: [system-design.fundamentals] }
@@ -12,30 +12,167 @@ estimated_minutes: 30
 xp: 100
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Every method is one formula plus validation. Write the formula first and make the visible tests pass, then add the checks: which inputs make the formula meaningless (a negative count, a factor below 1, a utilization of 0)?
-    - |-
-      Counts round up: `Math.ceilDiv(dailyUsers * requests, 86_400)`. Servers: the usable capacity of one server is `rpsPerServer * util / 100`, so `ceilDiv(peak * 100, rpsPerServer * util) + 1`. Availability: `serial` multiplies, `parallel` is `1 - Math.pow(1 - each, copies)`, and downtime is `Math.round((1 - a) * 365 * 86_400)` seconds.
-    - |-
-      ```java
-      public static long storageBytes(long itemsPerDay, long bytesPerItem, int days, int replicas) {
-          if (itemsPerDay < 0 || bytesPerItem < 0 || days < 0 || replicas < 0) {
-              throw new IllegalArgumentException("counts cannot be negative");
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Every method is one formula plus validation. Write the formula first and make the visible tests pass, then add the checks: which inputs make the formula meaningless (a negative count, a factor below 1, a utilization of 0)?
+        - |-
+          Counts round up: `Math.ceilDiv(dailyUsers * requests, 86_400)`. Servers: the usable capacity of one server is `rpsPerServer * util / 100`, so `ceilDiv(peak * 100, rpsPerServer * util) + 1`. Availability: `serial` multiplies, `parallel` is `1 - Math.pow(1 - each, copies)`, and downtime is `Math.round((1 - a) * 365 * 86_400)` seconds.
+        - |-
+          ```java
+          public static long storageBytes(long itemsPerDay, long bytesPerItem, int days, int replicas) {
+              if (itemsPerDay < 0 || bytesPerItem < 0 || days < 0 || replicas < 0) {
+                  throw new IllegalArgumentException("counts cannot be negative");
+              }
+              long perDay = Math.multiplyExact(itemsPerDay, bytesPerItem);
+              return Math.multiplyExact(Math.multiplyExact(perDay, (long) days), (long) replicas);
           }
-          long perDay = Math.multiplyExact(itemsPerDay, bytesPerItem);
-          return Math.multiplyExact(Math.multiplyExact(perDay, (long) days), (long) replicas);
-      }
 
-      public static long inFlight(long rps, Duration latency) {
-          return Math.ceilDiv(Math.multiplyExact(rps, latency.toNanos()), 1_000_000_000L);
-      }
-      ```
+          public static long inFlight(long rps, Duration latency) {
+              return Math.ceilDiv(Math.multiplyExact(rps, latency.toNanos()), 1_000_000_000L);
+          }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Every function is one formula plus validation. Write the formula first and make the visible tests pass, then add the checks: which inputs make the formula meaningless (a negative count, a factor below 1, a utilization of 0)?
+        - |-
+          Counts round up: `-(-daily_users * requests // 86_400)`. Servers: the usable capacity of one server is `rps_per_server * util / 100`, so divide `peak * 100` by `rps_per_server * util`, round up and add 1. Availability: `serial` multiplies (`math.prod`), `parallel` is `1 - (1 - each) ** copies`, and downtime is `(1 - a) * 365 * 86_400` seconds, rounded.
+        - |-
+          ```python
+          def servers_needed(peak_rps: int, rps_per_server: int, max_utilization_percent: int) -> int:
+              """Servers so that none runs above the utilization at peak, plus one spare."""
+              _not_negative(peak_rps, "peak")
+              if rps_per_server < 1:
+                  raise ValueError("a server must handle at least 1 request per second")
+              if not 1 <= max_utilization_percent <= 100:
+                  raise ValueError("utilization must be between 1 and 100 percent")
+              return _ceil_div(peak_rps * 100, rps_per_server * max_utilization_percent) + 1
+
+
+          def in_flight(rps: int, latency: timedelta) -> int:
+              """Little's law: requests in flight = throughput times latency."""
+              _not_negative(rps, "requests per second")
+              if latency < timedelta(0):
+                  raise ValueError("latency cannot be negative")
+              return _ceil_div(rps * (latency // MICROSECOND), 1_000_000)
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Every function is one formula plus validation. Write the formula first and make the visible tests pass, then add the checks: which inputs make the formula meaningless (a negative count, a factor below 1, a utilization of 0)?
+        - |-
+          Counts round up: `Math.ceil((dailyUsers * requests) / 86_400)`. Servers: the usable capacity of one server is `rpsPerServer * util / 100`, so divide `peak * 100` by `rpsPerServer * util`, round up and add 1. Availability: `serial` multiplies, `parallel` is `1 - (1 - each) ** copies`, and downtime is `(1 - a) * 365 * 86_400` seconds, rounded.
+        - |-
+          ```ts
+          /** Servers so that none runs above the utilization at peak, plus one spare. */
+          export function serversNeeded(peakRps: number, rpsPerServer: number, maxUtilizationPercent: number): number {
+            notNegative(peakRps, "peak");
+            if (rpsPerServer < 1) {
+              throw new RangeError("a server must handle at least 1 request per second");
+            }
+            if (maxUtilizationPercent < 1 || maxUtilizationPercent > 100) {
+              throw new RangeError("utilization must be between 1 and 100 percent");
+            }
+            return Math.ceil((peakRps * 100) / (rpsPerServer * maxUtilizationPercent)) + 1;
+          }
+
+          /** Little's law: requests in flight = throughput × latency. */
+          export function inFlight(rps: number, latencyMs: number): number {
+            notNegative(rps, "requests per second");
+            notNegative(latencyMs, "latency");
+            return Math.ceil((rps * latencyMs) / 1000);
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Every function is one formula plus validation. Write the formula first and make the visible tests pass, then add the checks: which inputs make the formula meaningless (a negative count, a factor below 1, a utilization of 0)?
+        - |-
+          Counts round up: a private `CeilDiv(a, b)` returning `(a + b - 1) / b`. Servers: the usable capacity of one server is `rpsPerServer * util / 100`, so divide `peak * 100` by `rpsPerServer * util`, round up and add 1. Availability: `Serial` multiplies, `Parallel` is `1 - Math.Pow(1 - each, copies)`, and downtime is `(1 - a) * 365 * 86_400` seconds, rounded.
+        - |-
+          ```csharp
+          /// <summary>Servers so that none runs above the utilization at peak, plus one spare.</summary>
+          public static long ServersNeeded(long peakRps, long rpsPerServer, int maxUtilizationPercent)
+          {
+              ArgumentOutOfRangeException.ThrowIfNegative(peakRps);
+              ArgumentOutOfRangeException.ThrowIfLessThan(rpsPerServer, 1);
+              ArgumentOutOfRangeException.ThrowIfLessThan(maxUtilizationPercent, 1);
+              ArgumentOutOfRangeException.ThrowIfGreaterThan(maxUtilizationPercent, 100);
+              return CeilDiv(checked(peakRps * 100), checked(rpsPerServer * maxUtilizationPercent)) + 1;
+          }
+
+          /// <summary>Little's law: requests in flight = throughput × latency.</summary>
+          public static long InFlight(long rps, TimeSpan latency)
+          {
+              ArgumentOutOfRangeException.ThrowIfNegative(rps);
+              ArgumentOutOfRangeException.ThrowIfLessThan(latency, TimeSpan.Zero);
+              return CeilDiv(checked(rps * latency.Ticks), TimeSpan.TicksPerSecond);
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Every function is one formula plus validation. Write the formula first and make the visible tests pass, then add the checks: which inputs make the formula meaningless (a negative count, a factor below 1, a utilization of 0)?
+        - |-
+          Counts round up: a helper `CeilDiv(a, b)` returning `(a + b - 1) / b`. Servers: the usable capacity of one server is `rpsPerServer * util / 100`, so divide `peak * 100` by `rpsPerServer * util`, round up and add 1. Availability: `Serial` multiplies, `Parallel` is `1 - math.Pow(1-each, float64(copies))`, and downtime is `(1 - a) * 365 * 86_400` seconds, rounded.
+        - |-
+          ```go
+          // ServersNeeded keeps every server under the utilization at peak, plus one spare.
+          func ServersNeeded(peakRPS, rpsPerServer, maxUtilizationPercent int64) (int64, error) {
+          	if rpsPerServer < 1 {
+          		return 0, errors.New("a server must handle at least 1 request per second")
+          	}
+          	if maxUtilizationPercent < 1 || maxUtilizationPercent > 100 {
+          		return 0, errors.New("utilization must be between 1 and 100 percent")
+          	}
+          	load, err := product(peakRPS, 100)
+          	if err != nil {
+          		return 0, err
+          	}
+          	usable, err := product(rpsPerServer, maxUtilizationPercent)
+          	if err != nil {
+          		return 0, err
+          	}
+          	return ceilDiv(load, usable) + 1, nil
+          }
+
+          // InFlight is Little's law: requests in flight = throughput × latency, rounded up.
+          func InFlight(rps int64, latency time.Duration) (int64, error) {
+          	total, err := product(rps, int64(latency))
+          	if err != nil {
+          		return 0, err
+          	}
+          	return ceilDiv(total, int64(time.Second)), nil
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -44,7 +181,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: slowest-wins
     title: "The Slowest One Wins"

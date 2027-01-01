@@ -12,41 +12,218 @@ estimated_minutes: 50
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Two independent limits: the size (evict the least recently used) and the age (an entry is gone from `writtenAt + ttl`). Which Java map already keeps its entries in the order they were last accessed, and what do you store next to each value so a read can tell whether it expired?
-    - |-
-      Use `new LinkedHashMap<>(16, 0.75f, true)` of `K` to a `record Entry<V>(V value, Instant expiresAt)`. A private `lookup(key, now)` returns the value or removes an expired entry (counting the expiration); `get` and `getOrLoad` call it and count the hit or miss. In `put`, only for a **new** key in a full cache: remove the expired entries, then, if still full, remove the first key of the iterator (one eviction).
-    - |-
-      ```java
-      public synchronized V getOrLoad(K key, Function<? super K, ? extends V> loader) {
-          Optional<V> cached = lookup(key, clock.instant());
-          if (cached.isPresent()) {
-              hits++;
-              return cached.get();
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Two independent limits: the size (evict the least recently used) and the age (an entry is gone from `writtenAt + ttl`). Which Java map already keeps its entries in the order they were last accessed, and what do you store next to each value so a read can tell whether it expired?
+        - |-
+          Use `new LinkedHashMap<>(16, 0.75f, true)` of `K` to a `record Entry<V>(V value, Instant expiresAt)`. A private `lookup(key, now)` returns the value or removes an expired entry (counting the expiration); `get` and `getOrLoad` call it and count the hit or miss. In `put`, only for a **new** key in a full cache: remove the expired entries, then, if still full, remove the first key of the iterator (one eviction).
+        - |-
+          ```java
+          public synchronized V getOrLoad(K key, Function<? super K, ? extends V> loader) {
+              Optional<V> cached = lookup(key, clock.instant());
+              if (cached.isPresent()) {
+                  hits++;
+                  return cached.get();
+              }
+              misses++;
+              V loaded = loader.apply(key);   // under the lock: concurrent callers wait, then hit
+              put(key, loaded);
+              return loaded;
           }
-          misses++;
-          V loaded = loader.apply(key);   // under the lock: concurrent callers wait, then hit
-          put(key, loaded);
-          return loaded;
-      }
 
-      private Optional<V> lookup(K key, Instant now) {
-          Entry<V> entry = entries.get(key);              // also marks it as recently used
-          if (entry == null) return Optional.empty();
-          if (!now.isBefore(entry.expiresAt())) {
-              entries.remove(key);
-              expirations++;
-              return Optional.empty();
+          private Optional<V> lookup(K key, Instant now) {
+              Entry<V> entry = entries.get(key);              // also marks it as recently used
+              if (entry == null) return Optional.empty();
+              if (!now.isBefore(entry.expiresAt())) {
+                  entries.remove(key);
+                  expirations++;
+                  return Optional.empty();
+              }
+              return Optional.of(entry.value());
           }
-          return Optional.of(entry.value());
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Two independent limits: the size (evict the least recently used) and the age (an entry is gone from the moment it was written plus its TTL). Which structure keeps entries in the order they were last used and lets you move one to the end cheaply? What do you store next to each value so a read can tell whether it expired?
+        - |-
+          Keep an `OrderedDict[K, tuple[V, datetime]]`. A private `lookup` finds the entry, removes it when it expired (counting the expiration) or marks it as just used; both reads call it and count the hit or the miss. In a write, only for a **new** key in a full cache: remove the expired entries, then, if it is still full, remove the first one (one eviction).
+        - |-
+          ```python
+          def get_or_load(self, key: K, loader: Callable[[K], V]) -> V:
+              """The cached value, or the loader's result (loaded once, then cached)."""
+              with self._lock:  # held while loading: concurrent callers wait, then hit
+                  entry = self._lookup(key)
+                  if entry is not None:
+                      self._hits += 1
+                      return entry[0]
+                  self._misses += 1
+                  value = loader(key)
+                  self.put(key, value)
+                  return value
+
+          def _lookup(self, key: K) -> tuple[V, datetime] | None:
+              entry = self._entries.get(key)
+              if entry is not None and self._now() >= entry[1]:
+                  del self._entries[key]
+                  self._expirations += 1
+                  return None
+              if entry is not None:
+                  self._entries.move_to_end(key)
+              return entry
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Two independent limits: the size (evict the least recently used) and the age (an entry is gone from the moment it was written plus its TTL). Which structure keeps entries in the order they were last used and lets you move one to the end cheaply? What do you store next to each value so a read can tell whether it expired?
+        - |-
+          Keep a `Map<K, { value: V; expiresAt: number }>`. A private `lookup` finds the entry, removes it when it expired (counting the expiration) or marks it as just used; both reads call it and count the hit or the miss. In a write, only for a **new** key in a full cache: remove the expired entries, then, if it is still full, remove the first one (one eviction).
+        - |-
+          ```ts
+          /** The cached value, or the loader's result (loaded once, then cached). */
+          async getOrLoad(key: K, loader: (key: K) => Promise<V>): Promise<V> {
+            const cached = this.lookup(key) ?? this.loading.get(key);
+            if (cached !== undefined) {
+              this.hits++;
+              return cached;
+            }
+            this.misses++;
+            const load = loader(key);
+            this.loading.set(key, load); // before any await: later callers join this load
+            try {
+              const value = await load;
+              this.put(key, value);
+              return value;
+            } finally {
+              this.loading.delete(key);
+            }
+          }
+
+          private lookup(key: K): V | undefined {
+            const entry = this.entries.get(key);
+            if (entry === undefined) {
+              return undefined;
+            }
+            this.entries.delete(key);
+            if (this.now() >= entry.expiresAt) {
+              this.expirations++;
+              return undefined;
+            }
+            this.entries.set(key, entry); // now the most recently used
+            return entry.value;
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Two independent limits: the size (evict the least recently used) and the age (an entry is gone from the moment it was written plus its TTL). Which structure keeps entries in the order they were last used and lets you move one to the end cheaply? What do you store next to each value so a read can tell whether it expired?
+        - |-
+          Keep a `LinkedList<Entry>` and a `Dictionary<TKey, LinkedListNode<Entry>>`. A private `lookup` finds the entry, removes it when it expired (counting the expiration) or marks it as just used; both reads call it and count the hit or the miss. In a write, only for a **new** key in a full cache: remove the expired entries, then, if it is still full, remove the first one (one eviction).
+        - |-
+          ```csharp
+          /// <summary>The cached value, or the loader's result (loaded once, then cached).</summary>
+          public TValue GetOrLoad(TKey key, Func<TKey, TValue> loader)
+          {
+              lock (gate) // held while loading: concurrent callers wait, then hit
+              {
+                  if (TryGet(key, out var cached))
+                  {
+                      return cached;
+                  }
+                  var loaded = loader(key);
+                  Put(key, loaded);
+                  return loaded;
+              }
+          }
+
+          private bool Lookup(TKey key, [MaybeNullWhen(false)] out TValue value)
+          {
+              value = default;
+              if (!nodes.TryGetValue(key, out var node))
+              {
+                  return false;
+              }
+              if (clock.GetUtcNow() >= node.Value.ExpiresAt)
+              {
+                  Remove(node);
+                  stats = stats with { Expirations = stats.Expirations + 1 };
+                  return false;
+              }
+              order.Remove(node);
+              order.AddLast(node); // now the most recently used
+              value = node.Value.Value;
+              return true;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Two independent limits: the size (evict the least recently used) and the age (an entry is gone from the moment it was written plus its TTL). Which structure keeps entries in the order they were last used and lets you move one to the end cheaply? What do you store next to each value so a read can tell whether it expired?
+        - |-
+          Keep a `*list.List` of entries and a `map[K]*list.Element`. A private `lookup` finds the entry, removes it when it expired (counting the expiration) or marks it as just used; both reads call it and count the hit or the miss. In a write, only for a **new** key in a full cache: remove the expired entries, then, if it is still full, remove the first one (one eviction).
+        - |-
+          ```go
+          // GetOrLoad returns the cached value, or the loader's result (loaded once, then cached).
+          func (c *Cache[K, V]) GetOrLoad(key K, loader func(K) (V, error)) (V, error) {
+          	c.mu.Lock() // held while loading: concurrent callers wait, then hit
+          	defer c.mu.Unlock()
+          	if value, found := c.get(key); found {
+          		return value, nil
+          	}
+          	value, err := loader(key)
+          	if err != nil {
+          		var zero V
+          		return zero, err
+          	}
+          	c.put(key, value, c.defaultTTL)
+          	return value, nil
+          }
+
+          func (c *Cache[K, V]) get(key K) (V, bool) {
+          	element, found := c.elements[key]
+          	if found && !c.now().Before(element.Value.(entry[K, V]).expiresAt) {
+          		c.remove(element)
+          		c.stats.Expirations++
+          		found = false
+          	}
+          	if !found {
+          		c.stats.Misses++
+          		var zero V
+          		return zero, false
+          	}
+          	c.stats.Hits++
+          	c.order.MoveToBack(element)
+          	return element.Value.(entry[K, V]).value, true
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -55,7 +232,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: write-behind
     title: "Write Behind"

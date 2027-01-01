@@ -15,34 +15,159 @@ covers_skills: [datastructures-and-algorithms.greedy, datastructures-and-algorit
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 240 }
-  hints:
-    - |-
-      Four steps, each with one idea. Lengths: the greedy merge needs the two lightest trees again and again, so which structure hands you the minimum cheaply, and what must its comparator include so that ties always go the same way? Codes: once the symbols are sorted by length and value, each code is the previous one plus one, shifted when the length grows. Encoding and decoding: a code is a number and a length, never a string.
-    - |-
-      `codeLengths`: give every tree an `int` id with arrays `weight`, `smallest` and `parent`, keep ids in a `PriorityQueue` ordered by weight then smallest, merge until one is left, then walk `parent` from each leaf to count its depth (no recursion needed). `canonicalCodes`: sort the used values by `(length, value)` and check that the code never reaches `1L << length`. `encode`: a `long` buffer of pending bits; append each code, then flush bytes from its top while 8 or more bits are pending. `decode`: for each length, the first code and the number of codes; read bits into `current` until `current - first[length]` lands in `[0, count[length])`.
-    - |-
-      ```java
-      // canonical decoding tables
-      long code = 0;
-      int index = 0;
-      for (int length = 1; length <= maxLength; length++) {
-          code <<= 1;
-          first[length] = code;       // the first code of this length
-          offset[length] = index;     // where its symbols start in the sorted list
-          code += count[length];
-          index += count[length];
-      }
-      // ... then, for each bit:
-      current = (current << 1) | bit;
-      length++;
-      long delta = current - first[length];
-      if (delta >= 0 && delta < count[length]) { emit(symbols[offset[length] + (int) delta]); current = 0; length = 0; }
-      ```
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 240 }
+      hints:
+        - |-
+          Four steps, each with one idea. Lengths: the greedy merge needs the two lightest trees again and again, so which structure hands you the minimum cheaply, and what must its comparator include so that ties always go the same way? Codes: once the symbols are sorted by length and value, each code is the previous one plus one, shifted when the length grows. Encoding and decoding: a code is a number and a length, never a string.
+        - |-
+          `codeLengths`: give every tree an `int` id with arrays `weight`, `smallest` and `parent`, keep ids in a `PriorityQueue` ordered by weight then smallest, merge until one is left, then walk `parent` from each leaf to count its depth (no recursion needed). `canonicalCodes`: sort the used values by `(length, value)` and check that the code never reaches `1L << length`. `encode`: a `long` buffer of pending bits; append each code, then flush bytes from its top while 8 or more bits are pending. `decode`: for each length, the first code and the number of codes; read bits into `current` until `current - first[length]` lands in `[0, count[length])`.
+        - |-
+          ```java
+          // canonical decoding tables
+          long code = 0;
+          int index = 0;
+          for (int length = 1; length <= maxLength; length++) {
+              code <<= 1;
+              first[length] = code;       // the first code of this length
+              offset[length] = index;     // where its symbols start in the sorted list
+              code += count[length];
+              index += count[length];
+          }
+          // ... then, for each bit:
+          current = (current << 1) | bit;
+          length++;
+          long delta = current - first[length];
+          if (delta >= 0 && delta < count[length]) { emit(symbols[offset[length] + (int) delta]); current = 0; length = 0; }
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Four steps, each with one idea. Lengths: the greedy merge needs the two lightest trees again and again, so which structure hands you the minimum cheaply, and what must its order include so that ties always go the same way? Codes: once the symbols are sorted by length and value, each code is the previous one plus one, shifted when the length grows. Encoding and decoding: a code is a number and a length, never a string.
+        - |-
+          `code_lengths`: keep the trees in a `heapq` ordered by weight and then by smallest byte value, and merge until one is left. A tree can be the list of the byte values it holds, whose depths grow by one with every merge, so no walk is needed. `canonical_codes`: sort the used values by length, then value, and check that a code never reaches 2 to the power of its length. `encode`: keep the bits that do not fill a byte yet in a number; append each code to it, then move whole bytes from its top to the output while 8 or more bits are pending. `decode`: for each length, the first code and the symbols of that length; read bits into `code` until `code - first` is an index into those symbols.
+        - |-
+          ```python
+          # per length: the first canonical code, and the symbols of this length in order
+          first, symbols = [0], [[]]
+          for length in range(1, max(archive.lengths) + 1):
+              first.append((first[-1] + len(symbols[-1])) * 2)
+              symbols.append([s for s, other in enumerate(archive.lengths) if other == length])
+          # ... then, for each bit:
+
+                  code = code << 1 | byte >> shift & 1
+                  index = code - first[length]
+                  if index < len(symbols[length]):
+                      data.append(symbols[length][index])
+                      code = length = 0
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Four steps, each with one idea. Lengths: the greedy merge needs the two lightest trees again and again, so which structure hands you the minimum cheaply, and what must its order include so that ties always go the same way? Codes: once the symbols are sorted by length and value, each code is the previous one plus one, shifted when the length grows. Encoding and decoding: a code is a number and a length, never a string.
+        - |-
+          `codeLengths`: keep the trees in the given `MinHeap` ordered by weight and then by smallest byte value, and merge until one is left. A tree can be the list of the byte values it holds, whose depths grow by one with every merge, so no walk is needed. `canonicalCodes`: sort the used values by length, then value, and check that a code never reaches 2 to the power of its length. `encode`: keep the bits that do not fill a byte yet in a number; append each code to it, then move whole bytes from its top to the output while 8 or more bits are pending. `decode`: for each length, the first code and the symbols of that length; read bits into `code` until `code - first` is an index into those symbols.
+        - |-
+          ```ts
+          // per length: the first canonical code, how many there are, and where their symbols start
+          const sorted = Uint8Array.from(sortedSymbols(lengths), ({ symbol }) => symbol);
+          const first = [0];
+          const counts = [0];
+          const offsets = [0];
+          for (let length = 1; length <= Math.max(...lengths); length++) {
+            first.push((first[length - 1]! + counts[length - 1]!) * 2);
+            offsets.push(offsets[length - 1]! + counts[length - 1]!);
+            counts.push(lengths.filter((other) => other === length).length);
+          }
+          // ... then, for each bit:
+
+            code = code * 2 + ((bits[i >>> 3]! >>> (7 - (i & 7))) & 1);
+            const index = code - first[length]!;
+            if (index < counts[length]!) {
+              data[size++] = sorted[offsets[length]! + index]!;
+              code = length = 0;
+            }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Four steps, each with one idea. Lengths: the greedy merge needs the two lightest trees again and again, so which structure hands you the minimum cheaply, and what must its order include so that ties always go the same way? Codes: once the symbols are sorted by length and value, each code is the previous one plus one, shifted when the length grows. Encoding and decoding: a code is a number and a length, never a string.
+        - |-
+          `codeLengths`: keep the trees in a `PriorityQueue` ordered by weight and then by smallest byte value, and merge until one is left. A tree can be the list of the byte values it holds, whose depths grow by one with every merge, so no walk is needed. `canonicalCodes`: sort the used values by length, then value, and check that a code never reaches 2 to the power of its length. `encode`: keep the bits that do not fill a byte yet in a number; append each code to it, then move whole bytes from its top to the output while 8 or more bits are pending. `decode`: for each length, the first code and the symbols of that length; read bits into `code` until `code - first` is an index into those symbols.
+        - |-
+          ```csharp
+          // per length: the first canonical code, and the symbols of this length in order
+          var symbols = Enumerable.Range(0, archive.Lengths.Max() + 1)
+              .Select(length => SortedSymbols(archive.Lengths).Where(s => archive.Lengths[s] == length).ToArray())
+              .ToArray();
+          var first = new long[symbols.Length];
+          for (var i = 1; i < first.Length; i++)
+          {
+              first[i] = (first[i - 1] + symbols[i - 1].Length) * 2;
+          }
+          // ... then, for each bit:
+
+              code = (code << 1) | (long)((bits[(int)(i >> 3)] >> (int)(7 - (i & 7))) & 1);
+              var index = code - first[length];
+              if (index < symbols[length].Length)
+              {
+                  data.Add((byte)symbols[length][index]);
+                  (code, length) = (0, 0);
+              }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Four steps, each with one idea. Lengths: the greedy merge needs the two lightest trees again and again, so which structure hands you the minimum cheaply, and what must its order include so that ties always go the same way? Codes: once the symbols are sorted by length and value, each code is the previous one plus one, shifted when the length grows. Encoding and decoding: a code is a number and a length, never a string.
+        - |-
+          `codeLengths`: keep the trees in a `container/heap` ordered by weight and then by smallest byte value, and merge until one is left. A tree can be the list of the byte values it holds, whose depths grow by one with every merge, so no walk is needed. `canonicalCodes`: sort the used values by length, then value, and check that a code never reaches 2 to the power of its length. `encode`: keep the bits that do not fill a byte yet in a number; append each code to it, then move whole bytes from its top to the output while 8 or more bits are pending. `decode`: for each length, the first code and the symbols of that length; read bits into `code` until `code - first` is an index into those symbols.
+        - |-
+          ```go
+          // per length: the first canonical code, and the symbols of this length in order
+          longest := slices.Max(archive.Lengths[:])
+          first := make([]uint64, longest+1)
+          symbols := make([][]byte, longest+1)
+          for _, symbol := range sortedSymbols(archive.Lengths) {
+          	length := archive.Lengths[symbol]
+          	symbols[length] = append(symbols[length], byte(symbol))
+          }
+          for i := 1; i <= longest; i++ {
+          	first[i] = (first[i-1] + uint64(len(symbols[i-1]))) * 2
+          }
+          // ... then, for each bit:
+
+          	code = code<<1 | uint64(archive.Bits[i/8]>>(7-i%8)&1)
+          	if index := code - first[length]; index < uint64(len(symbols[length])) {
+          		data = append(data, symbols[length][index])
+          		code, length = 0, 0
+          	}
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -51,7 +176,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: short-numbers
     title: "Short Numbers"

@@ -13,31 +13,175 @@ estimated_minutes: 75
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      For every binary search, write down the invariant before the loop: "the answer is in [lo, hi]". Each step must keep it true and shrink the range. For `minShipCapacity`, what is the smallest capacity that can possibly work, the largest one you would ever need, and how do you check one capacity in O(n)?
-    - |-
-      `lowerBound`: `lo = 0, hi = length`; if `a[mid] < target` the answer is after mid (`lo = mid + 1`), else it is mid or before (`hi = mid`). Use `(lo + hi) >>> 1` so the sum cannot overflow. `searchRotated`: if `a[lo] <= a[mid]` the left half is sorted, so check whether the target lies in it. `kthSmallest`: a random pivot and a three-way (Dutch national flag) partition into `< = >`, then keep only the part that contains index `k - 1`. `countInversions`: merge sort on a copy, adding `mid - i` whenever the right element is taken first.
-    - |-
-      ```java
-      private static void backtrack(int[] sorted, int start, int left,
-                                    List<Integer> chosen, List<List<Integer>> out) {
-          if (left == 0) {
-              out.add(List.copyOf(chosen));
-              return;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          For every binary search, write down the invariant before the loop: "the answer is in [lo, hi]". Each step must keep it true and shrink the range. For `minShipCapacity`, what is the smallest capacity that can possibly work, the largest one you would ever need, and how do you check one capacity in O(n)?
+        - |-
+          `lowerBound`: `lo = 0, hi = length`; if `a[mid] < target` the answer is after mid (`lo = mid + 1`), else it is mid or before (`hi = mid`). Use `(lo + hi) >>> 1` so the sum cannot overflow. `searchRotated`: if `a[lo] <= a[mid]` the left half is sorted, so check whether the target lies in it. `kthSmallest`: a random pivot and a three-way (Dutch national flag) partition into `< = >`, then keep only the part that contains index `k - 1`. `countInversions`: merge sort on a copy, adding `mid - i` whenever the right element is taken first.
+        - |-
+          ```java
+          private static void backtrack(int[] sorted, int start, int left,
+                                        List<Integer> chosen, List<List<Integer>> out) {
+              if (left == 0) {
+                  out.add(List.copyOf(chosen));
+                  return;
+              }
+              for (int i = start; i < sorted.length && sorted[i] <= left; i++) {
+                  chosen.add(sorted[i]);
+                  backtrack(sorted, i, left - sorted[i], chosen, out); // i, not i + 1: reuse allowed
+                  chosen.removeLast();                               // undo the choice
+              }
           }
-          for (int i = start; i < sorted.length && sorted[i] <= left; i++) {
-              chosen.add(sorted[i]);
-              backtrack(sorted, i, left - sorted[i], chosen, out); // i, not i + 1: reuse allowed
-              chosen.removeLast();                               // undo the choice
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          For every binary search, write down the invariant before the loop: "the answer is in [lo, hi]". Each step must keep it true and shrink the range. For the ship, what is the smallest capacity that can possibly work, the largest one you would ever need, and how do you check one capacity in O(n)?
+        - |-
+          Lower bound: start with `lo = 0` and `hi` at the length; if the middle value is below the target the answer is after it (`lo = mid + 1`), else it is there or before (`hi = mid`). Rotated: if `rotated[lo] <= rotated[mid]` the left half is sorted, so check whether the target lies in it. K-th smallest: with a random pivot, split into `< = >`, then keep only the part that contains the k-th value. Inversions: merge sort on a copy, adding `mid - i` (the elements still waiting on the left) whenever the right element is taken first.
+        - |-
+          ```python
+          def combination_sum(candidates: Sequence[int], target: int) -> list[list[int]]:
+              """Every combination of candidates, with repetition, that sums to the target."""
+              ordered = sorted(candidates)
+              found: list[list[int]] = []
+              chosen: list[int] = []
+
+              def backtrack(start: int, left: int) -> None:
+                  if left == 0:
+                      found.append(chosen.copy())
+                      return
+                  for i in range(start, len(ordered)):
+                      if ordered[i] > left:
+                          break
+                      chosen.append(ordered[i])
+                      backtrack(i, left - ordered[i])  # i, not i + 1: a value can be used again
+                      chosen.pop()  # undo the choice
+
+              backtrack(0, target)
+              return found
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          For every binary search, write down the invariant before the loop: "the answer is in [lo, hi]". Each step must keep it true and shrink the range. For the ship, what is the smallest capacity that can possibly work, the largest one you would ever need, and how do you check one capacity in O(n)?
+        - |-
+          Lower bound: start with `lo = 0` and `hi` at the length; if the middle value is below the target the answer is after it (`lo = mid + 1`), else it is there or before (`hi = mid`). Rotated: if `rotated[lo] <= rotated[mid]` the left half is sorted, so check whether the target lies in it. K-th smallest: with a random pivot, split into `< = >`, then keep only the part that contains the k-th value. Inversions: merge sort on a copy, adding `mid - i` (the elements still waiting on the left) whenever the right element is taken first. Compute a middle with `Math.floor((lo + hi) / 2)`: bit operators such as `>>>` cut large sums to 32 bits.
+        - |-
+          ```ts
+          /** Every combination of candidates, with repetition, that sums to the target. */
+          export function combinationSum(candidates: readonly number[], target: number): number[][] {
+            const sorted = candidates.toSorted((a, b) => a - b);
+            const found: number[][] = [];
+            const chosen: number[] = [];
+
+            function backtrack(start: number, left: number): void {
+              if (left === 0) {
+                found.push([...chosen]);
+                return;
+              }
+              for (let i = start; i < sorted.length && sorted[i]! <= left; i++) {
+                chosen.push(sorted[i]!);
+                backtrack(i, left - sorted[i]!); // i, not i + 1: a value can be used again
+                chosen.pop(); // undo the choice
+              }
+            }
+
+            backtrack(0, target);
+            return found;
           }
-      }
-      ```
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          For every binary search, write down the invariant before the loop: "the answer is in [lo, hi]". Each step must keep it true and shrink the range. For the ship, what is the smallest capacity that can possibly work, the largest one you would ever need, and how do you check one capacity in O(n)?
+        - |-
+          Lower bound: start with `lo = 0` and `hi` at the length; if the middle value is below the target the answer is after it (`lo = mid + 1`), else it is there or before (`hi = mid`). Rotated: if `rotated[lo] <= rotated[mid]` the left half is sorted, so check whether the target lies in it. K-th smallest: with a random pivot, split into `< = >`, then keep only the part that contains the k-th value. Inversions: merge sort on a copy, adding `mid - i` (the elements still waiting on the left) whenever the right element is taken first. Add up the weights in a `long`.
+        - |-
+          ```csharp
+          /// <summary>Every combination of candidates, with repetition, that sums to the target.</summary>
+          public static List<int[]> CombinationSum(int[] candidates, int target)
+          {
+              int[] sorted = [.. candidates.Order()];
+              var found = new List<int[]>();
+              var chosen = new List<int>();
+              Backtrack(0, target);
+              return found;
+
+              void Backtrack(int start, int left)
+              {
+                  if (left == 0)
+                  {
+                      found.Add([.. chosen]);
+                      return;
+                  }
+                  for (var i = start; i < sorted.Length && sorted[i] <= left; i++)
+                  {
+                      chosen.Add(sorted[i]);
+                      Backtrack(i, left - sorted[i]); // i, not i + 1: a value can be used again
+                      chosen.RemoveAt(chosen.Count - 1); // undo the choice
+                  }
+              }
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          For every binary search, write down the invariant before the loop: "the answer is in [lo, hi]". Each step must keep it true and shrink the range. For the ship, what is the smallest capacity that can possibly work, the largest one you would ever need, and how do you check one capacity in O(n)?
+        - |-
+          Lower bound: start with `lo = 0` and `hi` at the length; if the middle value is below the target the answer is after it (`lo = mid + 1`), else it is there or before (`hi = mid`). Rotated: if `rotated[lo] <= rotated[mid]` the left half is sorted, so check whether the target lies in it. K-th smallest: with a random pivot, split into `< = >`, then keep only the part that contains the k-th value. Inversions: merge sort on a copy, adding `mid - i` (the elements still waiting on the left) whenever the right element is taken first.
+        - |-
+          ```go
+          // CombinationSum returns every combination of candidates, with repetition, that sums to the
+          // target.
+          func CombinationSum(candidates []int, target int) [][]int {
+          	sorted := slices.Sorted(slices.Values(candidates))
+          	var found [][]int
+          	var chosen []int
+          	var backtrack func(start, left int)
+          	backtrack = func(start, left int) {
+          		if left == 0 {
+          			found = append(found, slices.Clone(chosen)) // chosen will change: keep a copy
+          			return
+          		}
+          		for i := start; i < len(sorted) && sorted[i] <= left; i++ {
+          			chosen = append(chosen, sorted[i])
+          			backtrack(i, left-sorted[i])      // i, not i + 1: a value can be used again
+          			chosen = chosen[:len(chosen)-1] // undo the choice
+          		}
+          	}
+          	backtrack(0, target)
+          	return found
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -46,7 +190,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: first-bad-build
     title: "The First Bad Build"

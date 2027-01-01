@@ -33,8 +33,9 @@ of your choice.
   your own git repository.
 - **Rosetta bridges.** Every lesson explains its ideas from a language you already know: Java,
   Python, JavaScript/TypeScript, C# or Go. In subjects that are not about one language (Design
-  Patterns for now) the katas come in those five languages too: the dojo opens the one of your
-  bridge language, `L` switches it, and solving any of them completes the kata once ([D079](docs/adr/D079-katas-in-several-languages.md)).
+  Patterns, System Design, Data Structures & Algorithms and Software Architecture so far) the
+  katas come in those five languages too: the dojo opens the one of your bridge language, `L`
+  switches it, and solving any of them completes the kata once ([D079](docs/adr/D079-katas-in-several-languages.md)).
 - **Placement test.** If you already know part of a track, a short adaptive test lets you skip
   ahead. A Belt Exam then confirms the skip.
 - **Mentoring without AI.** Kata hints that cost a little XP, practice katas on the same skills

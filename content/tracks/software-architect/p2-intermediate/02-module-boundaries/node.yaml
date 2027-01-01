@@ -12,33 +12,185 @@ estimated_minutes: 55
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      For each use `from -> to`, work out the module of each side: the package segment right after `root`, if it is one of `modules`. Two different modules are fine only when `to` is in `root.<its module>.api`. The same module is fine, except an `api` class using its own `internal`.
-    - |-
-      The three shortcuts: `OrderService` reads `ProductTable` rows instead of asking `Catalog`; it also creates a `shipping.internal.ShippingService` and lets shipping read `orders.internal.OrderStore` for the weight; and `ProductView.of(ProductRow)` puts an internal type in catalog's api. Give `Shipping` a `ship(orderId, weightGrams)` method, make `OrderService(Catalog, Shipping)`, and move the row mapping into `CatalogService`.
-    - |-
-      ```java
-      private static String moduleOf(String className, String root, Set<String> modules) {
-          if (!className.startsWith(root + ".")) {
-              return null;
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          For each use `from -> to`, work out the module of each side: the package segment right after `root`, if it is one of `modules`. Two different modules are fine only when `to` is in `root.<its module>.api`. The same module is fine, except an `api` class using its own `internal`.
+        - |-
+          The three shortcuts: `OrderService` reads `ProductTable` rows instead of asking `Catalog`; it also creates a `shipping.internal.ShippingService` and lets shipping read `orders.internal.OrderStore` for the weight; and `ProductView.of(ProductRow)` puts an internal type in catalog's api. Give `Shipping` a `ship(orderId, weightGrams)` method, make `OrderService(Catalog, Shipping)`, and move the row mapping into `CatalogService`.
+        - |-
+          ```java
+          private static String moduleOf(String className, String root, Set<String> modules) {
+              if (!className.startsWith(root + ".")) {
+                  return null;
+              }
+              String rest = className.substring(root.length() + 1);
+              int dot = rest.indexOf('.');
+              String first = dot < 0 ? null : rest.substring(0, dot);
+              return first != null && modules.contains(first) ? first : null;
           }
-          String rest = className.substring(root.length() + 1);
-          int dot = rest.indexOf('.');
-          String first = dot < 0 ? null : rest.substring(0, dot);
-          return first != null && modules.contains(first) ? first : null;
-      }
-      // then, for each use: forbidden when
-      //   fromModule != null && toModule != null &&
-      //   (!fromModule.equals(toModule) && !isIn(to, root + "." + toModule + ".api")
-      //    || fromModule.equals(toModule) && isIn(from, root + "." + fromModule + ".api")
-      //                                   && isIn(to, root + "." + fromModule + ".internal"))
-      ```
+          // then, for each use: forbidden when
+          //   fromModule != null && toModule != null &&
+          //   (!fromModule.equals(toModule) && !isIn(to, root + "." + toModule + ".api")
+          //    || fromModule.equals(toModule) && isIn(from, root + "." + fromModule + ".api")
+          //                                   && isIn(to, root + "." + fromModule + ".internal"))
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          For each use `from -> to`, work out the module of each side: the name segment right after `root`, if it is one of `modules`. Two different modules are fine only when `to` is in its module's `api`. The same module is fine, except the `api` using its own `internal`.
+        - |-
+          The three shortcuts: placing an order reads the catalogue's rows instead of asking its api; it also ships through the private shipping service, which reads the order's weight from a private store of orders; and the product view has a factory that takes a private row, so an internal type is part of the catalogue's api. Give the shipping api a `ship` operation that receives the weight, make the order service depend on the two apis, and move the row mapping into the catalogue's service.
+        - |-
+          ```python
+          def violations(graph: Mapping[str, set[str]], root: str, modules: Iterable[str]) -> list[str]:
+              """Every use that crosses a module boundary other than through an api, sorted."""
+              homes = [f"{root}.{name}" for name in modules]
+
+              def home_of(name: str) -> str | None:
+                  return next((home for home in homes if _is_in(name, home)), None)
+
+              def is_forbidden(module: str, used: str) -> bool:
+                  ours, theirs = home_of(module), home_of(used)
+                  if ours is None or theirs is None:
+                      return False
+                  if ours != theirs:
+                      return not _is_in(used, f"{theirs}.api")
+                  return _is_in(module, f"{ours}.api") and _is_in(used, f"{ours}.internal")
+
+              return sorted(
+                  f"{module} -> {used}"
+                  for module, uses in graph.items()
+                  for used in uses
+                  if is_forbidden(module, used)
+              )
+
+
+          def _is_in(module: str, package: str) -> bool:
+              return module == package or module.startswith(package + ".")
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          For each use `from -> to`, work out the module of each side: the name segment right after `root`, if it is one of `modules`. Two different modules are fine only when `to` is in its module's `api` folder. The same module is fine, except the `api` using its own `internal`.
+        - |-
+          The three shortcuts: placing an order reads the catalogue's rows instead of asking its api; it also ships through the private shipping service, which reads the order's weight from a private store of orders; and the product view has a factory that takes a private row, so an internal type is part of the catalogue's api. Give the shipping api a `ship` operation that receives the weight, make the order service depend on the two apis, and move the row mapping into the catalogue's service.
+        - |-
+          ```ts
+          /** Every use that crosses a module boundary other than through an api, sorted. */
+          export function violations(graph: ImportGraph, root: string, modules: readonly string[]): string[] {
+            const homes = modules.map((name) => `${root}/${name}/`);
+            const homeOf = (file: string): string | undefined => homes.find((home) => file.startsWith(home));
+            const isForbidden = (file: string, used: string): boolean => {
+              const ours = homeOf(file);
+              const theirs = homeOf(used);
+              if (ours === undefined || theirs === undefined) return false;
+              if (ours !== theirs) return !used.startsWith(`${theirs}api/`);
+              return file.startsWith(`${ours}api/`) && used.startsWith(`${ours}internal/`);
+            };
+            return [...graph]
+              .flatMap(([file, uses]) => [...uses].filter((used) => isForbidden(file, used)).map((used) => `${file} -> ${used}`))
+              .sort();
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          For each use `from -> to`, work out the module of each side: the name segment right after `root`, if it is one of `modules`. Two different modules are fine only when `to` is in its module's `Api` namespace. The same module is fine, except the `Api` using its own `Internal`.
+        - |-
+          The three shortcuts: placing an order reads the catalogue's rows instead of asking its api; it also ships through the private shipping service, which reads the order's weight from a private store of orders; and the product view has a factory that takes a private row, so an internal type is part of the catalogue's api. Give the shipping api a `Ship` operation that receives the weight, make the order service depend on the two apis, and move the row mapping into the catalogue's service.
+        - |-
+          ```csharp
+          /// <summary>Every use that crosses a module boundary other than through an api, in ordinal order.</summary>
+          public static IReadOnlyList<string> Violations(
+              IReadOnlyDictionary<string, IReadOnlySet<string>> graph, string root, params IReadOnlyCollection<string> modules)
+          {
+              string? HomeOf(string type) => modules.Select(name => $"{root}.{name}.").FirstOrDefault(home => IsIn(type, home));
+
+              bool IsForbidden(string type, string used) => (HomeOf(type), HomeOf(used)) switch
+              {
+                  (null, _) or (_, null) => false,
+                  var (ours, theirs) when ours != theirs => !IsIn(used, theirs + "Api."),
+                  var (ours, _) => IsIn(type, ours + "Api.") && IsIn(used, ours + "Internal."),
+              };
+
+              var found =
+                  from entry in graph
+                  from used in entry.Value
+                  where IsForbidden(entry.Key, used)
+                  select $"{entry.Key} -> {used}";
+              return [.. found.Order(StringComparer.Ordinal)];
+          }
+
+          private static bool IsIn(string type, string prefix) => type.StartsWith(prefix, StringComparison.Ordinal);
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          For each use `from -> to`, work out the module of each side: the name segment right after `root`, if it is one of `modules`. Two different modules are fine only when `to` is its module's own package. The same module is fine, except the module's own package using one below it.
+        - |-
+          The three shortcuts: placing an order reads the catalogue's rows instead of asking its api; it also ships through the private shipping service, which reads the order's weight from a private store of orders; and the product view has a factory that takes a private row, so an internal type is part of the catalogue's api. Give the shipping api a `Ship` operation that receives the weight, make the order service depend on the two apis, and move the row mapping into the catalogue's service.
+        - |-
+          ```go
+          // ModuleViolations lists every import that crosses a module boundary other than through the
+          // module's own package, sorted.
+          func ModuleViolations(graph Graph, root string, modules ...string) []string {
+          	moduleOf := func(pkg string) string {
+          		rest, _ := strings.CutPrefix(pkg, root+"/")
+          		first, _, _ := strings.Cut(rest, "/")
+          		if rest == pkg || !slices.Contains(modules, first) {
+          			return ""
+          		}
+          		return root + "/" + first
+          	}
+          	var found []string
+          	for pkg, uses := range graph {
+          		ours := moduleOf(pkg)
+          		for _, used := range uses {
+          			theirs := moduleOf(used)
+          			if ours == "" || theirs == "" || used == theirs {
+          				continue
+          			}
+          			if ours != theirs || pkg == ours {
+          				found = append(found, pkg+" -> "+used)
+          			}
+          		}
+          	}
+          	slices.Sort(found)
+          	return slices.Compact(found)
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -47,7 +199,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: whose-table
     title: "Whose Table Is It?"

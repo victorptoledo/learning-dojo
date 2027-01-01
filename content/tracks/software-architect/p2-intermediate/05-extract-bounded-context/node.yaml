@@ -12,29 +12,135 @@ estimated_minutes: 55
 xp: 250
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-java, timeout_secs: 180 }
-  hints:
-    - |-
-      Sort the fields of `catalog.Product` by who reads and writes them. Price, name and discontinued belong to **sales**; weight, bin and stock on hand belong to the **warehouse**; the description is read by nobody (leave it behind). The sku is the one thing both share, as an identity, not as an object.
-    - |-
-      Sales: `record Product(String sku, String name, long priceCents, boolean discontinued)` and a `Products` store. Warehouse: `record StockItem(String sku, int weightGrams, String bin, int onHand)` and a `StockItems` store. The warehouse publishes `warehouse.api.Stock { boolean reserve(String sku, int quantity); }` and `WarehouseService` implements it; `SalesService(Products, Stock)` calls it instead of touching stock itself. `App.create` copies each legacy `catalog.Product` into both stores.
-    - |-
-      ```java
-      public static Shop create(List<dojo.shop.catalog.Product> legacy) {
-          Products products = new Products();
-          StockItems items = new StockItems();
-          for (dojo.shop.catalog.Product old : legacy) {
-              products.save(new Product(old.sku(), old.name(), old.priceCents(), old.discontinued()));
-              items.save(new StockItem(old.sku(), old.weightGrams(), old.binLocation(), old.stockOnHand()));
+  primary: java
+  variants:
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Sort the fields of `catalog.Product` by who reads and writes them. Price, name and discontinued belong to **sales**; weight, bin and stock on hand belong to the **warehouse**; the description is read by nobody (leave it behind). The sku is the one thing both share, as an identity, not as an object.
+        - |-
+          Sales: `record Product(String sku, String name, long priceCents, boolean discontinued)` and a `Products` store. Warehouse: `record StockItem(String sku, int weightGrams, String bin, int onHand)` and a `StockItems` store. The warehouse publishes `warehouse.api.Stock { boolean reserve(String sku, int quantity); }` and `WarehouseService` implements it; `SalesService(Products, Stock)` calls it instead of touching stock itself. `App.create` copies each legacy `catalog.Product` into both stores.
+        - |-
+          ```java
+          public static Shop create(List<dojo.shop.catalog.Product> legacy) {
+              Products products = new Products();
+              StockItems items = new StockItems();
+              for (dojo.shop.catalog.Product old : legacy) {
+                  products.save(new Product(old.sku(), old.name(), old.priceCents(), old.discontinued()));
+                  items.save(new StockItem(old.sku(), old.weightGrams(), old.binLocation(), old.stockOnHand()));
+              }
+              WarehouseService warehouse = new WarehouseService(items);
+              return new Shop(new SalesService(products, warehouse), warehouse);
           }
-          WarehouseService warehouse = new WarehouseService(items);
-          return new Shop(new SalesService(products, warehouse), warehouse);
-      }
-      ```
+          ```
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      naive: kata/python/naive
+      runner: { image: dojo-python, timeout_secs: 120 }
+      hints:
+        - |-
+          Sort the fields of the legacy product by who reads and writes them. Price, name and discontinued belong to **sales**; weight, bin and stock on hand belong to the **warehouse**; the description is read by nobody (leave it behind). The sku is the one thing both share, as an identity, not as an object.
+        - |-
+          Give each context its own small model and its own store. Sales stops touching stock: it asks a `Stock` protocol, published in `shop/warehouse/api.py`, to reserve, and the warehouse service provides it. To change an immutable product, save a changed copy (`replace(product, price_cents=...)`). The composition root copies each legacy product into both stores.
+        - |-
+          ```python
+          def create(legacy: Iterable[LegacyProduct]) -> Shop:
+              products, items = Products(), StockItems()
+              for old in legacy:
+                  products.save(Product(old.sku, old.name, old.price_cents, old.discontinued))
+                  items.save(StockItem(old.sku, old.weight_grams, old.bin_location, old.stock_on_hand))
+              warehouse = WarehouseService(items)
+              return Shop(SalesService(products, warehouse), warehouse)
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Sort the fields of the legacy product by who reads and writes them. Price, name and discontinued belong to **sales**; weight, bin and stock on hand belong to the **warehouse**; the description is read by nobody (leave it behind). The sku is the one thing both share, as an identity, not as an object.
+        - |-
+          Give each context its own small model and its own store. Sales stops touching stock: it asks a `Stock` interface, published in `shop/warehouse/api`, to reserve, and the warehouse service provides it. To change an immutable product, save a changed copy (`{ ...product, priceCents }`). The composition root copies each legacy product into both stores.
+        - |-
+          ```ts
+          export function createShop(legacy: readonly LegacyProduct[]): Shop {
+            const products = new Products();
+            const items = new StockItems();
+            for (const { sku, name, priceCents, discontinued, weightGrams, binLocation, stockOnHand } of legacy) {
+              products.save({ sku, name, priceCents, discontinued });
+              items.save({ sku, weightGrams, bin: binLocation, onHand: stockOnHand });
+            }
+            const warehouse = new WarehouseService(items);
+            return { sales: new SalesService(products, warehouse), warehouse };
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Sort the fields of the legacy product by who reads and writes them. Price, name and discontinued belong to **sales**; weight, bin and stock on hand belong to the **warehouse**; the description is read by nobody (leave it behind). The sku is the one thing both share, as an identity, not as an object.
+        - |-
+          Give each context its own small model and its own store. Sales stops touching stock: it asks an `IStock`, published in `Warehouse.Api`, to reserve, and the warehouse service provides it. To change an immutable product, save a changed copy (`product with { PriceCents = ... }`). The composition root copies each legacy product into both stores.
+        - |-
+          ```csharp
+          public static App Create(params IEnumerable<Catalog.Product> legacy)
+          {
+              var products = new Products();
+              var items = new StockItems();
+              foreach (var old in legacy)
+              {
+                  products.Save(new Sales.Product(old.Sku, old.Name, old.PriceCents, old.Discontinued));
+                  items.Save(new StockItem(old.Sku, old.WeightGrams, old.BinLocation, old.StockOnHand));
+              }
+
+              var warehouse = new WarehouseService(items);
+              return new App(new SalesService(products, warehouse), warehouse);
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Sort the fields of the legacy product by who reads and writes them. Price, name and discontinued belong to **sales**; weight, bin and stock on hand belong to the **warehouse**; the description is read by nobody (leave it behind). The sku is the one thing both share, as an identity, not as an object.
+        - |-
+          Give each context its own small model and its own store. Sales stops touching stock: it asks a `Stock` interface that it declares itself to reserve, and the warehouse service provides it. To change an immutable product, save a changed copy (structs are values, so change the copy that `Find` returned and `Save` it). The composition root copies each legacy product into both stores.
+        - |-
+          ```go
+          func New(legacy ...*catalog.Product) *Shop {
+          	products, items := sales.NewProducts(), warehouse.NewStockItems()
+          	for _, old := range legacy {
+          		products.Save(sales.Product{
+          			SKU: old.SKU, Name: old.Name, PriceCents: old.PriceCents, Discontinued: old.Discontinued,
+          		})
+          		items.Save(warehouse.StockItem{
+          			SKU: old.SKU, WeightGrams: old.WeightGrams, Bin: old.BinLocation, OnHand: old.StockOnHand,
+          		})
+          	}
+          	stock := warehouse.NewService(items)
+          	return &Shop{Sales: sales.NewService(products, stock), Warehouse: stock}
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -43,7 +149,23 @@ requirements:
   - kind: docker-image
     name: dojo-java runner image
     image: dojo-java
-    why: The container with JDK 25 and JUnit 6 that runs the grading tests.
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-python runner image
+    image: dojo-python
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: speak-one-language
     title: "Speak One Language"

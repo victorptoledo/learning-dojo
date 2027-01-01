@@ -17,10 +17,12 @@ Concept subjects (Design Patterns, System Design...) had katas in one language, 
 - **Naive version:** each variant has a `naive/` solution that works but ignores the pattern; `verify-katas` checks it fails only structure tests.
 - **C#** runs on `dojo-dotnet` (.NET 10, xUnit v3).
 - **Pilot:** the 12 Design Patterns katas and checkpoints in five languages.
+- **Round 1** (2026-12-31): every kata and checkpoint of System Design (13), Data Structures & Algorithms (16) and Software Architecture (12).
+- **Tests that check design:** an architecture kata without a `naive/` solution needs no `structure` tests; its fitness functions are the exercise.
 
 ## Consequences
 
-- Five times the content per kata. Practice katas stay in one language. Other concept tracks are planned in rounds (backlog).
+- Five times the content per kata. Practice katas stay in one language. Next rounds: API Design and Backend, once the images can test HTTP, then the concept katas of Computer Science. Katas about one runtime (memory, ownership) stay in one language.
 
 ## Alternatives considered
 
