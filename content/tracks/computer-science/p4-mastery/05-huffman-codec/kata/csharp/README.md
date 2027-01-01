@@ -8,7 +8,7 @@ methods.
 
 - `Frequencies(data)`: how many times each byte value occurs, a dictionary from the byte to its
   count.
-- `entropy(data)`: the Shannon entropy in **bits per byte**, `-Σ p·log2(p)`; 0 for empty input.
+- `Entropy(data)`: the Shannon entropy in **bits per byte**, `-Σ p·log2(p)`; 0 for empty input.
   No lossless code can average fewer bits per symbol.
 - `CodeLengths(frequencies)`: the length of each symbol's code in an **optimal** prefix code,
   built with Huffman's algorithm: repeatedly merge the two lightest subtrees; each merge adds
@@ -17,7 +17,7 @@ methods.
 - `CanonicalCodes(lengths)`: the bit strings, assigned **canonically**: sort symbols by
   `(length, symbol)`, give the first all zeros, and each next one the previous code plus one,
   shifted left when the length grows. Only the lengths need to be stored, not the tree.
-- `encode(data)` and `decode(blob)`, with this format (empty data encodes to no bytes):
+- `Encode(data)` and `Decode(blob)`, with this format (empty data encodes to no bytes):
 
 | Bytes | Content |
 | --- | --- |

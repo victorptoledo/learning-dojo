@@ -15,36 +15,185 @@ covers_skills: [computer-science.data-representation, computer-science.logic-cir
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-python, timeout_secs: 60 }
-  hints:
-    - |-
-      Split the work in three: `decode` is pure bit work (shift, mask, sign-extend), `disassemble` only formats a decoded `Instruction`, and `run` is a loop over decoded instructions. Write a helper that sign-extends the low n bits of a value; you need it for 6-, 9- and 12-bit immediates and for wrapping register values to 16 bits. Which bits hold rd, rs and rt?
-    - |-
-      `opcode = word >> 12`, `rd = word >> 9 & 7`, `rs = word >> 6 & 7`, `rt = word >> 3 & 7`. Sign-extend with `v &= (1 << n) - 1; v - (1 << n) if v >> (n - 1) else v`. In `run`, keep `regs = [0] * 8`, a dict for memory, a list of `cache_lines` tags (None = empty), and write registers through one function that ignores r0 and wraps to 16 bits. For a load or store, `line = address // line_words`, `slot = line % cache_lines`, `tag = line // cache_lines`.
-    - |-
-      ```python
-      while True:
-          if not 0 <= pc < len(decoded):
-              raise MachineError(f"pc {pc} is outside the program")
-          if result.instructions == max_steps:
-              raise MachineError("no halt")
-          i = decoded[pc]
-          result.trace.append(pc)
-          result.instructions += 1
-          result.cycles += 1
-          next_pc = pc + 1
-          match i.op:
-              case "halt":
-                  break
-              case "addi":
-                  write(i.rd, regs[i.rs] + i.imm)
-              # ... the other instructions; a taken branch sets next_pc and adds 2 cycles
-          pc = next_pc
-      ```
+  primary: python
+  variants:
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 60 }
+      hints:
+        - |-
+          Split the work in three: `decode` is pure bit work (shift, mask, sign-extend), `disassemble` only formats a decoded `Instruction`, and `run` is a loop over decoded instructions. Write a helper that sign-extends the low n bits of a value; you need it for 6-, 9- and 12-bit immediates and for wrapping register values to 16 bits. Which bits hold rd, rs and rt?
+        - |-
+          `opcode = word >> 12`, `rd = word >> 9 & 7`, `rs = word >> 6 & 7`, `rt = word >> 3 & 7`. Sign-extend with `v &= (1 << n) - 1; v - (1 << n) if v >> (n - 1) else v`. In `run`, keep `regs = [0] * 8`, a dict for memory, a list of `cache_lines` tags (None = empty), and write registers through one function that ignores r0 and wraps to 16 bits. For a load or store, `line = address // line_words`, `slot = line % cache_lines`, `tag = line // cache_lines`.
+        - |-
+          ```python
+          while True:
+              if not 0 <= pc < len(decoded):
+                  raise MachineError(f"pc {pc} is outside the program")
+              if result.instructions == max_steps:
+                  raise MachineError("no halt")
+              i = decoded[pc]
+              result.trace.append(pc)
+              result.instructions += 1
+              result.cycles += 1
+              next_pc = pc + 1
+              match i.op:
+                  case "halt":
+                      break
+                  case "addi":
+                      write(i.rd, regs[i.rs] + i.imm)
+                  # ... the other instructions; a taken branch sets next_pc and adds 2 cycles
+              pc = next_pc
+          ```
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Split the work in three: decoding is pure bit work (shift, mask, sign-extend), disassembling only formats a decoded instruction, and running is a loop over decoded instructions. Write a helper that sign-extends the low n bits of a value; you need it for the 6-, 9- and 12-bit immediates. For 16 bits the cast `(short)` does it for you. Which bits hold rd, rs and rt?
+        - |-
+          The opcode is `word >> 12`, rd is `word >> 9 & 7`, rs is `word >> 6 & 7` and rt is `word >> 3 & 7`. To sign-extend the low n bits, push them to the top of the `int` and bring them back with the arithmetic shift: `word << 32 - n >> 32 - n`. When running, keep a `short[8]` for the registers, a `short[65536]` for the memory and an array with the line that each cache slot holds (−1 for none). The easiest way to ignore writes to r0 is to set it back to 0 after every instruction.
+        - |-
+          ```java
+          int pc = 0;
+          while (true) {
+              if (pc < 0 || pc >= code.size()) {
+                  throw new MachineException("pc " + pc + " is outside the program");
+              }
+              if (trace.size() == config.maxSteps()) {
+                  throw new MachineException("no halt after " + config.maxSteps() + " instructions");
+              }
+              Instruction i = code.get(pc);
+              trace.add(pc++);
+              if (i.op() == Op.HALT) {
+                  break;
+              }
+              short a = registers[i.rs()];
+              short b = registers[i.rt()];
+              switch (i.op()) {
+                  case ADD -> registers[i.rd()] = (short) (a + b);
+                  case ADDI -> registers[i.rd()] = (short) (a + i.imm());
+                  // ... the other instructions; a taken branch adds to pc and is counted
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Split the work in three: decoding is pure bit work (shift, mask, sign-extend), disassembling only formats a decoded instruction, and running is a loop over decoded instructions. Write a helper that sign-extends the low n bits of a value; you need it for the 6-, 9- and 12-bit immediates. For 16 bits it also wraps register values. Which bits hold rd, rs and rt?
+        - |-
+          The opcode is `word >> 12`, rd is `word >> 9 & 7`, rs is `word >> 6 & 7` and rt is `word >> 3 & 7`. To sign-extend the low n bits, push them to the top of the 32 bits and bring them back with the arithmetic shift: `(word << (32 - n)) >> (32 - n)`. When running, keep an `Int16Array(8)` for the registers, which wraps by itself, an `Int16Array(65536)` for the memory and an array with the line that each cache slot holds (−1 for none). The easiest way to ignore writes to r0 is to set it back to 0 after every instruction.
+        - |-
+          ```ts
+          let pc = 0;
+          for (;;) {
+            const instruction = code[pc];
+            if (!instruction) throw new MachineError(`pc ${pc} is outside the program`);
+            if (trace.length === maxSteps) throw new MachineError(`no halt after ${maxSteps} instructions`);
+            const { op, rd, rs, rt, imm } = instruction;
+            trace.push(pc);
+            cycles++;
+            pc++;
+            if (op === "halt") break;
+            const [a, b, d] = [registers[rs]!, registers[rt]!, registers[rd]!];
+            const address = (a + imm) & 0xffff;
+            let taken = false;
+            switch (op) {
+              case "add":
+                registers[rd] = a + b;
+                break;
+              case "beq":
+                taken = d === a;
+                break;
+              // ... the other instructions; a taken branch adds imm to pc and 2 to cycles
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Split the work in three: decoding is pure bit work (shift, mask, sign-extend), disassembling only formats a decoded instruction, and running is a loop over decoded instructions. Write a helper that sign-extends the low n bits of a value; you need it for the 6-, 9- and 12-bit immediates. For 16 bits the conversion `(short)` does it for you (in the default `unchecked` context). Which bits hold rd, rs and rt?
+        - |-
+          The opcode is `word >> 12`, rd is `word >> 9 & 7`, rs is `word >> 6 & 7` and rt is `word >> 3 & 7`. To sign-extend the low n bits, push them to the top of an `int` and bring them back with the arithmetic shift: `word << (32 - n) >> (32 - n)`. When running, keep a `short[8]` for the registers, a `short[65536]` for the memory and an array with the line that each cache slot holds (−1 for none). The easiest way to ignore writes to r0 is to set it back to 0 after every instruction.
+        - |-
+          ```csharp
+          var pc = 0;
+          while (true)
+          {
+              if (pc < 0 || pc >= code.Length)
+              {
+                  throw new MachineException($"pc {pc} is outside the program");
+              }
+              if (trace.Count == maxSteps)
+              {
+                  throw new MachineException($"no halt after {maxSteps} instructions");
+              }
+              var (op, rd, rs, rt, imm) = code[pc];
+              trace.Add(pc);
+              cycles++;
+              pc++;
+              if (op == Op.Halt)
+              {
+                  break;
+              }
+              var (a, b) = (registers[rs], registers[rt]);
+              switch (op)
+              {
+                  case Op.Add: registers[rd] = (short)(a + b); break;
+                  case Op.Addi: registers[rd] = (short)(a + imm); break;
+                  // ... the other instructions; a taken branch adds imm to pc and 2 to cycles
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Split the work in three: decoding is pure bit work (shift, mask, sign-extend), disassembling only formats a decoded instruction, and running is a loop over decoded instructions. Write a helper that sign-extends the low n bits of a value; you need it for the 6-, 9- and 12-bit immediates. For 16 bits the type `int16` does it for you. Which bits hold rd, rs and rt?
+        - |-
+          The opcode is `word >> 12`, rd is `word >> 9 & 7`, rs is `word >> 6 & 7` and rt is `word >> 3 & 7`. To sign-extend the low n bits, push them to the top of an `int16` and bring them back with the arithmetic shift: `int16(word<<(16-n)) >> (16 - n)`. When running, keep an `[8]int16` for the registers, an `[1 << 16]int16` for the memory and an array with the line that each cache slot holds (−1 for none). The easiest way to ignore writes to r0 is to set it back to 0 after every instruction.
+        - |-
+          ```go
+          for pc := 0; ; {
+          	if pc < 0 || pc >= len(code) {
+          		return Result{}, fmt.Errorf("%w: pc %d is outside the program", ErrMachine, pc)
+          	}
+          	if result.Instructions == config.MaxSteps {
+          		return Result{}, fmt.Errorf("%w: no halt after %d instructions", ErrMachine, config.MaxSteps)
+          	}
+          	i := code[pc]
+          	result.Trace = append(result.Trace, pc)
+          	result.Instructions++
+          	result.Cycles++
+          	pc++
+          	if i.Op == Halt {
+          		break
+          	}
+          	a, b := r[i.Rs], r[i.Rt]
+          	taken := i.Op == Jmp || i.Op == Beq && r[i.Rd] == a || i.Op == Bne && r[i.Rd] != a
+          	if taken {
+          		pc += int(i.Imm)
+          		result.Cycles += 2
+          	}
+          	switch i.Op {
+          	case Add:
+          		r[i.Rd] = a + b // int16 wraps
+          	// ... the other instructions
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -53,7 +202,23 @@ requirements:
   - kind: docker-image
     name: dojo-python runner image
     image: dojo-python
-    why: The Python 3.15 container with pytest and ruff that runs the grading tests.
+    why: The Python 3.15 container with pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: only-nand
     title: "Only NAND"

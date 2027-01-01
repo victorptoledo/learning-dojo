@@ -15,34 +15,197 @@ covers_skills: [computer-science.automata, computer-science.computability, compu
 lesson: lesson.md
 quiz: quiz.yaml
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-python, timeout_secs: 90 }
-  hints:
-    - |-
-      Separate the machine from the search. `step` is the whole semantics: copy the thread's registers, the shared variables and the lock holders into dictionaries, run one instruction, and build a new `State` with the pairs sorted again (`tuple(sorted(d.items()))`). `enabled` only needs two checks: is the thread finished, and is it at a `lock` someone else holds? Once those two work, `replay` is a loop, and `explore` never needs to know what an instruction does.
-    - |-
-      `explore` is a breadth-first search over states. Keep `parents = {start: None}` and, for every new state, `parents[successor] = (state, thread)`: that one dictionary is both the visited set and the way back. Check the invariant, finality and deadlock the moment a state is first added (not when it leaves the queue), so the first problem you record is at the smallest depth. A `ProgramError` from `step` is a violation whose schedule is the path to `state` plus `[thread]`. Count states as you add them and raise `StateSpaceTooLarge` before the count passes `max_states`.
-    - |-
-      ```python
-      queue = deque([start])
-      while queue:
-          state = queue.popleft()
-          for thread in enabled(threads, state):
-              try:
-                  successor = step(threads, state, thread)
-              except ProgramError:
-                  if report.violation is None:
-                      report.violation = schedule_to(parents, state) + [thread]
-                  continue
-              if successor not in parents:
-                  admit(successor, (state, thread))   # counts, checks max_states, stores the parent
-                  inspect(successor)                  # invariant, final, deadlock
-                  queue.append(successor)
-      ```
-      `schedule_to` walks `parents` back to the start, appending each thread, and reverses the list.
+  primary: python
+  variants:
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 90 }
+      hints:
+        - |-
+          Separate the machine from the search. `step` is the whole semantics: copy the thread's registers, the shared variables and the lock holders into dictionaries, run one instruction, and build a new `State` with the pairs sorted again (`tuple(sorted(d.items()))`). `enabled` only needs two checks: is the thread finished, and is it at a `lock` someone else holds? Once those two work, `replay` is a loop, and `explore` never needs to know what an instruction does.
+        - |-
+          `explore` is a breadth-first search over states. Keep `parents = {start: None}` and, for every new state, `parents[successor] = (state, thread)`: that one dictionary is both the visited set and the way back. Check the invariant, finality and deadlock the moment a state is first added (not when it leaves the queue), so the first problem you record is at the smallest depth. A `ProgramError` from `step` is a violation whose schedule is the path to `state` plus `[thread]`. Count states as you add them and raise `StateSpaceTooLarge` before the count passes `max_states`.
+        - |-
+          ```python
+          queue = deque([start])
+          while queue:
+              state = queue.popleft()
+              for thread in enabled(threads, state):
+                  try:
+                      successor = step(threads, state, thread)
+                  except ProgramError:
+                      if report.violation is None:
+                          report.violation = schedule_to(parents, state) + [thread]
+                      continue
+                  if successor not in parents:
+                      admit(successor, (state, thread))   # counts, checks max_states, stores the parent
+                      inspect(successor)                  # invariant, final, deadlock
+                      queue.append(successor)
+          ```
+          `schedule_to` walks `parents` back to the start, appending each thread, and reverses the list.
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Separate the machine from the search. Stepping is the whole semantics: copy the thread's registers, the shared variables and the lock holders into new `HashMap`s, run one instruction with a `switch` over the sealed interface, and build a new `State`. To know which threads are enabled you only need two checks: is the thread finished, and is it at a lock that somebody holds? Once those two work, replaying is a loop, and exploring never needs to know what an instruction does.
+        - |-
+          Exploring is a breadth-first search over states. Keep a map from every state to the state and the thread it came from: that one map is both the visited set and the way back. Check the invariant, finality and deadlock the moment a state is first added (not when it leaves the queue), so the first problem you record is at the smallest depth. A program error from a step is a violation whose schedule is the path to the current state plus that thread. Check the limit before you add a state.
+        - |-
+          ```java
+              admit(start, null);
+              while (!queue.isEmpty()) {
+                  State state = queue.remove();
+                  for (int thread : enabled(threads, state)) {
+                      try {
+                          State successor = step(threads, state, thread);
+                          if (!arrivals.containsKey(successor)) {
+                              // checks maxStates, stores the arrival, looks for problems, adds to the queue
+                              admit(successor, new Arrival(state, thread));
+                          }
+                      } catch (ProgramException e) {
+                          if (violation == null) {
+                              violation = scheduleTo(state);
+                              violation.add(thread);
+                          }
+                      }
+                  }
+              }
+
+          // walks the arrivals back to the start
+          private List<Integer> scheduleTo(State state) {
+              List<Integer> schedule = new ArrayList<>();
+              for (Arrival a = arrivals.get(state); a != null; a = arrivals.get(a.from())) {
+                  schedule.add(a.thread());
+              }
+              Collections.reverse(schedule);
+              return schedule;
+          }
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Separate the machine from the search. Stepping is the whole semantics: copy the thread's registers, the shared variables and the lock holders with `{ ...values }`, run one instruction with a `switch` on `instr[0]`, and build a new `State`. To know which threads are enabled you only need two checks: is the thread finished, and is it at a lock that somebody holds? Once those two work, replaying is a loop, and exploring never needs to know what an instruction does.
+        - |-
+          Exploring is a breadth-first search over states. Keep a map from the key of every state to the state and the thread it came from: that one map is both the visited set and the way back. Check the invariant, finality and deadlock the moment a state is first added (not when it leaves the queue), so the first problem you record is at the smallest depth. A program error from a step is a violation whose schedule is the path to the current state plus that thread. Check the limit before you add a state.
+        - |-
+          ```ts
+          const start = initialState(threads, shared);
+          admit(start, stateKey(start));
+          for (const state of queue) { // also visits the states that are added on the way
+            const from = stateKey(state);
+            for (const thread of enabled(threads, state)) {
+              try {
+                const successor = step(threads, state, thread);
+                const key = stateKey(successor);
+                // admit checks maxStates, stores the arrival, looks for problems and adds to the queue
+                if (!arrivals.has(key)) admit(successor, key, { from, thread });
+              } catch (error) {
+                if (!(error instanceof ProgramError)) throw error;
+                report.violation ??= [...scheduleTo(arrivals, from), thread];
+              }
+            }
+          }
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Separate the machine from the search. Stepping is the whole semantics: take the thread's registers, the shared variables and the lock holders (they are immutable: `SetItem` and `Remove` return a new dictionary), run one instruction with a `switch` on its type, and build a new `State`. To know which threads are enabled you only need two checks: is the thread finished, and is it at a lock that somebody holds? Once those two work, replaying is a loop, and exploring never needs to know what an instruction does.
+        - |-
+          Exploring is a breadth-first search over states. Keep a map from every state to the state and the thread it came from: that one map is both the visited set and the way back. Check the invariant, finality and deadlock the moment a state is first added (not when it leaves the queue), so the first problem you record is at the smallest depth. A program error from a step is a violation whose schedule is the path to the current state plus that thread. Check the limit before you add a state.
+        - |-
+          ```csharp
+          Admit(InitialState(threads, shared), null);
+          while (queue.TryDequeue(out var state))
+          {
+              foreach (var thread in Enabled(threads, state))
+              {
+                  try
+                  {
+                      var successor = Step(threads, state, thread);
+                      if (!arrivals.ContainsKey(successor))
+                      {
+                          // checks maxStates, stores the arrival, looks for problems, adds to the queue
+                          Admit(successor, (state, thread));
+                      }
+                  }
+                  catch (ProgramException)
+                  {
+                      violation ??= [.. ScheduleTo(state), thread];
+                  }
+              }
+          }
+
+          // walks the arrivals back to the start
+          List<int> ScheduleTo(State state)
+          {
+              var schedule = new List<int>();
+              while (arrivals[state] is var (from, thread))
+              {
+                  schedule.Add(thread);
+                  state = from;
+              }
+              schedule.Reverse();
+              return schedule;
+          }
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Separate the machine from the search. Stepping is the whole semantics: copy the thread's registers, the shared variables and the lock holders with `maps.Clone`, run one instruction with a type switch, and build a new `State` (the slices need a `slices.Clone` too). To know which threads are enabled you only need two checks: is the thread finished, and is it at a lock that somebody holds? Once those two work, replaying is a loop, and exploring never needs to know what an instruction does.
+        - |-
+          Exploring is a breadth-first search over states. Keep a map from the key of every state to the state and the thread it came from: that one map is both the visited set and the way back. Check the invariant, finality and deadlock the moment a state is first added (not when it leaves the queue), so the first problem you record is at the smallest depth. A program error from a step is a violation whose schedule is the path to the current state plus that thread. Check the limit before you add a state.
+        - |-
+          ```go
+          start := InitialState(threads, shared)
+          if err := admit(start, start.Key(), arrival{}); err != nil {
+          	return Report{}, err
+          }
+          for len(queue) > 0 {
+          	state := queue[0]
+          	queue = queue[1:]
+          	from := state.Key()
+          	for _, thread := range Enabled(threads, state) {
+          		successor, err := Step(threads, state, thread)
+          		if errors.Is(err, ErrProgram) {
+          			if report.Violation == nil {
+          				report.Violation = scheduleTo(arrivals, from)
+          				*report.Violation = append(*report.Violation, thread)
+          			}
+          			continue
+          		}
+          		key := successor.Key()
+          		if _, known := arrivals[key]; known {
+          			continue
+          		}
+          		// checks maxStates, stores the arrival, looks for problems, adds to the queue
+          		if err := admit(successor, key, arrival{from, thread}); err != nil {
+          			return Report{}, err
+          		}
+          	}
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -51,7 +214,23 @@ requirements:
   - kind: docker-image
     name: dojo-python runner image
     image: dojo-python
-    why: The container with Python 3.15, pytest and ruff that runs the grading tests.
+    why: The container with Python 3.15, pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: lock-order
     title: "Lock Order"

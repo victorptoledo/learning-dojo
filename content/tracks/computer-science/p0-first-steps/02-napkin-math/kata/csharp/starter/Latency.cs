@@ -26,18 +26,18 @@ public static class Latency
     /// <summary>The total cost of a plan, in nanoseconds.</summary>
     public static double CostNs(IEnumerable<Step> plan)
     {
-throw new NotImplementedException("todo add up count * latency for each step");
+        throw new NotImplementedException("todo add up count * latency for each step");
     }
 
     /// <summary>A duration with three significant digits in ns, µs, ms or s.</summary>
     public static string Human(double ns)
     {
-throw new NotImplementedException("todo round, then pick the unit");
+        throw new NotImplementedException("todo round, then pick the unit");
     }
 
     /// <summary>The operation that costs the most, and its share of the total.</summary>
     public static Bottleneck FindBottleneck(IEnumerable<Step> plan)
     {
-throw new NotImplementedException("todo find the dominant step");
+        throw new NotImplementedException("todo find the dominant step");
     }
 }

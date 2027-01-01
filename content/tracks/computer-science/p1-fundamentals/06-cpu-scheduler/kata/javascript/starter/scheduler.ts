@@ -26,25 +26,25 @@ export const average = (times: ReadonlyMap<string, number>): number =>
 
 /** First come, first served: arrival order, each job to completion. */
 export function fcfs(jobs: readonly Job[]): Slice[] {
-throw new Error("todo write fcfs()");
+  throw new Error("todo write fcfs()");
 }
 
 /** Non-preemptive shortest job first; ties by arrival, then input order. */
 export function sjf(jobs: readonly Job[]): Slice[] {
-throw new Error("todo write sjf()");
+  throw new Error("todo write sjf()");
 }
 
 /** Preemptive shortest remaining time first; ties by arrival, then input order. */
 export function srtf(jobs: readonly Job[]): Slice[] {
-throw new Error("todo write srtf()");
+  throw new Error("todo write srtf()");
 }
 
 /** Round robin with a time quantum and a cost for switching between different jobs. */
 export function roundRobin(jobs: readonly Job[], quantum: number, switchCost = 0): Slice[] {
-throw new Error("todo write roundRobin()");
+  throw new Error("todo write roundRobin()");
 }
 
 /** Turnaround, waiting and response time of every job in a timeline. */
 export function metrics(jobs: readonly Job[], timeline: readonly Slice[]): Metrics {
-throw new Error("todo write metrics()");
+  throw new Error("todo write metrics()");
 }

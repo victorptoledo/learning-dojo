@@ -49,20 +49,20 @@ export const BUILTINS: ReadonlyMap<string, Builtin> = new Map([
 
 /** The tokens of the source, ending with an "eof" token. */
 export function tokenize(source: string): Token[] {
-throw new Error("todo write tokenize()");
+  throw new Error("todo write tokenize()");
 }
 
 /** The tree of a whole expression. */
 export function parse(source: string): Node {
-throw new Error("todo write parse()");
+  throw new Error("todo write parse()");
 }
 
 /** The tree as nested parentheses: (+ 1 (* 2 x)), (neg x), (call max a b). */
 export function toSexpr(node: Node): string {
-throw new Error("todo write toSexpr()");
+  throw new Error("todo write toSexpr()");
 }
 
 /** The value of a tree, with variables from env and the functions of BUILTINS. */
 export function evaluate(node: Node, env: Readonly<Record<string, number>> = {}): number {
-throw new Error("todo write evaluate()");
+  throw new Error("todo write evaluate()");
 }

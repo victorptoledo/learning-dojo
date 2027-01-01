@@ -22,15 +22,15 @@ export interface Bottleneck {
 
 /** The total cost of a plan, in nanoseconds. */
 export function costNs(plan: Plan): number {
-throw new Error("todo add up count * latency for each step");
+  throw new Error("todo add up count * latency for each step");
 }
 
 /** A duration with three significant digits in ns, µs, ms or s. */
 export function human(ns: number): string {
-throw new Error("todo round, then pick the unit");
+  throw new Error("todo round, then pick the unit");
 }
 
 /** The operation that costs the most, and its share of the total. */
 export function bottleneck(plan: Plan): Bottleneck {
-throw new Error("todo find the dominant step");
+  throw new Error("todo find the dominant step");
 }
