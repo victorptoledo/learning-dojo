@@ -24,6 +24,8 @@ a burst of misses on one key reaches the database only once.
 - When many threads miss on the same key at once, only one calls `origin.load`; the others
   wait for its value. A load that fails throws in every waiting caller, and the next `get`
   tries again.
+- A thread that missed just before a load ended must not start a second one: the value is
+  already on the owner.
 - Loads of different keys never wait for each other, and nothing waits on the database while
   holding a lock that other keys need.
 

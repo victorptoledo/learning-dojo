@@ -297,8 +297,12 @@ public final class CacheCluster {
             }
         }
         try {
-            String value = origin.load(key);
-            owner.put(key, value);
+            // Another load may have ended between this reader's miss and its turn: look again.
+            String value = owner.get(key).orElse(null);
+            if (value == null) {
+                value = origin.load(key);
+                owner.put(key, value);
+            }
             mine.complete(value);
             return value;
         } catch (RuntimeException e) {
