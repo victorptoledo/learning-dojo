@@ -56,7 +56,10 @@ on the host engine with no network, 2 GB of memory and 2 CPUs per step (when Doc
 and small limits, and then `dojo-docker` checks what was observed. The image and container are
 removed afterwards. The Docker socket is never mounted into learner code. A
 `# syntax=` line may only name `docker/dockerfile`, because Docker runs that image as the builder
-with network. If the dojo is
+with network. The Dockerfile may only use `alpine`, `golang`,
+`gcr.io/distroless/static-debian13` (any tag or digest) and `scratch`; BuildKit refuses any other
+image, in `FROM`, `COPY --from` or `RUN --mount`. An exercise that needs another image adds it to
+`BASE_IMAGES` in `crates/dojo-runner/src/image_check.rs`. If the dojo is
 killed halfway, a loop in the learner's container ends after 600 s of CPU time; one that is only
 waiting stays (at most 256 MB) until a dojo is open again.
 

@@ -1,6 +1,6 @@
 # D026 Kata images for Docker, SQL and Python
 
-- **Status:** accepted
+- **Status:** accepted (revised 2027-01-02)
 - **Date:** 2026-11-15
 - **Area:** kata environments
 
@@ -22,3 +22,7 @@ The Docker, SQL and Python tracks needed checks the existing images could not ru
 ## Alternatives considered
 
 - Docker-in-Docker or mounting the socket: unsafe. SQLite instead of PostgreSQL: poorer dialect.
+
+## Revisions
+
+- **2027-01-02:** the learner's Dockerfile may only use the images the exercises ask for: `alpine`, `golang`, `gcr.io/distroless/static-debian13` and `scratch`, with any tag or digest. The list is in the Rust code, as in [D096](D096-closed-list-of-host-programs.md), and BuildKit's source policy enforces it. A Docker older than BuildKit 0.11 ignores the policy.
