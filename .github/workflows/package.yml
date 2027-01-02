@@ -1,0 +1,36 @@
+# Checks that the Windows zip still builds and that the packed dojo starts. The zip is not
+# uploaded anywhere: to get one, run `python packaging/package.py` on Windows.
+name: Package
+
+on:
+  pull_request:
+    paths:
+      - packaging/**
+      - Cargo.toml
+      - Cargo.lock
+      - crates/dojo-app/Cargo.toml
+      - crates/dojo-app/build.rs
+      - crates/dojo-app/src/main.rs
+      - .github/workflows/package.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-zip:
+    name: Windows zip
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Build and try the zip
+        run: python packaging/package.py

@@ -156,6 +156,9 @@ cargo run --release --bin dojo -- runner build
 
 To update later, run `git pull` and start the dojo again; it rebuilds itself.
 
+To give the dojo to someone on Windows who does not have Rust, build a zip with
+`python packaging/package.py` ([how](docs/contributing.md#windows-zip)).
+
 ## How it works
 
 1. **Read the lesson.** `Enter` opens the lesson document in your editor. The detail panel shows
