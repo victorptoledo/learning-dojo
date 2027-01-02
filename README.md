@@ -206,7 +206,7 @@ Algorithms katas time some tests on large inputs. Every image and how to try a k
 | :--- | :--- |
 | Progress (XP, completions, reviews) | `~/.dojo/dojo.db` (SQLite) |
 | Settings | `~/.dojo/config.toml` (optional) |
-| Kata solutions, lesson answers, AI prompts | your workspace, a git repository: `C:\dev\dojo-workspace` on Windows, `~/dojo-workspace` elsewhere |
+| Kata solutions, lesson answers, AI prompts | your workspace, a git repository: `~/dojo-workspace` (on Windows, `C:\Users\<you>\dojo-workspace`) |
 
 ## Keys
 
@@ -272,9 +272,13 @@ blocks the next build. Only one dojo runs at a time: opening a second one offers
 `~/.dojo/config.toml` is optional:
 
 ```toml
-workspace = 'C:\dev\dojo-workspace'   # where your kata solutions go
+workspace = 'D:\katas'                # where your kata solutions go
 editor = 'code'                       # any command that opens a folder or a file
 ```
+
+On Windows, the default workspace used to be `C:\dev\dojo-workspace`. If that folder exists, the
+dojo keeps using it, so your solutions stay where they are. To move them, close the dojo and move
+the whole folder to `C:\Users\<you>\dojo-workspace`, or anywhere else and set `workspace`.
 
 The default editor is VS Code if it is installed, then IntelliJ, then the file explorer. Editors
 like VS Code, Cursor or Antigravity open the kata folder and its files in one window. IntelliJ

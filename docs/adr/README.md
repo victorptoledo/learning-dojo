@@ -12,7 +12,7 @@ Statuses: **accepted**, **superseded** (by a later record), **discarded** (dropp
 | [D001](D001-content-as-yaml-markdown-json-schema.md) | Content as YAML and Markdown, validated by JSON Schema | accepted | 2026-11-14 |
 | [D002](D002-cargo-workspace-hexagonal-core.md) | Cargo workspace with a hexagonal core | accepted | 2026-11-14 |
 | [D008](D008-personal-use-terminal-only-english.md) | Personal use, terminal only, English repository | accepted | 2026-11-14 |
-| [D012](D012-solutions-in-a-separate-git-workspace.md) | Kata solutions in a separate git workspace | accepted | 2026-11-14 |
+| [D012](D012-solutions-in-a-separate-git-workspace.md) | Kata solutions in a separate git workspace | accepted (revised 2027-01-02) | 2026-11-14 |
 | [D014](D014-vs-code-workspace-with-two-roots.md) | VS Code workspace with two roots | accepted | 2026-11-14 |
 | [D087](D087-documentation-lives-in-the-repository.md) | English documentation in the repository, Portuguese notes for the maintainer | accepted | 2026-12-18 |
 | [D090](D090-one-tree-navigation-and-themes.md) | One-tree navigation, tabs and colour themes | accepted | 2026-12-19 |
