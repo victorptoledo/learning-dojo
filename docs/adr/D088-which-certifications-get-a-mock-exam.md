@@ -20,6 +20,7 @@
 
 - Eight banks with 688 questions. All are drafts until a person reviews them ([D086](D086-reviewed-means-human-reviewed.md)).
 - The review of the existing banks on 2026-12-18 fixed wrong answer keys, renamed products (Microsoft Foundry, Microsoft Entra), rewrote the AI-901 Foundry domain, and evened the length of options so the longest one is not a hint.
+- 2027-01-02: a check of the 688 questions against the official documentation corrected 48 of them (services closed to new customers, two defensible options, wrong explanations, old product names). The banks are still drafts.
 - Study guides change: DP-900 gets a new guide on 2027-01-15. Each file's `source` points at the official page to check.
 
 ## Alternatives considered
