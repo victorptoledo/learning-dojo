@@ -14,12 +14,16 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -75,8 +79,10 @@ class Stage3HotKeysTest {
     void aHotKeyIsCopiedAndReadsGoRoundTheCopies() {
         var cluster = cluster(5, 10, 3);
         List<String> copies = copies(3);
-        read(cluster, 10);
-        assertEquals(10, gets(copies.get(0)), "reads up to the threshold go to the owner");
+        read(cluster, 1);
+        int firstRead = gets(copies.get(0)); // a miss may look at the owner twice
+        read(cluster, 9);
+        assertEquals(9, gets(copies.get(0)) - firstRead, "reads up to the threshold go to the owner");
         assertEquals("value-of-" + KEY, nodes.get(copies.get(1)).data.get(KEY), "copied when it became hot");
         assertEquals("value-of-" + KEY, nodes.get(copies.get(2)).data.get(KEY));
         resetCounts();
@@ -108,10 +114,12 @@ class Stage3HotKeysTest {
     void belowTheThresholdNothingIsCopied() {
         var cluster = cluster(5, 10, 3);
         List<String> copies = copies(3);
-        read(cluster, 9);
+        read(cluster, 1);
+        int firstRead = gets(copies.get(0)); // a miss may look at the owner twice
+        read(cluster, 8);
         clock.advance(Duration.ofSeconds(1));
         read(cluster, 9);
-        assertEquals(18, gets(copies.get(0)));
+        assertEquals(17, gets(copies.get(0)) - firstRead);
         assertEquals(0, nodes.get(copies.get(1)).calls.get());
         assertEquals(0, nodes.get(copies.get(2)).calls.get());
     }
@@ -200,6 +208,59 @@ class Stage3HotKeysTest {
             assertEquals("value-of-slow", result.get(10, TimeUnit.SECONDS));
         }
         assertEquals(1, origin.loadsOf("slow"), "one load for eight concurrent misses");
+    }
+
+    @Test
+    void aReaderThatMissedBeforeALoadEndedDoesNotLoadAgain() throws Exception {
+        var base = Fakes.config();
+        var cluster = new CacheCluster(origin, clock, base);
+        var store = new FakeNode("node-a");
+        var firstGet = new AtomicBoolean(true);
+        var missed = new CountDownLatch(1);
+        var goOn = new CountDownLatch(1);
+        // The first get finds nothing, and its answer is held back until goOn.
+        cluster.addNode("node-a", new CacheNode() {
+            @Override
+            public Optional<String> get(String key) {
+                Optional<String> answer = store.get(key);
+                if (firstGet.getAndSet(false)) {
+                    missed.countDown();
+                    try {
+                        goOn.await(20, TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                return answer;
+            }
+
+            @Override
+            public void put(String key, String value) {
+                store.put(key, value);
+            }
+
+            @Override
+            public boolean remove(String key) {
+                return store.remove(key);
+            }
+
+            @Override
+            public Set<String> keys() {
+                return store.keys();
+            }
+        }, 1);
+        Future<String> late = pool.submit(() -> cluster.get(KEY));
+        assertTrue(missed.await(10, TimeUnit.SECONDS));
+        Future<String> other = pool.submit(() -> cluster.get(KEY));
+        try {
+            other.get(300, TimeUnit.MILLISECONDS); // it loads the value, or waits for the first reader
+        } catch (TimeoutException e) {
+            // waiting is fine too
+        }
+        goOn.countDown();
+        assertEquals("value-of-" + KEY, late.get(10, TimeUnit.SECONDS));
+        assertEquals("value-of-" + KEY, other.get(10, TimeUnit.SECONDS));
+        assertEquals(1, origin.loadsOf(KEY), "the late reader finds the value that was just loaded");
     }
 
     @Test

@@ -326,6 +326,14 @@ public final class CacheCluster {
             }
         }
         try {
+            // Another load may have ended between this reader's miss and its turn: look again.
+            if (ownerName != null) {
+                Optional<String> loaded = call(ownerName, () -> nodes(ownerName).get(key)).flatMap(v -> v);
+                if (loaded.isPresent()) {
+                    mine.complete(loaded.get());
+                    return loaded.get();
+                }
+            }
             String value = origin.load(key);
             if (ownerName != null) {
                 call(ownerName, () -> {
