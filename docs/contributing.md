@@ -31,6 +31,16 @@ Review a content pull request as code, and run `content validate` on it before o
 rust-analyzer runs some of them when the kata opens. What opening a
 node runs is a closed list in `dojo-core` ([D096](adr/D096-closed-list-of-host-programs.md)).
 
+## Windows zip
+
+`python packaging/package.py`, run on Windows, builds `target/package/learning-dojo-<version>.zip`:
+the app, `content/` and `runner-images/`, for people who do not have Rust. They still need Git, and
+Docker Desktop for the katas. The script packs the last commit, then extracts the zip to a temporary
+folder and runs `content validate` with the packed app. It publishes nothing. The text people read
+first is `packaging/windows/START-HERE.txt`.
+
+CI builds and tries the zip when `packaging/` or the app's build changes, without keeping it.
+
 ## Where to change what
 
 | Change | Where | Read first |
