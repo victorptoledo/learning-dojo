@@ -56,7 +56,7 @@ Statuses: **accepted**, **superseded** (by a later record), **discarded** (dropp
 | [D020](D020-java-runner-image.md) | Java 25 and Spring Boot 4 on the dojo-java image | accepted | 2026-11-14 |
 | [D021](D021-dojo-java-library-sets-by-pom.md) | dojo-java library sets chosen by the kata pom | accepted | 2026-11-14 |
 | [D023](D023-bash-katas-tested-with-bats.md) | Bash katas tested with bats on dojo-linux | accepted | 2026-11-14 |
-| [D026](D026-images-for-docker-sql-python.md) | Kata images for Docker, SQL and Python | accepted | 2026-11-15 |
+| [D026](D026-images-for-docker-sql-python.md) | Kata images for Docker, SQL and Python | accepted (revised 2027-01-02) | 2026-11-15 |
 | [D027](D027-images-for-go-typescript-kubernetes.md) | Kata images for Go, TypeScript and Kubernetes | accepted | 2026-11-15 |
 
 ## Content rules

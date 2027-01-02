@@ -2,7 +2,8 @@
 //! with a compose file.
 //!
 //! 1. The kata folder is built on the host engine with `docker build --network none`
-//!    and a throwaway tag. Only `FROM` images are pulled; `RUN` steps get no network.
+//!    and a throwaway tag. Only `FROM` images are pulled, and only those of `BASE_IMAGES`;
+//!    `RUN` steps get no network.
 //!    A failed build is the kata's "does not compile".
 //! 2. Facts about the image go to a folder the grader reads at `/facts`: `image.json`
 //!    (`docker image inspect`), `history.jsonl`, `files.txt` (every path in the image,
@@ -29,6 +30,7 @@ use crate::process::Captured;
 use crate::staging::stage_check;
 use crate::tar_list::tar_paths;
 use dojo_core::{CheckOutcome, CheckReport, Kata, RunnerError};
+use serde_json::json;
 use std::fs;
 use std::path::Path;
 use std::process::Stdio;
@@ -68,6 +70,23 @@ const BUILD_RESOURCES: [&str; 3] = [
     "--resource=cpu-period=100000",
     "--resource=cpu-quota=200000",
 ];
+
+/// The images a learner's Dockerfile may use, in `FROM`, `COPY --from` or `RUN --mount`, with
+/// any tag or digest: the ones the exercises ask for. `scratch` is not an image, so it
+/// always works.
+const BASE_IMAGES: [&str; 3] = [
+    "docker.io/library/alpine",
+    "docker.io/library/golang",
+    "gcr.io/distroless/static-debian13",
+];
+
+/// Docker's own builder, which a `# syntax=` line may name.
+const FRONTEND: &str = "docker.io/docker/dockerfile";
+
+/// Names a file with the rules BuildKit applies to everything a build downloads. Docker
+/// enforces them, so no way of writing the image's name gets around the list. A Docker
+/// older than BuildKit 0.11 ignores the variable and pulls any image.
+const SOURCE_POLICY_VAR: &str = "EXPERIMENTAL_BUILDKIT_SOURCE_POLICY";
 
 /// A container with no health check counts as started after this long.
 const SETTLE: Duration = Duration::from_secs(2);
@@ -184,8 +203,11 @@ impl DockerRunner {
             .ask(&["build", "--help"])?
             .stdout
             .contains("--resource");
+        let policy = facts.join("source-policy.json");
+        fs::write(&policy, source_policy())?;
         let mut build = self.docker_command();
         build
+            .env(SOURCE_POLICY_VAR, &policy)
             .args(["build", "--network", "none", "--progress", "plain"])
             .arg(CPU_TIME_LIMIT)
             .args(BUILD_RESOURCES.iter().filter(|_| limited))
@@ -197,6 +219,14 @@ impl DockerRunner {
         let log = format!("{}{}", built.stdout, built.stderr);
         fs::write(facts.join("build.log"), &log)?;
         if !built.success() {
+            if let Some(image) = denied_image(&log) {
+                return Ok(Prepared::Failed(format!(
+                    "error: the image does not build\nThe Dockerfile uses the image `{image}`, which is not one of the images for the exercises. Use {} or `scratch`.",
+                    BASE_IMAGES
+                        .map(|image| format!("`{}`", short_name(image)))
+                        .join(", ")
+                )));
+            }
             return Ok(Prepared::Failed(format!(
                 "error: the image does not build\n{}",
                 tail(&log, BUILD_LOG_LINES)
@@ -455,6 +485,31 @@ fn foreign_frontend(dockerfile: &str) -> Option<String> {
         })
 }
 
+/// BuildKit rules that refuse every image but `BASE_IMAGES` and `FRONTEND`. The last rule
+/// that matches wins.
+fn source_policy() -> String {
+    let rule = |action: &str, image: &str| json!({ "action": action, "selector": { "identifier": format!("docker-image://{image}") } });
+    let mut rules = vec![rule("DENY", "*")];
+    for image in BASE_IMAGES.iter().chain([&FRONTEND]) {
+        rules.push(rule("ALLOW", &format!("{image}:*")));
+        rules.push(rule("ALLOW", &format!("{image}@*")));
+    }
+    json!({ "version": 1, "rules": rules }).to_string()
+}
+
+/// The image that `source_policy` refused, read from the log of a failed build.
+fn denied_image(log: &str) -> Option<&str> {
+    let (before, _) = log.split_once("\" denied by policy")?;
+    let (_, image) = before.rsplit_once("docker-image://")?;
+    Some(short_name(image))
+}
+
+/// An image's name as a Dockerfile usually writes it.
+fn short_name(image: &str) -> &str {
+    let name = image.strip_prefix("docker.io/").unwrap_or(image);
+    name.strip_prefix("library/").unwrap_or(name)
+}
+
 fn bind(source: &Path, target: &str) -> String {
     format!(
         "type=bind,source={},target={target},readonly",
@@ -578,6 +633,95 @@ mod tests {
             "{\"syntax\": \"evil/builder\"}\n",
         ] {
             assert!(foreign_frontend(refused).is_some(), "{refused}");
+        }
+    }
+
+    #[test]
+    fn the_refused_image_is_read_from_the_build_log() {
+        let log = "ERROR: failed to solve: busybox: could not resolve image due to policy: source \"docker-image://docker.io/library/busybox:latest\" denied by policy: source denied by policy";
+        assert_eq!(denied_image(log), Some("busybox:latest"));
+        assert_eq!(denied_image("ERROR: exit code: 1"), None);
+    }
+
+    /// Every `FROM` of the content's Dockerfiles must pass, so a new exercise with a new
+    /// image also changes `BASE_IMAGES`.
+    #[test]
+    fn the_content_only_uses_the_allowed_images() {
+        let mut folders = vec![Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content")];
+        let mut images = 0;
+        while let Some(folder) = folders.pop() {
+            for entry in fs::read_dir(folder).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    folders.push(path);
+                } else if path.file_name().is_some_and(|name| name == "Dockerfile") {
+                    let text = fs::read_to_string(&path).unwrap();
+                    let mut stages = vec!["scratch"];
+                    for line in text.lines() {
+                        let words: Vec<&str> = line.split_whitespace().collect();
+                        if words.first() != Some(&"FROM") {
+                            continue;
+                        }
+                        let image = words[1];
+                        let name = image.split([':', '@']).next().unwrap();
+                        let allowed = BASE_IMAGES.iter().any(|base| short_name(base) == name);
+                        assert!(
+                            allowed || stages.contains(&image),
+                            "{}: {image}",
+                            path.display()
+                        );
+                        images += 1;
+                        stages.extend(words.get(3));
+                    }
+                }
+            }
+        }
+        assert!(images > 0);
+    }
+
+    #[test]
+    #[ignore = "needs Docker and network"]
+    fn docker_refuses_an_image_outside_the_list() {
+        let runner = DockerRunner::default();
+        let context = tempfile::TempDir::with_prefix("dojo-build-test-").unwrap();
+        let policy = context.path().join("policy.json");
+        fs::write(&policy, source_policy()).unwrap();
+        let build = |recipe: &str| {
+            fs::write(context.path().join("Dockerfile"), recipe).unwrap();
+            let mut build = runner.docker_command();
+            build
+                .env(SOURCE_POLICY_VAR, &policy)
+                .args(["build", "--network", "none", "--progress", "plain"])
+                .arg(context.path());
+            let deadline = Instant::now() + Duration::from_secs(120);
+            runner
+                .run_captured(&mut build, deadline, None)
+                .unwrap()
+                .expect("the build ends in time")
+        };
+
+        for allowed in [
+            "FROM alpine\n",
+            "# syntax=docker/dockerfile:1\nFROM alpine:3.24 AS base\nFROM base\n",
+            "FROM gcr.io/distroless/static-debian13:nonroot\n",
+            "FROM scratch\nCOPY Dockerfile /\n",
+        ] {
+            let built = build(allowed);
+            assert!(built.success(), "{allowed}{}", built.stderr);
+        }
+        for refused in [
+            "FROM busybox\n",
+            "ARG BASE=busybox\nFROM $BASE\n",
+            "FROM alpine\nCOPY --from=busybox /bin/busybox /\n",
+            "FROM alpine\nRUN --mount=from=busybox,target=/b true\n",
+        ] {
+            let built = build(refused);
+            assert!(!built.success(), "{refused}");
+            assert_eq!(
+                denied_image(&built.stderr),
+                Some("busybox:latest"),
+                "{refused}"
+            );
         }
     }
 
