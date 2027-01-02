@@ -3,7 +3,7 @@
 This checkpoint closes the **Intermediate** phase. It has two parts, and you need both:
 
 1. **The quiz** (press **Q**): eight questions over the whole phase. You need 7 right.
-2. **The integration kata** (press **Enter**): a compiler, in Java, from a small language with
+2. **The integration kata** (press **Enter**): a compiler from a small language with
    variables, `while`, `if`/`else` and `print` to bytecode for a stack machine, and the virtual
    machine that runs it. The hidden tests compare your exact bytecode, so the shape of the
    generated code matters, not only the output.

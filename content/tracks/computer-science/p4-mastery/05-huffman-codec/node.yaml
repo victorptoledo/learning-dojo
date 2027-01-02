@@ -13,18 +13,152 @@ estimated_minutes: 60
 xp: 400
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-python, timeout_secs: 60 }
-  hints:
-    - |-
-      Start with `frequencies` (`collections.Counter`) and `entropy`. For the lengths, keep a heap of `(weight, tie-breaker, [symbols])`; pop two, add 1 to the length of every symbol in both, push the merged entry. A unique tie-breaker keeps Python from comparing the lists.
-    - |-
-      Canonical codes: walk the symbols sorted by `(length, symbol)` with an integer `code` starting at 0; before each symbol shift `code` left by `length - previous_length`, write it with `format(code, f"0{length}b")`, then add 1. To encode, join the codes into one string of bits, pad with zeros to a multiple of 8, and `int(bits, 2).to_bytes(len(bits) // 8, "big")`.
-    - |-
-      To decode, rebuild the codes from the table, invert them into `{bit string: symbol}`, and read bits one at a time, emitting a symbol whenever the bits so far are a code. Stop as soon as you have the original length (the padding is ignored); if the bits run out first, raise `ValueError`.
+  primary: python
+  variants:
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 60 }
+      hints:
+        - |-
+          Start with `frequencies` (`collections.Counter`) and `entropy`. For the lengths, keep a heap of `(weight, tie-breaker, [symbols])`; pop two, add 1 to the length of every symbol in both, push the merged entry. A unique tie-breaker keeps Python from comparing the lists.
+        - |-
+          Canonical codes: walk the symbols sorted by `(length, symbol)` with an integer `code` starting at 0; before each symbol shift `code` left by `length - previous_length`, write it with `format(code, f"0{length}b")`, then add 1. To encode, join the codes into one string of bits, pad with zeros to a multiple of 8, and `int(bits, 2).to_bytes(len(bits) // 8, "big")`.
+        - |-
+          To decode, rebuild the codes from the table, invert them into `{bit string: symbol}`, and read bits one at a time, emitting a symbol whenever the bits so far are a code. Stop as soon as you have the original length (the padding is ignored); if the bits run out first, raise `ValueError`.
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Start with `frequencies` and `entropy`. For the lengths, keep the subtrees by weight, each with the list of its symbols: take the two lightest, add 1 to the length of every symbol in both, and put the merged subtree back. `PriorityQueue` with a `Comparator` gives you the lightest one. What must happen when there is only one symbol?
+        - |-
+          Canonical codes: walk the symbols sorted by length and then by symbol, with an integer code that starts at 0. Before each symbol shift it left by the length minus the previous length, write it in binary with zeros in front up to the length, then add 1. A code can be longer than 31 bits only with billions of symbols, so an `int` is enough here; `Integer.toBinaryString` does not pad. To encode, keep a byte you are filling and how many bits it has, and push it to the output when it is full; the last one is padded by what you never set.
+        - |-
+          ```java
+          // turn the table around: from the bits of a code to its symbol
+          Map<String, Integer> symbols = new HashMap<>();
+          canonicalCodes(lengths).forEach((symbol, code) -> symbols.put(code, symbol));
+          ByteArrayOutputStream out = new ByteArrayOutputStream();
+          StringBuilder bits = new StringBuilder();
+          for (int i = (header + 4) * 8; i < blob.length * 8; i++) {
+              bits.append((blob[i / 8] >> 7 - i % 8 & 1) == 1 ? '1' : '0');
+              Integer symbol = symbols.get(bits.toString());
+              if (symbol != null) {
+                  out.write(symbol);
+                  bits.setLength(0);
+                  if (out.size() == size) {
+                      return out.toByteArray();   // what is left is padding
+                  }
+              }
+          }
+          throw new IllegalArgumentException("truncated data");
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Start with `frequencies` and `entropy`. For the lengths, keep the subtrees by weight, each with the list of its symbols: take the two lightest, add 1 to the length of every symbol in both, and put the merged subtree back. The library has no priority queue, but there are at most 256 subtrees: sorting the array again after each merge is fine. What must happen when there is only one symbol?
+        - |-
+          Canonical codes: walk the symbols sorted by length and then by symbol, with an integer code that starts at 0. Before each symbol shift it left by the length minus the previous length, write it in binary with zeros in front up to the length, then add 1. `code.toString(2).padStart(length, "0")` writes it. To encode, keep a byte you are filling and how many bits it has, and push it to the output when it is full; the last one is padded by what you never set.
+        - |-
+          ```ts
+          // turn the table around: from the bits of a code to its symbol
+          const symbols = new Map([...canonicalCodes(lengths)].map(([symbol, code]) => [code, symbol]));
+          const out: number[] = [];
+          let bits = "";
+          for (const byte of blob.subarray(header + 4)) {
+            for (let mask = 0x80; mask > 0; mask >>= 1) {
+              bits += byte & mask ? "1" : "0";
+              const symbol = symbols.get(bits);
+              if (symbol === undefined) continue;
+              out.push(symbol);
+              bits = "";
+              if (out.length === size) return Uint8Array.from(out); // what is left is padding
+            }
+          }
+          throw new RangeError("truncated data");
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Start with `Frequencies` and `Entropy`. For the lengths, keep the subtrees by weight, each with the list of its symbols: take the two lightest, add 1 to the length of every symbol in both, and put the merged subtree back. `PriorityQueue<TElement, TPriority>` gives you the lightest one. What must happen when there is only one symbol?
+        - |-
+          Canonical codes: walk the symbols sorted by length and then by symbol, with an integer code that starts at 0. Before each symbol shift it left by the length minus the previous length, write it in binary with zeros in front up to the length, then add 1. `code.ToString("b").PadLeft(length, '0')` writes it. To encode, keep a byte you are filling and how many bits it has, and push it to the output when it is full; the last one is padded by what you never set.
+        - |-
+          ```csharp
+          // turn the table around: from the bits of a code to its symbol
+          var symbols = CanonicalCodes(lengths).ToDictionary(entry => entry.Value, entry => entry.Key);
+          var output = new List<byte>();
+          var bits = new StringBuilder();
+          foreach (var octet in blob.Skip(header + 4))
+          {
+              for (var mask = 0x80; mask > 0; mask >>= 1)
+              {
+                  bits.Append((octet & mask) == 0 ? '0' : '1');
+                  if (!symbols.TryGetValue(bits.ToString(), out var symbol))
+                  {
+                      continue;
+                  }
+                  output.Add(symbol);
+                  bits.Clear();
+                  if (output.Count == size)
+                  {
+                      return [.. output];   // what is left is padding
+                  }
+              }
+          }
+          throw new InvalidDataException("truncated data");
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Start with `Frequencies` and `Entropy`. For the lengths, keep the subtrees by weight, each with the list of its symbols: take the two lightest, add 1 to the length of every symbol in both, and put the merged subtree back. `container/heap` works; with at most 256 subtrees, sorting the slice again after each merge is fine too. What must happen when there is only one symbol?
+        - |-
+          Canonical codes: walk the symbols sorted by length and then by symbol, with an integer code that starts at 0. Before each symbol shift it left by the length minus the previous length, write it in binary with zeros in front up to the length, then add 1. `fmt.Sprintf("%0*b", length, code)` writes it. To encode, keep a byte you are filling and how many bits it has, and push it to the output when it is full; the last one is padded by what you never set.
+        - |-
+          ```go
+          // turn the table around: from the bits of a code to its symbol
+          symbols := map[string]byte{}
+          for symbol, code := range CanonicalCodes(lengths) {
+          	symbols[code] = symbol
+          }
+          var out, bits []byte
+          for _, b := range blob[header+4:] {
+          	for shift := 7; shift >= 0; shift-- {
+          		bits = append(bits, '0'+b>>shift&1)
+          		symbol, found := symbols[string(bits)]
+          		if !found {
+          			continue
+          		}
+          		out = append(out, symbol)
+          		bits = bits[:0]
+          		if uint32(len(out)) == size {
+          			return out, nil // what is left is padding
+          		}
+          	}
+          }
+          return nil, fmt.Errorf("%w: truncated data", ErrCorrupt)
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -33,7 +167,23 @@ requirements:
   - kind: docker-image
     name: dojo-python runner image
     image: dojo-python
-    why: The Python 3.15 container with pytest and ruff that runs the grading tests.
+    why: The Python 3.15 container with pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: back-references
     title: "Back References"

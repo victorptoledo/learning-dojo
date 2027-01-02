@@ -66,6 +66,10 @@ DECISIONS = {
     "D079": (["design-patterns", "system-design", "datastructures-and-algorithms", "software-architect", "api-design", "backend"], "Every kata and checkpoint comes in five languages ([ADR](../adr/D079-katas-in-several-languages.md))."),
     "D029": (["rust"], "Pilot of practice katas: one per kata and checkpoint ([ADR](../adr/D029-practice-katas-on-request.md))."),
 }
+# A decision whose effect on one track needs its own words.
+DECISIONS_BY_TRACK = {
+    ("D079", "computer-science"): "Eight concept katas and checkpoints come in five languages; the ones in Rust and the ones about files stay in one ([ADR](../adr/D079-katas-in-several-languages.md)).",
+}
 
 
 def scalar(text, key):
@@ -141,7 +145,9 @@ for tdir in sorted((ROOT / "content" / "tracks").iterdir()):
         ver_rows.append((scalar(vt, "released"), f"| {scalar(vt, 'name')} | `{scalar(vt, 'id')}` | {scalar(vt, 'support')} | {scalar(vt, 'released')} | {until} | {vnodes} |"))
     ver_rows.sort()
 
-    decs = [(d, line) for d, (tracks, line) in sorted(DECISIONS.items()) if tid in tracks]
+    decs = [(d, line) for d, (tracks, line) in DECISIONS.items() if tid in tracks]
+    decs += [(d, line) for (d, track), line in DECISIONS_BY_TRACK.items() if track == tid]
+    decs.sort()
 
     md = [f"# {name}", "", desc, ""]
     md += [f"- **Id:** `{tid}` · **Archetype:** `{arch}` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `{status}` ([D086](../adr/D086-reviewed-means-human-reviewed.md))",

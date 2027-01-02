@@ -1,10 +1,10 @@
 # Computer Science Fundamentals
 
-What happens beneath your code, from bits to whole systems: binary and floating point, logic gates, CPUs and caches, processes, scheduling and virtual memory, file systems and networks, compilers and interpreters, automata, computability, P versus NP, concurrency theory and database internals. Every lesson connects the theory to something you can see in a real program, and the katas build the machinery yourself: a float decoder, a cache simulator, a scheduler, a page table, a parser, a bytecode compiler, a regex engine and a crash-safe storage engine, in Python, Rust and Java. Data structures and algorithms have their own track.
+What happens beneath your code, from bits to whole systems: binary and floating point, logic gates, CPUs and caches, processes, scheduling and virtual memory, file systems and networks, compilers and interpreters, automata, computability, P versus NP, concurrency theory and database internals. Every lesson connects the theory to something you can see in a real program, and the katas build the machinery yourself: a float decoder, a cache simulator, a scheduler, a page table, a parser, a bytecode compiler, a regex engine and a crash-safe storage engine. Eight of them come in Java, Python, TypeScript, C# and Go; the ones about memory, files and one runtime are in Rust or Java. Data structures and algorithms have their own track.
 
 - **Id:** `computer-science` · **Archetype:** `concept` ([D003](../adr/D003-four-track-archetypes.md)) · **Status:** `draft` ([D086](../adr/D086-reviewed-means-human-reviewed.md))
 - **Size:** 5 phases, 30 nodes (17 lessons, 9 katas, 4 checkpoints), 6,650 XP; 0 nodes marked `reviewed`
-- **Runner images:** `dojo-java`, `dojo-python`, `dojo-rust` ([catalogue](../runner-images.md))
+- **Runner images:** `dojo-dotnet`, `dojo-go`, `dojo-java`, `dojo-node`, `dojo-python`, `dojo-rust` ([catalogue](../runner-images.md))
 - **Content:** [`content/tracks/computer-science/`](../../content/tracks/computer-science/)
 
 ## Phases
@@ -45,6 +45,7 @@ What happens beneath your code, from bits to whole systems: binary and floating 
 Choices made for this track. The maintainer keeps the full text, in Portuguese, in their own notes ([D087](../adr/D087-documentation-lives-in-the-repository.md)).
 
 - **D049** Checkpoints 3 and 4 without new phases: a model checker and a paged B+tree.
+- **D079** Eight concept katas and checkpoints come in five languages; the ones in Rust and the ones about files stay in one ([ADR](../adr/D079-katas-in-several-languages.md)).
 - **D083** First sidequest (N1) of the eight tracks that had none; themes that repeated a kata were swapped ([rule](../adr/D083-sidequests-never-repeat-a-kata.md)).
 - **D084** Backend completed and one N2 per track; themes that repeated katas were swapped.
 

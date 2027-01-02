@@ -12,27 +12,126 @@ estimated_minutes: 30
 xp: 150
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-python, timeout_secs: 60 }
-  hints:
-    - |-
-      A plan is a list of `(operation, count)` pairs. Its cost is the sum of `count * LATENCY_NS[operation]`. What should happen when the operation is not in the table, or the count is negative? The same operation can appear more than once in a plan.
-    - |-
-      For `human`, round first, then pick the unit: `float(f"{ns:.3g}")` keeps three significant digits, so 999.7 ns becomes 1000 ns and must print as `1 µs`. Divide by 1, 1e3, 1e6 or 1e9 and stop at the first unit where the value is under 1000 (seconds have no limit). `f"{value:g}"` drops the trailing `.0`.
-    - |-
-      ```python
-      def bottleneck(plan):
-          totals = {}
-          for operation, count in plan:
-              totals[operation] = totals.get(operation, 0) + cost_ns([(operation, count)])
-          total = sum(totals.values())
-          # dicts keep insertion order, so max() returns the first of equal steps
-          worst = max(totals, key=totals.get)
-          ...
-      ```
+  primary: python
+  variants:
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 60 }
+      hints:
+        - |-
+          A plan is a list of `(operation, count)` pairs. Its cost is the sum of `count * LATENCY_NS[operation]`. What should happen when the operation is not in the table, or the count is negative? The same operation can appear more than once in a plan.
+        - |-
+          For `human`, round first, then pick the unit: `float(f"{ns:.3g}")` keeps three significant digits, so 999.7 ns becomes 1000 ns and must print as `1 µs`. Divide by 1, 1e3, 1e6 or 1e9 and stop at the first unit where the value is under 1000 (seconds have no limit). `f"{value:g}"` drops the trailing `.0`.
+        - |-
+          ```python
+          def bottleneck(plan):
+              totals = {}
+              for operation, count in plan:
+                  totals[operation] = totals.get(operation, 0) + cost_ns([(operation, count)])
+              total = sum(totals.values())
+              # dicts keep insertion order, so max() returns the first of equal steps
+              worst = max(totals, key=totals.get)
+              ...
+          ```
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          A plan is a list of steps, and its cost is the sum of `step.count() * step.operation().ns()`. Where does the check for a negative count belong, so that no method ever sees a bad step? A record can have a compact constructor. The same operation can appear more than once in a plan.
+        - |-
+          For `human`, round first, then pick the unit: `new BigDecimal(ns).round(new MathContext(3))` keeps three significant digits, so 999.7 ns becomes 1000 ns and must print as `1 µs`. Divide by 1, 1e3, 1e6 or 1e9 and stop at the first unit where the value is under 1000 (seconds have no limit). `stripTrailingZeros().toPlainString()` drops the trailing `.0` and never prints an exponent.
+        - |-
+          ```java
+          // a LinkedHashMap keeps the order of the plan, so the first of equal operations stays first
+          Map<Operation, Double> totals = new LinkedHashMap<>();
+          for (Step step : plan) {
+              totals.merge(step.operation(), costNs(List.of(step)), Double::sum);
+          }
+          Operation worst = null;
+          for (Operation operation : totals.keySet()) {
+              if (worst == null || totals.get(operation) > totals.get(worst)) {
+                  worst = operation;
+              }
+          }
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          A plan is a list of `[operation, count]` pairs. Its cost is the sum of `count * LATENCY_NS[operation]`. What does an object lookup give for a key that is not there, and what would that do to your sum? `Object.hasOwn` tells whether the key exists. The same operation can appear more than once in a plan.
+        - |-
+          For `human`, round first, then pick the unit: `Number(ns.toPrecision(3))` keeps three significant digits, so 999.7 ns becomes 1000 ns and must print as `1 µs`. Divide by 1, 1e3, 1e6 or 1e9 and stop at the first unit where the value is under 1000 (seconds have no limit). A template literal prints 2 as `2`, but divide and round again with `toPrecision(3)`, because 1.23 is not exact in binary.
+        - |-
+          ```ts
+          // a Map keeps insertion order, so the first of equal operations stays first
+          const totals = new Map<Operation, number>();
+          for (const step of plan) {
+            totals.set(step[0], (totals.get(step[0]) ?? 0) + costNs([step]));
+          }
+          const total = costNs(plan);
+          if (total === 0) throw new RangeError("the plan costs nothing");
+          const [operation, cost] = [...totals].reduce((worst, next) => (next[1] > worst[1] ? next : worst));
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          A plan is a list of steps. Its cost is the sum of `step.Count * LatencyNs[step.Operation]`. The indexer throws `KeyNotFoundException` for an operation that is not in the table, which is not what the statement asks for: which method looks a key up and tells you whether it was there? The same operation can appear more than once in a plan.
+        - |-
+          For `Human`, round first, then pick the unit: `double.Parse(ns.ToString("G3", invariant), invariant)` keeps three significant digits, so 999.7 ns becomes 1000 ns and must print as `1 µs`. Divide by 1, 1e3, 1e6 or 1e9 and stop at the first unit where the value is under 1000 (seconds have no limit). `ToString("G3", CultureInfo.InvariantCulture)` drops the trailing zeros, but from 1000 on it prints an exponent: use `"F0"` there.
+        - |-
+          ```csharp
+          // GroupBy keeps the order of the plan and MaxBy returns the first of equal groups
+          var totals = plan
+              .GroupBy(step => step.Operation)
+              .Select(group => (Operation: group.Key, Cost: CostNs(group)))
+              .ToList();
+          var total = totals.Sum(entry => entry.Cost);
+          if (total == 0)
+          {
+              throw new ArgumentException("the plan costs nothing", nameof(plan));
+          }
+          var worst = totals.MaxBy(entry => entry.Cost);
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          A plan is a slice of steps. Its cost is the sum of `count * NS[operation]`. Reading a key that is not in a map gives 0 and no complaint, so use the two-value form of the lookup. The same operation can appear more than once in a plan.
+        - |-
+          For `Human`, round first, then pick the unit: `strconv.FormatFloat(ns, 'g', 3, 64)`, parsed back, keeps three significant digits, so 999.7 ns becomes 1000 ns and must print as `1 µs`. Divide by 1, 1e3, 1e6 or 1e9 and stop at the first unit where the value is under 1000 (seconds have no limit). `FormatFloat(value, 'f', -1, 64)` prints the shortest text and never an exponent; round the value again after the division, because 1.23 is not exact in binary.
+        - |-
+          ```go
+          costs := map[string]float64{}
+          for _, step := range plan {
+          	costs[step.Operation] += float64(step.Count) * NS[step.Operation]
+          }
+          // the order of a map is random, so walk the plan to let the first of equal operations win
+          for _, step := range plan {
+          	if operation == "" || costs[step.Operation] > costs[operation] {
+          		operation = step.Operation
+          	}
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -41,7 +140,23 @@ requirements:
   - kind: docker-image
     name: dojo-python runner image
     image: dojo-python
-    why: The Python 3.15 container with pytest and ruff that runs the grading tests.
+    why: The Python 3.15 container with pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: moving-day
     title: "Moving Day"

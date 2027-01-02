@@ -2,7 +2,7 @@ id: computer-science.p0.bit-decoder
 kind: kata
 status: draft
 title: "Bit Decoder"
-summary: "Two's complement, overflow, the fields of an IEEE 754 float and UTF-8, written by hand with shifts and masks and checked against the hardware and Python's codec."
+summary: "Two's complement, overflow, the fields of an IEEE 754 float and UTF-8, written by hand with shifts and masks and checked against the hardware and the codec of your language."
 objectives:
   - { id: o1, text: "Encode, decode and wrap two's complement integers of any width", skills: [computer-science.data-representation] }
   - { id: o2, text: "Decode IEEE 754 binary32 words, including zeros, subnormals, infinities and NaN", skills: [computer-science.data-representation] }
@@ -13,29 +13,136 @@ estimated_minutes: 60
 xp: 200
 lesson: lesson.md
 kata:
-  statement: kata/README.md
-  starter: kata/starter
-  tests: kata/tests
-  reference: kata/reference
-  runner: { image: dojo-python, timeout_secs: 60 }
-  hints:
-    - |-
-      Every function is "look at some bits, then combine them". To read bit i of x, use `x >> i & 1`; to keep the low n bits, `x & ((1 << n) - 1)`. Masking a negative Python int with `(1 << width) - 1` gives exactly its two's complement pattern. For a float, which shift and mask extract the 8 exponent bits?
-    - |-
-      `decode_f32`: `sign = word >> 31`, `biased = word >> 23 & 0xFF`, `fraction = word & 0x7FFFFF`. Check the exponent first: 0xFF is infinity or NaN, 0 is zero or subnormal. A normal value is `ldexp((1 << 23) | fraction, biased - 127 - 23)`, a subnormal `ldexp(fraction, -126 - 23)`. For UTF-8, the lead byte tells you how many continuation bytes follow (110xxxxx: one, 1110xxxx: two, 11110xxx: three), and each continuation must match 10xxxxxx.
-    - |-
-      ```python
-      def utf8_encode(code_point: int) -> bytes:
-          if not 0 <= code_point <= 0x10FFFF or 0xD800 <= code_point <= 0xDFFF:
-              raise ValueError(f"U+{code_point:X} is not a Unicode scalar value")
-          if code_point < 0x80:
-              return bytes([code_point])
-          if code_point < 0x800:
-              return bytes([0xC0 | code_point >> 6, 0x80 | code_point & 0x3F])
-          # three bytes: 0xE0 | cp >> 12, then two continuation bytes; four bytes: 0xF0 | cp >> 18
-          ...
-      ```
-      For decoding, after assembling the code point, reject it if it is smaller than the smallest value that needs that many bytes (0x80, 0x800, 0x10000): that is an overlong encoding.
+  primary: python
+  variants:
+    python:
+      statement: kata/python/README.md
+      starter: kata/python/starter
+      tests: kata/python/tests
+      reference: kata/python/reference
+      runner: { image: dojo-python, timeout_secs: 60 }
+      hints:
+        - |-
+          Every function is "look at some bits, then combine them". To read bit i of x, use `x >> i & 1`; to keep the low n bits, `x & ((1 << n) - 1)`. Masking a negative Python int with `(1 << width) - 1` gives exactly its two's complement pattern. For a float, which shift and mask extract the 8 exponent bits?
+        - |-
+          `decode_f32`: `sign = word >> 31`, `biased = word >> 23 & 0xFF`, `fraction = word & 0x7FFFFF`. Check the exponent first: 0xFF is infinity or NaN, 0 is zero or subnormal. A normal value is `ldexp((1 << 23) | fraction, biased - 127 - 23)`, a subnormal `ldexp(fraction, -126 - 23)`. For UTF-8, the lead byte tells you how many continuation bytes follow (110xxxxx: one, 1110xxxx: two, 11110xxx: three), and each continuation must match 10xxxxxx.
+        - |-
+          ```python
+          def utf8_encode(code_point: int) -> bytes:
+              if not 0 <= code_point <= 0x10FFFF or 0xD800 <= code_point <= 0xDFFF:
+                  raise ValueError(f"U+{code_point:X} is not a Unicode scalar value")
+              if code_point < 0x80:
+                  return bytes([code_point])
+              if code_point < 0x800:
+                  return bytes([0xC0 | code_point >> 6, 0x80 | code_point & 0x3F])
+              # three bytes: 0xE0 | cp >> 12, then two continuation bytes; four bytes: 0xF0 | cp >> 18
+              ...
+          ```
+          For decoding, after assembling the code point, reject it if it is smaller than the smallest value that needs that many bytes (0x80, 0x800, 0x10000): that is an overlong encoding.
+    java:
+      statement: kata/java/README.md
+      starter: kata/java/starter
+      tests: kata/java/tests
+      reference: kata/java/reference
+      naive: kata/java/naive
+      runner: { image: dojo-java, timeout_secs: 180 }
+      hints:
+        - |-
+          Every function is "look at some bits, then combine them". To read bit i of x, use `x >> i & 1`; to keep the low n bits, `x & ((1 << n) - 1)`. For `wrap`, push the sign bit of the narrow integer to the top of the `long` with a left shift: what does `>>` do when it brings it back? A value fits when wrapping does not change it. For a float, which shift and mask extract the 8 exponent bits?
+        - |-
+          For the float: the sign is `word >>> 31`, the stored exponent `word >> 23 & 0xFF` and the fraction `word & 0x7FFFFF`. Check the exponent first: 0xFF is infinity or NaN, 0 is zero or subnormal. A normal value is the fraction with a 1 in bit 23, times 2 to the power of `biased - 127 - 23`; a subnormal is the plain fraction times 2 to the power of `-126 - 23`. For UTF-8, the lead byte tells you how many continuation bytes follow (110xxxxx: one, 1110xxxx: two, 11110xxx: three), and each continuation must match 10xxxxxx. Once the code point is complete, reject it if it is smaller than the smallest value that needs that many bytes (0x80, 0x800, 0x10000).
+        - |-
+          ```java
+              if (!isScalar(codePoint)) {
+                  throw new IllegalArgumentException("U+%X is not a Unicode scalar value".formatted(codePoint));
+              }
+              if (codePoint < 0x80) {
+                  return new byte[] {(byte) codePoint};
+              }
+              if (codePoint < 0x800) {
+                  return new byte[] {(byte) (0xC0 | codePoint >> 6), continuation(codePoint)};
+              }
+
+          /** The low six bits as a 10xxxxxx byte. */
+          private static byte continuation(int bits) {
+              return (byte) (0x80 | bits & 0x3F);
+          }
+          ```
+    javascript:
+      statement: kata/javascript/README.md
+      starter: kata/javascript/starter
+      tests: kata/javascript/tests
+      reference: kata/javascript/reference
+      naive: kata/javascript/naive
+      runner: { image: dojo-node, timeout_secs: 120 }
+      hints:
+        - |-
+          Every function is "look at some bits, then combine them". To read bit i of x, use `(x >> i) & 1n`; to keep the low n bits, `x & ((1n << n) - 1n)`. A `bigint` has no size, and a negative one behaves as if it had endless ones on the left: masking it gives exactly its two's complement pattern. A value fits when wrapping does not change it. For a float, which shift and mask extract the 8 exponent bits?
+        - |-
+          For the float: the sign is `word >>> 31`, the stored exponent `(word >>> 23) & 0xff` and the fraction `word & 0x7FFFFF`. Check the exponent first: 0xFF is infinity or NaN, 0 is zero or subnormal. A normal value is the fraction with a 1 in bit 23, times 2 to the power of `biased - 127 - 23`; a subnormal is the plain fraction times 2 to the power of `-126 - 23`. For UTF-8, the lead byte tells you how many continuation bytes follow (110xxxxx: one, 1110xxxx: two, 11110xxx: three), and each continuation must match 10xxxxxx. Once the code point is complete, reject it if it is smaller than the smallest value that needs that many bytes (0x80, 0x800, 0x10000).
+        - |-
+          ```ts
+            if (!isScalar(codePoint)) throw new RangeError(`${codePoint} is not a Unicode scalar value`);
+            if (codePoint < 0x80) return Uint8Array.of(codePoint);
+            if (codePoint < 0x800) return Uint8Array.of(0xc0 | (codePoint >> 6), continuation(codePoint));
+
+          /** The low six bits as a 10xxxxxx byte. */
+          const continuation = (bits: number) => 0x80 | (bits & 0x3f);
+          ```
+    csharp:
+      statement: kata/csharp/README.md
+      starter: kata/csharp/starter
+      tests: kata/csharp/tests
+      reference: kata/csharp/reference
+      naive: kata/csharp/naive
+      runner: { image: dojo-dotnet, timeout_secs: 180 }
+      hints:
+        - |-
+          Every function is "look at some bits, then combine them". To read bit i of x, use `x >> i & 1`; to keep the low n bits, `x & ((1 << n) - 1)`. For `Wrap`, push the sign bit of the narrow integer to the top of the `long` with a left shift: what does `>>` do when it brings it back? A value fits when wrapping does not change it. For a float, which shift and mask extract the 8 exponent bits?
+        - |-
+          For the float: the sign is `word >> 31`, the stored exponent `word >> 23 & 0xFF` and the fraction `word & 0x7FFFFF`. Check the exponent first: 0xFF is infinity or NaN, 0 is zero or subnormal. A normal value is the fraction with a 1 in bit 23, times 2 to the power of `biased - 127 - 23`; a subnormal is the plain fraction times 2 to the power of `-126 - 23`. For UTF-8, the lead byte tells you how many continuation bytes follow (110xxxxx: one, 1110xxxx: two, 11110xxx: three), and each continuation must match 10xxxxxx. Once the code point is complete, reject it if it is smaller than the smallest value that needs that many bytes (0x80, 0x800, 0x10000).
+        - |-
+          ```csharp
+              if (!IsScalar(codePoint))
+              {
+                  throw new ArgumentOutOfRangeException(nameof(codePoint), $"U+{codePoint:X} is not a Unicode scalar value");
+              }
+              return codePoint switch
+              {
+                  < 0x80 => [(byte)codePoint],
+                  < 0x800 => [(byte)(0xC0 | codePoint >> 6), Continuation(codePoint)],
+
+          /// <summary>The low six bits as a 10xxxxxx byte.</summary>
+          private static byte Continuation(int bits) => (byte)(0x80 | bits & 0x3F);
+          ```
+    go:
+      statement: kata/go/README.md
+      starter: kata/go/starter
+      tests: kata/go/tests
+      reference: kata/go/reference
+      naive: kata/go/naive
+      runner: { image: dojo-go, timeout_secs: 120 }
+      hints:
+        - |-
+          Every function is "look at some bits, then combine them". To read bit i of x, use `x >> i & 1`; to keep the low n bits, `x & (1<<n - 1)`. For `Wrap`, push the sign bit of the narrow integer to the top of the `int64` with a left shift: what does `>>` do when it brings it back? A value fits when wrapping does not change it. For a float, which shift and mask extract the 8 exponent bits?
+        - |-
+          For the float: the sign is `word >> 31`, the stored exponent `word >> 23 & 0xFF` and the fraction `word & 0x7FFFFF`. Check the exponent first: 0xFF is infinity or NaN, 0 is zero or subnormal. A normal value is the fraction with a 1 in bit 23, times 2 to the power of `biased - 127 - 23`; a subnormal is the plain fraction times 2 to the power of `-126 - 23`. For UTF-8, the lead byte tells you how many continuation bytes follow (110xxxxx: one, 1110xxxx: two, 11110xxx: three), and each continuation must match 10xxxxxx. Once the code point is complete, reject it if it is smaller than the smallest value that needs that many bytes (0x80, 0x800, 0x10000).
+        - |-
+          ```go
+          	r := codePoint
+          	switch {
+          	case !isScalar(r):
+          		return nil, errors.New("not a Unicode scalar value")
+          	case r < 0x80:
+          		return []byte{byte(r)}, nil
+          	case r < 0x800:
+          		return []byte{0xC0 | byte(r>>6), continuation(r)}, nil
+
+          // continuation puts the low six bits in a 10xxxxxx byte.
+          func continuation(r rune) byte {
+          	return 0x80 | byte(r&0x3F)
+          }
+          ```
 requirements:
   - kind: docker-engine
     name: Docker Desktop running
@@ -44,7 +151,23 @@ requirements:
   - kind: docker-image
     name: dojo-python runner image
     image: dojo-python
-    why: The Python 3.15 container with pytest and ruff that runs the grading tests.
+    why: The Python 3.15 container with pytest and ruff that runs the Python grading tests.
+  - kind: docker-image
+    name: dojo-java runner image
+    image: dojo-java
+    why: The container with JDK 25 and JUnit 6 that runs the Java grading tests.
+  - kind: docker-image
+    name: dojo-node runner image
+    image: dojo-node
+    why: The container with Node.js and TypeScript 7 that runs the TypeScript grading tests.
+  - kind: docker-image
+    name: dojo-dotnet runner image
+    image: dojo-dotnet
+    why: The container with the .NET 10 SDK and xUnit that runs the C# grading tests.
+  - kind: docker-image
+    name: dojo-go runner image
+    image: dojo-go
+    why: The container with Go 1.27 that runs the Go grading tests.
 remedial:
   - id: mixed-up-bytes
     title: "Mixed-Up Bytes"

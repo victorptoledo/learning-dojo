@@ -3,7 +3,7 @@
 This checkpoint closes the **Advanced** phase. It has two parts, and you need both:
 
 1. **The quiz** (press **Q**): eight questions over the whole phase. You need 7 right.
-2. **The integration kata** (press **Enter**): a model checker, in Python, that explores every
+2. **The integration kata** (press **Enter**): a model checker that explores every
    interleaving of a small concurrent program. It ties the phase together: the program is a
    **finite automaton** whose states are snapshots of the machine, the search is a plain graph
    walk, the number of states grows **exponentially** with the threads (which is why real
