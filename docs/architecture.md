@@ -98,7 +98,7 @@ Sidequests check a stage together with every earlier stage, and a stage can use 
 | Progress | `~/.dojo/dojo.db` |
 | Settings | `~/.dojo/config.toml` (optional: `workspace`, `editor`) |
 | Single-instance lock | `~/.dojo/dojo.lock` |
-| Solutions, lesson answers, prompts, interview answers | the workspace (`C:\dev\dojo-workspace` on Windows, `~/dojo-workspace` elsewhere), its own git repository |
+| Solutions, lesson answers, prompts, interview answers | the workspace (`~/dojo-workspace`; on Windows, an existing `C:\dev\dojo-workspace` stays in use), its own git repository |
 | Editor setup | `dojo.code-workspace` in the workspace ([D014](adr/D014-vs-code-workspace-with-two-roots.md)) |
 
 Nothing is ever pushed. On Windows `dojo.cmd` builds the app and runs a copy of the binary, so an
